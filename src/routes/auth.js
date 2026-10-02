@@ -6,7 +6,8 @@ const router = Router();
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
-// Register. By default anyone self-registering becomes a plain "user".
+// Register. Anyone self-registering becomes a plain "user" whose account is
+// 'pending' until an admin approves it under Manage users; no session is started.
 // Elevated roles (personnel/admin) are assigned by an admin via /api/users.
 router.post('/register', (req, res) => {
   const name = (req.body.name || '').trim();
@@ -20,19 +21,24 @@ router.post('/register', (req, res) => {
     return res.status(400).json({ error: 'Password must be at least 6 characters.' });
   }
 
-  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const exists = db.prepare('SELECT status FROM users WHERE email = ?').get(email);
   if (exists) {
-    return res.status(409).json({ error: 'An account with that email already exists.' });
+    const error =
+      exists.status === 'pending'
+        ? 'An account with that email is already waiting for admin approval.'
+        : 'An account with that email already exists.';
+    return res.status(409).json({ error });
   }
 
   const hash = bcrypt.hashSync(password, 10);
-  const info = db
-    .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
-    .run(name, email, hash, 'user');
+  db.prepare(
+    "INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'user', 'pending')"
+  ).run(name, email, hash);
 
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
-  req.session.userId = user.id;
-  res.status(201).json({ user: publicUser(user) });
+  res.status(201).json({
+    pending: true,
+    message: 'Account created. An admin needs to approve it before you can log in.',
+  });
 });
 
 router.post('/login', (req, res) => {
@@ -42,6 +48,12 @@ router.post('/login', (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+  if (user.status === 'pending') {
+    return res.status(403).json({ error: 'Your account is waiting for admin approval. Please try again later.' });
+  }
+  if (user.status !== 'active') {
+    return res.status(403).json({ error: 'Your account request was not approved. Please contact an admin.' });
   }
 
   // The login page has separate User and Admin entrances; each only admits its own roles.

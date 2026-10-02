@@ -33,9 +33,9 @@ app.use(
 app.use((req, res, next) => {
   if (req.session.userId) {
     req.user = db
-      .prepare('SELECT id, name, email, role FROM users WHERE id = ?')
+      .prepare("SELECT id, name, email, role FROM users WHERE id = ? AND status = 'active'")
       .get(req.session.userId);
-    // Session points at a deleted user — clear it.
+    // Session points at a deleted or no-longer-active user — clear it.
     if (!req.user) req.session.userId = null;
   }
   next();

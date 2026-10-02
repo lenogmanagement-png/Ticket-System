@@ -34,6 +34,7 @@ let currentUser = null;
 
 // ---------- auth view ----------
 function showAuthError(msg) {
+  $('#auth-success').classList.add('hidden');
   const e = $('#auth-error');
   e.textContent = msg;
   e.classList.remove('hidden');
@@ -54,6 +55,7 @@ function showAuthForm(which) {
   $('#register-toggle').classList.toggle('hidden', register || portal !== 'user');
   $('#login-toggle').classList.toggle('hidden', !register);
   $('#auth-error').classList.add('hidden');
+  $('#auth-success').classList.add('hidden');
 }
 
 document.querySelectorAll('.portal-tabs .tab').forEach((tab) =>
@@ -88,11 +90,15 @@ $('#register-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    const { user } = await api('/auth/register', {
+    const { message } = await api('/auth/register', {
       method: 'POST',
       body: { name: f.name.value, email: f.email.value, password: f.password.value },
     });
-    enterApp(user);
+    f.reset();
+    showAuthForm('login');
+    const ok = $('#auth-success');
+    ok.textContent = `✓ ${message}`;
+    ok.classList.remove('hidden');
   } catch (err) {
     showAuthError(err.message);
   }
@@ -179,7 +185,9 @@ function refreshCurrentView() {
 if (channel) channel.onmessage = refreshCurrentView;
 setInterval(() => {
   if (!currentUser || document.hidden) return;
+  refreshPendingBadge();
   if (currentView === 'dashboard') loadDashboard();
+  else if (currentView === 'users') loadUsers();
   // Don't redraw the list while someone is typing a note or reading a ticket's history.
   else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden)')) loadTickets();
 }, 20000);
@@ -212,7 +220,8 @@ function renderNav() {
   const nav = $('#nav');
   nav.innerHTML = '';
   navFor(currentUser.role).forEach(([view, label]) => {
-    const b = el(`<button class="nav-link" data-view="${view}">${esc(label)}</button>`);
+    const badge = view === 'users' ? ' <span id="pending-badge" class="nav-badge hidden"></span>' : '';
+    const b = el(`<button class="nav-link" data-view="${view}">${esc(label)}${badge}</button>`);
     b.addEventListener('click', () => showView(view));
     nav.appendChild(b);
   });
@@ -275,6 +284,7 @@ async function enterApp(user) {
     /* form still works with server defaults */
   }
   showView(urlParams.get('view'));
+  refreshPendingBadge();
 }
 
 function ticketQuery() {
@@ -484,23 +494,101 @@ function fmtDuration(hours) {
 }
 
 // ---------- admin: users ----------
-async function loadUsers() {
-  const container = $('#users');
+// Admins see a count of sign-ups waiting for approval on the "Manage users" tab.
+function setPendingCount(n) {
+  const badge = $('#pending-badge');
+  if (badge) {
+    badge.textContent = n;
+    badge.classList.toggle('hidden', !n);
+  }
+  const pill = $('#pending-count');
+  pill.textContent = n;
+  pill.classList.toggle('hidden', !n);
+}
+
+async function refreshPendingBadge() {
+  if (!currentUser || currentUser.role !== 'admin') return;
   try {
     const { users } = await api('/users');
-    container.innerHTML = '';
-    users.forEach((u) => container.appendChild(renderUser(u)));
-  } catch (err) {
-    container.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    setPendingCount(users.filter((u) => u.status === 'pending').length);
+  } catch {
+    /* badge is a convenience; ignore failures */
   }
 }
 
+async function loadUsers() {
+  try {
+    const { users } = await api('/users');
+    const groups = { pending: [], active: [], rejected: [] };
+    users.forEach((u) => groups[u.status]?.push(u));
+    setPendingCount(groups.pending.length);
+
+    const fill = (sel, list, render, emptyText) => {
+      const box = $(sel);
+      box.innerHTML = '';
+      if (!list.length) box.appendChild(el(`<p class="empty">${esc(emptyText)}</p>`));
+      list.forEach((u) => box.appendChild(render(u)));
+    };
+    fill('#pending-users', groups.pending, renderPendingUser, 'No accounts waiting for approval.');
+    fill('#users', groups.active, renderUser, 'No active accounts.');
+    fill('#rejected-users', groups.rejected, renderPendingUser, '');
+    $('#rejected-card').classList.toggle('hidden', !groups.rejected.length);
+  } catch (err) {
+    $('#users').innerHTML = `<p class="error">${esc(err.message)}</p>`;
+  }
+}
+
+async function setUserStatus(u, status) {
+  await api(`/users/${u.id}/status`, { method: 'PATCH', body: { status } });
+  loadUsers();
+}
+
+// A sign-up waiting for approval (or one that was rejected): Approve / Reject.
+function renderPendingUser(u) {
+  const when =
+    u.status === 'rejected'
+      ? `Rejected ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
+      : `Signed up ${esc(fmtDate(u.created_at))}`;
+  const row = el(`
+    <div class="user-row">
+      <div class="user-info">
+        <div>${esc(u.name)}</div>
+        <div class="muted">${esc(u.email)} · ${when}</div>
+      </div>
+      <div class="user-actions">
+        <button class="btn small primary approve">Approve</button>
+        ${u.status === 'pending' ? '<button class="btn small ghost danger reject">Reject</button>' : ''}
+      </div>
+    </div>
+  `);
+  const wire = (sel, status, confirmText) => {
+    const btn = row.querySelector(sel);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (confirmText && !confirm(confirmText)) return;
+      row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        await setUserStatus(u, status);
+      } catch (err) {
+        alert(err.message);
+        row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      }
+    });
+  };
+  wire('.approve', 'active');
+  wire('.reject', 'rejected', `Reject the account request from ${u.name}? They will not be able to log in.`);
+  return row;
+}
+
 function renderUser(u) {
+  const approved = u.reviewed_at
+    ? ` · approved ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
+    : '';
   const row = el(`
     <div class="user-row">
       <div class="user-info">
         <div>${esc(u.name)}${u.id === currentUser.id ? ' (you)' : ''}</div>
-        <div class="muted">${esc(u.email)}</div>
+        <div class="muted">${esc(u.email)}${approved}</div>
       </div>
       <select>
         ${['user', 'personnel', 'admin']

@@ -40,6 +40,7 @@
       </p>
 
       <p id="auth-error" class="error hidden"></p>
+      <p id="auth-success" class="success hidden"></p>
     </div>
   </div>
 
@@ -118,9 +119,19 @@
     <!-- ----- Manage users (admins) ----- -->
     <main id="users-view" class="container hidden">
       <section class="card">
-        <h2>Manage users</h2>
-        <p class="muted">New sign-ups are users. Give staff the personnel or admin role here so they can use Admin login.</p>
+        <h2>Pending approval <span id="pending-count" class="count-pill hidden"></span></h2>
+        <p class="muted">People who signed up and are waiting for you to activate their account.</p>
+        <div id="pending-users"></div>
+      </section>
+      <section class="card">
+        <h2>Active accounts</h2>
+        <p class="muted">Give staff the personnel or admin role here so they can use Admin login.</p>
         <div id="users"></div>
+      </section>
+      <section id="rejected-card" class="card hidden">
+        <h2>Not approved</h2>
+        <p class="muted">Rejected sign-ups. They cannot log in unless you approve them.</p>
+        <div id="rejected-users"></div>
       </section>
     </main>
 

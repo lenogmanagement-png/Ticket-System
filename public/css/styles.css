@@ -302,3 +302,16 @@ table.data tr.highlight td:first-child { box-shadow: inset 3px 0 0 #15803d; }
 .segmented button { border: none; background: #fff; padding: 0.45rem 0.8rem; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
 .segmented button + button { border-left: 1px solid var(--border); }
 .segmented button.active { background: #e0edff; color: var(--primary); }
+
+/* ---------- Account approval ---------- */
+.nav-badge {
+  display: inline-block; min-width: 1.2rem; padding: 0 0.35rem; margin-left: 0.3rem;
+  border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.7rem; line-height: 1.2rem; text-align: center;
+}
+.count-pill {
+  display: inline-block; padding: 0 0.5rem; border-radius: 999px; background: #fef3c7; color: #b45309;
+  font-size: 0.8rem; vertical-align: middle;
+}
+.user-actions { display: flex; gap: 0.4rem; flex: none; }
+.btn.danger { color: var(--danger); }
+.user-row .empty { padding: 0.5rem 0; }

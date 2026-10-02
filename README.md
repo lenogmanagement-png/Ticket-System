@@ -64,6 +64,14 @@ The login page has two entrances:
 Each entrance only admits its own roles (enforced by `POST /api/auth/login` via `portal`).
 Only users can self-register; staff accounts are promoted under **Manage users**.
 
+### Account approval
+
+New sign-ups are created as **pending** and cannot log in until an admin approves them.
+Admins see a red count on the **Manage users** tab; the *Pending approval* list there has
+**Approve** / **Reject** buttons. Rejected accounts move to *Not approved* and can still be
+approved later. Who approved/rejected an account and when is recorded. Accounts that existed
+before this feature stay active.
+
 - **user** — submits tickets, sees and closes only their own.
 - **personnel** — sees all tickets, acknowledges / marks in progress / marks completed.
 - **admin** — everything personnel can do, plus closing any ticket and managing user roles.
@@ -120,7 +128,7 @@ public/                frontend (index.html, submitted.html confirmation page, c
 
 | Method | Path                         | Notes                               |
 |--------|------------------------------|-------------------------------------|
-| POST   | /api/auth/register           | creates a `user` account            |
+| POST   | /api/auth/register           | creates a **pending** `user` account (no session) |
 | POST   | /api/auth/login              | `{ email, password, portal: 'user' \| 'admin' }` |
 | POST   | /api/auth/logout             |                                     |
 | GET    | /api/auth/me                 | current session user                |
@@ -132,5 +140,6 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |
 | GET    | /api/dashboard               | aggregated stats + completed jobs log |
 | GET    | /api/dashboard/options       | categories / priorities / statuses  |
-| GET    | /api/users                   | admin only                          |
+| GET    | /api/users                   | admin only; includes `status`       |
+| PATCH  | /api/users/:id/status        | admin only; `{ status: 'active' \| 'rejected' }` |
 | PATCH  | /api/users/:id/role          | admin only; `{ role }`              |

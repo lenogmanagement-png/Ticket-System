@@ -18,6 +18,10 @@ db.exec(`
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL CHECK (role IN ('user', 'personnel', 'admin')),
+    -- Self-registered accounts start 'pending' until an admin approves them.
+    status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'rejected')),
+    reviewed_by   INTEGER REFERENCES users(id),
+    reviewed_at   TEXT,
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -62,6 +66,15 @@ addColumn('priority',        "TEXT NOT NULL DEFAULT 'Medium'");
 addColumn('completed_at',    'TEXT');
 addColumn('completed_by',    'INTEGER REFERENCES users(id)');
 addColumn('resolution_note', 'TEXT');
+
+// Accounts that existed before approval was introduced stay active.
+const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+if (!userCols.has('status')) {
+  db.exec(`ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'
+             CHECK (status IN ('pending', 'active', 'rejected'))`);
+}
+if (!userCols.has('reviewed_by')) db.exec('ALTER TABLE users ADD COLUMN reviewed_by INTEGER REFERENCES users(id)');
+if (!userCols.has('reviewed_at')) db.exec('ALTER TABLE users ADD COLUMN reviewed_at TEXT');
 
 // Backfill: tickets that predate the event log get a "submit" event, and tickets
 // already Done/Closed get a best-effort completion record (their last update time).
