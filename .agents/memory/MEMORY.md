@@ -1,0 +1,1 @@
+- [Managed workflow state](managed-workflow-state.md) — Distinguish an app crash from a workflow marked failed while its server process remains reachable.
