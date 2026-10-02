@@ -77,19 +77,21 @@ router.get('/', (req, res) => {
         `)
         .all();
 
-  // The completed-jobs log: every finished ticket, newest first.
-  const completedLog = all(`
+  // The request register: every inquiry ever submitted, open and completed,
+  // most recently active first.
+  const register = all(`
     SELECT t.id, t.title, t.location, t.category, t.priority, t.status,
-           t.created_at, t.completed_at, t.resolution_note,
-           c.name AS created_by_name, d.name AS completed_by_name
+           t.created_at, t.updated_at, t.completed_at, t.resolution_note,
+           c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
     FROM tickets t
     JOIN users c ON c.id = t.created_by
+    LEFT JOIN users a ON a.id = t.assigned_to
     LEFT JOIN users d ON d.id = t.completed_by
-    ${scope} AND t.completed_at IS NOT NULL
-    ORDER BY t.completed_at DESC
+    ${scope}
+    ORDER BY t.updated_at DESC, t.id DESC
   `);
 
-  res.json({ scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, completedLog });
+  res.json({ scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, register });
 });
 
 export default router;

@@ -44,6 +44,15 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
 
+  // The login page has separate User and Admin entrances; each only admits its own roles.
+  const isStaff = user.role === 'personnel' || user.role === 'admin';
+  if (req.body.portal === 'admin' && !isStaff) {
+    return res.status(403).json({ error: 'This account does not have admin access. Please use User login.' });
+  }
+  if (req.body.portal === 'user' && isStaff) {
+    return res.status(403).json({ error: 'Admin and personnel accounts sign in with Admin login.' });
+  }
+
   req.session.userId = user.id;
   res.json({ user: publicUser(user) });
 });

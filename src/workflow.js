@@ -63,4 +63,4 @@ export function availableActions(ticket, user) {
 
 // Ticket classification options shown on the submit form and used by the dashboard.
 export const CATEGORIES = ['General', 'Facilities', 'IT', 'Safety', 'Process', 'Other'];
-export const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
+export const PRIORITIES = ['Low', 'Medium', 'High'];

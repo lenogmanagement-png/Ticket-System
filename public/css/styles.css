@@ -164,7 +164,6 @@ a.btn { text-decoration: none; display: inline-block; }
   background: #f1f3f6; color: #52606d; border: 1px solid var(--border);
 }
 .chip.prio-High   { background: #fff4e5; color: #9a4a00; border-color: #fcd9b0; }
-.chip.prio-Urgent { background: #fde8e8; color: #9b1c1c; border-color: #f8b4b4; }
 
 .resolution {
   background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;
@@ -291,3 +290,15 @@ table.data tr.highlight td:first-child { box-shadow: inset 3px 0 0 #15803d; }
   body { background: #fff; }
   body.print-record #dashboard-view > :not(#job-record) { display: none !important; }
 }
+
+/* ---------- Login portals ---------- */
+.portal-hint { margin: -0.4rem 0 1rem; font-size: 0.85rem; }
+.auth-switch { margin: 0.9rem 0 0; font-size: 0.85rem; }
+.link-btn { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.success { color: #15803d; font-size: 0.9rem; margin: 0.5rem 0 0; font-weight: 600; }
+
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex: none; }
+.segmented button { border: none; background: #fff; padding: 0.45rem 0.8rem; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button.active { background: #e0edff; color: var(--primary); }

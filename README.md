@@ -30,7 +30,8 @@ Everything users and staff enter is stored in SQLite and surfaced on the **Dashb
   Open it per ticket with the **History** button.
 - **Dashboard** — KPI tiles (open, awaiting acknowledgement, completed, completed
   this month, average time to complete), jobs completed per week, tickets by status
-  and category, staff workload, and a searchable **Completed jobs log**.
+  and category, staff workload, and a searchable **Request register** listing every
+  request (filter All / Open / Completed) with its status, handler, completion and note.
 - **CSV export** — download all (or the currently filtered) tickets for Excel/Sheets.
 
 **New tabs after key moments**
@@ -41,8 +42,8 @@ Everything users and staff enter is stored in SQLite and surfaced on the **Dashb
 - When personnel/admin mark a job done (or close it), a new tab opens on the dashboard
   (`/?view=dashboard&job=N`) with that job's full record and activity log on top and
   the job highlighted in the completed jobs log.
-- Open dashboards update live: other tabs in the same browser refresh immediately,
-  and every open dashboard re-checks the server every 20 seconds.
+- Open dashboards and ticket lists update live: other tabs in the same browser refresh
+  immediately, and every open dashboard/ticket list re-checks the server every 20 seconds.
 - If the browser blocks the new tab, a notice with a link appears instead.
 
 Users see dashboard numbers for their own tickets only; personnel and admins see everything.
@@ -51,10 +52,20 @@ Existing databases are upgraded automatically on startup: new columns are added 
 older tickets get a backfilled "submitted" event. Tickets that were already Done/Closed
 get their last-updated time as the completion time.
 
-## Roles
+## Roles and login
+
+The login page has two entrances:
+
+| Entrance        | Who               | Lands on            | Tabs                                         |
+|-----------------|-------------------|---------------------|----------------------------------------------|
+| **User login**  | `user`            | Submit a ticket     | Submit a ticket · My requests                |
+| **Admin login** | `personnel`, `admin` | Tickets          | Tickets · Dashboard · Manage users (admin only) |
+
+Each entrance only admits its own roles (enforced by `POST /api/auth/login` via `portal`).
+Only users can self-register; staff accounts are promoted under **Manage users**.
 
 - **user** — submits tickets, sees and closes only their own.
-- **personnel** — sees all tickets, acknowledges/starts/completes them.
+- **personnel** — sees all tickets, acknowledges / marks in progress / marks completed.
 - **admin** — everything personnel can do, plus closing any ticket and managing user roles.
 
 New sign-ups are always created as **user**. An admin promotes accounts to
@@ -110,7 +121,7 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | Method | Path                         | Notes                               |
 |--------|------------------------------|-------------------------------------|
 | POST   | /api/auth/register           | creates a `user` account            |
-| POST   | /api/auth/login              |                                     |
+| POST   | /api/auth/login              | `{ email, password, portal: 'user' \| 'admin' }` |
 | POST   | /api/auth/logout             |                                     |
 | GET    | /api/auth/me                 | current session user                |
 | GET    | /api/tickets                 | scoped by role; filters `status`, `category`, `q`, `from`, `to` |

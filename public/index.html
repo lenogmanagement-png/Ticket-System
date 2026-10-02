@@ -11,17 +11,18 @@
   <div id="auth-view" class="auth-wrap hidden">
     <div class="card auth-card">
       <h1>🎫 Ticketing System</h1>
-      <p class="muted">Submit improvement inquiries and requests.</p>
 
-      <div class="tabs">
-        <button class="tab active" data-tab="login">Log in</button>
-        <button class="tab" data-tab="register">Register</button>
+      <div class="tabs portal-tabs">
+        <button class="tab active" data-portal="user">User login</button>
+        <button class="tab" data-portal="admin">Admin login</button>
       </div>
+
+      <p id="portal-hint" class="muted portal-hint">Submit a new request or follow up on yours.</p>
 
       <form id="login-form" class="auth-form">
         <input type="email" name="email" placeholder="Email" autocomplete="username" required />
         <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
-        <button type="submit" class="btn primary">Log in</button>
+        <button type="submit" class="btn primary">Log in as user</button>
       </form>
 
       <form id="register-form" class="auth-form hidden">
@@ -31,6 +32,13 @@
         <button type="submit" class="btn primary">Create account</button>
       </form>
 
+      <p id="register-toggle" class="muted auth-switch">
+        New here? <button type="button" class="link-btn" data-show="register">Create an account</button>
+      </p>
+      <p id="login-toggle" class="muted auth-switch hidden">
+        Already have an account? <button type="button" class="link-btn" data-show="login">Log in</button>
+      </p>
+
       <p id="auth-error" class="error hidden"></p>
     </div>
   </div>
@@ -39,18 +47,15 @@
   <div id="app-view" class="hidden">
     <header class="topbar">
       <div class="brand">🎫 Ticketing System</div>
-      <nav class="nav">
-        <button class="nav-link active" data-view="tickets">Tickets</button>
-        <button class="nav-link" data-view="dashboard">Dashboard</button>
-      </nav>
+      <nav id="nav" class="nav"></nav>
       <div class="user-box">
         <span id="user-label"></span>
         <button id="logout-btn" class="btn ghost">Log out</button>
       </div>
     </header>
 
-    <!-- ----- Tickets view ----- -->
-    <main id="tickets-view" class="container">
+    <!-- ----- Submit a ticket (users) ----- -->
+    <main id="submit-view" class="container hidden">
       <section class="card">
         <h2>Submit a ticket</h2>
         <form id="ticket-form" class="ticket-form">
@@ -61,20 +66,35 @@
               <input type="text" name="location" placeholder="e.g. 3rd floor pantry" />
             </label>
             <label>Category
-              <select name="category" class="category-options"></select>
+              <select name="category" class="category-options">
+                <option>General</option>
+                <option>Facilities</option>
+                <option>IT</option>
+                <option>Safety</option>
+                <option>Process</option>
+                <option>Other</option>
+              </select>
             </label>
             <label>Priority
-              <select name="priority" class="priority-options"></select>
+              <select name="priority" class="priority-options">
+                <option>Low</option>
+                <option selected>Medium</option>
+                <option>High</option>
+              </select>
             </label>
           </div>
           <button type="submit" class="btn primary">Submit ticket</button>
         </form>
         <p id="ticket-error" class="error hidden"></p>
+        <p id="ticket-success" class="success hidden"></p>
       </section>
+    </main>
 
+    <!-- ----- Ticket list: "Tickets" for staff, "My requests" for users ----- -->
+    <main id="list-view" class="container hidden">
       <section class="card">
         <div class="list-header">
-          <h2>Tickets</h2>
+          <h2 id="list-title">Tickets</h2>
           <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
         </div>
         <div class="filters">
@@ -87,14 +107,19 @@
             <option value="Done">Done</option>
             <option value="Closed">Closed</option>
           </select>
-          <select id="category-filter" class="category-options" data-all="All categories"></select>
+          <select id="category-filter" class="category-options" data-all="All categories">
+            <option value="">All categories</option>
+          </select>
         </div>
         <div id="tickets"></div>
       </section>
+    </main>
 
-      <!-- Admin-only user management -->
-      <section id="admin-section" class="card hidden">
+    <!-- ----- Manage users (admins) ----- -->
+    <main id="users-view" class="container hidden">
+      <section class="card">
         <h2>Manage users</h2>
+        <p class="muted">New sign-ups are users. Give staff the personnel or admin role here so they can use Admin login.</p>
         <div id="users"></div>
       </section>
     </main>
@@ -135,11 +160,17 @@
 
       <section class="card">
         <div class="list-header">
-          <h2>Completed jobs log</h2>
+          <h2>Request register</h2>
           <a id="export-completed" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export all tickets (CSV)</a>
         </div>
+        <p class="muted chart-sub">Every request and inquiry submitted, open and completed. Updates automatically.</p>
         <div class="filters">
-          <input type="search" id="log-search" placeholder="Search completed jobs…" />
+          <div id="log-filter" class="segmented" role="group" aria-label="Show">
+            <button data-filter="all" class="active">All</button>
+            <button data-filter="open">Open</button>
+            <button data-filter="completed">Completed</button>
+          </div>
+          <input type="search" id="log-search" placeholder="Search requests…" />
         </div>
         <div id="completed-log" class="table-wrap"></div>
       </section>

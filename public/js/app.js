@@ -39,15 +39,34 @@ function showAuthError(msg) {
   e.classList.remove('hidden');
 }
 
-document.querySelectorAll('.tab').forEach((tab) =>
+// The login page has two entrances: User login (submit requests) and Admin login
+// (personnel/admin: track all tickets). Only users can self-register.
+let portal = 'user';
+const PORTAL_HINTS = {
+  user: 'Submit a new request or follow up on yours.',
+  admin: 'For admin and personnel: track and update all inquiries.',
+};
+
+function showAuthForm(which) {
+  const register = which === 'register' && portal === 'user';
+  $('#login-form').classList.toggle('hidden', register);
+  $('#register-form').classList.toggle('hidden', !register);
+  $('#register-toggle').classList.toggle('hidden', register || portal !== 'user');
+  $('#login-toggle').classList.toggle('hidden', !register);
+  $('#auth-error').classList.add('hidden');
+}
+
+document.querySelectorAll('.portal-tabs .tab').forEach((tab) =>
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    tab.classList.add('active');
-    const isLogin = tab.dataset.tab === 'login';
-    $('#login-form').classList.toggle('hidden', !isLogin);
-    $('#register-form').classList.toggle('hidden', isLogin);
-    $('#auth-error').classList.add('hidden');
+    portal = tab.dataset.portal;
+    document.querySelectorAll('.portal-tabs .tab').forEach((t) => t.classList.toggle('active', t === tab));
+    $('#portal-hint').textContent = PORTAL_HINTS[portal];
+    $('#login-form button[type=submit]').textContent = portal === 'admin' ? 'Log in as admin' : 'Log in as user';
+    showAuthForm('login');
   })
+);
+document.querySelectorAll('.link-btn[data-show]').forEach((b) =>
+  b.addEventListener('click', () => showAuthForm(b.dataset.show))
 );
 
 $('#login-form').addEventListener('submit', async (e) => {
@@ -56,8 +75,9 @@ $('#login-form').addEventListener('submit', async (e) => {
   try {
     const { user } = await api('/auth/login', {
       method: 'POST',
-      body: { email: f.email.value, password: f.password.value },
+      body: { email: f.email.value, password: f.password.value, portal },
     });
+    f.reset();
     enterApp(user);
   } catch (err) {
     showAuthError(err.message);
@@ -82,6 +102,8 @@ $('#register-form').addEventListener('submit', async (e) => {
 $('#logout-btn').addEventListener('click', async () => {
   await api('/auth/logout', { method: 'POST' });
   currentUser = null;
+  currentView = null;
+  showAuthForm('login');
   $('#app-view').classList.add('hidden');
   $('#auth-view').classList.remove('hidden');
 });
@@ -91,6 +113,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   const f = e.target;
   const errEl = $('#ticket-error');
   errEl.classList.add('hidden');
+  $('#ticket-success').classList.add('hidden');
   const tab = openPendingTab('Submitting your inquiry…');
   try {
     const { ticket } = await api('/tickets', {
@@ -104,7 +127,9 @@ $('#ticket-form').addEventListener('submit', async (e) => {
       },
     });
     f.reset();
-    loadTickets();
+    const ok = $('#ticket-success');
+    ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${currentUser.role === 'user' ? 'My requests' : 'Tickets'}".`;
+    ok.classList.remove('hidden');
     announceChange();
     sendTab(tab, `/submitted.html?id=${ticket.id}`, `Ticket #${ticket.id} is in the system.`, 'View confirmation');
   } catch (err) {
@@ -141,19 +166,22 @@ function sendTab(tab, url, message, linkLabel) {
 
 // ---------- live updates ----------
 // Any change made in one tab tells the other open tabs to refresh; open
-// dashboards also re-poll the server so changes made by other people appear.
+// dashboards and ticket lists also re-poll the server so changes made by other people appear.
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('ticketing') : null;
 function announceChange() {
   if (channel) channel.postMessage('changed');
 }
 function refreshCurrentView() {
   if (!currentUser) return;
-  if ($('#dashboard-view').classList.contains('hidden')) loadTickets();
-  else loadDashboard();
+  if (currentView === 'dashboard') loadDashboard();
+  else if (currentView === 'mine' || currentView === 'tickets') loadTickets();
 }
 if (channel) channel.onmessage = refreshCurrentView;
 setInterval(() => {
-  if (currentUser && !document.hidden && !$('#dashboard-view').classList.contains('hidden')) loadDashboard();
+  if (!currentUser || document.hidden) return;
+  if (currentView === 'dashboard') loadDashboard();
+  // Don't redraw the list while someone is typing a note or reading a ticket's history.
+  else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden)')) loadTickets();
 }, 20000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshCurrentView();
@@ -168,29 +196,56 @@ $('#status-filter').addEventListener('change', loadTickets);
 $('#category-filter').addEventListener('change', loadTickets);
 
 // ---------- navigation ----------
-document.querySelectorAll('.nav-link').forEach((link) =>
-  link.addEventListener('click', () => showView(link.dataset.view))
-);
+// Users get "Submit a ticket" + "My requests"; personnel/admin get the ticket
+// record and dashboard (admins also manage users). The first tab is the landing page.
+function navFor(role) {
+  if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
+  const tabs = [['tickets', 'Tickets'], ['dashboard', 'Dashboard']];
+  if (role === 'admin') tabs.push(['users', 'Manage users']);
+  return tabs;
+}
+
+const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
+let currentView = null;
+
+function renderNav() {
+  const nav = $('#nav');
+  nav.innerHTML = '';
+  navFor(currentUser.role).forEach(([view, label]) => {
+    const b = el(`<button class="nav-link" data-view="${view}">${esc(label)}</button>`);
+    b.addEventListener('click', () => showView(view));
+    nav.appendChild(b);
+  });
+}
 
 // Deep links: /?view=dashboard&job=8 opens the dashboard with job #8's record on top.
 const urlParams = new URLSearchParams(location.search);
 let focusJob = Number(urlParams.get('job')) || null;
 
 function showView(view) {
-  if (view === 'tickets' && location.search) {
+  const allowed = navFor(currentUser.role).map(([v]) => v);
+  if (!allowed.includes(view)) view = allowed[0];
+  currentView = view;
+  if (view !== 'dashboard' && location.search) {
     history.replaceState(null, '', '/');
     focusJob = null;
   }
   document.querySelectorAll('.nav-link').forEach((l) =>
     l.classList.toggle('active', l.dataset.view === view)
   );
-  $('#tickets-view').classList.toggle('hidden', view !== 'tickets');
-  $('#dashboard-view').classList.toggle('hidden', view !== 'dashboard');
+  Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
+  $(VIEW_PANELS[view]).classList.remove('hidden');
+
   if (view === 'dashboard') loadDashboard();
-  else loadTickets();
+  else if (view === 'users') loadUsers();
+  else if (view === 'mine' || view === 'tickets') {
+    $('#list-title').textContent = view === 'mine' ? 'My requests' : 'Tickets';
+    loadTickets();
+  }
 }
 
-// Category/priority dropdowns are filled from the server's option list.
+// Category/priority dropdowns are refreshed from the server's option list; the
+// options written in index.html are the fallback if that request fails.
 let optionsLoaded = false;
 async function loadOptions() {
   if (optionsLoaded) return;
@@ -212,15 +267,14 @@ async function enterApp(user) {
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#user-label').textContent = `${user.name} · ${user.role}`;
-  $('#admin-section').classList.toggle('hidden', user.role !== 'admin');
-  $('#workload-card').classList.toggle('hidden', user.role === 'user');
+  $('#ticket-success').classList.add('hidden');
+  renderNav();
   try {
     await loadOptions();
   } catch {
     /* form still works with server defaults */
   }
-  showView(urlParams.get('view') === 'dashboard' ? 'dashboard' : 'tickets');
-  if (user.role === 'admin') loadUsers();
+  showView(urlParams.get('view'));
 }
 
 function ticketQuery() {
@@ -672,40 +726,67 @@ function renderWorkload(rows) {
       .join('')}</tbody></table>`;
 }
 
+let logFilter = 'all';
+document.querySelectorAll('#log-filter button').forEach((b) =>
+  b.addEventListener('click', () => {
+    logFilter = b.dataset.filter;
+    document.querySelectorAll('#log-filter button').forEach((x) => x.classList.toggle('active', x === b));
+    renderCompletedLog();
+  })
+);
+
+const hoursBetween = (from, to) =>
+  ((to ? new Date(to.replace(' ', 'T') + 'Z') : new Date()) - new Date(from.replace(' ', 'T') + 'Z')) / 36e5;
+
+// Request register: every ticket, filterable by All / Open / Completed and text.
 function renderCompletedLog() {
   if (!dashData) return;
+  const all = dashData.register;
+  const counts = {
+    all: all.length,
+    open: all.filter((r) => !r.completed_at).length,
+    completed: all.filter((r) => r.completed_at).length,
+  };
+  document.querySelectorAll('#log-filter button').forEach((b) => {
+    const label = { all: 'All', open: 'Open', completed: 'Completed' }[b.dataset.filter];
+    b.textContent = `${label} (${counts[b.dataset.filter]})`;
+  });
+
   const q = $('#log-search').value.trim().toLowerCase();
-  const rows = dashData.completedLog.filter(
+  const rows = all.filter(
     (r) =>
-      !q ||
-      [r.title, r.location, r.category, r.resolution_note, r.completed_by_name, r.created_by_name]
-        .filter(Boolean)
-        .some((v) => v.toLowerCase().includes(q))
+      (logFilter === 'all' || (logFilter === 'open') === !r.completed_at) &&
+      (!q ||
+        [r.title, r.location, r.category, r.status, r.resolution_note, r.completed_by_name, r.created_by_name, r.assigned_to_name]
+          .filter(Boolean)
+          .some((v) => v.toLowerCase().includes(q)))
   );
   if (!rows.length) {
-    $('#completed-log').innerHTML = `<p class="empty">${
-      dashData.completedLog.length ? 'No completed jobs match.' : 'No completed jobs yet.'
-    }</p>`;
+    $('#completed-log').innerHTML = `<p class="empty">${all.length ? 'No requests match.' : 'No requests yet.'}</p>`;
     return;
   }
   $('#completed-log').innerHTML = `<table class="data log">
     <thead><tr>
-      <th>#</th><th>Job</th><th>Location</th><th>Category</th>
-      <th>Requested by</th><th>Completed</th><th>Completed by</th><th>Time taken</th><th>Resolution</th>
+      <th>#</th><th>Request</th><th>Status</th><th>Location</th><th>Category</th><th>Priority</th>
+      <th>Requested by</th><th>Submitted</th><th>Handled by</th><th>Completed</th><th>Time taken</th><th>Resolution</th>
     </tr></thead>
     <tbody>${rows
       .map((r) => {
-        const hours =
-          (new Date(r.completed_at.replace(' ', 'T') + 'Z') - new Date(r.created_at.replace(' ', 'T') + 'Z')) / 36e5;
+        const taken = r.completed_at
+          ? fmtDuration(hoursBetween(r.created_at, r.completed_at))
+          : `<span class="muted">open ${esc(fmtDuration(hoursBetween(r.created_at)))}</span>`;
         return `<tr id="log-row-${r.id}" class="${r.id === focusJob ? 'highlight' : ''}">
           <td class="num">${r.id}</td>
-          <td><strong>${esc(r.title)}</strong> <span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
+          <td><strong>${esc(r.title)}</strong></td>
+          <td><span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
           <td>${esc(r.location || '—')}</td>
           <td>${esc(r.category)}</td>
+          <td>${esc(r.priority)}</td>
           <td>${esc(r.created_by_name)}</td>
-          <td class="nowrap">${esc(fmtDate(r.completed_at))}</td>
-          <td>${esc(r.completed_by_name || '—')}</td>
-          <td class="nowrap">${esc(fmtDuration(hours))}</td>
+          <td class="nowrap">${esc(fmtDate(r.created_at))}</td>
+          <td>${esc(r.completed_by_name || r.assigned_to_name || '—')}</td>
+          <td class="nowrap">${r.completed_at ? esc(fmtDate(r.completed_at)) : '—'}</td>
+          <td class="nowrap">${taken}</td>
           <td class="note-cell">${esc(r.resolution_note || '—')}</td>
         </tr>`;
       })

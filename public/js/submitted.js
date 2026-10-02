@@ -73,7 +73,8 @@ function render(t) {
     </dl>
 
     <div class="confirm-actions">
-      <a class="btn primary" href="/">Back to my tickets</a>
+      <a class="btn primary" href="/?view=mine">View my requests</a>
+      <a class="btn ghost" href="/?view=submit">Submit another</a>
       <button class="btn ghost" onclick="window.print()">Print</button>
     </div>
     <p class="muted confirm-foot">This page updates automatically as the team works on your request.</p>
