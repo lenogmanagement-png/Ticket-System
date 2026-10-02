@@ -37,3 +37,7 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "workflow.run"
 args = "Start App"
+
+[deployment]
+deploymentTarget = "cloudrun"
+run = "npm install && npm start"
