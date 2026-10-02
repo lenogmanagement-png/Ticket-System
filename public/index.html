@@ -63,8 +63,17 @@
           <input type="text" name="title" placeholder="Short summary, e.g. Install a water dispenser" required />
           <textarea name="description" placeholder="Describe the improvement, inquiry, or request in detail…" rows="3" required></textarea>
           <div class="form-row">
-            <label>Location
-              <input type="text" name="location" placeholder="e.g. 3rd floor pantry" />
+            <label>Department
+              <select name="department" class="department-options" required>
+                <option value="" disabled selected>Select department</option>
+                <option>HR</option>
+                <option>Finance</option>
+                <option>Sales</option>
+                <option>Procurement</option>
+                <option>Project</option>
+                <option>Operation</option>
+                <option>Others</option>
+              </select>
             </label>
             <label>Category
               <select name="category" class="category-options">
@@ -99,7 +108,7 @@
           <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
         </div>
         <div class="filters">
-          <input type="search" id="ticket-search" placeholder="Search title, description, location…" />
+          <input type="search" id="ticket-search" placeholder="Search title, description, department…" />
           <select id="status-filter">
             <option value="">All statuses</option>
             <option value="New">New</option>

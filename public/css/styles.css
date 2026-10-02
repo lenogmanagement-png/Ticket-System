@@ -150,7 +150,7 @@ textarea { resize: vertical; }
 .nav-link.active { background: #e0edff; color: var(--primary); }
 
 /* ---------- Ticket extras ---------- */
-.form-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.6rem; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
 .form-row label { font-size: 0.8rem; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; gap: 0.2rem; }
 .form-row label > * { font-size: 1rem; font-weight: 400; color: var(--ink); }
 .filters { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }

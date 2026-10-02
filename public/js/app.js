@@ -127,7 +127,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
       body: {
         title: f.title.value,
         description: f.description.value,
-        location: f.location.value,
+        department: f.department.value,
         category: f.category.value,
         priority: f.priority.value,
       },
@@ -258,7 +258,14 @@ function showView(view) {
 let optionsLoaded = false;
 async function loadOptions() {
   if (optionsLoaded) return;
-  const { categories, priorities } = await api('/dashboard/options');
+  const { categories, priorities, departments } = await api('/dashboard/options');
+  if (departments) {
+    document.querySelectorAll('.department-options').forEach((sel) => {
+      sel.innerHTML =
+        '<option value="" disabled selected>Select department</option>' +
+        departments.map((d) => `<option>${esc(d)}</option>`).join('');
+    });
+  }
   document.querySelectorAll('.category-options').forEach((sel) => {
     const all = sel.dataset.all ? `<option value="">${esc(sel.dataset.all)}</option>` : '';
     sel.innerHTML = all + categories.map((c) => `<option>${esc(c)}</option>`).join('');
@@ -342,6 +349,7 @@ function renderTicket(t) {
         <div>
           <p class="ticket-title">#${t.id} · ${esc(t.title)}</p>
           <div class="chips">
+            ${t.department ? `<span class="chip">🏢 ${esc(t.department)}</span>` : ''}
             ${t.location ? `<span class="chip">📍 ${esc(t.location)}</span>` : ''}
             <span class="chip">${esc(t.category)}</span>
             <span class="chip prio-${esc(t.priority)}">${esc(t.priority)} priority</span>
@@ -699,7 +707,8 @@ async function renderJobRecord() {
     </div>
     <dl class="rec-grid">
       ${field('Description', t.description)}
-      ${field('Location', t.location)}
+      ${field('Department', t.department)}
+      ${t.location ? field('Location', t.location) : ''}
       ${field('Category', t.category)}
       ${field('Priority', t.priority)}
       ${field('Requested by', t.created_by_name)}
@@ -845,7 +854,7 @@ function renderCompletedLog() {
     (r) =>
       (logFilter === 'all' || (logFilter === 'open') === !r.completed_at) &&
       (!q ||
-        [r.title, r.location, r.category, r.status, r.resolution_note, r.completed_by_name, r.created_by_name, r.assigned_to_name]
+        [r.title, r.department, r.location, r.category, r.status, r.resolution_note, r.completed_by_name, r.created_by_name, r.assigned_to_name]
           .filter(Boolean)
           .some((v) => v.toLowerCase().includes(q)))
   );
@@ -855,7 +864,7 @@ function renderCompletedLog() {
   }
   $('#completed-log').innerHTML = `<table class="data log">
     <thead><tr>
-      <th>#</th><th>Request</th><th>Status</th><th>Location</th><th>Category</th><th>Priority</th>
+      <th>#</th><th>Request</th><th>Status</th><th>Department</th><th>Category</th><th>Priority</th>
       <th>Requested by</th><th>Submitted</th><th>Handled by</th><th>Completed</th><th>Time taken</th><th>Resolution</th>
     </tr></thead>
     <tbody>${rows
@@ -867,7 +876,7 @@ function renderCompletedLog() {
           <td class="num">${r.id}</td>
           <td><strong>${esc(r.title)}</strong></td>
           <td><span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
-          <td>${esc(r.location || '—')}</td>
+          <td>${esc(r.department || r.location || '—')}</td>
           <td>${esc(r.category)}</td>
           <td>${esc(r.priority)}</td>
           <td>${esc(r.created_by_name)}</td>

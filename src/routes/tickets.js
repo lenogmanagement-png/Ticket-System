@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth } from '../middleware.js';
-import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES } from '../workflow.js';
+import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -48,9 +48,11 @@ function buildFilters(req) {
     params.push(category);
   }
   if (q && q.trim()) {
-    clauses.push("(t.title LIKE ? OR t.description LIKE ? OR IFNULL(t.location, '') LIKE ?)");
+    clauses.push(
+      "(t.title LIKE ? OR t.description LIKE ? OR IFNULL(t.department, '') LIKE ? OR IFNULL(t.location, '') LIKE ?)"
+    );
     const like = `%${q.trim()}%`;
-    params.push(like, like, like);
+    params.push(like, like, like, like);
   }
   if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
     clauses.push('date(t.created_at) >= ?');
@@ -82,6 +84,7 @@ router.get('/export.csv', (req, res) => {
     ['ID', 'id'],
     ['Title', 'title'],
     ['Description', 'description'],
+    ['Department', 'department'],
     ['Location', 'location'],
     ['Category', 'category'],
     ['Priority', 'priority'],
@@ -151,12 +154,15 @@ router.get('/:id/history', (req, res) => {
 router.post('/', (req, res) => {
   const title = (req.body.title || '').trim();
   const description = (req.body.description || '').trim();
-  const location = (req.body.location || '').trim() || null;
+  const department = req.body.department || '';
   const category = req.body.category || 'General';
   const priority = req.body.priority || 'Medium';
 
   if (!title || !description) {
     return res.status(400).json({ error: 'Title and description are required.' });
+  }
+  if (!DEPARTMENTS.includes(department)) {
+    return res.status(400).json({ error: `Please choose a department: ${DEPARTMENTS.join(', ')}.` });
   }
   if (!CATEGORIES.includes(category)) {
     return res.status(400).json({ error: `Category must be one of: ${CATEGORIES.join(', ')}.` });
@@ -168,10 +174,10 @@ router.post('/', (req, res) => {
   const id = db.transaction(() => {
     const info = db
       .prepare(
-        `INSERT INTO tickets (title, description, location, category, priority, created_by)
+        `INSERT INTO tickets (title, description, department, category, priority, created_by)
          VALUES (?, ?, ?, ?, ?, ?)`
       )
-      .run(title, description, location, category, priority, req.user.id);
+      .run(title, description, department, category, priority, req.user.id);
     logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
     return info.lastInsertRowid;
   })();

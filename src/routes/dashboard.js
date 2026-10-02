@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth } from '../middleware.js';
-import { STATUSES, CATEGORIES, PRIORITIES } from '../workflow.js';
+import { STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 
 const router = Router();
 router.use(requireAuth);
 
 // Form options, so the frontend doesn't hard-code them.
 router.get('/options', (req, res) => {
-  res.json({ statuses: STATUSES, categories: CATEGORIES, priorities: PRIORITIES });
+  res.json({ statuses: STATUSES, categories: CATEGORIES, priorities: PRIORITIES, departments: DEPARTMENTS });
 });
 
 // Aggregated numbers for the dashboard. Plain users get stats for their own
@@ -80,7 +80,7 @@ router.get('/', (req, res) => {
   // The request register: every inquiry ever submitted, open and completed,
   // most recently active first.
   const register = all(`
-    SELECT t.id, t.title, t.location, t.category, t.priority, t.status,
+    SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status,
            t.created_at, t.updated_at, t.completed_at, t.resolution_note,
            c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
     FROM tickets t

@@ -60,7 +60,8 @@ const ticketCols = new Set(db.prepare('PRAGMA table_info(tickets)').all().map((c
 const addColumn = (name, ddl) => {
   if (!ticketCols.has(name)) db.exec(`ALTER TABLE tickets ADD COLUMN ${name} ${ddl}`);
 };
-addColumn('location',        'TEXT');
+addColumn('location',        'TEXT'); // free-text location (older tickets only)
+addColumn('department',      'TEXT');
 addColumn('category',        "TEXT NOT NULL DEFAULT 'General'");
 addColumn('priority',        "TEXT NOT NULL DEFAULT 'Medium'");
 addColumn('completed_at',    'TEXT');

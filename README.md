@@ -22,7 +22,7 @@ New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ─
 
 Everything users and staff enter is stored in SQLite and surfaced on the **Dashboard** tab.
 
-- **Ticket details** — title, description, location, category, priority.
+- **Ticket details** — title, description, department (HR, Finance, Sales, Procurement, Project, Operation, Others), category, priority. (Older tickets may also carry a free-text location.)
 - **Completion record** — when a job is marked done, the app stores *when* it was
   completed, *who* completed it, and an optional **resolution note** ("what was done").
 - **Activity log** (`ticket_events`) — an append-only history of every submit /
@@ -136,7 +136,7 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | GET    | /api/tickets/export.csv      | same filters; CSV download          |
 | GET    | /api/tickets/:id             |                                     |
 | GET    | /api/tickets/:id/history     | activity log for one ticket         |
-| POST   | /api/tickets                 | `{ title, description, location?, category?, priority? }` |
+| POST   | /api/tickets                 | `{ title, description, department, category?, priority? }` |
 | POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |
 | GET    | /api/dashboard               | aggregated stats + completed jobs log |
 | GET    | /api/dashboard/options       | categories / priorities / statuses  |

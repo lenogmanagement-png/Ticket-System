@@ -62,7 +62,8 @@ function render(t) {
     <dl class="rec-grid">
       <div class="rec-field"><dt>Request</dt><dd>${esc(t.title)}</dd></div>
       <div class="rec-field"><dt>Details</dt><dd>${esc(t.description)}</dd></div>
-      <div class="rec-field"><dt>Location</dt><dd>${esc(t.location || '—')}</dd></div>
+      <div class="rec-field"><dt>Department</dt><dd>${esc(t.department || '—')}</dd></div>
+      ${t.location ? `<div class="rec-field"><dt>Location</dt><dd>${esc(t.location)}</dd></div>` : ''}
       <div class="rec-field"><dt>Category</dt><dd>${esc(t.category)}</dd></div>
       <div class="rec-field"><dt>Priority</dt><dd>${esc(t.priority)}</dd></div>
       <div class="rec-field"><dt>Submitted</dt><dd>${esc(fmtDate(t.created_at))} by ${esc(t.created_by_name)}</dd></div>
