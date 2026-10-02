@@ -33,7 +33,7 @@ const ACTION_LABELS = {
 let currentUser = null;
 
 // The 'personnel' role is shown to people as "management".
-const ROLE_LABELS = { user: 'user', personnel: 'management', admin: 'admin' };
+const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admin' };
 const roleLabel = (r) => ROLE_LABELS[r] || r;
 
 // ---------- auth view ----------

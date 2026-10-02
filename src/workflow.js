@@ -11,7 +11,7 @@
 export const STATUSES = ['New', 'Acknowledged', 'In Progress', 'Done', 'Closed'];
 
 // The 'personnel' role is shown to people as "management".
-export const ROLE_LABELS = { user: 'user', personnel: 'management', admin: 'admin' };
+export const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admin' };
 
 // action -> { from: <required current status(es)>, to: <next status>, roles: [...] }
 export const TRANSITIONS = {
