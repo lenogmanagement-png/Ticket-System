@@ -2,7 +2,7 @@ modules = ["nodejs-20"]
 
 # Classic "Run" button entry point. Installs deps on first boot (node_modules
 # may be absent on a fresh Repl) then starts the Express server.
-run = "node server.js"
+run = "npm start"
 
 [[ports]]
 localPort = 5000
@@ -26,7 +26,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "node server.js"
+args = "npm start"
 waitForPort = 5000
 
 [[workflows.workflow]]
