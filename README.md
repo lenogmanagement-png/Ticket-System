@@ -12,11 +12,11 @@ New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ─
 | Action        | Who can do it            | From → To                       |
 |---------------|--------------------------|---------------------------------|
 | submit        | any logged-in user       | → New                           |
-| acknowledge   | personnel, admin         | New → Acknowledged (auto-assigns to that person) |
-| start         | personnel, admin         | Acknowledged → In Progress      |
-| complete      | personnel, admin         | In Progress → Done              |
-| close         | ticket owner, admin      | Done → Closed (admin may close from any state) |
-| reopen        | personnel, admin         | Done/Closed → In Progress       |
+| acknowledge   | admin                    | New → Acknowledged (auto-assigns to that person) |
+| start         | admin                    | Acknowledged → In Progress      |
+| complete      | admin                    | In Progress → Done              |
+| close         | ticket owner (user), admin | Done → Closed (admin may close from any state) |
+| reopen        | admin                    | Done/Closed → In Progress       |
 
 ## Record keeping & dashboard
 
@@ -56,12 +56,13 @@ get their last-updated time as the completion time.
 
 The login page has two entrances:
 
-| Entrance        | Who               | Lands on            | Tabs                                         |
-|-----------------|-------------------|---------------------|----------------------------------------------|
-| **User login**  | `user`            | Submit a ticket     | Submit a ticket · My requests                |
-| **Admin login** | `personnel`, `admin` | Tickets          | Tickets · Dashboard · Manage users (admin only) |
+| Entrance        | Who                       | Lands on        | Tabs                                                     |
+|-----------------|---------------------------|-----------------|----------------------------------------------------------|
+| **User login**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
+| **User login** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
+| **Admin login** | `admin`                   | Tickets         | Tickets · Dashboard · Manage users                        |
 
-Each entrance only admits its own roles (enforced by `POST /api/auth/login` via `portal`).
+Users can't use Admin login and admins can't use User login (enforced by `POST /api/auth/login` via `portal`).
 Only users can self-register; staff accounts are promoted under **Manage users**.
 
 ### Account approval
@@ -73,8 +74,10 @@ approved later. Who approved/rejected an account and when is recorded. Accounts 
 before this feature stay active.
 
 - **user** — submits tickets, sees and closes only their own.
-- **personnel** (shown as **management** in the app) — sees all tickets, acknowledges / marks in progress / marks completed.
-- **admin** — everything personnel can do, plus closing any ticket and managing user roles.
+- **personnel** (shown as **Management**) — sees all tickets, their history and the dashboard
+  (and can export CSV), and can submit tickets. Cannot update or close tickets, or manage accounts.
+- **admin** — acknowledges / marks in progress / marks completed / reopens any ticket,
+  closes any ticket, and manages/approves accounts.
 
 New sign-ups are always created as **user**. An admin promotes accounts to
 personnel/admin from the "Manage users" panel.

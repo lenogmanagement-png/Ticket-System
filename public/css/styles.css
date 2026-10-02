@@ -351,3 +351,8 @@ table.data tr.highlight td:first-child { box-shadow: inset 3px 0 0 var(--success
 .kpi-value { color: var(--green-900); }
 a { color: var(--primary); }
 input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+
+.readonly-note {
+  background: var(--mint-50); border: 1px solid var(--mint-200); color: var(--ink-2);
+  border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.85rem; margin: 0 0 0.9rem;
+}

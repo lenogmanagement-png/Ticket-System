@@ -56,13 +56,13 @@ router.post('/login', (req, res) => {
     return res.status(403).json({ error: 'Your account request was not approved. Please contact an admin.' });
   }
 
-  // The login page has separate User and Admin entrances; each only admits its own roles.
-  const isStaff = user.role === 'personnel' || user.role === 'admin';
-  if (req.body.portal === 'admin' && !isStaff) {
+  // The login page has separate User and Admin entrances. Users only use User login,
+  // admins only Admin login; management (read-only staff) may use either.
+  if (req.body.portal === 'admin' && user.role === 'user') {
     return res.status(403).json({ error: 'This account does not have admin access. Please use User login.' });
   }
-  if (req.body.portal === 'user' && isStaff) {
-    return res.status(403).json({ error: 'Admin and management accounts sign in with Admin login.' });
+  if (req.body.portal === 'user' && user.role === 'admin') {
+    return res.status(403).json({ error: 'Admin accounts sign in with Admin login.' });
   }
 
   req.session.userId = user.id;

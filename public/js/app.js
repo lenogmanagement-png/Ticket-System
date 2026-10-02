@@ -48,8 +48,8 @@ function showAuthError(msg) {
 // (personnel/admin: track all tickets). Only users can self-register.
 let portal = 'user';
 const PORTAL_HINTS = {
-  user: 'Submit a new request or follow up on yours.',
-  admin: 'For admin and management: track and update all inquiries.',
+  user: 'Submit a new request or follow up on yours. Management can view the dashboard here too.',
+  admin: 'For admins: track and update all inquiries.',
 };
 
 function showAuthForm(which) {
@@ -138,7 +138,8 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     });
     f.reset();
     const ok = $('#ticket-success');
-    ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${currentUser.role === 'user' ? 'My requests' : 'Tickets'}".`;
+    const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
+    ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
     ok.classList.remove('hidden');
     announceChange();
     sendTab(tab, `/submitted.html?id=${ticket.id}`, `Ticket #${ticket.id} is in the system.`, 'View confirmation');
@@ -210,11 +211,13 @@ $('#category-filter').addEventListener('change', loadTickets);
 // ---------- navigation ----------
 // Users get "Submit a ticket" + "My requests"; personnel/admin get the ticket
 // record and dashboard (admins also manage users). The first tab is the landing page.
+// Management (role 'personnel'): the dashboard and all tickets (view-only), plus submitting.
 function navFor(role) {
   if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
-  const tabs = [['tickets', 'Tickets'], ['dashboard', 'Dashboard']];
-  if (role === 'admin') tabs.push(['users', 'Manage users']);
-  return tabs;
+  if (role === 'personnel') {
+    return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket']];
+  }
+  return [['tickets', 'Tickets'], ['dashboard', 'Dashboard'], ['users', 'Manage users']];
 }
 
 const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
@@ -252,7 +255,9 @@ function showView(view) {
   if (view === 'dashboard') loadDashboard();
   else if (view === 'users') loadUsers();
   else if (view === 'mine' || view === 'tickets') {
-    $('#list-title').textContent = view === 'mine' ? 'My requests' : 'Tickets';
+    $('#list-title').textContent =
+      view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+    $('#readonly-note').classList.toggle('hidden', !(view === 'tickets' && currentUser.role === 'personnel'));
     loadTickets();
   }
 }
@@ -304,6 +309,7 @@ async function enterApp(user) {
 
 function ticketQuery() {
   const params = new URLSearchParams();
+  if (currentView === 'mine' && currentUser.role !== 'user') params.set('mine', '1');
   const status = $('#status-filter').value;
   const category = $('#category-filter').value;
   const q = $('#ticket-search').value.trim();
@@ -392,7 +398,7 @@ function renderTicket(t) {
 
   // Staff finishing a job (mark done / close) get its full record on the dashboard in a new tab.
   const opensRecord = (action) =>
-    currentUser.role !== 'user' && (action === 'complete' || action === 'close');
+    currentUser.role === 'admin' && (action === 'complete' || action === 'close');
 
   async function send(action, note) {
     const tab = opensRecord(action) ? openPendingTab('Recording job…') : null;

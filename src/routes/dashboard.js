@@ -72,7 +72,9 @@ router.get('/', (req, res) => {
                    WHERE t.assigned_to = u.id AND t.status IN ('Acknowledged', 'In Progress')) AS open,
                  (SELECT COUNT(*) FROM tickets t WHERE t.completed_by = u.id) AS completed
           FROM users u
-          WHERE u.role IN ('personnel', 'admin')
+          -- Admins handle jobs; anyone else appears only if they have handled one.
+          WHERE u.role = 'admin'
+             OR EXISTS (SELECT 1 FROM tickets t WHERE t.assigned_to = u.id OR t.completed_by = u.id)
           ORDER BY completed DESC, open DESC, u.name
         `)
         .all();

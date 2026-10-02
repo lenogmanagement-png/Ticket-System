@@ -35,7 +35,8 @@ function buildFilters(req) {
   const clauses = [];
   const params = [];
 
-  if (req.user.role === 'user') {
+  // ?mine=1 limits staff to their own tickets (the "My requests" tab).
+  if (req.user.role === 'user' || req.query.mine === '1') {
     clauses.push('t.created_by = ?');
     params.push(req.user.id);
   }
@@ -151,6 +152,9 @@ router.get('/:id/history', (req, res) => {
   res.json({ events });
 });
 
+// Management ('personnel') accounts may submit tickets but not change them.
+const VIEW_ONLY = 'Management accounts have view-only access and cannot change tickets.';
+
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', (req, res) => {
   const title = (req.body.title || '').trim();
@@ -191,6 +195,7 @@ router.post('/', (req, res) => {
 // Optional body: { note } — stored in the activity log; for "complete" it is
 // also saved as the ticket's resolution note.
 router.post('/:id/:action', (req, res) => {
+  if (req.user.role === 'personnel') return res.status(403).json({ error: VIEW_ONLY });
   const { id, action } = req.params;
   const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
   if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
