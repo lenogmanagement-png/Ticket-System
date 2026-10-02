@@ -32,6 +32,10 @@ const ACTION_LABELS = {
 
 let currentUser = null;
 
+// The 'personnel' role is shown to people as "management".
+const ROLE_LABELS = { user: 'user', personnel: 'management', admin: 'admin' };
+const roleLabel = (r) => ROLE_LABELS[r] || r;
+
 // ---------- auth view ----------
 function showAuthError(msg) {
   $('#auth-success').classList.add('hidden');
@@ -45,7 +49,7 @@ function showAuthError(msg) {
 let portal = 'user';
 const PORTAL_HINTS = {
   user: 'Submit a new request or follow up on yours.',
-  admin: 'For admin and personnel: track and update all inquiries.',
+  admin: 'For admin and management: track and update all inquiries.',
 };
 
 function showAuthForm(which) {
@@ -152,7 +156,7 @@ function openPendingTab(message) {
   const tab = window.open('', '_blank');
   if (tab) {
     tab.document.title = message;
-    tab.document.body.innerHTML = `<p style="font-family:sans-serif;padding:2rem;color:#52606d">${esc(message)}</p>`;
+    tab.document.body.innerHTML = `<p style="font-family:sans-serif;padding:2rem;color:#34514a">${esc(message)}</p>`;
   }
   return tab;
 }
@@ -286,7 +290,7 @@ async function enterApp(user) {
   currentUser = user;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
-  $('#user-label').textContent = `${user.name} · ${user.role}`;
+  $('#user-label').textContent = `${user.name} · ${roleLabel(user.role)}`;
   $('#ticket-success').classList.add('hidden');
   renderNav();
   try {
@@ -604,7 +608,7 @@ function renderUser(u) {
       </div>
       <select>
         ${['user', 'personnel', 'admin']
-          .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${r}</option>`)
+          .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
           .join('')}
       </select>
     </div>
@@ -817,7 +821,7 @@ function renderCategoryTable(rows) {
 
 function renderWorkload(rows) {
   if (!rows.length) {
-    $('#workload-table').innerHTML = '<p class="empty">No personnel yet.</p>';
+    $('#workload-table').innerHTML = '<p class="empty">No management or admin staff yet.</p>';
     return;
   }
   $('#workload-table').innerHTML = `<table class="data">

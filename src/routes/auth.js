@@ -62,7 +62,7 @@ router.post('/login', (req, res) => {
     return res.status(403).json({ error: 'This account does not have admin access. Please use User login.' });
   }
   if (req.body.portal === 'user' && isStaff) {
-    return res.status(403).json({ error: 'Admin and personnel accounts sign in with Admin login.' });
+    return res.status(403).json({ error: 'Admin and management accounts sign in with Admin login.' });
   }
 
   req.session.userId = user.id;

@@ -73,7 +73,7 @@ approved later. Who approved/rejected an account and when is recorded. Accounts 
 before this feature stay active.
 
 - **user** — submits tickets, sees and closes only their own.
-- **personnel** — sees all tickets, acknowledges / marks in progress / marks completed.
+- **personnel** (shown as **management** in the app) — sees all tickets, acknowledges / marks in progress / marks completed.
 - **admin** — everything personnel can do, plus closing any ticket and managing user roles.
 
 New sign-ups are always created as **user**. An admin promotes accounts to

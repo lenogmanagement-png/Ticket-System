@@ -5,7 +5,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "exec node server.js",
     "seed": "node src/seed.js"
   },
   "license": "MIT",

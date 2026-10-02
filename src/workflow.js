@@ -10,6 +10,9 @@
 
 export const STATUSES = ['New', 'Acknowledged', 'In Progress', 'Done', 'Closed'];
 
+// The 'personnel' role is shown to people as "management".
+export const ROLE_LABELS = { user: 'user', personnel: 'management', admin: 'admin' };
+
 // action -> { from: <required current status(es)>, to: <next status>, roles: [...] }
 export const TRANSITIONS = {
   acknowledge: { from: ['New'],          to: 'Acknowledged', roles: ['personnel', 'admin'] },
@@ -30,7 +33,8 @@ export function canTransition(action, ticket, user) {
   if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
 
   if (!t.roles.includes(user.role)) {
-    return { ok: false, status: 403, message: `Your role (${user.role}) cannot ${action} a ticket.` };
+    const role = ROLE_LABELS[user.role] || user.role;
+    return { ok: false, status: 403, message: `Your role (${role}) cannot ${action} a ticket.` };
   }
 
   // A plain user may only close tickets they created.
