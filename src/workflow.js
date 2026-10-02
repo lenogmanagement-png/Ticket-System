@@ -1,0 +1,62 @@
+// Central definition of the ticket lifecycle and who may perform each transition.
+//
+// Lifecycle:
+//   New ──(acknowledge)──▶ Acknowledged ──(start)──▶ In Progress ──(complete)──▶ Done ──(close)──▶ Closed
+//
+// Who can do what:
+//   - user:      creates tickets; may close their OWN ticket once it is Done
+//   - personnel: acknowledge / start / complete any ticket
+//   - admin:     everything personnel can do, plus close any ticket at any stage
+
+export const STATUSES = ['New', 'Acknowledged', 'In Progress', 'Done', 'Closed'];
+
+// action -> { from: <required current status(es)>, to: <next status>, roles: [...] }
+export const TRANSITIONS = {
+  acknowledge: { from: ['New'],          to: 'Acknowledged', roles: ['personnel', 'admin'] },
+  start:       { from: ['Acknowledged'], to: 'In Progress',  roles: ['personnel', 'admin'] },
+  complete:    { from: ['In Progress'],  to: 'Done',         roles: ['personnel', 'admin'] },
+  // Closing: the ticket owner may close once Done; an admin may close from any non-closed state.
+  close:       { from: ['Done'],         to: 'Closed',       roles: ['user', 'admin'] },
+  // Reopen lets an owner/admin send a Closed or Done ticket back into the queue.
+  reopen:      { from: ['Done', 'Closed'], to: 'In Progress', roles: ['personnel', 'admin'] },
+};
+
+/**
+ * Decide whether `user` can apply `action` to `ticket`.
+ * Returns { ok: true } or { ok: false, status, message }.
+ */
+export function canTransition(action, ticket, user) {
+  const t = TRANSITIONS[action];
+  if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
+
+  if (!t.roles.includes(user.role)) {
+    return { ok: false, status: 403, message: `Your role (${user.role}) cannot ${action} a ticket.` };
+  }
+
+  // A plain user may only close tickets they created.
+  if (user.role === 'user' && ticket.created_by !== user.id) {
+    return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
+  }
+
+  // Admins may close from any non-closed state; everyone else must follow the exact "from" set.
+  const adminCloseAnytime =
+    action === 'close' && user.role === 'admin' && ticket.status !== 'Closed';
+
+  if (!t.from.includes(ticket.status) && !adminCloseAnytime) {
+    return {
+      ok: false,
+      status: 409,
+      message: `Cannot ${action} a ticket in status "${ticket.status}".`,
+    };
+  }
+
+  return { ok: true, to: t.to };
+}
+
+/**
+ * List the actions `user` is allowed to perform on `ticket` right now.
+ * Used by the API so the frontend can show only the relevant buttons.
+ */
+export function availableActions(ticket, user) {
+  return Object.keys(TRANSITIONS).filter((action) => canTransition(action, ticket, user).ok);
+}

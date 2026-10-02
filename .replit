@@ -1,0 +1,35 @@
+modules = ["nodejs-20"]
+
+# Classic "Run" button entry point. Installs deps on first boot (node_modules
+# may be absent on a fresh Repl) then starts the Express server.
+run = "npm install && npm start"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+# Replit's Run button launches the installed app and waits for its preview port.
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Start App"
+mode = "sequential"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm start"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start App"

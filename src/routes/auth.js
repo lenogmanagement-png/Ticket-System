@@ -1,0 +1,61 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import db from '../db.js';
+
+const router = Router();
+
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+
+// Register. By default anyone self-registering becomes a plain "user".
+// Elevated roles (personnel/admin) are assigned by an admin via /api/users.
+router.post('/register', (req, res) => {
+  const name = (req.body.name || '').trim();
+  const email = (req.body.email || '').trim().toLowerCase();
+  const password = req.body.password || '';
+
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required.' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+  }
+
+  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  if (exists) {
+    return res.status(409).json({ error: 'An account with that email already exists.' });
+  }
+
+  const hash = bcrypt.hashSync(password, 10);
+  const info = db
+    .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+    .run(name, email, hash, 'user');
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+  req.session.userId = user.id;
+  res.status(201).json({ user: publicUser(user) });
+});
+
+router.post('/login', (req, res) => {
+  const email = (req.body.email || '').trim().toLowerCase();
+  const password = req.body.password || '';
+
+  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  req.session.userId = user.id;
+  res.json({ user: publicUser(user) });
+});
+
+router.post('/logout', (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
+
+// Who am I? Used by the frontend to restore session state on load.
+router.get('/me', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Not authenticated.' });
+  res.json({ user: publicUser(req.user) });
+});
+
+export default router;
