@@ -43,16 +43,17 @@ function buildFilters(req) {
     clauses.push('t.status = ?');
     params.push(status);
   }
-  if (category && CATEGORIES.includes(category)) {
+  // Any value is accepted here so older tickets with retired categories stay filterable.
+  if (category) {
     clauses.push('t.category = ?');
     params.push(category);
   }
   if (q && q.trim()) {
     clauses.push(
-      "(t.title LIKE ? OR t.description LIKE ? OR IFNULL(t.department, '') LIKE ? OR IFNULL(t.location, '') LIKE ?)"
+      "(t.title LIKE ? OR t.description LIKE ? OR t.category LIKE ? OR IFNULL(t.department, '') LIKE ? OR IFNULL(t.location, '') LIKE ?)"
     );
     const like = `%${q.trim()}%`;
-    params.push(like, like, like, like);
+    params.push(like, like, like, like, like);
   }
   if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
     clauses.push('date(t.created_at) >= ?');
@@ -155,7 +156,7 @@ router.post('/', (req, res) => {
   const title = (req.body.title || '').trim();
   const description = (req.body.description || '').trim();
   const department = req.body.department || '';
-  const category = req.body.category || 'General';
+  const category = req.body.category || '';
   const priority = req.body.priority || 'Medium';
 
   if (!title || !description) {
@@ -165,7 +166,7 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: `Please choose a department: ${DEPARTMENTS.join(', ')}.` });
   }
   if (!CATEGORIES.includes(category)) {
-    return res.status(400).json({ error: `Category must be one of: ${CATEGORIES.join(', ')}.` });
+    return res.status(400).json({ error: `Please choose a category: ${CATEGORIES.join(', ')}.` });
   }
   if (!PRIORITIES.includes(priority)) {
     return res.status(400).json({ error: `Priority must be one of: ${PRIORITIES.join(', ')}.` });

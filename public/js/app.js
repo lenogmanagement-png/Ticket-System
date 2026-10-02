@@ -267,8 +267,12 @@ async function loadOptions() {
     });
   }
   document.querySelectorAll('.category-options').forEach((sel) => {
-    const all = sel.dataset.all ? `<option value="">${esc(sel.dataset.all)}</option>` : '';
-    sel.innerHTML = all + categories.map((c) => `<option>${esc(c)}</option>`).join('');
+    const first = sel.dataset.all
+      ? `<option value="">${esc(sel.dataset.all)}</option>`
+      : sel.dataset.placeholder
+        ? `<option value="" disabled selected>${esc(sel.dataset.placeholder)}</option>`
+        : '';
+    sel.innerHTML = first + categories.map((c) => `<option>${esc(c)}</option>`).join('');
   });
   document.querySelectorAll('.priority-options').forEach((sel) => {
     sel.innerHTML = priorities

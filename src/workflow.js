@@ -62,6 +62,23 @@ export function availableActions(ticket, user) {
 }
 
 // Ticket classification options shown on the submit form and used by the dashboard.
-export const CATEGORIES = ['General', 'Facilities', 'IT', 'Safety', 'Process', 'Other'];
+// Older tickets may still carry earlier categories (General, Facilities, IT, …).
+export const CATEGORIES = [
+  'System Failure',
+  'Communication Issue',
+  'Resource/Manpower Issue',
+  'Material/Stock Issue',
+  'Equipment Issue',
+  'Document/Record Issue',
+  'Approval/Delay Issue',
+  'Quality Issue',
+  'HSE/Safety Concern',
+  'IT/Connectivity Issue',
+  'Vendor/Supplier Issue',
+  'Customer/Internal Service Issue',
+  'Cost/Waste Issue',
+  'Improvement Opportunity',
+  'Others',
+];
 export const PRIORITIES = ['Low', 'Medium', 'High'];
 export const DEPARTMENTS = ['HR', 'Finance', 'Sales', 'Procurement', 'Project', 'Operation', 'Others'];

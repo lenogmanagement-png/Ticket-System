@@ -76,13 +76,23 @@
               </select>
             </label>
             <label>Category
-              <select name="category" class="category-options">
-                <option>General</option>
-                <option>Facilities</option>
-                <option>IT</option>
-                <option>Safety</option>
-                <option>Process</option>
-                <option>Other</option>
+              <select name="category" class="category-options" data-placeholder="Select category" required>
+                <option value="" disabled selected>Select category</option>
+                <option>System Failure</option>
+                <option>Communication Issue</option>
+                <option>Resource/Manpower Issue</option>
+                <option>Material/Stock Issue</option>
+                <option>Equipment Issue</option>
+                <option>Document/Record Issue</option>
+                <option>Approval/Delay Issue</option>
+                <option>Quality Issue</option>
+                <option>HSE/Safety Concern</option>
+                <option>IT/Connectivity Issue</option>
+                <option>Vendor/Supplier Issue</option>
+                <option>Customer/Internal Service Issue</option>
+                <option>Cost/Waste Issue</option>
+                <option>Improvement Opportunity</option>
+                <option>Others</option>
               </select>
             </label>
             <label>Priority
