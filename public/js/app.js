@@ -24,8 +24,8 @@ async function api(path, { method = 'GET', body } = {}) {
 // Human-friendly label for each lifecycle action.
 const ACTION_LABELS = {
   acknowledge: 'Acknowledge',
-  start: 'Start',
-  complete: 'Mark done',
+  start: 'Mark in progress',
+  complete: 'Mark completed',
   close: 'Close',
   reopen: 'Reopen',
 };
@@ -91,8 +91,9 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   const f = e.target;
   const errEl = $('#ticket-error');
   errEl.classList.add('hidden');
+  const tab = openPendingTab('Submitting your inquiry…');
   try {
-    await api('/tickets', {
+    const { ticket } = await api('/tickets', {
       method: 'POST',
       body: {
         title: f.title.value,
@@ -104,10 +105,58 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     });
     f.reset();
     loadTickets();
+    announceChange();
+    sendTab(tab, `/submitted.html?id=${ticket.id}`, `Ticket #${ticket.id} is in the system.`, 'View confirmation');
   } catch (err) {
+    if (tab) tab.close();
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
   }
+});
+
+// ---------- new-tab pages ----------
+// Browsers only allow window.open() during the click/submit itself, so the tab is
+// opened immediately and pointed at its page once the server has saved the change.
+function openPendingTab(message) {
+  const tab = window.open('', '_blank');
+  if (tab) {
+    tab.document.title = message;
+    tab.document.body.innerHTML = `<p style="font-family:sans-serif;padding:2rem;color:#52606d">${esc(message)}</p>`;
+  }
+  return tab;
+}
+
+// Navigate the pending tab; if the browser blocked it, show a link instead.
+function sendTab(tab, url, message, linkLabel) {
+  if (tab && !tab.closed) {
+    tab.location.href = url;
+    return;
+  }
+  const n = $('#notice');
+  n.innerHTML = `${esc(message)} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel)} ↗</a>
+    <button class="notice-close" aria-label="Dismiss">×</button>`;
+  n.querySelector('.notice-close').addEventListener('click', () => n.classList.add('hidden'));
+  n.classList.remove('hidden');
+}
+
+// ---------- live updates ----------
+// Any change made in one tab tells the other open tabs to refresh; open
+// dashboards also re-poll the server so changes made by other people appear.
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel('ticketing') : null;
+function announceChange() {
+  if (channel) channel.postMessage('changed');
+}
+function refreshCurrentView() {
+  if (!currentUser) return;
+  if ($('#dashboard-view').classList.contains('hidden')) loadTickets();
+  else loadDashboard();
+}
+if (channel) channel.onmessage = refreshCurrentView;
+setInterval(() => {
+  if (currentUser && !document.hidden && !$('#dashboard-view').classList.contains('hidden')) loadDashboard();
+}, 20000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshCurrentView();
 });
 
 let searchTimer;
@@ -123,7 +172,15 @@ document.querySelectorAll('.nav-link').forEach((link) =>
   link.addEventListener('click', () => showView(link.dataset.view))
 );
 
+// Deep links: /?view=dashboard&job=8 opens the dashboard with job #8's record on top.
+const urlParams = new URLSearchParams(location.search);
+let focusJob = Number(urlParams.get('job')) || null;
+
 function showView(view) {
+  if (view === 'tickets' && location.search) {
+    history.replaceState(null, '', '/');
+    focusJob = null;
+  }
   document.querySelectorAll('.nav-link').forEach((l) =>
     l.classList.toggle('active', l.dataset.view === view)
   );
@@ -162,7 +219,7 @@ async function enterApp(user) {
   } catch {
     /* form still works with server defaults */
   }
-  showView('tickets');
+  showView(urlParams.get('view') === 'dashboard' ? 'dashboard' : 'tickets');
   if (user.role === 'admin') loadUsers();
 }
 
@@ -253,9 +310,23 @@ function renderTicket(t) {
   const noteInput = noteBox.querySelector('textarea');
   let pendingAction = null;
 
+  // Staff finishing a job (mark done / close) get its full record on the dashboard in a new tab.
+  const opensRecord = (action) =>
+    currentUser.role !== 'user' && (action === 'complete' || action === 'close');
+
   async function send(action, note) {
-    await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
+    const tab = opensRecord(action) ? openPendingTab('Recording job…') : null;
+    try {
+      await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
+    } catch (err) {
+      if (tab) tab.close();
+      throw err;
+    }
     loadTickets();
+    announceChange();
+    if (opensRecord(action)) {
+      sendTab(tab, `/?view=dashboard&job=${t.id}`, `Job #${t.id} has been recorded.`, 'View job record');
+    }
   }
 
   t.actions.forEach((action) => {
@@ -307,17 +378,7 @@ function renderTicket(t) {
     }
     try {
       const { events } = await api(`/tickets/${t.id}/history`);
-      historyEl.innerHTML = `<ol class="timeline">${events
-        .map(
-          (ev) => `<li>
-            <span class="tl-when">${esc(fmtDate(ev.created_at))}</span>
-            <span><strong>${esc(ev.actor_name || 'Someone')}</strong> ${esc(EVENT_VERBS[ev.action] || ev.action)}
-              ${ev.from_status ? `<span class="muted">(${esc(ev.from_status)} → ${esc(ev.to_status)})</span>` : ''}
-              ${ev.note ? `<div class="tl-note">${esc(ev.note)}</div>` : ''}
-            </span>
-          </li>`
-        )
-        .join('')}</ol>`;
+      historyEl.innerHTML = timelineHtml(events);
       historyEl.classList.remove('hidden');
     } catch (err) {
       alert(err.message);
@@ -328,11 +389,25 @@ function renderTicket(t) {
   return node;
 }
 
+function timelineHtml(events) {
+  return `<ol class="timeline">${events
+    .map(
+      (ev) => `<li>
+        <span class="tl-when">${esc(fmtDate(ev.created_at))}</span>
+        <span><strong>${esc(ev.actor_name || 'Someone')}</strong> ${esc(EVENT_VERBS[ev.action] || ev.action)}
+          ${ev.from_status ? `<span class="muted">(${esc(ev.from_status)} → ${esc(ev.to_status)})</span>` : ''}
+          ${ev.note ? `<div class="tl-note">${esc(ev.note)}</div>` : ''}
+        </span>
+      </li>`
+    )
+    .join('')}</ol>`;
+}
+
 const EVENT_VERBS = {
   submit: 'submitted the ticket',
   acknowledge: 'acknowledged it',
-  start: 'started work',
-  complete: 'marked it done',
+  start: 'marked it in progress',
+  complete: 'marked it completed',
   close: 'closed it',
   reopen: 'reopened it',
 };
@@ -441,6 +516,73 @@ async function loadDashboard() {
   renderCategoryTable(d.byCategory);
   renderWorkload(d.byAssignee);
   renderCompletedLog();
+  renderJobRecord();
+}
+
+// Full record of one job (every field entered + its activity log), shown at the
+// top of the dashboard when opened via /?view=dashboard&job=ID.
+async function renderJobRecord() {
+  const box = $('#job-record');
+  if (!focusJob) {
+    box.classList.add('hidden');
+    return;
+  }
+  let t, events;
+  try {
+    [{ ticket: t }, { events }] = await Promise.all([
+      api(`/tickets/${focusJob}`),
+      api(`/tickets/${focusJob}/history`),
+    ]);
+  } catch (err) {
+    box.innerHTML = `<p class="error">Job #${focusJob}: ${esc(err.message)}</p>`;
+    box.classList.remove('hidden');
+    return;
+  }
+  const hours = t.completed_at
+    ? (new Date(t.completed_at.replace(' ', 'T') + 'Z') - new Date(t.created_at.replace(' ', 'T') + 'Z')) / 36e5
+    : null;
+  const field = (label, value) =>
+    `<div class="rec-field"><dt>${esc(label)}</dt><dd>${value ? esc(value) : '<span class="muted">—</span>'}</dd></div>`;
+
+  box.innerHTML = `
+    <div class="rec-head">
+      <div>
+        <p class="rec-banner">${t.completed_at ? '✓ Job recorded on the dashboard' : 'Job record'}</p>
+        <h2>#${t.id} · ${esc(t.title)} <span class="badge ${t.status.replace(/\s+/g, '')}">${esc(t.status)}</span></h2>
+      </div>
+      <div class="rec-buttons">
+        <button class="btn small ghost" id="rec-print">Print</button>
+        <button class="btn small ghost" id="rec-close">Hide</button>
+      </div>
+    </div>
+    <dl class="rec-grid">
+      ${field('Description', t.description)}
+      ${field('Location', t.location)}
+      ${field('Category', t.category)}
+      ${field('Priority', t.priority)}
+      ${field('Requested by', t.created_by_name)}
+      ${field('Submitted', fmtDate(t.created_at))}
+      ${field('Assigned to', t.assigned_to_name)}
+      ${field('Completed', fmtDate(t.completed_at))}
+      ${field('Completed by', t.completed_by_name)}
+      ${field('Time taken', hours === null ? '' : fmtDuration(hours))}
+      ${field('Resolution note', t.resolution_note)}
+    </dl>
+    <h3 class="rec-sub">Activity log</h3>
+    ${timelineHtml(events)}
+  `;
+  box.classList.remove('hidden');
+  box.querySelector('#rec-print').addEventListener('click', () => {
+    document.body.classList.add('print-record');
+    window.print();
+    document.body.classList.remove('print-record');
+  });
+  box.querySelector('#rec-close').addEventListener('click', () => {
+    focusJob = null;
+    history.replaceState(null, '', '/?view=dashboard');
+    box.classList.add('hidden');
+    renderCompletedLog();
+  });
 }
 
 // Column chart of completions per week (single series, so no legend).
@@ -555,7 +697,7 @@ function renderCompletedLog() {
       .map((r) => {
         const hours =
           (new Date(r.completed_at.replace(' ', 'T') + 'Z') - new Date(r.created_at.replace(' ', 'T') + 'Z')) / 36e5;
-        return `<tr>
+        return `<tr id="log-row-${r.id}" class="${r.id === focusJob ? 'highlight' : ''}">
           <td class="num">${r.id}</td>
           <td><strong>${esc(r.title)}</strong> <span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
           <td>${esc(r.location || '—')}</td>

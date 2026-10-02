@@ -33,6 +33,18 @@ Everything users and staff enter is stored in SQLite and surfaced on the **Dashb
   and category, staff workload, and a searchable **Completed jobs log**.
 - **CSV export** — download all (or the currently filtered) tickets for Excel/Sheets.
 
+**New tabs after key moments**
+
+- When a user submits a ticket, a new tab opens with a confirmation page
+  (`/submitted.html?id=N`): "Your inquiry is in the system", the reference number,
+  everything they entered, and a progress tracker that refreshes itself.
+- When personnel/admin mark a job done (or close it), a new tab opens on the dashboard
+  (`/?view=dashboard&job=N`) with that job's full record and activity log on top and
+  the job highlighted in the completed jobs log.
+- Open dashboards update live: other tabs in the same browser refresh immediately,
+  and every open dashboard re-checks the server every 20 seconds.
+- If the browser blocks the new tab, a notice with a link appears instead.
+
 Users see dashboard numbers for their own tickets only; personnel and admins see everything.
 
 Existing databases are upgraded automatically on startup: new columns are added and
@@ -90,7 +102,7 @@ src/
     users.js           admin user/role management
     dashboard.js       dashboard stats + form options
   seed.js              demo accounts
-public/                frontend (index.html, css, js)
+public/                frontend (index.html, submitted.html confirmation page, css, js)
 ```
 
 ## API summary
