@@ -18,6 +18,27 @@ New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ─
 | close         | ticket owner, admin      | Done → Closed (admin may close from any state) |
 | reopen        | personnel, admin         | Done/Closed → In Progress       |
 
+## Record keeping & dashboard
+
+Everything users and staff enter is stored in SQLite and surfaced on the **Dashboard** tab.
+
+- **Ticket details** — title, description, location, category, priority.
+- **Completion record** — when a job is marked done, the app stores *when* it was
+  completed, *who* completed it, and an optional **resolution note** ("what was done").
+- **Activity log** (`ticket_events`) — an append-only history of every submit /
+  acknowledge / start / complete / close / reopen, with who did it, when, and any note.
+  Open it per ticket with the **History** button.
+- **Dashboard** — KPI tiles (open, awaiting acknowledgement, completed, completed
+  this month, average time to complete), jobs completed per week, tickets by status
+  and category, staff workload, and a searchable **Completed jobs log**.
+- **CSV export** — download all (or the currently filtered) tickets for Excel/Sheets.
+
+Users see dashboard numbers for their own tickets only; personnel and admins see everything.
+
+Existing databases are upgraded automatically on startup: new columns are added and
+older tickets get a backfilled "submitted" event. Tickets that were already Done/Closed
+get their last-updated time as the completion time.
+
 ## Roles
 
 - **user** — submits tickets, sees and closes only their own.
@@ -67,6 +88,7 @@ src/
     auth.js            register / login / logout / me
     tickets.js         CRUD + lifecycle transitions
     users.js           admin user/role management
+    dashboard.js       dashboard stats + form options
   seed.js              demo accounts
 public/                frontend (index.html, css, js)
 ```
@@ -79,9 +101,13 @@ public/                frontend (index.html, css, js)
 | POST   | /api/auth/login              |                                     |
 | POST   | /api/auth/logout             |                                     |
 | GET    | /api/auth/me                 | current session user                |
-| GET    | /api/tickets?status=         | scoped by role; optional status filter |
+| GET    | /api/tickets                 | scoped by role; filters `status`, `category`, `q`, `from`, `to` |
+| GET    | /api/tickets/export.csv      | same filters; CSV download          |
 | GET    | /api/tickets/:id             |                                     |
-| POST   | /api/tickets                 | `{ title, description }`             |
-| POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen |
+| GET    | /api/tickets/:id/history     | activity log for one ticket         |
+| POST   | /api/tickets                 | `{ title, description, location?, category?, priority? }` |
+| POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |
+| GET    | /api/dashboard               | aggregated stats + completed jobs log |
+| GET    | /api/dashboard/options       | categories / priorities / statuses  |
 | GET    | /api/users                   | admin only                          |
 | PATCH  | /api/users/:id/role          | admin only; `{ role }`              |

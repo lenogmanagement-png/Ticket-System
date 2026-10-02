@@ -35,6 +35,48 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_tickets_status     ON tickets(status);
   CREATE INDEX IF NOT EXISTS idx_tickets_created_by ON tickets(created_by);
+
+  -- Append-only audit trail: one row per thing that happened to a ticket.
+  CREATE TABLE IF NOT EXISTS ticket_events (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id     INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    action        TEXT NOT NULL,
+    from_status   TEXT,
+    to_status     TEXT NOT NULL,
+    actor_id      INTEGER REFERENCES users(id),
+    note          TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_events_ticket ON ticket_events(ticket_id);
 `);
+
+// ---------- migrations for databases created before these columns existed ----------
+const ticketCols = new Set(db.prepare('PRAGMA table_info(tickets)').all().map((c) => c.name));
+const addColumn = (name, ddl) => {
+  if (!ticketCols.has(name)) db.exec(`ALTER TABLE tickets ADD COLUMN ${name} ${ddl}`);
+};
+addColumn('location',        'TEXT');
+addColumn('category',        "TEXT NOT NULL DEFAULT 'General'");
+addColumn('priority',        "TEXT NOT NULL DEFAULT 'Medium'");
+addColumn('completed_at',    'TEXT');
+addColumn('completed_by',    'INTEGER REFERENCES users(id)');
+addColumn('resolution_note', 'TEXT');
+
+// Backfill: tickets that predate the event log get a "submit" event, and tickets
+// already Done/Closed get a best-effort completion record (their last update time).
+db.transaction(() => {
+  db.exec(`
+    INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note, created_at)
+    SELECT t.id, 'submit', NULL, 'New', t.created_by, NULL, t.created_at
+    FROM tickets t
+    WHERE NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id);
+
+    UPDATE tickets
+       SET completed_at = updated_at,
+           completed_by = assigned_to
+     WHERE status IN ('Done', 'Closed') AND completed_at IS NULL;
+  `);
+})();
 
 export default db;

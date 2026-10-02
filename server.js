@@ -8,6 +8,7 @@ import SqliteSessionStore from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
+import dashboardRoutes from './src/routes/dashboard.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -43,6 +44,7 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 app.use(express.static(join(__dirname, 'public')));
 

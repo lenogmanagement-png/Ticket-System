@@ -94,7 +94,13 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   try {
     await api('/tickets', {
       method: 'POST',
-      body: { title: f.title.value, description: f.description.value },
+      body: {
+        title: f.title.value,
+        description: f.description.value,
+        location: f.location.value,
+        category: f.category.value,
+        priority: f.priority.value,
+      },
     });
     f.reset();
     loadTickets();
@@ -104,27 +110,83 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   }
 });
 
+let searchTimer;
+$('#ticket-search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadTickets, 250);
+});
 $('#status-filter').addEventListener('change', loadTickets);
+$('#category-filter').addEventListener('change', loadTickets);
 
-function enterApp(user) {
+// ---------- navigation ----------
+document.querySelectorAll('.nav-link').forEach((link) =>
+  link.addEventListener('click', () => showView(link.dataset.view))
+);
+
+function showView(view) {
+  document.querySelectorAll('.nav-link').forEach((l) =>
+    l.classList.toggle('active', l.dataset.view === view)
+  );
+  $('#tickets-view').classList.toggle('hidden', view !== 'tickets');
+  $('#dashboard-view').classList.toggle('hidden', view !== 'dashboard');
+  if (view === 'dashboard') loadDashboard();
+  else loadTickets();
+}
+
+// Category/priority dropdowns are filled from the server's option list.
+let optionsLoaded = false;
+async function loadOptions() {
+  if (optionsLoaded) return;
+  const { categories, priorities } = await api('/dashboard/options');
+  document.querySelectorAll('.category-options').forEach((sel) => {
+    const all = sel.dataset.all ? `<option value="">${esc(sel.dataset.all)}</option>` : '';
+    sel.innerHTML = all + categories.map((c) => `<option>${esc(c)}</option>`).join('');
+  });
+  document.querySelectorAll('.priority-options').forEach((sel) => {
+    sel.innerHTML = priorities
+      .map((p) => `<option ${p === 'Medium' ? 'selected' : ''}>${esc(p)}</option>`)
+      .join('');
+  });
+  optionsLoaded = true;
+}
+
+async function enterApp(user) {
   currentUser = user;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#user-label').textContent = `${user.name} · ${user.role}`;
   $('#admin-section').classList.toggle('hidden', user.role !== 'admin');
-  loadTickets();
+  $('#workload-card').classList.toggle('hidden', user.role === 'user');
+  try {
+    await loadOptions();
+  } catch {
+    /* form still works with server defaults */
+  }
+  showView('tickets');
   if (user.role === 'admin') loadUsers();
 }
 
-async function loadTickets() {
+function ticketQuery() {
+  const params = new URLSearchParams();
   const status = $('#status-filter').value;
-  const q = status ? `?status=${encodeURIComponent(status)}` : '';
+  const category = $('#category-filter').value;
+  const q = $('#ticket-search').value.trim();
+  if (status) params.set('status', status);
+  if (category) params.set('category', category);
+  if (q) params.set('q', q);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+async function loadTickets() {
+  const q = ticketQuery();
+  $('#export-tickets').href = `/api/tickets/export.csv${q}`;
   const container = $('#tickets');
   try {
     const { tickets } = await api(`/tickets${q}`);
     container.innerHTML = '';
     if (!tickets.length) {
-      container.appendChild(el('<p class="empty">No tickets yet.</p>'));
+      container.appendChild(el('<p class="empty">No tickets match.</p>'));
       return;
     }
     tickets.forEach((t) => container.appendChild(renderTicket(t)));
@@ -134,37 +196,85 @@ async function loadTickets() {
   }
 }
 
+// Actions that open a note box before being sent. "complete" stores the note
+// as the job's resolution record.
+const NOTE_PROMPTS = {
+  complete: 'What was done? (resolution note — recorded on the dashboard)',
+  reopen: 'Why is this being reopened? (optional)',
+  close: 'Closing note (optional)',
+};
+
 function renderTicket(t) {
   const badgeClass = t.status.replace(/\s+/g, ''); // "In Progress" -> "InProgress"
   const assigned = t.assigned_to_name ? `Assigned: ${esc(t.assigned_to_name)}` : 'Unassigned';
+  const completion = t.completed_at
+    ? `<div class="resolution">
+         <strong>✓ Completed</strong> ${esc(fmtDate(t.completed_at))}${
+           t.completed_by_name ? ` by ${esc(t.completed_by_name)}` : ''
+         }
+         ${t.resolution_note ? `<div class="resolution-note">${esc(t.resolution_note)}</div>` : ''}
+       </div>`
+    : '';
   const node = el(`
     <div class="ticket">
       <div class="ticket-top">
         <div>
           <p class="ticket-title">#${t.id} · ${esc(t.title)}</p>
+          <div class="chips">
+            ${t.location ? `<span class="chip">📍 ${esc(t.location)}</span>` : ''}
+            <span class="chip">${esc(t.category)}</span>
+            <span class="chip prio-${esc(t.priority)}">${esc(t.priority)} priority</span>
+          </div>
         </div>
         <span class="badge ${badgeClass}">${esc(t.status)}</span>
       </div>
       <p class="ticket-desc">${esc(t.description)}</p>
+      ${completion}
       <div class="ticket-meta">
         <span>By ${esc(t.created_by_name)}</span>
         <span>${assigned}</span>
-        <span>Updated ${esc(t.updated_at)} UTC</span>
+        <span>Submitted ${esc(fmtDate(t.created_at))}</span>
+        <span>Updated ${esc(fmtDate(t.updated_at))}</span>
       </div>
       <div class="ticket-actions"></div>
+      <div class="note-box hidden">
+        <textarea rows="2"></textarea>
+        <div class="note-actions">
+          <button class="btn small primary note-confirm">Confirm</button>
+          <button class="btn small ghost note-cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="history hidden"></div>
     </div>
   `);
 
   const actionsEl = node.querySelector('.ticket-actions');
+  const noteBox = node.querySelector('.note-box');
+  const noteInput = noteBox.querySelector('textarea');
+  let pendingAction = null;
+
+  async function send(action, note) {
+    await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
+    loadTickets();
+  }
+
   t.actions.forEach((action) => {
     const btn = el(
       `<button class="btn small ${action === 'close' ? 'primary' : ''}">${ACTION_LABELS[action] || action}</button>`
     );
     btn.addEventListener('click', async () => {
+      if (NOTE_PROMPTS[action]) {
+        pendingAction = action;
+        noteInput.placeholder = NOTE_PROMPTS[action];
+        noteInput.value = '';
+        noteBox.querySelector('.note-confirm').textContent = ACTION_LABELS[action];
+        noteBox.classList.remove('hidden');
+        noteInput.focus();
+        return;
+      }
       btn.disabled = true;
       try {
-        await api(`/tickets/${t.id}/${action}`, { method: 'POST' });
-        loadTickets();
+        await send(action);
       } catch (err) {
         alert(err.message);
         btn.disabled = false;
@@ -173,7 +283,75 @@ function renderTicket(t) {
     actionsEl.appendChild(btn);
   });
 
+  noteBox.querySelector('.note-cancel').addEventListener('click', () => {
+    noteBox.classList.add('hidden');
+    pendingAction = null;
+  });
+  noteBox.querySelector('.note-confirm').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      await send(pendingAction, noteInput.value.trim());
+    } catch (err) {
+      alert(err.message);
+      e.target.disabled = false;
+    }
+  });
+
+  // Activity history, fetched on demand.
+  const historyEl = node.querySelector('.history');
+  const histBtn = el('<button class="btn small ghost history-toggle">History</button>');
+  histBtn.addEventListener('click', async () => {
+    if (!historyEl.classList.contains('hidden')) {
+      historyEl.classList.add('hidden');
+      return;
+    }
+    try {
+      const { events } = await api(`/tickets/${t.id}/history`);
+      historyEl.innerHTML = `<ol class="timeline">${events
+        .map(
+          (ev) => `<li>
+            <span class="tl-when">${esc(fmtDate(ev.created_at))}</span>
+            <span><strong>${esc(ev.actor_name || 'Someone')}</strong> ${esc(EVENT_VERBS[ev.action] || ev.action)}
+              ${ev.from_status ? `<span class="muted">(${esc(ev.from_status)} → ${esc(ev.to_status)})</span>` : ''}
+              ${ev.note ? `<div class="tl-note">${esc(ev.note)}</div>` : ''}
+            </span>
+          </li>`
+        )
+        .join('')}</ol>`;
+      historyEl.classList.remove('hidden');
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+  actionsEl.appendChild(histBtn);
+
   return node;
+}
+
+const EVENT_VERBS = {
+  submit: 'submitted the ticket',
+  acknowledge: 'acknowledged it',
+  start: 'started work',
+  complete: 'marked it done',
+  close: 'closed it',
+  reopen: 'reopened it',
+};
+
+// SQLite stores "YYYY-MM-DD HH:MM:SS" in UTC; show it in the viewer's local time.
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s.replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return s;
+  return d.toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function fmtDuration(hours) {
+  if (hours === null || hours === undefined) return '—';
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) return `${hours.toFixed(1)} h`;
+  return `${(hours / 24).toFixed(1)} days`;
 }
 
 // ---------- admin: users ----------
@@ -220,6 +398,197 @@ function renderUser(u) {
     }
   });
   return row;
+}
+
+// ---------- dashboard ----------
+let dashData = null;
+
+$('#dash-refresh').addEventListener('click', loadDashboard);
+$('#log-search').addEventListener('input', renderCompletedLog);
+
+async function loadDashboard() {
+  try {
+    dashData = await api('/dashboard');
+  } catch (err) {
+    $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    return;
+  }
+  const d = dashData;
+  $('#dash-scope').textContent =
+    d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
+
+  const t = d.totals;
+  const kpis = [
+    ['Total tickets', t.total || 0],
+    ['Open', t.open || 0, 'New, acknowledged or in progress'],
+    ['Awaiting acknowledgement', t.awaiting || 0],
+    ['Jobs completed', t.completed || 0, 'All time'],
+    ['Completed this month', t.completed_this_month || 0],
+    ['Avg. time to complete', fmtDuration(t.avg_hours_to_complete), 'Submit → done'],
+  ];
+  $('#kpis').innerHTML = kpis
+    .map(
+      ([label, value, hint]) => `<div class="kpi">
+        <div class="kpi-label">${esc(label)}</div>
+        <div class="kpi-value">${esc(value)}</div>
+        ${hint ? `<div class="kpi-hint">${esc(hint)}</div>` : ''}
+      </div>`
+    )
+    .join('');
+
+  renderWeeklyChart(d.weekly);
+  renderHBars($('#status-bars'), d.byStatus.map((s) => [s.status, s.count]));
+  renderCategoryTable(d.byCategory);
+  renderWorkload(d.byAssignee);
+  renderCompletedLog();
+}
+
+// Column chart of completions per week (single series, so no legend).
+function renderWeeklyChart(weeks) {
+  const box = $('#weekly-chart');
+  const W = 560, H = 220, padL = 32, padR = 8, padT = 12, padB = 28;
+  const max = Math.max(4, ...weeks.map((w) => w.completed));
+  const step = Math.ceil(max / 4);
+  const top = step * 4;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const slot = plotW / weeks.length;
+  const barW = Math.min(28, slot - 6);
+  const y = (v) => padT + plotH - (v / top) * plotH;
+  const short = (iso) =>
+    new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jobs completed per week">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = step * i;
+    svg += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axis" x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  weeks.forEach((w, i) => {
+    const cx = padL + slot * i + slot / 2;
+    const h = (w.completed / top) * plotH;
+    if (w.completed > 0) {
+      // Rounded top, square base anchored to the baseline.
+      const x = cx - barW / 2, yTop = padT + plotH - h, r = Math.min(4, h);
+      svg += `<path class="bar" d="M${x},${padT + plotH} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${padT + plotH} Z"/>`;
+    }
+    if ((weeks.length - 1 - i) % 2 === 0) { // label every other week, always the latest
+      svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(short(w.week_start))}</text>`;
+    }
+    // Hit target spans the whole column, taller than the mark.
+    svg += `<rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${plotH}"
+              data-tip="Week of ${esc(short(w.week_start))}: ${w.completed} completed"/>`;
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}"/></svg>`;
+  box.innerHTML = svg;
+  attachTooltips(box);
+}
+
+// Horizontal bars with the label and value as text (identity never by color).
+function renderHBars(box, rows) {
+  const max = Math.max(1, ...rows.map(([, n]) => n));
+  box.innerHTML = rows
+    .map(
+      ([label, n]) => `<div class="hbar-row" data-tip="${esc(label)}: ${n}">
+        <span class="hbar-label">${esc(label)}</span>
+        <span class="hbar-track"><span class="hbar-fill" style="width:${(n / max) * 100}%"></span></span>
+        <span class="hbar-value">${n}</span>
+      </div>`
+    )
+    .join('');
+  attachTooltips(box);
+}
+
+function renderCategoryTable(rows) {
+  if (!rows.length) {
+    $('#category-table').innerHTML = '<p class="empty">No tickets yet.</p>';
+    return;
+  }
+  $('#category-table').innerHTML = `<table class="data">
+    <thead><tr><th>Category</th><th class="num">Total</th><th class="num">Completed</th><th>Completion</th></tr></thead>
+    <tbody>${rows
+      .map((r) => {
+        const pct = r.total ? Math.round((r.completed / r.total) * 100) : 0;
+        return `<tr>
+          <td>${esc(r.category)}</td>
+          <td class="num">${r.total}</td>
+          <td class="num">${r.completed}</td>
+          <td><span class="meter"><span style="width:${pct}%"></span></span> <span class="muted">${pct}%</span></td>
+        </tr>`;
+      })
+      .join('')}</tbody></table>`;
+}
+
+function renderWorkload(rows) {
+  if (!rows.length) {
+    $('#workload-table').innerHTML = '<p class="empty">No personnel yet.</p>';
+    return;
+  }
+  $('#workload-table').innerHTML = `<table class="data">
+    <thead><tr><th>Staff member</th><th class="num">Open jobs</th><th class="num">Completed</th></tr></thead>
+    <tbody>${rows
+      .map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.open}</td><td class="num">${r.completed}</td></tr>`)
+      .join('')}</tbody></table>`;
+}
+
+function renderCompletedLog() {
+  if (!dashData) return;
+  const q = $('#log-search').value.trim().toLowerCase();
+  const rows = dashData.completedLog.filter(
+    (r) =>
+      !q ||
+      [r.title, r.location, r.category, r.resolution_note, r.completed_by_name, r.created_by_name]
+        .filter(Boolean)
+        .some((v) => v.toLowerCase().includes(q))
+  );
+  if (!rows.length) {
+    $('#completed-log').innerHTML = `<p class="empty">${
+      dashData.completedLog.length ? 'No completed jobs match.' : 'No completed jobs yet.'
+    }</p>`;
+    return;
+  }
+  $('#completed-log').innerHTML = `<table class="data log">
+    <thead><tr>
+      <th>#</th><th>Job</th><th>Location</th><th>Category</th>
+      <th>Requested by</th><th>Completed</th><th>Completed by</th><th>Time taken</th><th>Resolution</th>
+    </tr></thead>
+    <tbody>${rows
+      .map((r) => {
+        const hours =
+          (new Date(r.completed_at.replace(' ', 'T') + 'Z') - new Date(r.created_at.replace(' ', 'T') + 'Z')) / 36e5;
+        return `<tr>
+          <td class="num">${r.id}</td>
+          <td><strong>${esc(r.title)}</strong> <span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
+          <td>${esc(r.location || '—')}</td>
+          <td>${esc(r.category)}</td>
+          <td>${esc(r.created_by_name)}</td>
+          <td class="nowrap">${esc(fmtDate(r.completed_at))}</td>
+          <td>${esc(r.completed_by_name || '—')}</td>
+          <td class="nowrap">${esc(fmtDuration(hours))}</td>
+          <td class="note-cell">${esc(r.resolution_note || '—')}</td>
+        </tr>`;
+      })
+      .join('')}</tbody></table>`;
+}
+
+// Shared hover tooltip for any element with data-tip (plain text).
+function attachTooltips(root) {
+  const tip = $('#tooltip');
+  root.querySelectorAll('[data-tip]').forEach((n) => {
+    n.addEventListener('mouseenter', () => {
+      tip.textContent = n.dataset.tip;
+      tip.classList.remove('hidden');
+      n.classList.add('hover');
+    });
+    n.addEventListener('mousemove', (e) => {
+      const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      tip.style.left = `${x}px`;
+      tip.style.top = `${e.clientY + 14}px`;
+    });
+    n.addEventListener('mouseleave', () => {
+      tip.classList.add('hidden');
+      n.classList.remove('hover');
+    });
+  });
 }
 
 // ---------- bootstrap: restore session if any ----------
