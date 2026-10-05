@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Improvement Ticketing System</title>
-  <link rel="stylesheet" href="/css/styles.css?v=20261005-account-delete" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261005-ticket-media" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -103,6 +103,10 @@
               </select>
             </label>
           </div>
+          <label id="ticket-attachment-field" class="hidden">Image attachment (optional)
+            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="ticket-attachment-help" disabled />
+            <span id="ticket-attachment-help" class="muted">One JPEG or PNG image, maximum 5 MB.</span>
+          </label>
           <button type="submit" class="btn primary">Submit ticket</button>
         </form>
         <p id="ticket-error" class="error hidden"></p>
@@ -211,6 +215,6 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js?v=20261005-account-delete"></script>
+  <script src="/js/app.js?v=20261005-ticket-media"></script>
 </body>
 </html>

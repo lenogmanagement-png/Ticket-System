@@ -53,6 +53,14 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_events_ticket ON ticket_events(ticket_id);
+
+  CREATE TABLE IF NOT EXISTS ticket_attachments (
+    ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png')),
+    size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
+    data BLOB NOT NULL
+  );
 `);
 
 // ---------- migrations for databases created before these columns existed ----------

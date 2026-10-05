@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth } from '../middleware.js';
+import { parseTicketUpload } from '../ticketUpload.js';
 import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 
 const router = Router();
@@ -19,7 +20,12 @@ const SELECT_TICKET = `
 `;
 
 function decorate(ticket, user) {
-  return { ...ticket, actions: availableActions(ticket, user) };
+  const attachment = db.prepare('SELECT name, mime_type, size FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
+  return {
+    ...ticket,
+    actions: availableActions(ticket, user),
+    attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
+  };
 }
 
 const logEvent = db.prepare(
@@ -135,6 +141,20 @@ router.get('/:id', (req, res) => {
   if (ticket) res.json({ ticket: decorate(ticket, req.user) });
 });
 
+// Attachments follow the ticket's access rules; they are never public files.
+router.get('/:id/attachment', (req, res) => {
+  const ticket = loadVisibleTicket(req, res);
+  if (!ticket) return;
+  const attachment = db.prepare('SELECT mime_type, data FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
+  if (!attachment) return res.status(404).json({ error: 'Attachment not found.' });
+  res.set({
+    'Content-Type': attachment.mime_type,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'private, no-store',
+  });
+  res.send(attachment.data);
+});
+
 // Full activity history for one ticket, oldest first.
 router.get('/:id/history', (req, res) => {
   const ticket = loadVisibleTicket(req, res);
@@ -156,12 +176,12 @@ router.get('/:id/history', (req, res) => {
 const VIEW_ONLY = 'Management accounts have view-only access and cannot change tickets.';
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
-router.post('/', (req, res) => {
-  const title = (req.body.title || '').trim();
-  const description = (req.body.description || '').trim();
-  const department = req.body.department || '';
-  const category = req.body.category || '';
-  const priority = req.body.priority || 'Medium';
+router.post('/', parseTicketUpload, (req, res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+  const department = req.body?.department || '';
+  const category = req.body?.category || '';
+  const priority = req.body?.priority || 'Medium';
 
   if (!title || !description) {
     return res.status(400).json({ error: 'Title and description are required.' });
@@ -184,6 +204,10 @@ router.post('/', (req, res) => {
       )
       .run(title, description, department, category, priority, req.user.id);
     logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
+    if (req.file) {
+      db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
+        .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
+    }
     return info.lastInsertRowid;
   })();
 

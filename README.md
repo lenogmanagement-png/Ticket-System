@@ -23,6 +23,7 @@ New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ─
 Everything users and staff enter is stored in SQLite and surfaced on the **Dashboard** tab.
 
 - **Ticket details** — title, description, department (HR, Finance, Sales, Procurement, Project, Operation, Others), category, priority. (Older tickets may also carry a free-text location.)
+- **Image attachment** — User accounts may optionally attach one JPEG (`.jpg`/`.jpeg`) or PNG (`.png`) image, up to 5 MB (5,242,880 bytes), when submitting a new ticket. Staff cannot upload images. The server checks size, extension, MIME type, and file signatures. Images are stored with the ticket in SQLite and available to its owner and staff through the ticket list and confirmation page.
 - **Completion record** — when a job is marked done, the app stores *when* it was
   completed, *who* completed it, and an optional **resolution note** ("what was done").
 - **Activity log** (`ticket_events`) — an append-only history of every submit /
@@ -146,7 +147,8 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | GET    | /api/tickets/export.csv      | same filters; CSV download          |
 | GET    | /api/tickets/:id             |                                     |
 | GET    | /api/tickets/:id/history     | activity log for one ticket         |
-| POST   | /api/tickets                 | `{ title, description, department, category?, priority? }` |
+| GET    | /api/tickets/:id/attachment  | authenticated image access, scoped to ticket visibility |
+| POST   | /api/tickets                 | JSON or multipart fields `title`, `description`, `department`, `category`, `priority`; optional `attachment` for User accounts only |
 | POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |
 | GET    | /api/dashboard               | aggregated stats + completed jobs log |
 | GET    | /api/dashboard/options       | categories / priorities / statuses  |

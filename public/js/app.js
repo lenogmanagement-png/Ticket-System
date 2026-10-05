@@ -11,10 +11,11 @@ const esc = (s) =>
   );
 
 async function api(path, { method = 'GET', body } = {}) {
+  const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
@@ -124,17 +125,24 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   const errEl = $('#ticket-error');
   errEl.classList.add('hidden');
   $('#ticket-success').classList.add('hidden');
+  const file = f.elements.attachment.files[0];
+  if (file && currentUser.role === 'user') {
+    if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)
+      || !/\.(jpe?g|png)$/i.test(file.name)) {
+      errEl.textContent = 'Choose a JPEG or PNG image, maximum 5 MB.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+  }
+  const body = new FormData(f);
+  if (!file || currentUser.role !== 'user') body.delete('attachment');
+  const submitButton = f.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   const tab = openPendingTab('Submitting your inquiry…');
   try {
     const { ticket } = await api('/tickets', {
       method: 'POST',
-      body: {
-        title: f.title.value,
-        description: f.description.value,
-        department: f.department.value,
-        category: f.category.value,
-        priority: f.priority.value,
-      },
+      body,
     });
     f.reset();
     const ok = $('#ticket-success');
@@ -147,6 +155,8 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     if (tab) tab.close();
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
+  } finally {
+    submitButton.disabled = false;
   }
 });
 
@@ -297,6 +307,10 @@ async function enterApp(user) {
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#user-label').textContent = `${user.name} · ${roleLabel(user.role)}`;
+  $('#ticket-attachment-field').classList.toggle('hidden', user.role !== 'user');
+  const attachmentInput = $('#ticket-form [name="attachment"]');
+  attachmentInput.disabled = user.role !== 'user';
+  attachmentInput.value = '';
   $('#ticket-success').classList.add('hidden');
   renderNav();
   try {
@@ -373,6 +387,7 @@ function renderTicket(t) {
         <span class="badge ${badgeClass}">${esc(t.status)}</span>
       </div>
       <p class="ticket-desc">${esc(t.description)}</p>
+      ${t.attachment ? `<p class="ticket-attachment"><a href="${esc(t.attachment.url)}" target="_blank" rel="noopener">View image: ${esc(t.attachment.name)}</a></p>` : ''}
       ${completion}
       <div class="ticket-meta">
         <span>By ${esc(t.created_by_name)}</span>
