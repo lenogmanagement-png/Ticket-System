@@ -73,6 +73,12 @@ Admins see a red count on the **Manage users** tab; the *Pending approval* list 
 approved later. Who approved/rejected an account and when is recorded. Accounts that existed
 before this feature stay active.
 
+Every admin can delete active, pending, or rejected accounts from **Manage users**
+after confirming the Delete action. Admins cannot delete their own account or the
+last active admin. Deleted accounts disappear from user management and lose login
+and existing-session access. Account records and their email addresses remain reserved
+to preserve ticket ownership, completion records, and activity history.
+
 - **user** — submits tickets, sees and closes only their own.
 - **personnel** (shown as **Management**) — sees all tickets, their history and the dashboard
   (and can export CSV), and can submit tickets. Cannot update or close tickets, or manage accounts.
@@ -146,3 +152,4 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | GET    | /api/users                   | admin only; includes `status`       |
 | PATCH  | /api/users/:id/status        | admin only; `{ status: 'active' \| 'rejected' }` |
 | PATCH  | /api/users/:id/role          | admin only; `{ role }`              |
+| DELETE | /api/users/:id               | admin only; removes account access, retains ticket history |

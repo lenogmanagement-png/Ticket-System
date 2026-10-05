@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "exec node server.js",
+    "test": "node --test test/*.test.js",
     "seed": "node src/seed.js"
   },
   "license": "MIT",

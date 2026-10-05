@@ -186,6 +186,7 @@ function refreshCurrentView() {
   if (!currentUser) return;
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'mine' || currentView === 'tickets') loadTickets();
+  else if (currentView === 'users') loadUsers();
 }
 if (channel) channel.onmessage = refreshCurrentView;
 setInterval(() => {
@@ -565,6 +566,24 @@ async function setUserStatus(u, status) {
   loadUsers();
 }
 
+function wireDeleteUser(row, u) {
+  const button = row.querySelector('.delete-user');
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    if (!confirm(`Delete the account for ${u.name} (${u.email})? They will lose access. Existing tickets and history will be retained.`)) return;
+    const controls = [...row.querySelectorAll('button, select')];
+    controls.forEach((control) => (control.disabled = true));
+    try {
+      await api(`/users/${u.id}`, { method: 'DELETE' });
+      await loadUsers();
+      announceChange();
+    } catch (err) {
+      alert(err.message);
+      controls.forEach((control) => (control.disabled = false));
+    }
+  });
+}
+
 // A sign-up waiting for approval (or one that was rejected): Approve / Reject.
 function renderPendingUser(u) {
   const when =
@@ -580,6 +599,7 @@ function renderPendingUser(u) {
       <div class="user-actions">
         <button class="btn small primary approve">Approve</button>
         ${u.status === 'pending' ? '<button class="btn small ghost danger reject">Reject</button>' : ''}
+        <button class="btn small ghost danger delete-user">Delete</button>
       </div>
     </div>
   `);
@@ -599,6 +619,7 @@ function renderPendingUser(u) {
   };
   wire('.approve', 'active');
   wire('.reject', 'rejected', `Reject the account request from ${u.name}? They will not be able to log in.`);
+  wireDeleteUser(row, u);
   return row;
 }
 
@@ -612,11 +633,14 @@ function renderUser(u) {
         <div>${esc(u.name)}${u.id === currentUser.id ? ' (you)' : ''}</div>
         <div class="muted">${esc(u.email)}${approved}</div>
       </div>
-      <select>
-        ${['user', 'personnel', 'admin']
-          .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
-          .join('')}
-      </select>
+      <div class="user-actions">
+        <select aria-label="Role for ${esc(u.name)}">
+          ${['user', 'personnel', 'admin']
+            .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
+            .join('')}
+        </select>
+        ${u.id !== currentUser.id ? '<button class="btn small ghost danger delete-user">Delete</button>' : ''}
+      </div>
     </div>
   `);
 
@@ -636,6 +660,7 @@ function renderUser(u) {
       select.value = prev;
     }
   });
+  wireDeleteUser(row, u);
   return row;
 }
 

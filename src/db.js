@@ -76,6 +76,8 @@ if (!userCols.has('status')) {
 }
 if (!userCols.has('reviewed_by')) db.exec('ALTER TABLE users ADD COLUMN reviewed_by INTEGER REFERENCES users(id)');
 if (!userCols.has('reviewed_at')) db.exec('ALTER TABLE users ADD COLUMN reviewed_at TEXT');
+// Retain account records for ticket ownership and history after deletion.
+if (!userCols.has('deleted_at')) db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT');
 
 // Backfill: tickets that predate the event log get a "submit" event, and tickets
 // already Done/Closed get a best-effort completion record (their last update time).
