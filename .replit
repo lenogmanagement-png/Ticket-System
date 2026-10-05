@@ -14,7 +14,7 @@ externalPort = 3000
 
 # Replit's Run button launches the installed app and waits for its preview port.
 [workflows]
-runButton = "Project"
+runButton = "Start App"
 
 [[workflows.workflow]]
 name = "Start App"
@@ -28,17 +28,4 @@ outputType = "webview"
 task = "shell.exec"
 args = "npm start"
 waitForPort = 5000
-
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Start App"
-
-[deployment]
-deploymentTarget = "cloudrun"
-run = "npm start"
 
