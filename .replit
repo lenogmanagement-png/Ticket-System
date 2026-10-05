@@ -1,8 +1,5 @@
 modules = ["nodejs-20"]
 
-# Classic "Run" button entry point. Installs deps on first boot (node_modules
-# may be absent on a fresh Repl) then starts the Express server.
-run = "npm start"
 
 [[ports]]
 localPort = 5000
