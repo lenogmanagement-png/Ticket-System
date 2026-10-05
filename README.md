@@ -74,7 +74,8 @@ approved later. Who approved/rejected an account and when is recorded. Accounts 
 before this feature stay active.
 
 Every admin can delete active, pending, or rejected accounts from **Manage users**
-after confirming the Delete action. Admins cannot delete their own account or the
+by clicking Delete, then Confirm deletion inside the account row. The confirmation
+also works in embedded previews where browser popups are blocked. Admins cannot delete their own account or the
 last active admin. Deleted accounts disappear from user management and lose login
 and existing-session access. Account records and their email addresses remain reserved
 to preserve ticket ownership, completion records, and activity history.

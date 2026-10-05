@@ -149,10 +149,11 @@ textarea { resize: vertical; }
 /* ---------- Users table ---------- */
 .user-row {
   display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap;
   padding: 0.6rem 0; border-bottom: 1px solid var(--border); gap: 1rem;
 }
 .user-row:last-child { border-bottom: none; }
-.user-info { font-size: 0.9rem; }
+.user-info { font-size: 0.9rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .user-info .muted { font-size: 0.8rem; }
 .user-row select { width: auto; }
 
@@ -328,7 +329,11 @@ table.data tr.highlight td:first-child { box-shadow: inset 3px 0 0 var(--success
   display: inline-block; padding: 0 0.5rem; border-radius: 999px; background: #fef3c7; color: #b45309;
   font-size: 0.8rem; vertical-align: middle;
 }
-.user-actions { display: flex; gap: 0.4rem; flex: none; }
+.user-actions { display: flex; gap: 0.4rem; flex: none; flex-wrap: wrap; max-width: 100%; }
+.account-delete-confirmation { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); }
+.account-delete-confirmation p { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+.account-delete-confirmation .error { margin: 0.75rem 0 0; }
+.user-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.danger { color: var(--danger); }
 .user-row .empty { padding: 0.5rem 0; }
 

@@ -186,14 +186,14 @@ function refreshCurrentView() {
   if (!currentUser) return;
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'mine' || currentView === 'tickets') loadTickets();
-  else if (currentView === 'users') loadUsers();
+  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
 }
 if (channel) channel.onmessage = refreshCurrentView;
 setInterval(() => {
   if (!currentUser || document.hidden) return;
   refreshPendingBadge();
   if (currentView === 'dashboard') loadDashboard();
-  else if (currentView === 'users') loadUsers();
+  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
   // Don't redraw the list while someone is typing a note or reading a ticket's history.
   else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden)')) loadTickets();
 }, 20000);
@@ -568,19 +568,45 @@ async function setUserStatus(u, status) {
 
 function wireDeleteUser(row, u) {
   const button = row.querySelector('.delete-user');
-  if (!button) return;
-  button.addEventListener('click', async () => {
-    if (!confirm(`Delete the account for ${u.name} (${u.email})? They will lose access. Existing tickets and history will be retained.`)) return;
+  if (!button || u.id === currentUser.id) return;
+  button.addEventListener('click', () => {
     const controls = [...row.querySelectorAll('button, select')];
     controls.forEach((control) => (control.disabled = true));
-    try {
-      await api(`/users/${u.id}`, { method: 'DELETE' });
-      await loadUsers();
-      announceChange();
-    } catch (err) {
-      alert(err.message);
+    const confirmation = el(`
+      <div class="account-delete-confirmation" role="group" aria-label="Confirm account deletion">
+        <p>Delete <strong>${esc(u.name)}</strong> (${esc(u.email)})? This removes their access. Existing tickets and history will be retained.</p>
+        <div class="user-actions">
+          <button type="button" class="btn small danger delete-confirm">Confirm deletion</button>
+          <button type="button" class="btn small ghost delete-cancel">Cancel</button>
+        </div>
+        <p class="error hidden" role="alert"></p>
+      </div>
+    `);
+    row.appendChild(confirmation);
+    const confirmButton = confirmation.querySelector('.delete-confirm');
+    const cancelButton = confirmation.querySelector('.delete-cancel');
+    cancelButton.addEventListener('click', () => {
+      confirmation.remove();
       controls.forEach((control) => (control.disabled = false));
-    }
+      button.focus();
+    });
+    confirmButton.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      cancelButton.disabled = true;
+      const error = confirmation.querySelector('.error');
+      error.classList.add('hidden');
+      try {
+        await api(`/users/${u.id}`, { method: 'DELETE' });
+        await loadUsers();
+        announceChange();
+      } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+      }
+    });
+    cancelButton.focus();
   });
 }
 
@@ -639,7 +665,7 @@ function renderUser(u) {
             .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
             .join('')}
         </select>
-        ${u.id !== currentUser.id ? '<button class="btn small ghost danger delete-user">Delete</button>' : ''}
+        <button type="button" class="btn small ghost danger delete-user" ${u.id === currentUser.id ? 'disabled title="You cannot delete your own account"' : ''}>Delete</button>
       </div>
     </div>
   `);

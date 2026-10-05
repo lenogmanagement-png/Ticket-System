@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Improvement Ticketing System</title>
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261005-account-delete" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -145,7 +145,7 @@
       </section>
       <section class="card">
         <h2>Active accounts</h2>
-        <p class="muted"><strong>Management</strong>: view-only access to all tickets and the dashboard, and can submit tickets; cannot change anything. <strong>Admin</strong>: full control, including approving accounts.</p>
+        <p class="muted"><strong>Management</strong>: view-only access to all tickets and the dashboard, and can submit tickets; cannot change anything. <strong>Admin</strong>: full control, including approving and deleting accounts. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
         <div id="users"></div>
       </section>
       <section id="rejected-card" class="card hidden">
@@ -211,6 +211,6 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js"></script>
+  <script src="/js/app.js?v=20261005-account-delete"></script>
 </body>
 </html>
