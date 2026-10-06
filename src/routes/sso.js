@@ -4,7 +4,8 @@
 //   GET /api/auth/lenog/login     — opened by the Lenog home-page tile
 //   GET /api/auth/lenog/callback  — Lenog redirects back here (SSO_REDIRECT_URI)
 //
-// Env: SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET, SSO_REDIRECT_URI.
+// Env: SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET, and optionally SSO_REDIRECT_URI
+// (defaults to this host's /api/auth/lenog/callback, which must be registered in Lenog).
 import { Router } from 'express';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -20,9 +21,13 @@ const env = () => ({
   issuer: process.env.SSO_ISSUER,
   clientId: process.env.SSO_CLIENT_ID,
   clientSecret: process.env.SSO_CLIENT_SECRET,
-  redirectUri: process.env.SSO_REDIRECT_URI,
 });
 const configured = () => Object.values(env()).every(Boolean);
+
+// The callback URL Lenog redirects back to. Behind Replit's proxy ('trust proxy'),
+// req.protocol is https and the Host header is the public dev or published domain.
+const redirectUriFor = (req) =>
+  process.env.SSO_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/lenog/callback`;
 
 // Discovery is fetched once and cached; a failed attempt is retried on the next login.
 let configPromise = null;
@@ -50,11 +55,12 @@ router.get('/login', async (req, res) => {
     return fail(res, 'unavailable');
   }
 
+  const redirectUri = redirectUriFor(req);
   const codeVerifier = client.randomPKCECodeVerifier();
   const state = client.randomState();
   const nonce = client.randomNonce();
   const url = client.buildAuthorizationUrl(config, {
-    redirect_uri: env().redirectUri,
+    redirect_uri: redirectUri,
     scope: 'openid email profile',
     response_type: 'code',
     code_challenge: await client.calculatePKCECodeChallenge(codeVerifier),
@@ -63,7 +69,7 @@ router.get('/login', async (req, res) => {
     nonce,
   });
 
-  req.session.lenog = { codeVerifier, state, nonce };
+  req.session.lenog = { codeVerifier, state, nonce, redirectUri };
   req.session.save((err) => {
     if (err) return fail(res, 'session');
     res.redirect(url.href);
@@ -121,7 +127,7 @@ router.get('/callback', async (req, res) => {
     config = await getConfig();
     // Rebuild the callback URL from the registered redirect URI rather than the
     // proxied Host header, so it matches what Lenog redirected to exactly.
-    const currentUrl = new URL(env().redirectUri);
+    const currentUrl = new URL(pending.redirectUri);
     currentUrl.search = new URL(req.originalUrl, 'http://placeholder').search;
     const tokens = await client.authorizationCodeGrant(config, currentUrl, {
       pkceCodeVerifier: pending.codeVerifier,

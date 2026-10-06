@@ -12,6 +12,10 @@ externalPort = 3000
 localPort = 5056
 externalPort = 3001
 
+[[ports]]
+localPort = 5099
+externalPort = 3002
+
 # Replit's Run button launches the installed app and waits for its preview port.
 [workflows]
 runButton = "Start App"

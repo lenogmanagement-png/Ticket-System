@@ -494,7 +494,54 @@ function renderTicket(t) {
   });
   actionsEl.appendChild(histBtn);
 
+  if (currentUser.role === 'admin') wireDeleteTicket(node, t);
+
   return node;
+}
+
+// Admins: Delete → inline confirmation (works where browser popups are blocked).
+function wireDeleteTicket(node, t) {
+  const actionsEl = node.querySelector('.ticket-actions');
+  const button = el('<button type="button" class="btn small ghost danger delete-ticket">Delete</button>');
+  actionsEl.appendChild(button);
+  button.addEventListener('click', () => {
+    const controls = [...actionsEl.querySelectorAll('button')];
+    controls.forEach((control) => (control.disabled = true));
+    const confirmation = el(`
+      <div class="account-delete-confirmation" role="group" aria-label="Confirm ticket deletion">
+        <p>Delete ticket <strong>#${t.id} · ${esc(t.title)}</strong>? Its history and image are removed too. This cannot be undone.</p>
+        <div class="user-actions">
+          <button type="button" class="btn small danger delete-confirm">Confirm deletion</button>
+          <button type="button" class="btn small ghost delete-cancel">Cancel</button>
+        </div>
+        <p class="error hidden" role="alert"></p>
+      </div>
+    `);
+    node.appendChild(confirmation);
+    const confirmButton = confirmation.querySelector('.delete-confirm');
+    const cancelButton = confirmation.querySelector('.delete-cancel');
+    cancelButton.addEventListener('click', () => {
+      confirmation.remove();
+      controls.forEach((control) => (control.disabled = false));
+      button.focus();
+    });
+    confirmButton.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      cancelButton.disabled = true;
+      const error = confirmation.querySelector('.error');
+      error.classList.add('hidden');
+      try {
+        await api(`/tickets/${t.id}`, { method: 'DELETE' });
+        await loadTickets();
+        announceChange();
+      } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+      }
+    });
+  });
 }
 
 function timelineHtml(events) {

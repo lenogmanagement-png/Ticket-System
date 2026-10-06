@@ -133,7 +133,6 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
       SSO_ISSUER: lenog.issuer,
       SSO_CLIENT_ID: clientId,
       SSO_CLIENT_SECRET: clientSecret,
-      SSO_REDIRECT_URI: `${base}/api/auth/lenog/callback`,
       NODE_TLS_REJECT_UNAUTHORIZED: '0', // mock Lenog uses a throwaway self-signed cert
     },
     stdio: ['ignore', 'pipe', 'pipe'],

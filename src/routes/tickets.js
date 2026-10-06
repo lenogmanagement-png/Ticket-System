@@ -215,6 +215,15 @@ router.post('/', parseTicketUpload, (req, res) => {
   res.status(201).json({ ticket: decorate(ticket, req.user) });
 });
 
+// Admins can permanently delete an unwanted ticket. Its activity log and image
+// attachment go with it (ON DELETE CASCADE).
+router.delete('/:id', (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Only admins can delete tickets.' });
+  const { changes } = db.prepare('DELETE FROM tickets WHERE id = ?').run(req.params.id);
+  if (!changes) return res.status(404).json({ error: 'Ticket not found.' });
+  res.json({ ok: true });
+});
+
 // Apply a lifecycle action: acknowledge | start | complete | close | reopen.
 // Optional body: { note } — stored in the activity log; for "complete" it is
 // also saved as the ticket's resolution note.

@@ -94,8 +94,9 @@ personnel/admin from the "Manage users" panel.
 
 Lenog (OpenID Connect) is an extra way in; email/password login keeps working.
 The Lenog home-page tile opens `/api/auth/lenog/login`, and Lenog redirects back to
-`/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` and
-`SSO_REDIRECT_URI` (the exact callback URL registered in Lenog) in Replit Secrets.
+`/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID` and `SSO_CLIENT_SECRET` in
+Replit Secrets. The callback URL defaults to the current domain's `/api/auth/lenog/callback`
+(set `SSO_REDIRECT_URI` to override); it must be registered in Lenog exactly.
 
 - Accounts are linked by Lenog's permanent user id (`sso_identities`), or by email the first time.
 - Lenog access counts as approval: a new person gets an active **user** account, and a
