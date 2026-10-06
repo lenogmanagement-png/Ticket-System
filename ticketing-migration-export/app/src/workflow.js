@@ -1,0 +1,90 @@
+// Central definition of the ticket lifecycle and who may perform each transition.
+//
+// Lifecycle:
+//   New ──(acknowledge)──▶ Acknowledged ──(start)──▶ In Progress ──(complete)──▶ Done ──(close)──▶ Closed
+//
+// Who can do what:
+//   - user:      creates tickets; may close their OWN ticket once it is Done
+//   - personnel: ("Management") sees all tickets and the dashboard and may submit
+//                tickets, but cannot update or close any ticket
+//   - admin:     acknowledge / start / complete / reopen any ticket, close any ticket
+//                at any stage, and manage/approve user accounts
+
+export const STATUSES = ['New', 'Acknowledged', 'In Progress', 'Done', 'Closed'];
+
+// The 'personnel' role is shown to people as "management".
+export const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admin' };
+
+// action -> { from: <required current status(es)>, to: <next status>, roles: [...] }
+export const TRANSITIONS = {
+  acknowledge: { from: ['New'],          to: 'Acknowledged', roles: ['admin'] },
+  start:       { from: ['Acknowledged'], to: 'In Progress',  roles: ['admin'] },
+  complete:    { from: ['In Progress'],  to: 'Done',         roles: ['admin'] },
+  // Closing: the ticket owner may close once Done; an admin may close from any non-closed state.
+  close:       { from: ['Done'],         to: 'Closed',       roles: ['user', 'admin'] },
+  // Reopen lets an admin send a Closed or Done ticket back into the queue.
+  reopen:      { from: ['Done', 'Closed'], to: 'In Progress', roles: ['admin'] },
+};
+
+/**
+ * Decide whether `user` can apply `action` to `ticket`.
+ * Returns { ok: true } or { ok: false, status, message }.
+ */
+export function canTransition(action, ticket, user) {
+  const t = TRANSITIONS[action];
+  if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
+
+  if (!t.roles.includes(user.role)) {
+    const role = ROLE_LABELS[user.role] || user.role;
+    return { ok: false, status: 403, message: `Your role (${role}) cannot ${action} a ticket.` };
+  }
+
+  // Users may only close tickets they created.
+  if (user.role !== 'admin' && ticket.created_by !== user.id) {
+    return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
+  }
+
+  // Admins may close from any non-closed state; everyone else must follow the exact "from" set.
+  const adminCloseAnytime =
+    action === 'close' && user.role === 'admin' && ticket.status !== 'Closed';
+
+  if (!t.from.includes(ticket.status) && !adminCloseAnytime) {
+    return {
+      ok: false,
+      status: 409,
+      message: `Cannot ${action} a ticket in status "${ticket.status}".`,
+    };
+  }
+
+  return { ok: true, to: t.to };
+}
+
+/**
+ * List the actions `user` is allowed to perform on `ticket` right now.
+ * Used by the API so the frontend can show only the relevant buttons.
+ */
+export function availableActions(ticket, user) {
+  return Object.keys(TRANSITIONS).filter((action) => canTransition(action, ticket, user).ok);
+}
+
+// Ticket classification options shown on the submit form and used by the dashboard.
+// Older tickets may still carry earlier categories (General, Facilities, IT, …).
+export const CATEGORIES = [
+  'System Failure',
+  'Communication Issue',
+  'Resource/Manpower Issue',
+  'Material/Stock Issue',
+  'Equipment Issue',
+  'Document/Record Issue',
+  'Approval/Delay Issue',
+  'Quality Issue',
+  'HSE/Safety Concern',
+  'IT/Connectivity Issue',
+  'Vendor/Supplier Issue',
+  'Customer/Internal Service Issue',
+  'Cost/Waste Issue',
+  'Improvement Opportunity',
+  'Others',
+];
+export const PRIORITIES = ['Low', 'Medium', 'High'];
+export const DEPARTMENTS = ['HR', 'Finance', 'Sales', 'Procurement', 'Project', 'Operation', 'Others'];

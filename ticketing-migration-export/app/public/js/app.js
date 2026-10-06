@@ -1,0 +1,1008 @@
+// ---------- tiny helpers ----------
+const $ = (sel) => document.querySelector(sel);
+const el = (html) => {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstChild;
+};
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+  );
+
+async function api(path, { method = 'GET', body } = {}) {
+  const isForm = body instanceof FormData;
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  // Session expired or was invalidated while the app was open: back to login.
+  if (res.status === 401 && currentUser && !path.startsWith('/auth/')) showLoginView();
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+// Human-friendly label for each lifecycle action.
+const ACTION_LABELS = {
+  acknowledge: 'Acknowledge',
+  start: 'Mark in progress',
+  complete: 'Mark completed',
+  close: 'Close',
+  reopen: 'Reopen',
+};
+
+let currentUser = null;
+
+// The 'personnel' role is shown to people as "management".
+const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admin' };
+const roleLabel = (r) => ROLE_LABELS[r] || r;
+
+// ---------- auth view ----------
+function showAuthError(msg) {
+  $('#auth-success').classList.add('hidden');
+  const e = $('#auth-error');
+  e.textContent = msg;
+  e.classList.remove('hidden');
+}
+
+// The login page has two entrances: User login (submit requests) and Admin login
+// (personnel/admin: track all tickets). Only users can self-register.
+let portal = 'user';
+const PORTAL_HINTS = {
+  user: 'Submit a new request or follow up on yours. Management can view the dashboard here too.',
+  admin: 'For admins: track and update all inquiries.',
+};
+
+function showAuthForm(which) {
+  const register = which === 'register' && portal === 'user';
+  $('#login-form').classList.toggle('hidden', register);
+  $('#register-form').classList.toggle('hidden', !register);
+  $('#register-toggle').classList.toggle('hidden', register || portal !== 'user');
+  $('#login-toggle').classList.toggle('hidden', !register);
+  $('#auth-error').classList.add('hidden');
+  $('#auth-success').classList.add('hidden');
+}
+
+document.querySelectorAll('.portal-tabs .tab').forEach((tab) =>
+  tab.addEventListener('click', () => {
+    portal = tab.dataset.portal;
+    document.querySelectorAll('.portal-tabs .tab').forEach((t) => t.classList.toggle('active', t === tab));
+    $('#portal-hint').textContent = PORTAL_HINTS[portal];
+    $('#login-form button[type=submit]').textContent = portal === 'admin' ? 'Log in as admin' : 'Log in as user';
+    showAuthForm('login');
+  })
+);
+document.querySelectorAll('.link-btn[data-show]').forEach((b) =>
+  b.addEventListener('click', () => showAuthForm(b.dataset.show))
+);
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const { user } = await api('/auth/login', {
+      method: 'POST',
+      body: { email: f.email.value, password: f.password.value, portal },
+    });
+    f.reset();
+    enterApp(user);
+  } catch (err) {
+    showAuthError(err.message);
+  }
+});
+
+$('#register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const { message } = await api('/auth/register', {
+      method: 'POST',
+      body: { name: f.name.value, email: f.email.value, password: f.password.value },
+    });
+    f.reset();
+    showAuthForm('login');
+    const ok = $('#auth-success');
+    ok.textContent = `✓ ${message}`;
+    ok.classList.remove('hidden');
+  } catch (err) {
+    showAuthError(err.message);
+  }
+});
+
+// ---------- app view ----------
+function showLoginView() {
+  currentUser = null;
+  currentView = null;
+  showAuthForm('login');
+  $('#app-view').classList.add('hidden');
+  $('#auth-view').classList.remove('hidden');
+}
+
+$('#logout-btn').addEventListener('click', async () => {
+  await api('/auth/logout', { method: 'POST' });
+  showLoginView();
+});
+
+$('#ticket-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const errEl = $('#ticket-error');
+  errEl.classList.add('hidden');
+  $('#ticket-success').classList.add('hidden');
+  const file = f.elements.attachment.files[0];
+  if (file && currentUser.role === 'user') {
+    if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)
+      || !/\.(jpe?g|png)$/i.test(file.name)) {
+      errEl.textContent = 'Choose a JPEG or PNG image, maximum 5 MB.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+  }
+  const body = new FormData(f);
+  if (!file || currentUser.role !== 'user') body.delete('attachment');
+  const submitButton = f.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  const tab = openPendingTab('Submitting your inquiry…');
+  try {
+    const { ticket } = await api('/tickets', {
+      method: 'POST',
+      body,
+    });
+    f.reset();
+    const ok = $('#ticket-success');
+    const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
+    ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
+    ok.classList.remove('hidden');
+    announceChange();
+    sendTab(tab, `/submitted.html?id=${ticket.id}`, `Ticket #${ticket.id} is in the system.`, 'View confirmation');
+  } catch (err) {
+    if (tab) tab.close();
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+// ---------- new-tab pages ----------
+// Browsers only allow window.open() during the click/submit itself, so the tab is
+// opened immediately and pointed at its page once the server has saved the change.
+function openPendingTab(message) {
+  const tab = window.open('', '_blank');
+  if (tab) {
+    tab.document.title = message;
+    tab.document.body.innerHTML = `<p style="font-family:sans-serif;padding:2rem;color:#34514a">${esc(message)}</p>`;
+  }
+  return tab;
+}
+
+// Navigate the pending tab; if the browser blocked it, show a link instead.
+function sendTab(tab, url, message, linkLabel) {
+  if (tab && !tab.closed) {
+    tab.location.href = url;
+    return;
+  }
+  const n = $('#notice');
+  n.innerHTML = `${esc(message)} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel)} ↗</a>
+    <button class="notice-close" aria-label="Dismiss">×</button>`;
+  n.querySelector('.notice-close').addEventListener('click', () => n.classList.add('hidden'));
+  n.classList.remove('hidden');
+}
+
+// ---------- live updates ----------
+// Any change made in one tab tells the other open tabs to refresh; open
+// dashboards and ticket lists also re-poll the server so changes made by other people appear.
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel('ticketing') : null;
+function announceChange() {
+  if (channel) channel.postMessage('changed');
+}
+function refreshCurrentView() {
+  if (!currentUser) return;
+  if (currentView === 'dashboard') loadDashboard();
+  else if (currentView === 'mine' || currentView === 'tickets') loadTickets();
+  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
+}
+if (channel) channel.onmessage = refreshCurrentView;
+setInterval(() => {
+  if (!currentUser || document.hidden) return;
+  refreshPendingBadge();
+  if (currentView === 'dashboard') loadDashboard();
+  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
+  // Don't redraw the list while someone is typing a note or reading a ticket's history.
+  else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden)')) loadTickets();
+}, 20000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshCurrentView();
+});
+
+let searchTimer;
+$('#ticket-search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadTickets, 250);
+});
+$('#status-filter').addEventListener('change', loadTickets);
+$('#category-filter').addEventListener('change', loadTickets);
+
+// ---------- navigation ----------
+// Users get "Submit a ticket" + "My requests"; personnel/admin get the ticket
+// record and dashboard (admins also manage users). The first tab is the landing page.
+// Management (role 'personnel'): the dashboard and all tickets (view-only), plus submitting.
+function navFor(role) {
+  if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
+  if (role === 'personnel') {
+    return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket']];
+  }
+  return [['tickets', 'Tickets'], ['dashboard', 'Dashboard'], ['users', 'Manage users']];
+}
+
+const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
+let currentView = null;
+
+function renderNav() {
+  const nav = $('#nav');
+  nav.innerHTML = '';
+  navFor(currentUser.role).forEach(([view, label]) => {
+    const badge = view === 'users' ? ' <span id="pending-badge" class="nav-badge hidden"></span>' : '';
+    const b = el(`<button class="nav-link" data-view="${view}">${esc(label)}${badge}</button>`);
+    b.addEventListener('click', () => showView(view));
+    nav.appendChild(b);
+  });
+}
+
+// Deep links: /?view=dashboard&job=8 opens the dashboard with job #8's record on top.
+const urlParams = new URLSearchParams(location.search);
+let focusJob = Number(urlParams.get('job')) || null;
+
+function showView(view) {
+  const allowed = navFor(currentUser.role).map(([v]) => v);
+  if (!allowed.includes(view)) view = allowed[0];
+  currentView = view;
+  if (view !== 'dashboard' && location.search) {
+    history.replaceState(null, '', '/');
+    focusJob = null;
+  }
+  document.querySelectorAll('.nav-link').forEach((l) =>
+    l.classList.toggle('active', l.dataset.view === view)
+  );
+  Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
+  $(VIEW_PANELS[view]).classList.remove('hidden');
+
+  if (view === 'dashboard') loadDashboard();
+  else if (view === 'users') loadUsers();
+  else if (view === 'mine' || view === 'tickets') {
+    $('#list-title').textContent =
+      view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+    $('#readonly-note').classList.toggle('hidden', !(view === 'tickets' && currentUser.role === 'personnel'));
+    loadTickets();
+  }
+}
+
+// Category/priority dropdowns are refreshed from the server's option list; the
+// options written in index.html are the fallback if that request fails.
+let optionsLoaded = false;
+async function loadOptions() {
+  if (optionsLoaded) return;
+  const { categories, priorities, departments } = await api('/dashboard/options');
+  if (departments) {
+    document.querySelectorAll('.department-options').forEach((sel) => {
+      sel.innerHTML =
+        '<option value="" disabled selected>Select department</option>' +
+        departments.map((d) => `<option>${esc(d)}</option>`).join('');
+    });
+  }
+  document.querySelectorAll('.category-options').forEach((sel) => {
+    const first = sel.dataset.all
+      ? `<option value="">${esc(sel.dataset.all)}</option>`
+      : sel.dataset.placeholder
+        ? `<option value="" disabled selected>${esc(sel.dataset.placeholder)}</option>`
+        : '';
+    sel.innerHTML = first + categories.map((c) => `<option>${esc(c)}</option>`).join('');
+  });
+  document.querySelectorAll('.priority-options').forEach((sel) => {
+    sel.innerHTML = priorities
+      .map((p) => `<option ${p === 'Medium' ? 'selected' : ''}>${esc(p)}</option>`)
+      .join('');
+  });
+  optionsLoaded = true;
+}
+
+async function enterApp(user) {
+  currentUser = user;
+  $('#auth-view').classList.add('hidden');
+  $('#app-view').classList.remove('hidden');
+  $('#user-label').textContent = `${user.name} · ${roleLabel(user.role)}`;
+  $('#ticket-attachment-field').classList.toggle('hidden', user.role !== 'user');
+  const attachmentInput = $('#ticket-form [name="attachment"]');
+  attachmentInput.disabled = user.role !== 'user';
+  attachmentInput.value = '';
+  $('#ticket-success').classList.add('hidden');
+  renderNav();
+  try {
+    await loadOptions();
+  } catch {
+    /* form still works with server defaults */
+  }
+  showView(urlParams.get('view'));
+  refreshPendingBadge();
+}
+
+function ticketQuery() {
+  const params = new URLSearchParams();
+  if (currentView === 'mine' && currentUser.role !== 'user') params.set('mine', '1');
+  const status = $('#status-filter').value;
+  const category = $('#category-filter').value;
+  const q = $('#ticket-search').value.trim();
+  if (status) params.set('status', status);
+  if (category) params.set('category', category);
+  if (q) params.set('q', q);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+async function loadTickets() {
+  const q = ticketQuery();
+  $('#export-tickets').href = `/api/tickets/export.csv${q}`;
+  const container = $('#tickets');
+  try {
+    const { tickets } = await api(`/tickets${q}`);
+    container.innerHTML = '';
+    if (!tickets.length) {
+      container.appendChild(el('<p class="empty">No tickets match.</p>'));
+      return;
+    }
+    tickets.forEach((t) => container.appendChild(renderTicket(t)));
+  } catch (err) {
+    container.innerHTML = '';
+    container.appendChild(el(`<p class="error">${esc(err.message)}</p>`));
+  }
+}
+
+// Actions that open a note box before being sent. "complete" stores the note
+// as the job's resolution record.
+const NOTE_PROMPTS = {
+  complete: 'What was done? (resolution note — recorded on the dashboard)',
+  reopen: 'Why is this being reopened? (optional)',
+  close: 'Closing note (optional)',
+};
+
+function renderTicket(t) {
+  const badgeClass = t.status.replace(/\s+/g, ''); // "In Progress" -> "InProgress"
+  const assigned = t.assigned_to_name ? `Assigned: ${esc(t.assigned_to_name)}` : 'Unassigned';
+  const completion = t.completed_at
+    ? `<div class="resolution">
+         <strong>✓ Completed</strong> ${esc(fmtDate(t.completed_at))}${
+           t.completed_by_name ? ` by ${esc(t.completed_by_name)}` : ''
+         }
+         ${t.resolution_note ? `<div class="resolution-note">${esc(t.resolution_note)}</div>` : ''}
+       </div>`
+    : '';
+  const node = el(`
+    <div class="ticket">
+      <div class="ticket-top">
+        <div>
+          <p class="ticket-title">#${t.id} · ${esc(t.title)}</p>
+          <div class="chips">
+            ${t.department ? `<span class="chip">🏢 ${esc(t.department)}</span>` : ''}
+            ${t.location ? `<span class="chip">📍 ${esc(t.location)}</span>` : ''}
+            <span class="chip">${esc(t.category)}</span>
+            <span class="chip prio-${esc(t.priority)}">${esc(t.priority)} priority</span>
+          </div>
+        </div>
+        <span class="badge ${badgeClass}">${esc(t.status)}</span>
+      </div>
+      <p class="ticket-desc">${esc(t.description)}</p>
+      ${t.attachment ? `<p class="ticket-attachment"><a href="${esc(t.attachment.url)}" target="_blank" rel="noopener">View image: ${esc(t.attachment.name)}</a></p>` : ''}
+      ${completion}
+      <div class="ticket-meta">
+        <span>By ${esc(t.created_by_name)}</span>
+        <span>${assigned}</span>
+        <span>Submitted ${esc(fmtDate(t.created_at))}</span>
+        <span>Updated ${esc(fmtDate(t.updated_at))}</span>
+      </div>
+      <div class="ticket-actions"></div>
+      <div class="note-box hidden">
+        <textarea rows="2"></textarea>
+        <div class="note-actions">
+          <button class="btn small primary note-confirm">Confirm</button>
+          <button class="btn small ghost note-cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="history hidden"></div>
+    </div>
+  `);
+
+  const actionsEl = node.querySelector('.ticket-actions');
+  const noteBox = node.querySelector('.note-box');
+  const noteInput = noteBox.querySelector('textarea');
+  let pendingAction = null;
+
+  // Staff finishing a job (mark done / close) get its full record on the dashboard in a new tab.
+  const opensRecord = (action) =>
+    currentUser.role === 'admin' && (action === 'complete' || action === 'close');
+
+  async function send(action, note) {
+    const tab = opensRecord(action) ? openPendingTab('Recording job…') : null;
+    try {
+      await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
+    } catch (err) {
+      if (tab) tab.close();
+      throw err;
+    }
+    loadTickets();
+    announceChange();
+    if (opensRecord(action)) {
+      sendTab(tab, `/?view=dashboard&job=${t.id}`, `Job #${t.id} has been recorded.`, 'View job record');
+    }
+  }
+
+  t.actions.forEach((action) => {
+    const btn = el(
+      `<button class="btn small ${action === 'close' ? 'primary' : ''}">${ACTION_LABELS[action] || action}</button>`
+    );
+    btn.addEventListener('click', async () => {
+      if (NOTE_PROMPTS[action]) {
+        pendingAction = action;
+        noteInput.placeholder = NOTE_PROMPTS[action];
+        noteInput.value = '';
+        noteBox.querySelector('.note-confirm').textContent = ACTION_LABELS[action];
+        noteBox.classList.remove('hidden');
+        noteInput.focus();
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await send(action);
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+      }
+    });
+    actionsEl.appendChild(btn);
+  });
+
+  noteBox.querySelector('.note-cancel').addEventListener('click', () => {
+    noteBox.classList.add('hidden');
+    pendingAction = null;
+  });
+  noteBox.querySelector('.note-confirm').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      await send(pendingAction, noteInput.value.trim());
+    } catch (err) {
+      alert(err.message);
+      e.target.disabled = false;
+    }
+  });
+
+  // Activity history, fetched on demand.
+  const historyEl = node.querySelector('.history');
+  const histBtn = el('<button class="btn small ghost history-toggle">History</button>');
+  histBtn.addEventListener('click', async () => {
+    if (!historyEl.classList.contains('hidden')) {
+      historyEl.classList.add('hidden');
+      return;
+    }
+    try {
+      const { events } = await api(`/tickets/${t.id}/history`);
+      historyEl.innerHTML = timelineHtml(events);
+      historyEl.classList.remove('hidden');
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+  actionsEl.appendChild(histBtn);
+
+  return node;
+}
+
+function timelineHtml(events) {
+  return `<ol class="timeline">${events
+    .map(
+      (ev) => `<li>
+        <span class="tl-when">${esc(fmtDate(ev.created_at))}</span>
+        <span><strong>${esc(ev.actor_name || 'Someone')}</strong> ${esc(EVENT_VERBS[ev.action] || ev.action)}
+          ${ev.from_status ? `<span class="muted">(${esc(ev.from_status)} → ${esc(ev.to_status)})</span>` : ''}
+          ${ev.note ? `<div class="tl-note">${esc(ev.note)}</div>` : ''}
+        </span>
+      </li>`
+    )
+    .join('')}</ol>`;
+}
+
+const EVENT_VERBS = {
+  submit: 'submitted the ticket',
+  acknowledge: 'acknowledged it',
+  start: 'marked it in progress',
+  complete: 'marked it completed',
+  close: 'closed it',
+  reopen: 'reopened it',
+};
+
+// SQLite stores "YYYY-MM-DD HH:MM:SS" in UTC; show it in the viewer's local time.
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s.replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return s;
+  return d.toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function fmtDuration(hours) {
+  if (hours === null || hours === undefined) return '—';
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) return `${hours.toFixed(1)} h`;
+  return `${(hours / 24).toFixed(1)} days`;
+}
+
+// ---------- admin: users ----------
+// Admins see a count of sign-ups waiting for approval on the "Manage users" tab.
+function setPendingCount(n) {
+  const badge = $('#pending-badge');
+  if (badge) {
+    badge.textContent = n;
+    badge.classList.toggle('hidden', !n);
+  }
+  const pill = $('#pending-count');
+  pill.textContent = n;
+  pill.classList.toggle('hidden', !n);
+}
+
+async function refreshPendingBadge() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  try {
+    const { users } = await api('/users');
+    setPendingCount(users.filter((u) => u.status === 'pending').length);
+  } catch {
+    /* badge is a convenience; ignore failures */
+  }
+}
+
+async function loadUsers() {
+  try {
+    const { users } = await api('/users');
+    const groups = { pending: [], active: [], rejected: [] };
+    users.forEach((u) => groups[u.status]?.push(u));
+    setPendingCount(groups.pending.length);
+
+    const fill = (sel, list, render, emptyText) => {
+      const box = $(sel);
+      box.innerHTML = '';
+      if (!list.length) box.appendChild(el(`<p class="empty">${esc(emptyText)}</p>`));
+      list.forEach((u) => box.appendChild(render(u)));
+    };
+    fill('#pending-users', groups.pending, renderPendingUser, 'No accounts waiting for approval.');
+    fill('#users', groups.active, renderUser, 'No active accounts.');
+    fill('#rejected-users', groups.rejected, renderPendingUser, '');
+    $('#rejected-card').classList.toggle('hidden', !groups.rejected.length);
+  } catch (err) {
+    $('#users').innerHTML = `<p class="error">${esc(err.message)}</p>`;
+  }
+}
+
+async function setUserStatus(u, status) {
+  await api(`/users/${u.id}/status`, { method: 'PATCH', body: { status } });
+  loadUsers();
+}
+
+function wireDeleteUser(row, u) {
+  const button = row.querySelector('.delete-user');
+  if (!button || u.id === currentUser.id) return;
+  button.addEventListener('click', () => {
+    const controls = [...row.querySelectorAll('button, select')];
+    controls.forEach((control) => (control.disabled = true));
+    const confirmation = el(`
+      <div class="account-delete-confirmation" role="group" aria-label="Confirm account deletion">
+        <p>Delete <strong>${esc(u.name)}</strong> (${esc(u.email)})? This removes their access. Existing tickets and history will be retained.</p>
+        <div class="user-actions">
+          <button type="button" class="btn small danger delete-confirm">Confirm deletion</button>
+          <button type="button" class="btn small ghost delete-cancel">Cancel</button>
+        </div>
+        <p class="error hidden" role="alert"></p>
+      </div>
+    `);
+    row.appendChild(confirmation);
+    const confirmButton = confirmation.querySelector('.delete-confirm');
+    const cancelButton = confirmation.querySelector('.delete-cancel');
+    cancelButton.addEventListener('click', () => {
+      confirmation.remove();
+      controls.forEach((control) => (control.disabled = false));
+      button.focus();
+    });
+    confirmButton.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      cancelButton.disabled = true;
+      const error = confirmation.querySelector('.error');
+      error.classList.add('hidden');
+      try {
+        await api(`/users/${u.id}`, { method: 'DELETE' });
+        await loadUsers();
+        announceChange();
+      } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+      }
+    });
+    cancelButton.focus();
+  });
+}
+
+// A sign-up waiting for approval (or one that was rejected): Approve / Reject.
+function renderPendingUser(u) {
+  const when =
+    u.status === 'rejected'
+      ? `Rejected ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
+      : `Signed up ${esc(fmtDate(u.created_at))}`;
+  const row = el(`
+    <div class="user-row">
+      <div class="user-info">
+        <div>${esc(u.name)}</div>
+        <div class="muted">${esc(u.email)} · ${when}</div>
+      </div>
+      <div class="user-actions">
+        <button class="btn small primary approve">Approve</button>
+        ${u.status === 'pending' ? '<button class="btn small ghost danger reject">Reject</button>' : ''}
+        <button class="btn small ghost danger delete-user">Delete</button>
+      </div>
+    </div>
+  `);
+  const wire = (sel, status, confirmText) => {
+    const btn = row.querySelector(sel);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (confirmText && !confirm(confirmText)) return;
+      row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        await setUserStatus(u, status);
+      } catch (err) {
+        alert(err.message);
+        row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      }
+    });
+  };
+  wire('.approve', 'active');
+  wire('.reject', 'rejected', `Reject the account request from ${u.name}? They will not be able to log in.`);
+  wireDeleteUser(row, u);
+  return row;
+}
+
+function renderUser(u) {
+  const approved = u.reviewed_at
+    ? ` · approved ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
+    : '';
+  const row = el(`
+    <div class="user-row">
+      <div class="user-info">
+        <div>${esc(u.name)}${u.id === currentUser.id ? ' (you)' : ''}</div>
+        <div class="muted">${esc(u.email)}${approved}</div>
+      </div>
+      <div class="user-actions">
+        <select aria-label="Role for ${esc(u.name)}">
+          ${['user', 'personnel', 'admin']
+            .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
+            .join('')}
+        </select>
+        <button type="button" class="btn small ghost danger delete-user" ${u.id === currentUser.id ? 'disabled title="You cannot delete your own account"' : ''}>Delete</button>
+      </div>
+    </div>
+  `);
+
+  const select = row.querySelector('select');
+  select.addEventListener('change', async () => {
+    const prev = u.role;
+    try {
+      await api(`/users/${u.id}/role`, { method: 'PATCH', body: { role: select.value } });
+      u.role = select.value;
+      if (u.id === currentUser.id) {
+        // You changed your own role — refresh what the UI exposes.
+        currentUser.role = select.value;
+        enterApp(currentUser);
+      }
+    } catch (err) {
+      alert(err.message);
+      select.value = prev;
+    }
+  });
+  wireDeleteUser(row, u);
+  return row;
+}
+
+// ---------- dashboard ----------
+let dashData = null;
+
+$('#dash-refresh').addEventListener('click', loadDashboard);
+$('#log-search').addEventListener('input', renderCompletedLog);
+
+async function loadDashboard() {
+  try {
+    dashData = await api('/dashboard');
+  } catch (err) {
+    $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    return;
+  }
+  const d = dashData;
+  $('#dash-scope').textContent =
+    d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
+
+  const t = d.totals;
+  const kpis = [
+    ['Total tickets', t.total || 0],
+    ['Open', t.open || 0, 'New, acknowledged or in progress'],
+    ['Awaiting acknowledgement', t.awaiting || 0],
+    ['Jobs completed', t.completed || 0, 'All time'],
+    ['Completed this month', t.completed_this_month || 0],
+    ['Avg. time to complete', fmtDuration(t.avg_hours_to_complete), 'Submit → done'],
+  ];
+  $('#kpis').innerHTML = kpis
+    .map(
+      ([label, value, hint]) => `<div class="kpi">
+        <div class="kpi-label">${esc(label)}</div>
+        <div class="kpi-value">${esc(value)}</div>
+        ${hint ? `<div class="kpi-hint">${esc(hint)}</div>` : ''}
+      </div>`
+    )
+    .join('');
+
+  renderWeeklyChart(d.weekly);
+  renderHBars($('#status-bars'), d.byStatus.map((s) => [s.status, s.count]));
+  renderCategoryTable(d.byCategory);
+  renderWorkload(d.byAssignee);
+  renderCompletedLog();
+  renderJobRecord();
+}
+
+// Full record of one job (every field entered + its activity log), shown at the
+// top of the dashboard when opened via /?view=dashboard&job=ID.
+async function renderJobRecord() {
+  const box = $('#job-record');
+  if (!focusJob) {
+    box.classList.add('hidden');
+    return;
+  }
+  let t, events;
+  try {
+    [{ ticket: t }, { events }] = await Promise.all([
+      api(`/tickets/${focusJob}`),
+      api(`/tickets/${focusJob}/history`),
+    ]);
+  } catch (err) {
+    box.innerHTML = `<p class="error">Job #${focusJob}: ${esc(err.message)}</p>`;
+    box.classList.remove('hidden');
+    return;
+  }
+  const hours = t.completed_at
+    ? (new Date(t.completed_at.replace(' ', 'T') + 'Z') - new Date(t.created_at.replace(' ', 'T') + 'Z')) / 36e5
+    : null;
+  const field = (label, value) =>
+    `<div class="rec-field"><dt>${esc(label)}</dt><dd>${value ? esc(value) : '<span class="muted">—</span>'}</dd></div>`;
+
+  box.innerHTML = `
+    <div class="rec-head">
+      <div>
+        <p class="rec-banner">${t.completed_at ? '✓ Job recorded on the dashboard' : 'Job record'}</p>
+        <h2>#${t.id} · ${esc(t.title)} <span class="badge ${t.status.replace(/\s+/g, '')}">${esc(t.status)}</span></h2>
+      </div>
+      <div class="rec-buttons">
+        <button class="btn small ghost" id="rec-print">Print</button>
+        <button class="btn small ghost" id="rec-close">Hide</button>
+      </div>
+    </div>
+    <dl class="rec-grid">
+      ${field('Description', t.description)}
+      ${field('Department', t.department)}
+      ${t.location ? field('Location', t.location) : ''}
+      ${field('Category', t.category)}
+      ${field('Priority', t.priority)}
+      ${field('Requested by', t.created_by_name)}
+      ${field('Submitted', fmtDate(t.created_at))}
+      ${field('Assigned to', t.assigned_to_name)}
+      ${field('Completed', fmtDate(t.completed_at))}
+      ${field('Completed by', t.completed_by_name)}
+      ${field('Time taken', hours === null ? '' : fmtDuration(hours))}
+      ${field('Resolution note', t.resolution_note)}
+    </dl>
+    <h3 class="rec-sub">Activity log</h3>
+    ${timelineHtml(events)}
+  `;
+  box.classList.remove('hidden');
+  box.querySelector('#rec-print').addEventListener('click', () => {
+    document.body.classList.add('print-record');
+    window.print();
+    document.body.classList.remove('print-record');
+  });
+  box.querySelector('#rec-close').addEventListener('click', () => {
+    focusJob = null;
+    history.replaceState(null, '', '/?view=dashboard');
+    box.classList.add('hidden');
+    renderCompletedLog();
+  });
+}
+
+// Column chart of completions per week (single series, so no legend).
+function renderWeeklyChart(weeks) {
+  const box = $('#weekly-chart');
+  const W = 560, H = 220, padL = 32, padR = 8, padT = 12, padB = 28;
+  const max = Math.max(4, ...weeks.map((w) => w.completed));
+  const step = Math.ceil(max / 4);
+  const top = step * 4;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const slot = plotW / weeks.length;
+  const barW = Math.min(28, slot - 6);
+  const y = (v) => padT + plotH - (v / top) * plotH;
+  const short = (iso) =>
+    new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jobs completed per week">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = step * i;
+    svg += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axis" x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  weeks.forEach((w, i) => {
+    const cx = padL + slot * i + slot / 2;
+    const h = (w.completed / top) * plotH;
+    if (w.completed > 0) {
+      // Rounded top, square base anchored to the baseline.
+      const x = cx - barW / 2, yTop = padT + plotH - h, r = Math.min(4, h);
+      svg += `<path class="bar" d="M${x},${padT + plotH} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${padT + plotH} Z"/>`;
+    }
+    if ((weeks.length - 1 - i) % 2 === 0) { // label every other week, always the latest
+      svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(short(w.week_start))}</text>`;
+    }
+    // Hit target spans the whole column, taller than the mark.
+    svg += `<rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${plotH}"
+              data-tip="Week of ${esc(short(w.week_start))}: ${w.completed} completed"/>`;
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}"/></svg>`;
+  box.innerHTML = svg;
+  attachTooltips(box);
+}
+
+// Horizontal bars with the label and value as text (identity never by color).
+function renderHBars(box, rows) {
+  const max = Math.max(1, ...rows.map(([, n]) => n));
+  box.innerHTML = rows
+    .map(
+      ([label, n]) => `<div class="hbar-row" data-tip="${esc(label)}: ${n}">
+        <span class="hbar-label">${esc(label)}</span>
+        <span class="hbar-track"><span class="hbar-fill" style="width:${(n / max) * 100}%"></span></span>
+        <span class="hbar-value">${n}</span>
+      </div>`
+    )
+    .join('');
+  attachTooltips(box);
+}
+
+function renderCategoryTable(rows) {
+  if (!rows.length) {
+    $('#category-table').innerHTML = '<p class="empty">No tickets yet.</p>';
+    return;
+  }
+  $('#category-table').innerHTML = `<table class="data">
+    <thead><tr><th>Category</th><th class="num">Total</th><th class="num">Completed</th><th>Completion</th></tr></thead>
+    <tbody>${rows
+      .map((r) => {
+        const pct = r.total ? Math.round((r.completed / r.total) * 100) : 0;
+        return `<tr>
+          <td>${esc(r.category)}</td>
+          <td class="num">${r.total}</td>
+          <td class="num">${r.completed}</td>
+          <td><span class="meter"><span style="width:${pct}%"></span></span> <span class="muted">${pct}%</span></td>
+        </tr>`;
+      })
+      .join('')}</tbody></table>`;
+}
+
+function renderWorkload(rows) {
+  if (!rows.length) {
+    $('#workload-table').innerHTML = '<p class="empty">No management or admin staff yet.</p>';
+    return;
+  }
+  $('#workload-table').innerHTML = `<table class="data">
+    <thead><tr><th>Staff member</th><th class="num">Open jobs</th><th class="num">Completed</th></tr></thead>
+    <tbody>${rows
+      .map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.open}</td><td class="num">${r.completed}</td></tr>`)
+      .join('')}</tbody></table>`;
+}
+
+let logFilter = 'all';
+document.querySelectorAll('#log-filter button').forEach((b) =>
+  b.addEventListener('click', () => {
+    logFilter = b.dataset.filter;
+    document.querySelectorAll('#log-filter button').forEach((x) => x.classList.toggle('active', x === b));
+    renderCompletedLog();
+  })
+);
+
+const hoursBetween = (from, to) =>
+  ((to ? new Date(to.replace(' ', 'T') + 'Z') : new Date()) - new Date(from.replace(' ', 'T') + 'Z')) / 36e5;
+
+// Request register: every ticket, filterable by All / Open / Completed and text.
+function renderCompletedLog() {
+  if (!dashData) return;
+  const all = dashData.register;
+  const counts = {
+    all: all.length,
+    open: all.filter((r) => !r.completed_at).length,
+    completed: all.filter((r) => r.completed_at).length,
+  };
+  document.querySelectorAll('#log-filter button').forEach((b) => {
+    const label = { all: 'All', open: 'Open', completed: 'Completed' }[b.dataset.filter];
+    b.textContent = `${label} (${counts[b.dataset.filter]})`;
+  });
+
+  const q = $('#log-search').value.trim().toLowerCase();
+  const rows = all.filter(
+    (r) =>
+      (logFilter === 'all' || (logFilter === 'open') === !r.completed_at) &&
+      (!q ||
+        [r.title, r.department, r.location, r.category, r.status, r.resolution_note, r.completed_by_name, r.created_by_name, r.assigned_to_name]
+          .filter(Boolean)
+          .some((v) => v.toLowerCase().includes(q)))
+  );
+  if (!rows.length) {
+    $('#completed-log').innerHTML = `<p class="empty">${all.length ? 'No requests match.' : 'No requests yet.'}</p>`;
+    return;
+  }
+  $('#completed-log').innerHTML = `<table class="data log">
+    <thead><tr>
+      <th>#</th><th>Request</th><th>Status</th><th>Department</th><th>Category</th><th>Priority</th>
+      <th>Requested by</th><th>Submitted</th><th>Handled by</th><th>Completed</th><th>Time taken</th><th>Resolution</th>
+    </tr></thead>
+    <tbody>${rows
+      .map((r) => {
+        const taken = r.completed_at
+          ? fmtDuration(hoursBetween(r.created_at, r.completed_at))
+          : `<span class="muted">open ${esc(fmtDuration(hoursBetween(r.created_at)))}</span>`;
+        return `<tr id="log-row-${r.id}" class="${r.id === focusJob ? 'highlight' : ''}">
+          <td class="num">${r.id}</td>
+          <td><strong>${esc(r.title)}</strong></td>
+          <td><span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
+          <td>${esc(r.department || r.location || '—')}</td>
+          <td>${esc(r.category)}</td>
+          <td>${esc(r.priority)}</td>
+          <td>${esc(r.created_by_name)}</td>
+          <td class="nowrap">${esc(fmtDate(r.created_at))}</td>
+          <td>${esc(r.completed_by_name || r.assigned_to_name || '—')}</td>
+          <td class="nowrap">${r.completed_at ? esc(fmtDate(r.completed_at)) : '—'}</td>
+          <td class="nowrap">${taken}</td>
+          <td class="note-cell">${esc(r.resolution_note || '—')}</td>
+        </tr>`;
+      })
+      .join('')}</tbody></table>`;
+}
+
+// Shared hover tooltip for any element with data-tip (plain text).
+function attachTooltips(root) {
+  const tip = $('#tooltip');
+  root.querySelectorAll('[data-tip]').forEach((n) => {
+    n.addEventListener('mouseenter', () => {
+      tip.textContent = n.dataset.tip;
+      tip.classList.remove('hidden');
+      n.classList.add('hover');
+    });
+    n.addEventListener('mousemove', (e) => {
+      const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      tip.style.left = `${x}px`;
+      tip.style.top = `${e.clientY + 14}px`;
+    });
+    n.addEventListener('mouseleave', () => {
+      tip.classList.add('hidden');
+      n.classList.remove('hover');
+    });
+  });
+}
+
+// ---------- bootstrap: restore session if any ----------
+(async function init() {
+  try {
+    const { user } = await api('/auth/me');
+    enterApp(user);
+  } catch {
+    $('#auth-view').classList.remove('hidden');
+  }
+})();

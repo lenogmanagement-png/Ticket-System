@@ -1,0 +1,24 @@
+# sha256 of files under app/. Identical to the original app except the [EXPORT REDACTION] files: server.js (line 25, fallback secret), README.md (demo section); src/seed.js excluded.
+579d67536e7efe63609e14bce90627f1d0c4a89b0c3c71edb8480dee01958ac8  ./.gitignore
+10c538d101ea2076fa30beae09c2a27fce753a99b258b89c85332058a0114406  ./package.json
+b0af79e7c2432de96ea005ac1105074a0491e914862ac9371dc81e1aa73d4502  ./package-lock.json
+594082e512e0de8c8f218635fd99155dca9311a017ef287f43ae373eb738f9e2  ./public/css/styles.css
+bbb601c989bf1708011a75e3f895aae39940dacbf37782de82606ef80a240e06  ./public/index.html
+c1b0d9aea2a3503e136748e81559ce4402d1fcc295c642fc86772f9bf66fcf57  ./public/js/app.js
+21f729dd7aae439c6a76e9d83ce4c32b01d8cf55b4e00410f58b9d37e8866a3b  ./public/js/submitted.js
+99b5ba219da64ca867f2ad84e37e9e0675f20fc13bf586a6de72fbd797dfea19  ./public/submitted.html
+cef53b4147104f8dad9575df1e3221e1a9f44d756d7df89467a7d250a27ec76a  ./README.md
+60786eefb52ffcdc374f9c636362b207f5f2bd54c82685b2e0a4f75920a0895e  ./.replit
+29995d5d24d18c4a27a9183e64df5cf467fd03c4095a6aef7be207d757efc023  ./server.js
+0a9432d8976292cdb814e632fb77986b161066688bc0db607e8c6d661e85f553  ./src/db.js
+6e386bff1ea6301447194e37081f536cc81e1462bc987d432b5bbb13ed41f6a1  ./src/middleware.js
+243e23cbf3edb971931655498968ed194c7f899bf50e690f0a8b87a4740eb9a8  ./src/routes/auth.js
+4bd4ceacc9e00032fa1df5a003bae94112dfda7a520898d38fa018bb340508a4  ./src/routes/dashboard.js
+a03ed091f0c83d8e024f8de5252e5c238dcc01326be123a3c2492f528cf55adf  ./src/routes/tickets.js
+894e3da2e45ce6dc8f19d972ac2ac50f4b4fd5443fce7e90430fa965f2bf1b1b  ./src/routes/users.js
+e534a181b67aa7392938af4847ec58afcf4b79230f20485b317a7c50806b45b8  ./src/sessionStore.js
+94426a935c81c07ef7456965515bf68a05c82089b2ffe8c9ffcdf54ac34e3b5d  ./src/ticketUpload.js
+482824613640d082ca9d3122658b83be8f0b58fc3e14a0114ea1288ed0167169  ./src/workflow.js
+a563b866c186fb24a3a426dbfa66cc163f068cbc78db9c17a4a72eaf6508f469  ./test/session-persistence.test.js
+ec04580fb7f78d91a2a9e0bae3af707aef5175f1fc14155cb6076793db97a52b  ./test/ticket-attachments.test.js
+2fbabd962e91a0f3e32bc6423226850226304fbd56e5c8c0c8700aaec88c22e2  ./test/user-deletion.test.js

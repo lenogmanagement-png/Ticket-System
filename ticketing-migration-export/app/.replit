@@ -1,0 +1,35 @@
+modules = ["nodejs-20"]
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 5055
+externalPort = 3000
+
+[[ports]]
+localPort = 5056
+externalPort = 3001
+
+# Replit's Run button launches the installed app and waits for its preview port.
+[workflows]
+runButton = "Start App"
+
+[[workflows.workflow]]
+name = "Start App"
+mode = "sequential"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm start"
+waitForPort = 5000
+
+[deployment]
+deploymentTarget = "cloudrun"
+run = "npm start"
+

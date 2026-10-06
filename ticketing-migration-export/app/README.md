@@ -1,0 +1,149 @@
+# Improvement Ticketing System
+
+A small web app where users submit improvement inquiries/requests as tickets, and
+personnel/admins move them through a lifecycle.
+
+## Lifecycle
+
+```
+New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ──complete──▶ Done ──close──▶ Closed
+```
+
+| Action        | Who can do it            | From → To                       |
+|---------------|--------------------------|---------------------------------|
+| submit        | any logged-in user       | → New                           |
+| acknowledge   | admin                    | New → Acknowledged (auto-assigns to that person) |
+| start         | admin                    | Acknowledged → In Progress      |
+| complete      | admin                    | In Progress → Done              |
+| close         | ticket owner (user), admin | Done → Closed (admin may close from any state) |
+| reopen        | admin                    | Done/Closed → In Progress       |
+
+## Record keeping & dashboard
+
+Everything users and staff enter is stored in SQLite and surfaced on the **Dashboard** tab.
+
+- **Ticket details** — title, description, department (HR, Finance, Sales, Procurement, Project, Operation, Others), category, priority. (Older tickets may also carry a free-text location.)
+- **Image attachment** — User accounts may optionally attach one JPEG (`.jpg`/`.jpeg`) or PNG (`.png`) image, up to 5 MB (5,242,880 bytes), when submitting a new ticket. Staff cannot upload images. The server checks size, extension, MIME type, and file signatures. Images are stored with the ticket in SQLite and available to its owner and staff through the ticket list and confirmation page.
+- **Completion record** — when a job is marked done, the app stores *when* it was
+  completed, *who* completed it, and an optional **resolution note** ("what was done").
+- **Activity log** (`ticket_events`) — an append-only history of every submit /
+  acknowledge / start / complete / close / reopen, with who did it, when, and any note.
+  Open it per ticket with the **History** button.
+- **Dashboard** — KPI tiles (open, awaiting acknowledgement, completed, completed
+  this month, average time to complete), jobs completed per week, tickets by status
+  and category, staff workload, and a searchable **Request register** listing every
+  request (filter All / Open / Completed) with its status, handler, completion and note.
+- **CSV export** — download all (or the currently filtered) tickets for Excel/Sheets.
+
+**New tabs after key moments**
+
+- When a user submits a ticket, a new tab opens with a confirmation page
+  (`/submitted.html?id=N`): "Your inquiry is in the system", the reference number,
+  everything they entered, and a progress tracker that refreshes itself.
+- When personnel/admin mark a job done (or close it), a new tab opens on the dashboard
+  (`/?view=dashboard&job=N`) with that job's full record and activity log on top and
+  the job highlighted in the completed jobs log.
+- Open dashboards and ticket lists update live: other tabs in the same browser refresh
+  immediately, and every open dashboard/ticket list re-checks the server every 20 seconds.
+- If the browser blocks the new tab, a notice with a link appears instead.
+
+Users see dashboard numbers for their own tickets only; personnel and admins see everything.
+
+Existing databases are upgraded automatically on startup: new columns are added and
+older tickets get a backfilled "submitted" event. Tickets that were already Done/Closed
+get their last-updated time as the completion time.
+
+## Roles and login
+
+The login page has two entrances:
+
+| Entrance        | Who                       | Lands on        | Tabs                                                     |
+|-----------------|---------------------------|-----------------|----------------------------------------------------------|
+| **User login**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
+| **User login** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
+| **Admin login** | `admin`                   | Tickets         | Tickets · Dashboard · Manage users                        |
+
+Users can't use Admin login and admins can't use User login (enforced by `POST /api/auth/login` via `portal`).
+Only users can self-register; staff accounts are promoted under **Manage users**.
+
+### Account approval
+
+New sign-ups are created as **pending** and cannot log in until an admin approves them.
+Admins see a red count on the **Manage users** tab; the *Pending approval* list there has
+**Approve** / **Reject** buttons. Rejected accounts move to *Not approved* and can still be
+approved later. Who approved/rejected an account and when is recorded. Accounts that existed
+before this feature stay active.
+
+Every admin can delete active, pending, or rejected accounts from **Manage users**
+by clicking Delete, then Confirm deletion inside the account row. The confirmation
+also works in embedded previews where browser popups are blocked. Admins cannot delete their own account or the
+last active admin. Deleted accounts disappear from user management and lose login
+and existing-session access. Account records and their email addresses remain reserved
+to preserve ticket ownership, completion records, and activity history.
+
+- **user** — submits tickets, sees and closes only their own.
+- **personnel** (shown as **Management**) — sees all tickets, their history and the dashboard
+  (and can export CSV), and can submit tickets. Cannot update or close tickets, or manage accounts.
+- **admin** — acknowledges / marks in progress / marks completed / reopens any ticket,
+  closes any ticket, and manages/approves accounts.
+
+New sign-ups are always created as **user**. An admin promotes accounts to
+personnel/admin from the "Manage users" panel.
+
+## Tech
+
+- **Backend:** Node.js + Express
+- **Database:** SQLite (via `better-sqlite3`) — file at `data/ticketing.db`
+- **Auth:** session cookies (`express-session`) with a SQLite-backed session store; passwords hashed with `bcryptjs`
+- **Frontend:** vanilla HTML/CSS/JS in `public/`
+
+## Running
+
+```bash
+npm install
+npm start        # http://localhost:5000
+```
+
+Set `PORT` and `SESSION_SECRET` via environment variables in production.
+
+<!-- [EXPORT REDACTION] demo account table and seed instructions removed; src/seed.js excluded from this export. -->
+
+## Project layout
+
+```
+server.js              Express app, session + route wiring
+src/
+  db.js                SQLite connection + schema
+  sessionStore.js      SQLite-backed express-session store
+  workflow.js          Ticket state machine + permission rules
+  middleware.js        requireAuth / requireRole guards
+  routes/
+    auth.js            register / login / logout / me
+    tickets.js         CRUD + lifecycle transitions
+    users.js           admin user/role management
+    dashboard.js       dashboard stats + form options
+  seed.js              (excluded from export: demo accounts)
+public/                frontend (index.html, submitted.html confirmation page, css, js)
+```
+
+## API summary
+
+| Method | Path                         | Notes                               |
+|--------|------------------------------|-------------------------------------|
+| POST   | /api/auth/register           | creates a **pending** `user` account (no session) |
+| POST   | /api/auth/login              | `{ email, password, portal: 'user' \| 'admin' }` |
+| POST   | /api/auth/logout             |                                     |
+| GET    | /api/auth/me                 | current session user                |
+| GET    | /api/tickets                 | scoped by role; filters `status`, `category`, `q`, `from`, `to` |
+| GET    | /api/tickets/export.csv      | same filters; CSV download          |
+| GET    | /api/tickets/:id             |                                     |
+| GET    | /api/tickets/:id/history     | activity log for one ticket         |
+| GET    | /api/tickets/:id/attachment  | authenticated image access, scoped to ticket visibility |
+| POST   | /api/tickets                 | JSON or multipart fields `title`, `description`, `department`, `category`, `priority`; optional `attachment` for User accounts only |
+| POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |
+| GET    | /api/dashboard               | aggregated stats + completed jobs log |
+| GET    | /api/dashboard/options       | categories / priorities / statuses  |
+| GET    | /api/users                   | admin only; includes `status`       |
+| PATCH  | /api/users/:id/status        | admin only; `{ status: 'active' \| 'rejected' }` |
+| PATCH  | /api/users/:id/role          | admin only; `{ role }`              |
+| DELETE | /api/users/:id               | admin only; removes account access, retains ticket history |

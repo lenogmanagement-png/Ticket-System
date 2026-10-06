@@ -1,0 +1,20 @@
+{
+  "name": "improvement-ticketing-system",
+  "version": "1.0.0",
+  "description": "An improvement ticketing system with role-based ticket lifecycle management.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "exec node server.js",
+    "test": "node --test test/*.test.js",
+    "seed": "node src/seed.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.21.0",
+    "express-session": "^1.18.0",
+    "multer": "^2.4.0"
+  }
+}

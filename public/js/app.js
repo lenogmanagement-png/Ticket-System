@@ -18,6 +18,8 @@ async function api(path, { method = 'GET', body } = {}) {
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  // Session expired or was invalidated while the app was open: back to login.
+  if (res.status === 401 && currentUser && !path.startsWith('/auth/')) showLoginView();
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
@@ -110,13 +112,17 @@ $('#register-form').addEventListener('submit', async (e) => {
 });
 
 // ---------- app view ----------
-$('#logout-btn').addEventListener('click', async () => {
-  await api('/auth/logout', { method: 'POST' });
+function showLoginView() {
   currentUser = null;
   currentView = null;
   showAuthForm('login');
   $('#app-view').classList.add('hidden');
   $('#auth-view').classList.remove('hidden');
+}
+
+$('#logout-btn').addEventListener('click', async () => {
+  await api('/auth/logout', { method: 'POST' });
+  showLoginView();
 });
 
 $('#ticket-form').addEventListener('submit', async (e) => {

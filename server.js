@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
 import db from './src/db.js';
-import SqliteSessionStore from './src/sessionStore.js';
+import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
@@ -14,18 +14,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Behind Replit's HTTPS proxy: trust X-Forwarded-Proto so secure cookies are issued.
+app.set('trust proxy', 1);
+
 app.use(express.json());
 app.use(
   session({
+    name: SESSION_COOKIE,
     store: new SqliteSessionStore(),
     secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
     resave: false,
     saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-      sameSite: 'lax',
-    },
+    cookie: sessionCookieOptions,
   })
 );
 
@@ -35,8 +35,11 @@ app.use((req, res, next) => {
     req.user = db
       .prepare("SELECT id, name, email, role FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL")
       .get(req.session.userId);
-    // Session points at a deleted or no-longer-active user — clear it.
-    if (!req.user) req.session.userId = null;
+    // Session points at a deleted or no-longer-active user — end it entirely.
+    if (!req.user) {
+      clearSessionCookie(req, res);
+      return req.session.destroy(() => next());
+    }
   }
   next();
 });

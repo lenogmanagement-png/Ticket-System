@@ -31,6 +31,8 @@ async function load() {
     return;
   }
   const res = await fetch(`/api/tickets/${id}`);
+  // No valid session: go to the login page.
+  if (res.status === 401) return location.replace('/');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     box.innerHTML = `<p class="error">${esc(data.error || 'Could not load ticket.')}</p>

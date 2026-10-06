@@ -1,0 +1,355 @@
+{
+  "extracted": "2026-10-06",
+  "columns": {
+    "users": [
+      {
+        "name": "id",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": true
+      },
+      {
+        "name": "name",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "email",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "password_hash",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "role",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "created_at",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "datetime('now')",
+        "pk": false
+      },
+      {
+        "name": "status",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "'active'",
+        "pk": false
+      },
+      {
+        "name": "reviewed_by",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "reviewed_at",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "deleted_at",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      }
+    ],
+    "tickets": [
+      {
+        "name": "id",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": true
+      },
+      {
+        "name": "title",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "description",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "status",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "'New'",
+        "pk": false
+      },
+      {
+        "name": "created_by",
+        "type": "INTEGER",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "assigned_to",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "created_at",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "datetime('now')",
+        "pk": false
+      },
+      {
+        "name": "updated_at",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "datetime('now')",
+        "pk": false
+      },
+      {
+        "name": "location",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "category",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "'General'",
+        "pk": false
+      },
+      {
+        "name": "priority",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "'Medium'",
+        "pk": false
+      },
+      {
+        "name": "completed_at",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "completed_by",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "resolution_note",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "department",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      }
+    ],
+    "ticket_events": [
+      {
+        "name": "id",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": true
+      },
+      {
+        "name": "ticket_id",
+        "type": "INTEGER",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "action",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "from_status",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "to_status",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "actor_id",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "note",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "created_at",
+        "type": "TEXT",
+        "notnull": true,
+        "default": "datetime('now')",
+        "pk": false
+      }
+    ],
+    "ticket_attachments": [
+      {
+        "name": "ticket_id",
+        "type": "INTEGER",
+        "notnull": false,
+        "default": null,
+        "pk": true
+      },
+      {
+        "name": "name",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "mime_type",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "size",
+        "type": "INTEGER",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "data",
+        "type": "BLOB",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      }
+    ],
+    "sessions": [
+      {
+        "name": "sid",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": true
+      },
+      {
+        "name": "expires",
+        "type": "INTEGER",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      },
+      {
+        "name": "data",
+        "type": "TEXT",
+        "notnull": true,
+        "default": null,
+        "pk": false
+      }
+    ]
+  },
+  "foreign_keys": {
+    "users": [
+      {
+        "column": "reviewed_by",
+        "references": "users(id)",
+        "on_delete": "NO ACTION"
+      }
+    ],
+    "tickets": [
+      {
+        "column": "completed_by",
+        "references": "users(id)",
+        "on_delete": "NO ACTION"
+      },
+      {
+        "column": "assigned_to",
+        "references": "users(id)",
+        "on_delete": "NO ACTION"
+      },
+      {
+        "column": "created_by",
+        "references": "users(id)",
+        "on_delete": "NO ACTION"
+      }
+    ],
+    "ticket_events": [
+      {
+        "column": "actor_id",
+        "references": "users(id)",
+        "on_delete": "NO ACTION"
+      },
+      {
+        "column": "ticket_id",
+        "references": "tickets(id)",
+        "on_delete": "CASCADE"
+      }
+    ],
+    "ticket_attachments": [
+      {
+        "column": "ticket_id",
+        "references": "tickets(id)",
+        "on_delete": "CASCADE"
+      }
+    ],
+    "sessions": []
+  },
+  "row_counts_at_export": {
+    "users": 12,
+    "tickets": 9,
+    "ticket_events": 29,
+    "ticket_attachments": 0,
+    "sessions": 9
+  }
+}

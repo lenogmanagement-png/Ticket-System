@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Improvement Ticketing System</title>
+  <link rel="stylesheet" href="/css/styles.css?v=20261005-ticket-media" />
+</head>
+<body>
+  <!-- ========== AUTH VIEW ========== -->
+  <div id="auth-view" class="auth-wrap hidden">
+    <div class="card auth-card">
+      <h1>🎫 LENOG Ticketing System</h1>
+
+      <div class="tabs portal-tabs">
+        <button class="tab active" data-portal="user">User login</button>
+        <button class="tab" data-portal="admin">Admin login</button>
+      </div>
+
+      <p id="portal-hint" class="muted portal-hint">Submit a new request or follow up on yours.</p>
+
+      <form id="login-form" class="auth-form">
+        <input type="email" name="email" placeholder="Email" autocomplete="username" required />
+        <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+        <button type="submit" class="btn primary">Log in as user</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <input type="text" name="name" placeholder="Full name" required />
+        <input type="email" name="email" placeholder="Email" autocomplete="username" required />
+        <input type="password" name="password" placeholder="Password (min 6 chars)" autocomplete="new-password" required />
+        <button type="submit" class="btn primary">Create account</button>
+      </form>
+
+      <p id="register-toggle" class="muted auth-switch">
+        New here? <button type="button" class="link-btn" data-show="register">Create an account</button>
+      </p>
+      <p id="login-toggle" class="muted auth-switch hidden">
+        Already have an account? <button type="button" class="link-btn" data-show="login">Log in</button>
+      </p>
+
+      <p id="auth-error" class="error hidden"></p>
+      <p id="auth-success" class="success hidden"></p>
+    </div>
+  </div>
+
+  <!-- ========== APP VIEW ========== -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="brand">🎫 Ticketing System</div>
+      <nav id="nav" class="nav"></nav>
+      <div class="user-box">
+        <span id="user-label"></span>
+        <button id="logout-btn" class="btn ghost">Log out</button>
+      </div>
+    </header>
+
+    <!-- ----- Submit a ticket (users) ----- -->
+    <main id="submit-view" class="container hidden">
+      <section class="card">
+        <h2>Submit a ticket</h2>
+        <form id="ticket-form" class="ticket-form">
+          <input type="text" name="title" placeholder="Short summary, e.g. Install a water dispenser" required />
+          <textarea name="description" placeholder="Describe the improvement, inquiry, or request in detail…" rows="3" required></textarea>
+          <div class="form-row">
+            <label>Department
+              <select name="department" class="department-options" required>
+                <option value="" disabled selected>Select department</option>
+                <option>HR</option>
+                <option>Finance</option>
+                <option>Sales</option>
+                <option>Procurement</option>
+                <option>Project</option>
+                <option>Operation</option>
+                <option>Others</option>
+              </select>
+            </label>
+            <label>Category
+              <select name="category" class="category-options" data-placeholder="Select category" required>
+                <option value="" disabled selected>Select category</option>
+                <option>System Failure</option>
+                <option>Communication Issue</option>
+                <option>Resource/Manpower Issue</option>
+                <option>Material/Stock Issue</option>
+                <option>Equipment Issue</option>
+                <option>Document/Record Issue</option>
+                <option>Approval/Delay Issue</option>
+                <option>Quality Issue</option>
+                <option>HSE/Safety Concern</option>
+                <option>IT/Connectivity Issue</option>
+                <option>Vendor/Supplier Issue</option>
+                <option>Customer/Internal Service Issue</option>
+                <option>Cost/Waste Issue</option>
+                <option>Improvement Opportunity</option>
+                <option>Others</option>
+              </select>
+            </label>
+            <label>Priority
+              <select name="priority" class="priority-options">
+                <option>Low</option>
+                <option selected>Medium</option>
+                <option>High</option>
+              </select>
+            </label>
+          </div>
+          <label id="ticket-attachment-field" class="hidden">Image attachment (optional)
+            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="ticket-attachment-help" disabled />
+            <span id="ticket-attachment-help" class="muted">One JPEG or PNG image, maximum 5 MB.</span>
+          </label>
+          <button type="submit" class="btn primary">Submit ticket</button>
+        </form>
+        <p id="ticket-error" class="error hidden"></p>
+        <p id="ticket-success" class="success hidden"></p>
+      </section>
+    </main>
+
+    <!-- ----- Ticket list: "Tickets" for staff, "My requests" for users ----- -->
+    <main id="list-view" class="container hidden">
+      <section class="card">
+        <div class="list-header">
+          <h2 id="list-title">Tickets</h2>
+          <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
+        </div>
+        <div class="filters">
+          <input type="search" id="ticket-search" placeholder="Search title, description, department…" />
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="New">New</option>
+            <option value="Acknowledged">Acknowledged</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+            <option value="Closed">Closed</option>
+          </select>
+          <select id="category-filter" class="category-options" data-all="All categories">
+            <option value="">All categories</option>
+          </select>
+        </div>
+        <p id="readonly-note" class="readonly-note hidden">👁 View only. Management accounts can see every ticket and its history, and submit new tickets, but can't change them.</p>
+        <div id="tickets"></div>
+      </section>
+    </main>
+
+    <!-- ----- Manage users (admins) ----- -->
+    <main id="users-view" class="container hidden">
+      <section class="card">
+        <h2>Pending approval <span id="pending-count" class="count-pill hidden"></span></h2>
+        <p class="muted">People who signed up and are waiting for you to activate their account.</p>
+        <div id="pending-users"></div>
+      </section>
+      <section class="card">
+        <h2>Active accounts</h2>
+        <p class="muted"><strong>Management</strong>: view-only access to all tickets and the dashboard, and can submit tickets; cannot change anything. <strong>Admin</strong>: full control, including approving and deleting accounts. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
+        <div id="users"></div>
+      </section>
+      <section id="rejected-card" class="card hidden">
+        <h2>Not approved</h2>
+        <p class="muted">Rejected sign-ups. They cannot log in unless you approve them.</p>
+        <div id="rejected-users"></div>
+      </section>
+    </main>
+
+    <!-- ----- Dashboard view ----- -->
+    <main id="dashboard-view" class="container wide hidden">
+      <div class="dash-header">
+        <div>
+          <h1 class="dash-title">Dashboard</h1>
+          <p id="dash-scope" class="muted"></p>
+        </div>
+        <button id="dash-refresh" class="btn small ghost">↻ Refresh</button>
+      </div>
+
+      <section id="job-record" class="card job-record hidden"></section>
+
+      <section id="kpis" class="kpis"></section>
+
+      <div class="dash-grid">
+        <section class="card">
+          <h2>Jobs completed per week</h2>
+          <p class="muted chart-sub">Last 12 weeks · by completion date</p>
+          <div id="weekly-chart" class="chart"></div>
+        </section>
+        <section class="card">
+          <h2>Tickets by status</h2>
+          <div id="status-bars" class="hbars"></div>
+        </section>
+        <section class="card">
+          <h2>Tickets by category</h2>
+          <div id="category-table"></div>
+        </section>
+        <section id="workload-card" class="card">
+          <h2>Staff workload</h2>
+          <div id="workload-table"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="list-header">
+          <h2>Request register</h2>
+          <a id="export-completed" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export all tickets (CSV)</a>
+        </div>
+        <p class="muted chart-sub">Every request and inquiry submitted, open and completed. Updates automatically.</p>
+        <div class="filters">
+          <div id="log-filter" class="segmented" role="group" aria-label="Show">
+            <button data-filter="all" class="active">All</button>
+            <button data-filter="open">Open</button>
+            <button data-filter="completed">Completed</button>
+          </div>
+          <input type="search" id="log-search" placeholder="Search requests…" />
+        </div>
+        <div id="completed-log" class="table-wrap"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tooltip" class="tooltip hidden" role="status"></div>
+  <div id="notice" class="notice hidden" role="status"></div>
+
+  <script src="/js/app.js?v=20261005-ticket-media"></script>
+</body>
+</html>

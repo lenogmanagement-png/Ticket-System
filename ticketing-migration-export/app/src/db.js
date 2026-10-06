@@ -1,0 +1,106 @@
+import Database from 'better-sqlite3';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { mkdirSync } from 'fs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const dataDir = join(__dirname, '..', 'data');
+mkdirSync(dataDir, { recursive: true });
+
+const db = new Database(join(dataDir, 'ticketing.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL CHECK (role IN ('user', 'personnel', 'admin')),
+    -- Self-registered accounts start 'pending' until an admin approves them.
+    status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'rejected')),
+    reviewed_by   INTEGER REFERENCES users(id),
+    reviewed_at   TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS tickets (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    description   TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'New'
+                    CHECK (status IN ('New', 'Acknowledged', 'In Progress', 'Done', 'Closed')),
+    created_by    INTEGER NOT NULL REFERENCES users(id),
+    assigned_to   INTEGER REFERENCES users(id),
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_tickets_status     ON tickets(status);
+  CREATE INDEX IF NOT EXISTS idx_tickets_created_by ON tickets(created_by);
+
+  -- Append-only audit trail: one row per thing that happened to a ticket.
+  CREATE TABLE IF NOT EXISTS ticket_events (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id     INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    action        TEXT NOT NULL,
+    from_status   TEXT,
+    to_status     TEXT NOT NULL,
+    actor_id      INTEGER REFERENCES users(id),
+    note          TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_events_ticket ON ticket_events(ticket_id);
+
+  CREATE TABLE IF NOT EXISTS ticket_attachments (
+    ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png')),
+    size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
+    data BLOB NOT NULL
+  );
+`);
+
+// ---------- migrations for databases created before these columns existed ----------
+const ticketCols = new Set(db.prepare('PRAGMA table_info(tickets)').all().map((c) => c.name));
+const addColumn = (name, ddl) => {
+  if (!ticketCols.has(name)) db.exec(`ALTER TABLE tickets ADD COLUMN ${name} ${ddl}`);
+};
+addColumn('location',        'TEXT'); // free-text location (older tickets only)
+addColumn('department',      'TEXT');
+addColumn('category',        "TEXT NOT NULL DEFAULT 'General'");
+addColumn('priority',        "TEXT NOT NULL DEFAULT 'Medium'");
+addColumn('completed_at',    'TEXT');
+addColumn('completed_by',    'INTEGER REFERENCES users(id)');
+addColumn('resolution_note', 'TEXT');
+
+// Accounts that existed before approval was introduced stay active.
+const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+if (!userCols.has('status')) {
+  db.exec(`ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'
+             CHECK (status IN ('pending', 'active', 'rejected'))`);
+}
+if (!userCols.has('reviewed_by')) db.exec('ALTER TABLE users ADD COLUMN reviewed_by INTEGER REFERENCES users(id)');
+if (!userCols.has('reviewed_at')) db.exec('ALTER TABLE users ADD COLUMN reviewed_at TEXT');
+// Retain account records for ticket ownership and history after deletion.
+if (!userCols.has('deleted_at')) db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT');
+
+// Backfill: tickets that predate the event log get a "submit" event, and tickets
+// already Done/Closed get a best-effort completion record (their last update time).
+db.transaction(() => {
+  db.exec(`
+    INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note, created_at)
+    SELECT t.id, 'submit', NULL, 'New', t.created_by, NULL, t.created_at
+    FROM tickets t
+    WHERE NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id);
+
+    UPDATE tickets
+       SET completed_at = updated_at,
+           completed_by = assigned_to
+     WHERE status IN ('Done', 'Closed') AND completed_at IS NULL;
+  `);
+})();
+
+export default db;

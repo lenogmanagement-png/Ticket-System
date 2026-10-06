@@ -13,6 +13,31 @@ db.exec(`
 
 const Store = session.Store;
 
+const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
+export const SESSION_COOKIE = 'connect.sid';
+
+// Persistent (survives tab closes and browser restarts) for 30 days. The cookie
+// only holds the signed session id; user data stays server-side in `sessions`.
+// 'auto' marks it Secure whenever the request arrived over HTTPS.
+export const sessionCookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: 'auto',
+  maxAge: THIRTY_DAYS,
+  path: '/',
+};
+
+// Expire the session cookie in the browser. Uses the same name/path/flags it was
+// set with (minus maxAge, which would otherwise re-extend it).
+export function clearSessionCookie(req, res) {
+  res.clearCookie(SESSION_COOKIE, {
+    httpOnly: true,
+    sameSite: sessionCookieOptions.sameSite,
+    secure: req.secure,
+    path: sessionCookieOptions.path,
+  });
+}
+
 export default class SqliteSessionStore extends Store {
   constructor() {
     super();
@@ -23,13 +48,19 @@ export default class SqliteSessionStore extends Store {
     );
     this.delStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
     this.touchStmt = db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?');
+
+    // Drop expired sessions on startup and hourly so stale rows don't accumulate.
+    const pruneStmt = db.prepare('DELETE FROM sessions WHERE expires < ?');
+    const prune = () => pruneStmt.run(Date.now());
+    prune();
+    setInterval(prune, 1000 * 60 * 60).unref();
   }
 
-  // express-session passes epoch-ms expiry via the cookie; fall back to 7 days.
+  // express-session passes epoch-ms expiry via the cookie; fall back to 30 days.
   #expiry(sess) {
     const ms = sess?.cookie?.expires
       ? new Date(sess.cookie.expires).getTime()
-      : Date.now() + 1000 * 60 * 60 * 24 * 7;
+      : Date.now() + THIRTY_DAYS;
     return ms;
   }
 

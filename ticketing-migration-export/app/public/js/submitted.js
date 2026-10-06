@@ -1,0 +1,89 @@
+// Confirmation page shown in a new tab after a ticket is submitted.
+// Re-checks the ticket periodically so the requester can watch it progress.
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+  );
+
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s.replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return s;
+  return d.toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+const STEPS = [
+  ['New', 'Received', 'Your inquiry is logged and waiting for the team.'],
+  ['Acknowledged', 'Acknowledged', 'A staff member has picked it up.'],
+  ['In Progress', 'In progress', 'Work is under way.'],
+  ['Done', 'Done', 'The job has been completed.'],
+  ['Closed', 'Closed', 'The ticket is closed.'],
+];
+
+const box = document.getElementById('confirm');
+const id = Number(new URLSearchParams(location.search).get('id'));
+
+async function load() {
+  if (!id) {
+    box.innerHTML = '<p class="error">No ticket specified.</p>';
+    return;
+  }
+  const res = await fetch(`/api/tickets/${id}`);
+  // No valid session: go to the login page.
+  if (res.status === 401) return location.replace('/');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    box.innerHTML = `<p class="error">${esc(data.error || 'Could not load ticket.')}</p>
+      <p><a href="/">Go to the ticketing system</a></p>`;
+    return;
+  }
+  render(data.ticket);
+}
+
+function render(t) {
+  const current = STEPS.findIndex(([s]) => s === t.status);
+  box.innerHTML = `
+    <div class="confirm-hero">
+      <div class="confirm-check" aria-hidden="true">✓</div>
+      <h1>Your inquiry is in the system</h1>
+      <p class="muted">Keep this reference number to follow up.</p>
+      <div class="confirm-ref">Ticket #${t.id}</div>
+    </div>
+
+    <ol class="steps">
+      ${STEPS.map(
+        ([, label, hint], i) => `<li class="${i < current ? 'past' : i === current ? 'current' : ''}">
+          <span class="step-dot">${i < current ? '✓' : i + 1}</span>
+          <span><strong>${esc(label)}</strong><span class="muted step-hint">${esc(hint)}</span></span>
+        </li>`
+      ).join('')}
+    </ol>
+
+    <dl class="rec-grid">
+      <div class="rec-field"><dt>Request</dt><dd>${esc(t.title)}</dd></div>
+      <div class="rec-field"><dt>Details</dt><dd>${esc(t.description)}</dd></div>
+      ${t.attachment ? `<div class="rec-field"><dt>Image attachment</dt><dd><a href="${esc(t.attachment.url)}" target="_blank" rel="noopener">${esc(t.attachment.name)}</a></dd></div>` : ''}
+      <div class="rec-field"><dt>Department</dt><dd>${esc(t.department || '—')}</dd></div>
+      ${t.location ? `<div class="rec-field"><dt>Location</dt><dd>${esc(t.location)}</dd></div>` : ''}
+      <div class="rec-field"><dt>Category</dt><dd>${esc(t.category)}</dd></div>
+      <div class="rec-field"><dt>Priority</dt><dd>${esc(t.priority)}</dd></div>
+      <div class="rec-field"><dt>Submitted</dt><dd>${esc(fmtDate(t.created_at))} by ${esc(t.created_by_name)}</dd></div>
+      <div class="rec-field"><dt>Status</dt><dd><span class="badge ${t.status.replace(/\s+/g, '')}">${esc(t.status)}</span>${
+        t.assigned_to_name ? ` · handled by ${esc(t.assigned_to_name)}` : ''
+      }</dd></div>
+      ${t.resolution_note ? `<div class="rec-field"><dt>Resolution</dt><dd>${esc(t.resolution_note)}</dd></div>` : ''}
+    </dl>
+
+    <div class="confirm-actions">
+      <a class="btn primary" href="/?view=mine">View my requests</a>
+      <a class="btn ghost" href="/?view=submit">Submit another</a>
+      <button class="btn ghost" onclick="window.print()">Print</button>
+    </div>
+    <p class="muted confirm-foot">This page updates automatically as the team works on your request.</p>
+  `;
+}
+
+load();
+setInterval(() => !document.hidden && load(), 20000);
