@@ -13,31 +13,16 @@
       <h1>🎫 LENOG Ticketing System</h1>
 
       <div class="tabs portal-tabs">
-        <button class="tab active" data-portal="user">User login</button>
-        <button class="tab" data-portal="admin">Admin login</button>
+        <button class="tab active" data-portal="admin">Admin login</button>
       </div>
 
-      <p id="portal-hint" class="muted portal-hint">Submit a new request or follow up on yours.</p>
+      <p id="portal-hint" class="muted portal-hint">For admins: track and update all inquiries.</p>
 
       <form id="login-form" class="auth-form">
         <input type="email" name="email" placeholder="Email" autocomplete="username" required />
         <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
-        <button type="submit" class="btn primary">Log in as user</button>
+        <button type="submit" class="btn primary">Log in as admin</button>
       </form>
-
-      <form id="register-form" class="auth-form hidden">
-        <input type="text" name="name" placeholder="Full name" required />
-        <input type="email" name="email" placeholder="Email" autocomplete="username" required />
-        <input type="password" name="password" placeholder="Password (min 6 chars)" autocomplete="new-password" required />
-        <button type="submit" class="btn primary">Create account</button>
-      </form>
-
-      <p id="register-toggle" class="muted auth-switch">
-        New here? <button type="button" class="link-btn" data-show="register">Create an account</button>
-      </p>
-      <p id="login-toggle" class="muted auth-switch hidden">
-        Already have an account? <button type="button" class="link-btn" data-show="login">Log in</button>
-      </p>
 
       <p id="auth-error" class="error hidden"></p>
       <p id="auth-success" class="success hidden"></p>
@@ -51,7 +36,7 @@
       <nav id="nav" class="nav"></nav>
       <div class="user-box">
         <span id="user-label"></span>
-        <button id="logout-btn" class="btn ghost">Log out</button>
+        <a id="home-btn" class="btn ghost" href="/api/auth/lenog/home">Home</a>
       </div>
     </header>
 
@@ -215,6 +200,6 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js?v=20261005-ticket-media"></script>
+  <script src="/js/app.js?v=20261006-portal-home"></script>
 </body>
 </html>

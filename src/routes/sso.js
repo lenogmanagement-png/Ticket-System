@@ -14,6 +14,17 @@ import db from '../db.js';
 
 const router = Router();
 
+// Return to the portal without ending the ticketing session.
+router.get('/home', (req, res) => {
+  try {
+    const home = new URL(process.env.LENOG_HOME_URL);
+    if (!['https:', 'http:'].includes(home.protocol)) throw new Error('Invalid portal URL');
+    res.redirect(home.href);
+  } catch {
+    res.status(503).type('text').send('The Lenog portal home URL has not been configured.');
+  }
+});
+
 // Sessions started via Lenog last at most one day, measured from sign-in.
 export const SSO_SESSION_MAX_AGE = 1000 * 60 * 60 * 24;
 

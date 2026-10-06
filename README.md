@@ -55,16 +55,20 @@ get their last-updated time as the completion time.
 
 ## Roles and login
 
-The login page has two entrances:
+The available entrances are:
 
 | Entrance        | Who                       | Lands on        | Tabs                                                     |
 |-----------------|---------------------------|-----------------|----------------------------------------------------------|
-| **User login**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
-| **User login** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
+| **Lenog SSO**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
+| **Lenog SSO** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
 | **Admin login** | `admin`                   | Tickets         | Tickets · Dashboard · Manage users                        |
 
-Users can't use Admin login and admins can't use User login (enforced by `POST /api/auth/login` via `portal`).
-Only users can self-register; staff accounts are promoted under **Manage users**.
+The ticketing login page exposes Admin login only, for admins and Management.
+Users enter through Lenog single sign-on. The User login tab and self-registration
+form are no longer shown. Staff accounts are promoted under **Manage users**.
+
+The top-bar **Home** link returns to Lenog without ending the ticketing session.
+Set `LENOG_HOME_URL` to the exact URL of the Lenog portal's main home page.
 
 ### Account approval
 
@@ -101,7 +105,7 @@ Replit Secrets. The callback URL defaults to the current domain's `/api/auth/len
 - Accounts are linked by Lenog's permanent user id (`sso_identities`), or by email the first time.
 - Lenog access counts as approval: a new person gets an active **user** account, and a
   pending sign-up is approved. Rejected or deleted accounts stay blocked. Roles are never
-  raised by Lenog; staff sign in with the role they already have, from either entrance.
+  raised by Lenog; staff sign in with the role they already have.
 - Lenog sessions end 24 hours after sign-in. Logout is local only.
 
 ## Tech

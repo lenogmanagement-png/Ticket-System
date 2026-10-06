@@ -47,36 +47,12 @@ function showAuthError(msg) {
   e.classList.remove('hidden');
 }
 
-// The login page has two entrances: User login (submit requests) and Admin login
-// (personnel/admin: track all tickets). Only users can self-register.
-let portal = 'user';
-const PORTAL_HINTS = {
-  user: 'Submit a new request or follow up on yours. Management can view the dashboard here too.',
-  admin: 'For admins: track and update all inquiries.',
-};
-
-function showAuthForm(which) {
-  const register = which === 'register' && portal === 'user';
-  $('#login-form').classList.toggle('hidden', register);
-  $('#register-form').classList.toggle('hidden', !register);
-  $('#register-toggle').classList.toggle('hidden', register || portal !== 'user');
-  $('#login-toggle').classList.toggle('hidden', !register);
+// Local login is for admins and management. Users enter through Lenog SSO.
+function showAuthForm() {
+  $('#login-form').classList.remove('hidden');
   $('#auth-error').classList.add('hidden');
   $('#auth-success').classList.add('hidden');
 }
-
-document.querySelectorAll('.portal-tabs .tab').forEach((tab) =>
-  tab.addEventListener('click', () => {
-    portal = tab.dataset.portal;
-    document.querySelectorAll('.portal-tabs .tab').forEach((t) => t.classList.toggle('active', t === tab));
-    $('#portal-hint').textContent = PORTAL_HINTS[portal];
-    $('#login-form button[type=submit]').textContent = portal === 'admin' ? 'Log in as admin' : 'Log in as user';
-    showAuthForm('login');
-  })
-);
-document.querySelectorAll('.link-btn[data-show]').forEach((b) =>
-  b.addEventListener('click', () => showAuthForm(b.dataset.show))
-);
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -84,28 +60,10 @@ $('#login-form').addEventListener('submit', async (e) => {
   try {
     const { user } = await api('/auth/login', {
       method: 'POST',
-      body: { email: f.email.value, password: f.password.value, portal },
+      body: { email: f.email.value, password: f.password.value, portal: 'admin' },
     });
     f.reset();
     enterApp(user);
-  } catch (err) {
-    showAuthError(err.message);
-  }
-});
-
-$('#register-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const f = e.target;
-  try {
-    const { message } = await api('/auth/register', {
-      method: 'POST',
-      body: { name: f.name.value, email: f.email.value, password: f.password.value },
-    });
-    f.reset();
-    showAuthForm('login');
-    const ok = $('#auth-success');
-    ok.textContent = `✓ ${message}`;
-    ok.classList.remove('hidden');
   } catch (err) {
     showAuthError(err.message);
   }
@@ -115,15 +73,10 @@ $('#register-form').addEventListener('submit', async (e) => {
 function showLoginView() {
   currentUser = null;
   currentView = null;
-  showAuthForm('login');
+  showAuthForm();
   $('#app-view').classList.add('hidden');
   $('#auth-view').classList.remove('hidden');
 }
-
-$('#logout-btn').addEventListener('click', async () => {
-  await api('/auth/logout', { method: 'POST' });
-  showLoginView();
-});
 
 $('#ticket-form').addEventListener('submit', async (e) => {
   e.preventDefault();
