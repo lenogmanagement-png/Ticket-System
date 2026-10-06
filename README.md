@@ -68,7 +68,8 @@ Users enter through Lenog single sign-on. The User login tab and self-registrati
 form are no longer shown. Staff accounts are promoted under **Manage users**.
 
 The top-bar **Home** link returns to Lenog without ending the ticketing session.
-Set `LENOG_HOME_URL` to the exact URL of the Lenog portal's main home page.
+It opens `/app` on the configured `SSO_ISSUER` host, the Lenog page containing
+the company systems. Set `LENOG_HOME_URL` only to override this destination.
 
 ### Account approval
 

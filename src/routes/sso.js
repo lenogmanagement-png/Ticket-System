@@ -17,7 +17,9 @@ const router = Router();
 // Return to the portal without ending the ticketing session.
 router.get('/home', (req, res) => {
   try {
-    const home = new URL(process.env.LENOG_HOME_URL);
+    const home = process.env.LENOG_HOME_URL
+      ? new URL(process.env.LENOG_HOME_URL)
+      : new URL('/app', process.env.SSO_ISSUER);
     if (!['https:', 'http:'].includes(home.protocol)) throw new Error('Invalid portal URL');
     res.redirect(home.href);
   } catch {
