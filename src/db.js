@@ -61,6 +61,18 @@ db.exec(`
     size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
     data BLOB NOT NULL
   );
+
+  -- Links a local account to an external OpenID Connect identity (Lenog SSO).
+  -- (issuer, sub) is the permanent key; email is only used for first-time linking.
+  CREATE TABLE IF NOT EXISTS sso_identities (
+    issuer     TEXT NOT NULL,
+    sub        TEXT NOT NULL,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (issuer, sub)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sso_identities_user ON sso_identities(user_id);
 `);
 
 // ---------- migrations for databases created before these columns existed ----------

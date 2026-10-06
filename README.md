@@ -90,6 +90,19 @@ to preserve ticket ownership, completion records, and activity history.
 New sign-ups are always created as **user**. An admin promotes accounts to
 personnel/admin from the "Manage users" panel.
 
+### Lenog single sign-on
+
+Lenog (OpenID Connect) is an extra way in; email/password login keeps working.
+The Lenog home-page tile opens `/api/auth/lenog/login`, and Lenog redirects back to
+`/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` and
+`SSO_REDIRECT_URI` (the exact callback URL registered in Lenog) in Replit Secrets.
+
+- Accounts are linked by Lenog's permanent user id (`sso_identities`), or by email the first time.
+- Lenog access counts as approval: a new person gets an active **user** account, and a
+  pending sign-up is approved. Rejected or deleted accounts stay blocked. Roles are never
+  raised by Lenog; staff sign in with the role they already have, from either entrance.
+- Lenog sessions end 24 hours after sign-in. Logout is local only.
+
 ## Tech
 
 - **Backend:** Node.js + Express

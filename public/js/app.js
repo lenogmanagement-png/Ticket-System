@@ -997,12 +997,27 @@ function attachTooltips(root) {
   });
 }
 
+// Why a Lenog sign-in (/api/auth/lenog/callback) sent the browser back to login.
+const SSO_ERRORS = {
+  rejected: 'Your account request was not approved. Please contact an admin.',
+  deleted: 'This account has been removed. Please contact an admin.',
+  identity_mismatch: 'This account is already linked to a different Lenog user. Please contact an admin.',
+  no_email: 'Lenog did not share an email address, so no account could be created.',
+  access_denied: 'Lenog sign-in was cancelled or you do not have access to this app.',
+  expired: 'The Lenog sign-in took too long. Please try again from Lenog.',
+  not_configured: 'Lenog sign-in is not set up for this app yet.',
+  unavailable: 'Lenog could not be reached. Please try again shortly.',
+};
+
 // ---------- bootstrap: restore session if any ----------
 (async function init() {
+  const ssoError = urlParams.get('sso_error');
+  if (ssoError) history.replaceState(null, '', location.pathname);
   try {
     const { user } = await api('/auth/me');
     enterApp(user);
   } catch {
     $('#auth-view').classList.remove('hidden');
+    if (ssoError) showAuthError(SSO_ERRORS[ssoError] || 'Lenog sign-in failed. Please try again.');
   }
 })();

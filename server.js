@@ -6,6 +6,7 @@ import { dirname, join } from 'path';
 import db from './src/db.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
+import ssoRoutes, { SSO_SESSION_MAX_AGE } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
@@ -31,6 +32,11 @@ app.use(
 
 // Load the current user onto req.user for every request (if logged in).
 app.use((req, res, next) => {
+  // Lenog sessions end one day after sign-in, however active the user has been.
+  // Swapped for a fresh empty session so this request can still start a new login.
+  if (req.session.ssoLoginAt && Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE) {
+    return req.session.regenerate(() => next());
+  }
   if (req.session.userId) {
     req.user = db
       .prepare("SELECT id, name, email, role FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL")
@@ -44,6 +50,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/api/auth/lenog', ssoRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
