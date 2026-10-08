@@ -25,6 +25,7 @@ function decorate(ticket, user) {
     ...ticket,
     actions: availableActions(ticket, user),
     attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
+    comment_count: db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n,
   };
 }
 
@@ -173,13 +174,42 @@ router.get('/:id/history', (req, res) => {
 });
 
 // Management ('personnel') accounts may submit tickets but not change them.
+const SELECT_COMMENT = `SELECT c.id, c.ticket_id, c.author_id, c.body, c.created_at,
+  u.name AS author_name, u.role AS author_role FROM ticket_comments c
+  JOIN users u ON u.id = c.author_id`;
+
+router.get('/:id/comments', (req, res) => {
+  const ticket = loadVisibleTicket(req, res);
+  if (!ticket) return;
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ comments: db.prepare(`${SELECT_COMMENT} WHERE c.ticket_id = ? ORDER BY c.id`).all(ticket.id) });
+});
+
+router.post('/:id/comments', (req, res) => {
+  const ticket = loadVisibleTicket(req, res);
+  if (!ticket) return;
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 5000) return res.status(400).json({ error: 'Comments must contain 1 to 5000 characters.' });
+  const id = db.transaction(() => {
+    const { lastInsertRowid } = db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
+      .run(ticket.id, req.user.id, body);
+    logEvent.run(ticket.id, 'comment', ticket.status, ticket.status, req.user.id, body);
+    db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(ticket.id);
+    return lastInsertRowid;
+  })();
+  res.status(201).json({ comment: db.prepare(`${SELECT_COMMENT} WHERE c.id = ?`).get(id) });
+});
+
 const VIEW_ONLY = 'Management accounts have view-only access and cannot change tickets.';
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', parseTicketUpload, (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
-  const department = req.body?.department || '';
+  const requestedDepartment = req.body?.department || req.user.department || '';
+  const department = typeof requestedDepartment === 'string'
+    ? DEPARTMENTS.find((value) => value.toLowerCase() === requestedDepartment.trim().toLowerCase()) || requestedDepartment
+    : requestedDepartment;
   const category = req.body?.category || '';
   const priority = req.body?.priority || 'Medium';
 

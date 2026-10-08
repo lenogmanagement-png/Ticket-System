@@ -54,6 +54,15 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_events_ticket ON ticket_events(ticket_id);
 
+  CREATE TABLE IF NOT EXISTS ticket_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    author_id INTEGER NOT NULL REFERENCES users(id),
+    body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 5000),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_comments_ticket ON ticket_comments(ticket_id, id);
+
   CREATE TABLE IF NOT EXISTS ticket_attachments (
     ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
@@ -98,6 +107,10 @@ if (!userCols.has('reviewed_by')) db.exec('ALTER TABLE users ADD COLUMN reviewed
 if (!userCols.has('reviewed_at')) db.exec('ALTER TABLE users ADD COLUMN reviewed_at TEXT');
 // Retain account records for ticket ownership and history after deletion.
 if (!userCols.has('deleted_at')) db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT');
+// Optional Portal profile fields; existing account ids and roles are retained.
+for (const field of ['department', 'portal_user_id', 'portal_synced_at']) {
+  if (!userCols.has(field)) db.exec(`ALTER TABLE users ADD COLUMN ${field} TEXT`);
+}
 
 // Backfill: tickets that predate the event log get a "submit" event, and tickets
 // already Done/Closed get a best-effort completion record (their last update time).

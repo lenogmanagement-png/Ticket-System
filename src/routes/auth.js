@@ -5,7 +5,8 @@ import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
 
 const router = Router();
 
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role,
+  department: u.department, portal_user_id: u.portal_user_id, portal_synced_at: u.portal_synced_at });
 
 // Identities are provisioned from LENOG; no separate registration or password.
 router.post('/register', (req, res) => {

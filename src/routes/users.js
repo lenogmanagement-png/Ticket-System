@@ -10,6 +10,7 @@ const STATUSES = ['active', 'rejected'];
 
 const SELECT_USER = `
   SELECT u.id, u.name, u.email, u.role, u.status, u.created_at, u.reviewed_at,
+         u.department, u.portal_user_id, u.portal_synced_at,
          r.name AS reviewed_by_name
   FROM users u
   LEFT JOIN users r ON r.id = u.reviewed_by

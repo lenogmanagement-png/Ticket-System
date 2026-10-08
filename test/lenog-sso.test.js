@@ -34,6 +34,7 @@ async function startMockLenog(root, { clientId, clientSecret }) {
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'ES256', use: 'sig' };
   const codes = new Map();
   const profiles = new Map();
+  const userInfoStatuses = new Map();
   const port = await freePort();
   const issuer = `https://127.0.0.1:${port}/api`;
 
@@ -70,6 +71,8 @@ async function startMockLenog(root, { clientId, clientSecret }) {
       if (req.url === '/api/oidc/jwks') return json(200, { keys: [jwk] });
       if (req.url === '/api/oidc/userinfo') {
         const profile = profiles.get((req.headers.authorization || '').replace(/^Bearer /, ''));
+        const forcedStatus = userInfoStatuses.get(profile?.sub);
+        if (forcedStatus) return json(forcedStatus, { error: 'portal_status' });
         return profile ? json(200, profile) : json(401, { error: 'invalid_token' });
       }
       if (req.url === '/api/oidc/token' && req.method === 'POST') {
@@ -116,7 +119,16 @@ async function startMockLenog(root, { clientId, clientSecret }) {
     return new URLSearchParams({ code, state: p.get('state'), iss: issuer }).toString();
   };
 
-  return { issuer, authorize, close: () => new Promise((resolve) => server.close(resolve)) };
+  return {
+    issuer, authorize,
+    updateProfile(sub, changes) {
+      for (const [token, profile] of profiles) if (profile.sub === sub) profiles.set(token, { ...profile, ...changes });
+    },
+    revoke(sub) { for (const [token, profile] of profiles) if (profile.sub === sub) profiles.delete(token); },
+    setUserInfoStatus(sub, status) { status ? userInfoStatuses.set(sub, status) : userInfoStatuses.delete(sub); },
+    accessTokens() { return [...profiles.keys()]; },
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
 }
 
 test('Lenog SSO links, creates and approves accounts, and caps sessions at one day', async (t) => {
@@ -243,7 +255,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.equal(detail.location, '/submitted.html?id=7');
 
   // New person: an active account with the lowest role, linked on sub.
-  const created = await signIn({ sub: 'sub-new', email: 'New.Person@Example.com', name: 'New Person' });
+  const created = await signIn({ sub: 'sub-new', email: 'New.Person@Example.com', name: 'New Person', department: 'HR', user_id: 123 });
   assert.equal(created.status, 302);
   assert.equal(created.location, '/');
   const cookieMaxAge = Number(created.setCookie.match(/Max-Age=(\d+)/i)?.[1] ?? NaN);
@@ -253,6 +265,9 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.deepEqual({ email: newUser.email, name: newUser.name, role: newUser.role },
     { email: 'new.person@example.com', name: 'New Person', role: 'user' });
   assert.equal(db.prepare('SELECT status FROM users WHERE id = ?').get(newUser.id).status, 'active');
+  assert.equal(newUser.department, 'HR');
+  assert.equal(newUser.portal_user_id, '123');
+  assert.ok(newUser.portal_synced_at);
   assert.equal(db.prepare('SELECT password_hash FROM users WHERE id = ?').get(newUser.id).password_hash, '!lenog-sso');
   assert.deepEqual(identities(newUser.id), [{ issuer: lenog.issuer, sub: 'sub-new' }]);
 
@@ -328,4 +343,91 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   db.prepare('UPDATE sessions SET data = ? WHERE sid = ?').run(JSON.stringify(data), cappedSid);
   assert.equal((await me(capped.cookie)).status, 401);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE sid = ?').get(cappedSid).n, 0);
+
+  const request = (path, cookie, method = 'GET', body) => fetch(`${base}/api${path}`, {
+    method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const forceSync = (cookie, change = (session) => { session.portal.checkedAt = 0; }) => {
+    const sessionId = decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0];
+    const session = JSON.parse(db.prepare('SELECT data FROM sessions WHERE sid = ?').get(sessionId).data);
+    change(session);
+    db.prepare('UPDATE sessions SET data = ? WHERE sid = ?').run(JSON.stringify(session), sessionId);
+  };
+
+  // New Portal users need no approval or password and have all requester capabilities.
+  const requester = await signIn({ sub: 'new-portal-user', email: 'portal-requester@example.com', name: 'Portal Requester', department: 'Finance', role: 'admin' });
+  const requesterProfile = (await me(requester.cookie)).body.user;
+  assert.equal(requesterProfile.role, 'user'); // profile claims never elevate permissions
+  assert.equal(requesterProfile.portal_user_id, 'new-portal-user');
+  const inquiry = { title: 'Portal inquiry', description: 'Please review', category: 'System Failure' };
+  const ticketResponse = await request('/tickets', requester.cookie, 'POST', inquiry);
+  assert.equal(ticketResponse.status, 201);
+  const ticket = (await ticketResponse.json()).ticket;
+  assert.equal(ticket.department, 'Finance');
+  assert.equal(ticket.created_by, requesterProfile.id);
+  const stranger = await signIn({ sub: 'other-requester', email: 'other-requester@example.com' });
+  const managerId = addUser('manager@example.com', 'personnel', 'active');
+  const manager = await signIn({ sub: 'portal-manager', email: 'manager@example.com' });
+  for (const cookie of [requester.cookie, manager.cookie, admin.cookie]) {
+    const comment = await request(`/tickets/${ticket.id}/comments`, cookie, 'POST', { body: 'Status update <script>alert(1)</script>' });
+    assert.equal(comment.status, 201);
+    assert.equal((await comment.json()).comment.author_id, (await me(cookie)).body.user.id);
+    assert.equal((await request(`/tickets/${ticket.id}/comments`, cookie)).status, 200);
+    assert.equal((await request('/tickets', cookie, 'POST', { ...inquiry, department: 'HR' })).status, 201);
+  }
+  assert.equal((await request(`/tickets/${ticket.id}/comments`)).status, 401);
+  assert.equal((await request(`/tickets/${ticket.id}/comments`, stranger.cookie)).status, 403);
+  assert.equal((await request(`/tickets/${ticket.id}/comments`, stranger.cookie, 'POST', { body: 'Forbidden' })).status, 403);
+  for (const body of ['', '   ', 'x'.repeat(5001), ['invalid']]) {
+    assert.equal((await request(`/tickets/${ticket.id}/comments`, requester.cookie, 'POST', { body })).status, 400);
+  }
+  assert.equal((await request('/tickets/999999/comments', requester.cookie)).status, 404);
+  const thread = await (await request(`/tickets/${ticket.id}/comments`, requester.cookie)).json();
+  assert.equal(thread.comments.length, 3);
+  const ownTickets = await (await request('/tickets?mine=1', requester.cookie)).json();
+  assert.ok(ownTickets.tickets.every((item) => item.created_by === requesterProfile.id));
+  assert.equal(ownTickets.tickets.find((item) => item.id === ticket.id).comment_count, 3);
+  assert.equal((await request(`/tickets/${ticket.id}/acknowledge`, admin.cookie, 'POST', {})).status, 200);
+  assert.equal((await (await request(`/tickets/${ticket.id}`, requester.cookie)).json()).ticket.status, 'Acknowledged');
+  const history = await (await request(`/tickets/${ticket.id}/history`, requester.cookie)).json();
+  assert.equal(history.events.filter((event) => event.action === 'comment').length, 3);
+
+  // Periodic access checks update Portal profiles and preserve local staff roles.
+  lenog.updateProfile('portal-manager', { name: 'Updated Manager', department: 'Sales', email: 'updated-manager@example.com', user_id: 'LOS-manager', email_verified: true });
+  forceSync(manager.cookie);
+  const updated = (await me(manager.cookie)).body.user;
+  assert.equal(updated.name, 'Updated Manager');
+  assert.equal(updated.email, 'updated-manager@example.com');
+  assert.equal(updated.department, 'Sales');
+  assert.equal(updated.portal_user_id, 'LOS-manager');
+  assert.equal(updated.id, managerId);
+  assert.equal(updated.role, 'personnel');
+  lenog.updateProfile('portal-manager', { email: 'boss@example.com', email_verified: true });
+  forceSync(manager.cookie);
+  assert.equal((await me(manager.cookie)).status, 401);
+  assert.equal(db.prepare('SELECT email FROM users WHERE id = ?').get(managerId).email, 'updated-manager@example.com');
+
+  // Provider outages fail closed without destroying sessions or business records.
+  lenog.setUserInfoStatus('new-portal-user', 503);
+  forceSync(requester.cookie);
+  assert.equal((await me(requester.cookie)).status, 503);
+  lenog.setUserInfoStatus('new-portal-user', 0);
+  assert.equal((await me(requester.cookie)).status, 200);
+  const portalSessions = db.prepare('SELECT data FROM sessions').all().map((row) => JSON.parse(row.data));
+  assert.ok(portalSessions.some((session) => session.portal?.token.includes('.')));
+  for (const token of lenog.accessTokens()) assert.ok(!JSON.stringify(portalSessions).includes(token));
+  assert.ok(!JSON.stringify(requesterProfile).includes('token'));
+
+  // Revoked tokens and expired Portal authorization end the local session.
+  lenog.revoke('new-portal-user');forceSync(requester.cookie);
+  assert.equal((await me(requester.cookie)).status, 401);
+  assert.equal((await request(`/tickets/${ticket.id}/comments`, requester.cookie, 'POST', { body: 'Revoked' })).status, 401);
+  const tokenExpired = await signIn({ sub: 'expired-token', email: 'expired-token@example.com' });
+  forceSync(tokenExpired.cookie, (session) => { session.portal.expiresAt = Date.now() - 1; });
+  assert.equal((await me(tokenExpired.cookie)).status, 401);
+  // Normal explicit ticket deletion cascades the added comment rows.
+  assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 200);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n, 0);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
 });

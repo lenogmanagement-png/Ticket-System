@@ -79,6 +79,12 @@ body {
 .auth-form { display: flex; flex-direction: column; gap: 0.6rem; text-align: left; }
 .staff-login { margin-top: 1.25rem; text-align: left; }
 .staff-login summary { cursor: pointer; margin-bottom: 0.75rem; }
+.comments-panel { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.ticket-comment { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+.ticket-comment p { margin-top: 0; font-size: 0.85rem; }
+.comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-form { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; margin-top: 1rem; }
+.comment-form label, .comment-form textarea { width: 100%; }
 
 /* ---------- Layout ---------- */
 .card {

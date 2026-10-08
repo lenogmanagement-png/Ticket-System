@@ -154,7 +154,11 @@ function announceChange() {
 function refreshCurrentView() {
   if (!currentUser) return;
   if (currentView === 'dashboard') loadDashboard();
-  else if (currentView === 'mine' || currentView === 'tickets') loadTickets();
+  else if (currentView === 'mine' || currentView === 'tickets') {
+    const threads = document.querySelectorAll('.comments-panel:not(.hidden)');
+    if (threads.length) threads.forEach((panel) => panel.refreshComments());
+    else loadTickets();
+  }
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
 }
 if (channel) channel.onmessage = refreshCurrentView;
@@ -164,7 +168,8 @@ setInterval(() => {
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
   // Don't redraw the list while someone is typing a note or reading a ticket's history.
-  else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden)')) loadTickets();
+  else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)')) loadTickets();
+  document.querySelectorAll('.comments-panel:not(.hidden)').forEach((panel) => panel.refreshComments());
 }, 20000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshCurrentView();
@@ -185,9 +190,9 @@ $('#category-filter').addEventListener('change', loadTickets);
 function navFor(role) {
   if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
   if (role === 'personnel') {
-    return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket']];
+    return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
   }
-  return [['tickets', 'Tickets'], ['dashboard', 'Dashboard'], ['users', 'Manage users']];
+  return [['tickets', 'Tickets'], ['dashboard', 'Dashboard'], ['users', 'Manage users'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
 }
 
 const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
@@ -277,6 +282,12 @@ async function enterApp(user) {
   } catch {
     /* form still works with server defaults */
   }
+  const departmentSelect = $('#ticket-form [name="department"]');
+  const match = Array.from(departmentSelect.options).find((option) => option.value.toLowerCase() === (user.department || '').toLowerCase());
+  if (match) {
+    Array.from(departmentSelect.options).forEach((option) => { option.defaultSelected = option === match; });
+    departmentSelect.value = match.value;
+  }
   showView(urlParams.get('view'));
   refreshPendingBadge();
 }
@@ -363,6 +374,15 @@ function renderTicket(t) {
         </div>
       </div>
       <div class="history hidden"></div>
+      <section class="comments-panel hidden" aria-label="Ticket comments">
+        <h3>Comments</h3>
+        <div class="comments-list" aria-live="polite"></div>
+        <form class="comment-form">
+          <label>Add a comment<textarea name="body" rows="3" maxlength="5000" required placeholder="Ask a question or share an update"></textarea></label>
+          <button type="submit" class="btn small primary">Send comment</button>
+          <p class="comment-error error hidden" role="alert"></p>
+        </form>
+      </section>
     </div>
   `);
 
@@ -447,6 +467,56 @@ function renderTicket(t) {
   });
   actionsEl.appendChild(histBtn);
 
+  const panel = node.querySelector('.comments-panel');
+  const commentsButton = el(`<button class="btn small ghost" aria-expanded="false">Comments (${t.comment_count || 0})</button>`);
+  const commentError = panel.querySelector('.comment-error');
+  let commentsRequest = null;
+  panel.refreshComments = async (force = false) => {
+    if (commentsRequest) {
+      await commentsRequest;
+      if (!force) return;
+    }
+    const request = (async () => {
+    try {
+      const { comments } = await api(`/tickets/${t.id}/comments`);
+      panel.querySelector('.comments-list').innerHTML = comments.length ? comments.map((comment) => `
+        <article class="ticket-comment">
+          <p><strong>${esc(comment.author_name)}</strong> · ${esc(roleLabel(comment.author_role))} · ${esc(fmtDate(comment.created_at))}</p>
+          <div class="comment-body">${esc(comment.body)}</div>
+        </article>`).join('') : '<p class="muted">No comments yet.</p>';
+      commentsButton.textContent = `Comments (${comments.length})`;
+      commentError.classList.add('hidden');
+    } catch (error) {
+      commentError.textContent = error.message;
+      commentError.classList.remove('hidden');
+    }
+    })();
+    commentsRequest = request;
+    try { await request; } finally { if (commentsRequest === request) commentsRequest = null; }
+  };
+  commentsButton.addEventListener('click', () => {
+    const isOpen = panel.classList.toggle('hidden') === false;
+    commentsButton.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) panel.refreshComments();
+  });
+  panel.querySelector('.comment-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button');
+    const submitted = form.elements.body.value;
+    button.disabled = true;
+    try {
+      await api(`/tickets/${t.id}/comments`, { method: 'POST', body: { body: submitted } });
+      if (form.elements.body.value === submitted) form.reset();
+      await panel.refreshComments(true);
+      announceChange();
+    } catch (error) {
+      commentError.textContent = error.message;
+      commentError.classList.remove('hidden');
+    } finally { button.disabled = false; }
+  });
+  actionsEl.appendChild(commentsButton);
+
   if (currentUser.role === 'admin') wireDeleteTicket(node, t);
 
   return node;
@@ -518,6 +588,7 @@ const EVENT_VERBS = {
   complete: 'marked it completed',
   close: 'closed it',
   reopen: 'reopened it',
+  comment: 'added a comment',
 };
 
 // SQLite stores "YYYY-MM-DD HH:MM:SS" in UTC; show it in the viewer's local time.

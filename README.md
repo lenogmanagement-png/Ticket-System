@@ -60,8 +60,8 @@ The available entrances are:
 | Entrance        | Who                       | Lands on        | Tabs                                                     |
 |-----------------|---------------------------|-----------------|----------------------------------------------------------|
 | **Lenog SSO**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
-| **Lenog SSO** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
-| **Lenog SSO** or **staff recovery login** | `admin` | Tickets | Tickets · Dashboard · Manage users |
+| **Lenog SSO** or **staff recovery login** | `personnel` (Management) | Dashboard | Dashboard · All tickets · Submit a ticket · My requests |
+| **Lenog SSO** or **staff recovery login** | `admin` | Tickets | Tickets · Dashboard · Manage users · Submit a ticket · My requests |
 
 LENOG Portal LOS is the default entrance for every role. Opening Ticketing or a
 ticket confirmation page first tries to reuse the user's existing portal session
@@ -101,7 +101,7 @@ to preserve ticket ownership, completion records, and activity history.
 
 - **user** — submits tickets, sees and closes only their own.
 - **personnel** (shown as **Management**) — sees all tickets, their history and the dashboard
-  (and can export CSV), and can submit tickets. Cannot update or close tickets, or manage accounts.
+  (and can export CSV), and can submit tickets and comment. Cannot change ticket lifecycle status or manage accounts.
 - **admin** — acknowledges / marks in progress / marks completed / reopens any ticket,
   closes any ticket, and manages/approves accounts.
 
@@ -121,7 +121,18 @@ Replit Secrets. The callback URL defaults to the current domain's `/api/auth/len
 - Lenog access counts as approval: a new person gets an active **user** account, and a
   pending sign-up is approved. Rejected or deleted accounts stay blocked. Roles are never
   raised by Lenog; staff sign in with the role they already have.
-- Lenog sessions end 24 hours after sign-in. Logout is local only.
+- Lenog sessions end at most 24 hours after sign-in. Expired Portal access tokens
+  require fresh SSO; an existing portal login can be reused. Logout is local only.
+- Name, verified email, department, and Portal user ID are synchronized on SSO
+  sign-in. The stable identity is issuer + `sub`. Optional `user_id` and
+  `department` claims come from the verified ID token or subject-checked UserInfo.
+  Set `SSO_USER_ID_CLAIM` / `SSO_DEPARTMENT_CLAIM` if LOS uses other claim names.
+  Missing optional profile fields retain existing values; email collisions never
+  transfer ownership or elevated roles. Known departments prefill the submit form.
+- Active API sessions revalidate UserInfo every five minutes. Changed profiles
+  update locally; rejected/revoked Portal tokens end the Ticketing session.
+  Provider outages return HTTP 503 without deleting users or sessions. Access
+  tokens remain encrypted in the SQLite session store and never reach the frontend.
 - Direct module access requests `prompt=none` to reuse an authenticated portal
   session; interactive sign-in takes place at LOS when needed. Successful login
   returns to the requested Ticketing page. Return destinations cannot leave the app.
@@ -131,8 +142,20 @@ the Ticketing tile to every such user. Register each development/production call
 URL exactly and pre-authorize this module if users must never see a consent screen.
 Those settings live in the LOS project; this repository contains only Ticketing.
 Automatic provisioning happens on first module access, so it needs no bulk import
-or copy of the LOS password database. A portal-wide account revocation/logout feed
-would require LOS integration beyond the existing one-day Ticketing session.
+or copy of the LOS password database. Revocation checks depend on LOS returning
+401/403 for revoked tokens at UserInfo; immediate global logout requires a LOS
+back-channel logout integration, which the current provider does not advertise.
+
+### Ticket comments
+
+Every authenticated role can create tickets/inquiries, track their own requests,
+view lifecycle updates, and exchange comments. Open **Comments** on a ticket to
+read or post messages. Requesters only access their own tickets; Management and
+admins can respond across tickets they are permitted to view. Comments are plain
+text, up to 5,000 characters, with author and time, and are also recorded in the
+activity history. Open threads refresh without clearing a typed draft. Adding a
+comment does not change ticket status. Existing attachment and lifecycle permissions
+remain intact.
 
 ## Tech
 
@@ -191,6 +214,8 @@ public/                frontend (index.html, submitted.html confirmation page, c
 | GET    | /api/tickets/export.csv      | same filters; CSV download          |
 | GET    | /api/tickets/:id             |                                     |
 | GET    | /api/tickets/:id/history     | activity log for one ticket         |
+| GET    | /api/tickets/:id/comments    | private requester/staff discussion |
+| POST   | /api/tickets/:id/comments    | `{ body }`; 1–5000 characters; follows ticket visibility |
 | GET    | /api/tickets/:id/attachment  | authenticated image access, scoped to ticket visibility |
 | POST   | /api/tickets                 | JSON or multipart fields `title`, `description`, `department`, `category`, `priority`; optional `attachment` for User accounts only |
 | POST   | /api/tickets/:id/:action     | action ∈ acknowledge/start/complete/close/reopen; optional `{ note }` |

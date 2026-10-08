@@ -9,6 +9,8 @@
 import { Router } from 'express';
 import * as client from 'openid-client';
 import db from '../db.js';
+import { sealPortalToken, openPortalToken } from '../portalToken.js';
+import { clearSessionCookie } from '../sessionStore.js';
 
 const router = Router();
 
@@ -27,6 +29,21 @@ router.get('/home', (req, res) => {
 
 // Sessions started via Lenog last at most one day, measured from sign-in.
 export const SSO_SESSION_MAX_AGE = 1000 * 60 * 60 * 24;
+export const PORTAL_SYNC_INTERVAL = 1000 * 60 * 5;
+const departmentClaim = () => process.env.SSO_DEPARTMENT_CLAIM || 'department';
+const userIdClaim = () => process.env.SSO_USER_ID_CLAIM || 'user_id';
+const profileText = (value) => typeof value === 'string' ? value.trim() : '';
+const portalUserId = (claims) => {
+  const id = claims[userIdClaim()];
+  return (typeof id === 'string' && id.trim()) || (typeof id === 'number' && Number.isFinite(id) ? String(id) : claims.sub);
+};
+function mergeProfile(claims, profile) {
+  const merged = { ...claims };
+  for (const field of ['email', 'email_verified', 'name', 'given_name', 'family_name', departmentClaim(), userIdClaim()]) {
+    if (Object.hasOwn(profile, field)) merged[field] = profile[field];
+  }
+  return merged;
+}
 
 const env = () => ({
   issuer: process.env.SSO_ISSUER,
@@ -56,7 +73,7 @@ let configPromise = null;
 function getConfig() {
   if (!configPromise) {
     const { issuer, clientId, clientSecret } = env();
-    configPromise = client.discovery(new URL(issuer), clientId, clientSecret).catch((err) => {
+    configPromise = client.discovery(new URL(issuer), clientId, clientSecret, undefined, { timeout: 10 }).catch((err) => {
       configPromise = null;
       throw err;
     });
@@ -105,8 +122,9 @@ router.get('/login', async (req, res) => {
 // { user } or { error } for accounts this app has rejected or deleted.
 // Lenog's access grant counts as approval, but never raises a role.
 const linkAccount = db.transaction((issuer, claims) => {
-  const email = String(claims.email || '').trim().toLowerCase();
-  const name = String(claims.name || '').trim() || email;
+  const email = profileText(claims.email).toLowerCase();
+  const profileName = profileText(claims.name) || [profileText(claims.given_name), profileText(claims.family_name)].filter(Boolean).join(' ');
+  const name = profileName || email;
 
   const linked = db
     .prepare('SELECT u.* FROM sso_identities i JOIN users u ON u.id = i.user_id WHERE i.issuer = ? AND i.sub = ?')
@@ -133,6 +151,11 @@ const linkAccount = db.transaction((issuer, claims) => {
     return { error: 'identity_mismatch' };
   }
 
+  // Reject conflicting identities before changing any existing account fields.
+  const updateEmail = linked && email && email !== user.email.toLowerCase() && claims.email_verified === true;
+  if (updateEmail && db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, user.id)) {
+    return { error: 'identity_mismatch' };
+  }
   if (user.status === 'pending') {
     db.prepare("UPDATE users SET status = 'active', reviewed_by = NULL, reviewed_at = datetime('now') WHERE id = ?")
       .run(user.id);
@@ -140,8 +163,47 @@ const linkAccount = db.transaction((issuer, claims) => {
   if (!linked) {
     db.prepare('INSERT INTO sso_identities (issuer, sub, user_id) VALUES (?, ?, ?)').run(issuer, claims.sub, user.id);
   }
-  return { user };
+  // Refresh Portal profile data without changing local roles or ticket ids.
+  if (updateEmail) {
+    db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, user.id);
+  }
+  db.prepare(`UPDATE users SET name = ?, department = COALESCE(?, department),
+    portal_user_id = ?, portal_synced_at = datetime('now') WHERE id = ?`)
+    .run(profileName || user.name, profileText(claims[departmentClaim()]) || null,
+      Object.hasOwn(claims, userIdClaim()) ? portalUserId(claims) : user.portal_user_id || claims.sub, user.id);
+  return { user: db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) };
 });
+
+// Revalidate active API sessions against the Portal every five minutes.
+export async function refreshPortalSession(req, res, next) {
+  const portal = req.session.portal;
+  if (!portal || !req.path.startsWith('/api/') || req.path.startsWith('/api/auth/lenog/') || req.path === '/api/auth/logout') return next();
+  const endSession = () => {
+    clearSessionCookie(req, res);
+    return req.session.regenerate((error) => error ? next(error) : next());
+  };
+  if (Date.now() >= portal.expiresAt || Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE) return endSession();
+  if (Date.now() - portal.checkedAt < PORTAL_SYNC_INTERVAL) return next();
+  let token;
+  try { token = openPortalToken(portal.token); } catch { return endSession(); }
+  try {
+    const config = await getConfig();
+    if (config.serverMetadata().issuer !== portal.issuer) return endSession();
+    if (!config.serverMetadata().userinfo_endpoint) return next();
+    const profile = await client.fetchUserInfo(config, token, portal.sub);
+    const identity = db.prepare('SELECT user_id FROM sso_identities WHERE issuer = ? AND sub = ?').get(portal.issuer, portal.sub);
+    if (identity?.user_id !== req.session.userId) return endSession();
+    const result = linkAccount(portal.issuer, profile);
+    if (result.error) return endSession();
+    portal.checkedAt = Date.now();
+    req.session.save((error) => error ? res.status(503).json({ error: 'Could not synchronize Portal access. Please try again.' }) : next());
+  } catch (error) {
+    const status = error.cause?.status || error.cause?.cause?.status;
+    if ([401, 403].includes(status) || error.code === 'OAUTH_WWW_AUTHENTICATE_CHALLENGE' || error.code === 'OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED') return endSession();
+    // A transient outage denies this request without deleting accounts or sessions.
+    res.status(503).json({ error: 'LENOG Portal is temporarily unavailable. Please try again.' });
+  }
+}
 
 router.get('/callback', async (req, res) => {
   const pending = req.session.lenog;
@@ -150,6 +212,7 @@ router.get('/callback', async (req, res) => {
   if (!pending) return fail(res, 'expired');
 
   let claims;
+  let tokens;
   let config;
   try {
     config = await getConfig();
@@ -157,7 +220,7 @@ router.get('/callback', async (req, res) => {
     // proxied Host header, so it matches what Lenog redirected to exactly.
     const currentUrl = new URL(pending.redirectUri);
     currentUrl.search = new URL(req.originalUrl, 'http://placeholder').search;
-    const tokens = await client.authorizationCodeGrant(config, currentUrl, {
+    tokens = await client.authorizationCodeGrant(config, currentUrl, {
       pkceCodeVerifier: pending.codeVerifier,
       expectedState: pending.state,
       expectedNonce: pending.nonce,
@@ -166,14 +229,9 @@ router.get('/callback', async (req, res) => {
     claims = tokens.claims();
     // Some LOS providers put profile claims in UserInfo rather than the ID token.
     // The SDK checks that UserInfo belongs to the verified ID token's subject.
-    if (claims?.sub && config.serverMetadata().userinfo_endpoint && (!claims.email || claims.email_verified === undefined)) {
+    if (claims?.sub && config.serverMetadata().userinfo_endpoint) {
       const profile = await client.fetchUserInfo(config, tokens.access_token, claims.sub);
-      claims = {
-        ...claims,
-        email: profile.email ?? claims.email,
-        email_verified: profile.email_verified ?? claims.email_verified,
-        name: profile.name ?? claims.name,
-      };
+      claims = mergeProfile(claims, profile);
     }
   } catch (err) {
     if (err.code === 'OAUTH_AUTHORIZATION_RESPONSE_ERROR' && ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'].includes(err.error)) {
@@ -192,6 +250,11 @@ router.get('/callback', async (req, res) => {
     if (err) return fail(res, 'session');
     req.session.userId = user.id;
     req.session.ssoLoginAt = Date.now();
+    req.session.portal = {
+      issuer: config.serverMetadata().issuer, sub: claims.sub,
+      token: sealPortalToken(tokens.access_token), checkedAt: Date.now(),
+      expiresAt: Date.now() + Math.min(Number(tokens.expires_in) || 3600, SSO_SESSION_MAX_AGE / 1000) * 1000,
+    };
     req.session.cookie.maxAge = SSO_SESSION_MAX_AGE;
     req.session.save((err) => {
       if (err) return fail(res, 'session');
