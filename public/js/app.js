@@ -1002,6 +1002,8 @@ const SSO_ERRORS = {
   rejected: 'Your account request was not approved. Please contact an admin.',
   deleted: 'This account has been removed. Please contact an admin.',
   identity_mismatch: 'This account is already linked to a different Lenog user. Please contact an admin.',
+  unverified_email: 'LENOG must verify your email before linking your existing Ticketing account.',
+  portal_login_required: 'Continue with LENOG Portal to sign in or authorize Ticketing access.',
   no_email: 'Lenog did not share an email address, so no account could be created.',
   access_denied: 'Lenog sign-in was cancelled or you do not have access to this app.',
   expired: 'The Lenog sign-in took too long. Please try again from Lenog.',
@@ -1011,6 +1013,7 @@ const SSO_ERRORS = {
 
 // ---------- bootstrap: restore session if any ----------
 (async function init() {
+  if (urlParams.get('login') === 'admin') $('#staff-login').open = true;
   const ssoError = urlParams.get('sso_error');
   if (ssoError) history.replaceState(null, '', location.pathname);
   try {

@@ -7,41 +7,15 @@ const router = Router();
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
-// Register. Anyone self-registering becomes a plain "user" whose account is
-// 'pending' until an admin approves it under Manage users; no session is started.
-// Elevated roles (personnel/admin) are assigned by an admin via /api/users.
+// Identities are provisioned from LENOG; no separate registration or password.
 router.post('/register', (req, res) => {
-  const name = (req.body.name || '').trim();
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
-
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: 'Name, email, and password are required.' });
-  }
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
-  }
-
-  const exists = db.prepare('SELECT status FROM users WHERE email = ?').get(email);
-  if (exists) {
-    const error =
-      exists.status === 'pending'
-        ? 'An account with that email is already waiting for admin approval.'
-        : 'An account with that email already exists.';
-    return res.status(409).json({ error });
-  }
-
-  const hash = bcrypt.hashSync(password, 10);
-  db.prepare(
-    "INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'user', 'pending')"
-  ).run(name, email, hash);
-
-  res.status(201).json({
-    pending: true,
-    message: 'Account created. An admin needs to approve it before you can log in.',
+  return res.status(410).json({
+    error: 'Use your LENOG Portal account. Ticketing registration is no longer required.',
+    loginUrl: '/api/auth/lenog/login',
   });
 });
 
+// Existing password hashes and legacy sessions remain available for recovery.
 router.post('/login', (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const password = req.body.password || '';

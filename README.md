@@ -61,11 +61,22 @@ The available entrances are:
 |-----------------|---------------------------|-----------------|----------------------------------------------------------|
 | **Lenog SSO**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
 | **Lenog SSO** or **Admin login** | `personnel` (Management) | Dashboard | Dashboard · All tickets (view only) · Submit a ticket |
-| **Admin login** | `admin`                   | Tickets         | Tickets · Dashboard · Manage users                        |
+| **Lenog SSO** or **staff recovery login** | `admin` | Tickets | Tickets · Dashboard · Manage users |
 
-The ticketing login page exposes Admin login only, for admins and Management.
-Users enter through Lenog single sign-on. The User login tab and self-registration
-form are no longer shown. Staff accounts are promoted under **Manage users**.
+LENOG Portal LOS is the default entrance for every role. Opening Ticketing or a
+ticket confirmation page first tries to reuse the user's existing portal session
+without a login prompt. If LOS requires sign-in or consent, a **Continue with
+LENOG Portal** link opens the portal's own authentication flow. Error returns show
+this screen once rather than starting a redirect loop.
+
+Existing and future LOS users receive an active Ticketing identity automatically
+on their first successful SSO visit, with no Ticketing registration, password, or
+approval request. The local record exists to retain ticket ownership, audit history,
+and module permissions; the permanent identity is the LOS issuer and subject id.
+Existing staff can still use the collapsed recovery login (`/?login=admin`).
+Existing accounts, password hashes, roles, and explicit access revocations remain
+intact. Staff roles are managed under **Manage users** and are not inferred from
+untrusted portal profile fields.
 
 The top-bar **Home** link returns to Lenog without ending the ticketing session.
 It opens `/app` on the configured `SSO_ISSUER` host, the Lenog page containing
@@ -73,7 +84,9 @@ the company systems. Set `LENOG_HOME_URL` only to override this destination.
 
 ### Account approval
 
-New sign-ups are created as **pending** and cannot log in until an admin approves them.
+Separate Ticketing registration is retired: `/api/auth/register` returns HTTP 410
+and directs clients to LENOG SSO. Existing pending accounts remain available for
+review and become active when linked through verified LENOG access.
 Admins see a red count on the **Manage users** tab; the *Pending approval* list there has
 **Approve** / **Reject** buttons. Rejected accounts move to *Not approved* and can still be
 approved later. Who approved/rejected an account and when is recorded. Accounts that existed
@@ -92,22 +105,34 @@ to preserve ticket ownership, completion records, and activity history.
 - **admin** — acknowledges / marks in progress / marks completed / reopens any ticket,
   closes any ticket, and manages/approves accounts.
 
-New sign-ups are always created as **user**. An admin promotes accounts to
+New LOS identities are always created as **user**. An admin promotes accounts to
 personnel/admin from the "Manage users" panel.
 
 ### Lenog single sign-on
 
-Lenog (OpenID Connect) is an extra way in; email/password login keeps working.
+LENOG LOS (OpenID Connect) is the primary identity provider. Existing staff
+password login remains available only as a recovery entrance in the interface.
 The Lenog home-page tile opens `/api/auth/lenog/login`, and Lenog redirects back to
 `/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID` and `SSO_CLIENT_SECRET` in
 Replit Secrets. The callback URL defaults to the current domain's `/api/auth/lenog/callback`
 (set `SSO_REDIRECT_URI` to override); it must be registered in Lenog exactly.
 
-- Accounts are linked by Lenog's permanent user id (`sso_identities`), or by email the first time.
+- Accounts are linked by Lenog's permanent user id (`sso_identities`), or by a verified email the first time. An unverified email cannot claim an existing local account.
 - Lenog access counts as approval: a new person gets an active **user** account, and a
   pending sign-up is approved. Rejected or deleted accounts stay blocked. Roles are never
   raised by Lenog; staff sign in with the role they already have.
 - Lenog sessions end 24 hours after sign-in. Logout is local only.
+- Direct module access requests `prompt=none` to reuse an authenticated portal
+  session; interactive sign-in takes place at LOS when needed. Successful login
+  returns to the requested Ticketing page. Return destinations cannot leave the app.
+
+LOS must allow every registered portal user to authorize this OIDC client and show
+the Ticketing tile to every such user. Register each development/production callback
+URL exactly and pre-authorize this module if users must never see a consent screen.
+Those settings live in the LOS project; this repository contains only Ticketing.
+Automatic provisioning happens on first module access, so it needs no bulk import
+or copy of the LOS password database. A portal-wide account revocation/logout feed
+would require LOS integration beyond the existing one-day Ticketing session.
 
 ## Tech
 
@@ -158,7 +183,7 @@ public/                frontend (index.html, submitted.html confirmation page, c
 
 | Method | Path                         | Notes                               |
 |--------|------------------------------|-------------------------------------|
-| POST   | /api/auth/register           | creates a **pending** `user` account (no session) |
+| POST   | /api/auth/register           | HTTP 410; identities come from LENOG Portal LOS |
 | POST   | /api/auth/login              | `{ email, password, portal: 'user' \| 'admin' }` |
 | POST   | /api/auth/logout             |                                     |
 | GET    | /api/auth/me                 | current session user                |

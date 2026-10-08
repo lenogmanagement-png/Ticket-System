@@ -6,7 +6,7 @@ import { dirname, join } from 'path';
 import db from './src/db.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
-import ssoRoutes, { SSO_SESSION_MAX_AGE } from './src/routes/sso.js';
+import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
@@ -55,6 +55,24 @@ app.use('/api/auth', authRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+
+// Keep the publishing probe's GET / a fast 200 without contacting Lenog.
+// Browsers still reuse the portal login; HTTP health checks do not execute JS.
+// Error returns and the explicit staff recovery page bypass automatic SSO.
+app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
+  if (req.user || !ssoConfigured() || req.query.sso_error || req.query.login === 'admin') return next();
+  const returnTo = appReturnTo(req.originalUrl);
+  const loginUrl = `/api/auth/lenog/login?silent=1&returnTo=${encodeURIComponent(returnTo)}`;
+  res.status(200).type('html').set('Cache-Control', 'no-store').send(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LENOG Ticketing System</title></head>
+<body>
+  <p>Opening LENOG Portal sign-in.</p>
+  <a href="${loginUrl.replaceAll('&', '&amp;')}">Continue with LENOG Portal</a>
+  <script>window.location.replace(${JSON.stringify(loginUrl)});</script>
+</body>
+</html>`);
+});
 
 app.use(express.static(join(__dirname, 'public')));
 

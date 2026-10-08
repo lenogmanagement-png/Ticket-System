@@ -12,17 +12,16 @@
     <div class="card auth-card">
       <h1>🎫 LENOG Ticketing System</h1>
 
-      <div class="tabs portal-tabs">
-        <button class="tab active" data-portal="admin">Admin login</button>
-      </div>
-
-      <p id="portal-hint" class="muted portal-hint">For admins: track and update all inquiries.</p>
-
+      <p class="muted portal-hint">Access Ticketing with your LENOG Portal account. No separate registration or password is needed.</p>
+      <a id="lenog-login" class="btn primary" href="/api/auth/lenog/login">Continue with LENOG Portal</a>
+      <details id="staff-login" class="staff-login">
+        <summary>Existing staff recovery login</summary>
       <form id="login-form" class="auth-form">
         <input type="email" name="email" placeholder="Email" autocomplete="username" required />
         <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
         <button type="submit" class="btn primary">Log in as admin</button>
       </form>
+      </details>
 
       <p id="auth-error" class="error hidden"></p>
       <p id="auth-success" class="success hidden"></p>
@@ -200,6 +199,6 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js?v=20261006-portal-home"></script>
+  <script src="/js/app.js?v=20261008-lenog-primary"></script>
 </body>
 </html>

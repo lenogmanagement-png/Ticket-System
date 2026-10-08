@@ -1,1 +1,2 @@
 - [Managed workflow state](managed-workflow-state.md) — Distinguish an app crash from a workflow marked failed while its server process remains reachable.
+- [Publish readiness and SSO](publish-readiness-sso.md) — Publishing follows HTTP redirects; keep its readiness response independent of external sign-in.

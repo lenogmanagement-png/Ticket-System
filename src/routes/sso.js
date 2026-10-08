@@ -1,5 +1,5 @@
 // Lenog single sign-on (OpenID Connect, authorization code + PKCE).
-// Lenog is an extra identity provider; email/password login keeps working.
+// Lenog is the primary identity provider; existing staff login is a recovery path.
 //
 //   GET /api/auth/lenog/login     — opened by the Lenog home-page tile
 //   GET /api/auth/lenog/callback  — Lenog redirects back here (SSO_REDIRECT_URI)
@@ -7,8 +7,6 @@
 // Env: SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET, and optionally SSO_REDIRECT_URI
 // (defaults to this host's /api/auth/lenog/callback, which must be registered in Lenog).
 import { Router } from 'express';
-import { randomBytes } from 'crypto';
-import bcrypt from 'bcryptjs';
 import * as client from 'openid-client';
 import db from '../db.js';
 
@@ -35,7 +33,18 @@ const env = () => ({
   clientId: process.env.SSO_CLIENT_ID,
   clientSecret: process.env.SSO_CLIENT_SECRET,
 });
-const configured = () => Object.values(env()).every(Boolean);
+export const ssoConfigured = () => Object.values(env()).every(Boolean);
+
+// Only return to app pages, never an external site or another auth endpoint.
+export function appReturnTo(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/';
+  let url;
+  try { url = new URL(value, 'http://ticketing.local'); } catch { return '/'; }
+  if (url.origin !== 'http://ticketing.local' || !['/', '/index.html', '/submitted.html'].includes(url.pathname)) return '/';
+  url.searchParams.delete('sso_error');
+  url.searchParams.delete('login');
+  return url.pathname + url.search;
+}
 
 // The callback URL Lenog redirects back to. Behind Replit's proxy ('trust proxy'),
 // req.protocol is https and the Host header is the public dev or published domain.
@@ -59,7 +68,9 @@ function getConfig() {
 const fail = (res, code) => res.redirect(`/?sso_error=${encodeURIComponent(code)}`);
 
 router.get('/login', async (req, res) => {
-  if (!configured()) return fail(res, 'not_configured');
+  const returnTo = appReturnTo(req.query.returnTo);
+  if (req.user) return res.redirect(returnTo);
+  if (!ssoConfigured()) return fail(res, 'not_configured');
   let config;
   try {
     config = await getConfig();
@@ -80,9 +91,10 @@ router.get('/login', async (req, res) => {
     code_challenge_method: 'S256',
     state,
     nonce,
+    ...(req.query.silent === '1' ? { prompt: 'none' } : {}),
   });
 
-  req.session.lenog = { codeVerifier, state, nonce, redirectUri };
+  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo };
   req.session.save((err) => {
     if (err) return fail(res, 'session');
     res.redirect(url.href);
@@ -99,12 +111,15 @@ const linkAccount = db.transaction((issuer, claims) => {
   const linked = db
     .prepare('SELECT u.* FROM sso_identities i JOIN users u ON u.id = i.user_id WHERE i.issuer = ? AND i.sub = ?')
     .get(issuer, claims.sub);
-  let user = linked || (email && db.prepare('SELECT * FROM users WHERE email = ?').get(email));
+  const existingEmail = !linked && email && db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email);
+  // A signed but unverified email must not take over an existing local identity.
+  if (existingEmail && claims.email_verified !== true) return { error: 'unverified_email' };
+  let user = linked || existingEmail;
 
   if (!user) {
     if (!email) return { error: 'no_email' };
-    // Not usable for password login: nobody knows the random secret behind it.
-    const unusableHash = bcrypt.hashSync(randomBytes(32).toString('hex'), 10);
+    // Retain the existing NOT NULL schema without generating a local password.
+    const unusableHash = '!lenog-sso';
     const { lastInsertRowid } = db
       .prepare("INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'user', 'active')")
       .run(name, email, unusableHash);
@@ -131,7 +146,7 @@ const linkAccount = db.transaction((issuer, claims) => {
 router.get('/callback', async (req, res) => {
   const pending = req.session.lenog;
   delete req.session.lenog;
-  if (!configured()) return fail(res, 'not_configured');
+  if (!ssoConfigured()) return fail(res, 'not_configured');
   if (!pending) return fail(res, 'expired');
 
   let claims;
@@ -149,7 +164,21 @@ router.get('/callback', async (req, res) => {
       idTokenExpected: true,
     });
     claims = tokens.claims();
+    // Some LOS providers put profile claims in UserInfo rather than the ID token.
+    // The SDK checks that UserInfo belongs to the verified ID token's subject.
+    if (claims?.sub && config.serverMetadata().userinfo_endpoint && (!claims.email || claims.email_verified === undefined)) {
+      const profile = await client.fetchUserInfo(config, tokens.access_token, claims.sub);
+      claims = {
+        ...claims,
+        email: profile.email ?? claims.email,
+        email_verified: profile.email_verified ?? claims.email_verified,
+        name: profile.name ?? claims.name,
+      };
+    }
   } catch (err) {
+    if (err.code === 'OAUTH_AUTHORIZATION_RESPONSE_ERROR' && ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'].includes(err.error)) {
+      return fail(res, 'portal_login_required');
+    }
     console.error('Lenog sign-in failed:', err);
     return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed');
   }
@@ -167,7 +196,7 @@ router.get('/callback', async (req, res) => {
     req.session.save((err) => {
       if (err) return fail(res, 'session');
       // The app opens on the right home tab for the user's role.
-      res.redirect('/');
+      res.redirect(appReturnTo(pending.returnTo));
     });
   });
 });

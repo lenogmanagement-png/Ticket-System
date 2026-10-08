@@ -33,6 +33,7 @@ async function startMockLenog(root, { clientId, clientSecret }) {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'ES256', use: 'sig' };
   const codes = new Map();
+  const profiles = new Map();
   const port = await freePort();
   const issuer = `https://127.0.0.1:${port}/api`;
 
@@ -57,6 +58,7 @@ async function startMockLenog(root, { clientId, clientSecret }) {
           authorization_endpoint: `${issuer}/oidc/auth`,
           token_endpoint: `${issuer}/oidc/token`,
           jwks_uri: `${issuer}/oidc/jwks`,
+          userinfo_endpoint: `${issuer}/oidc/userinfo`,
           response_types_supported: ['code'],
           subject_types_supported: ['public'],
           id_token_signing_alg_values_supported: ['ES256'],
@@ -66,6 +68,10 @@ async function startMockLenog(root, { clientId, clientSecret }) {
         });
       }
       if (req.url === '/api/oidc/jwks') return json(200, { keys: [jwk] });
+      if (req.url === '/api/oidc/userinfo') {
+        const profile = profiles.get((req.headers.authorization || '').replace(/^Bearer /, ''));
+        return profile ? json(200, profile) : json(401, { error: 'invalid_token' });
+      }
       if (req.url === '/api/oidc/token' && req.method === 'POST') {
         let raw = '';
         for await (const chunk of req) raw += chunk;
@@ -82,8 +88,10 @@ async function startMockLenog(root, { clientId, clientSecret }) {
         if (!grant || grant.challenge !== challenge || grant.redirectUri !== form.get('redirect_uri')) {
           return json(400, { error: 'invalid_grant' });
         }
+        const accessToken = randomUUID();
+        profiles.set(accessToken, grant.profile || grant.claims);
         return json(200, {
-          access_token: randomUUID(),
+          access_token: accessToken,
           token_type: 'Bearer',
           expires_in: 600,
           id_token: idToken({ nonce: grant.nonce, ...grant.claims }),
@@ -103,7 +111,8 @@ async function startMockLenog(root, { clientId, clientSecret }) {
     assert.equal(p.get('scope'), 'openid email profile');
     assert.ok(p.get('state') && p.get('nonce'));
     const code = randomUUID();
-    codes.set(code, { claims, nonce: p.get('nonce'), challenge: p.get('code_challenge'), redirectUri: p.get('redirect_uri') });
+    const { userinfo, ...tokenClaims } = claims;
+    codes.set(code, { claims: { email_verified: true, ...tokenClaims }, profile: userinfo, nonce: p.get('nonce'), challenge: p.get('code_challenge'), redirectUri: p.get('redirect_uri') });
     return new URLSearchParams({ code, state: p.get('state'), iss: issuer }).toString();
   };
 
@@ -116,6 +125,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   cpSync(new URL('../src', import.meta.url), join(root, 'src'), { recursive: true });
   cpSync(new URL('../server.js', import.meta.url), join(root, 'server.js'));
   cpSync(new URL('../package.json', import.meta.url), join(root, 'package.json'));
+  cpSync(new URL('../public', import.meta.url), join(root, 'public'), { recursive: true });
   symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
   const { default: db } = await import(pathToFileURL(join(root, 'src/db.js')));
 
@@ -157,7 +167,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const get = async (path, cookie) => {
     const res = await fetch(`${base}${path}`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
     const setCookie = res.headers.get('set-cookie');
-    return { status: res.status, location: res.headers.get('location'), setCookie, cookie: setCookie?.split(';')[0] };
+    return { status: res.status, location: res.headers.get('location'), setCookie, cookie: setCookie?.split(';')[0], body: await res.text() };
   };
   const me = async (cookie) => {
     const res = await fetch(`${base}/api/auth/me`, { headers: { Cookie: cookie } });
@@ -175,6 +185,63 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
       .run(email, email, bcrypt.hashSync('pw-123456', 4), role, status).lastInsertRowid;
   const identities = (userId) => db.prepare('SELECT issuer, sub FROM sso_identities WHERE user_id = ?').all(userId);
 
+  const profileOnly = await signIn({ sub: 'profile-only', userinfo: {
+    sub: 'profile-only', email: 'profile@example.com', name: 'LOS Profile', email_verified: true,
+  } });
+  assert.equal((await me(profileOnly.cookie)).body.user.email, 'profile@example.com');
+  const wrongProfile = await signIn({ sub: 'signed-sub', userinfo: {
+    sub: 'another-sub', email: 'wrong-profile@example.com', email_verified: true,
+  } });
+  assert.equal(wrongProfile.location, '/?sso_error=failed');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'wrong-profile@example.com'").get().n, 0);
+
+  // Readiness probes receive 200 without following SSO or creating a session.
+  const readiness = await get('/');
+  assert.equal(readiness.status, 200);
+  assert.equal(readiness.location, null);
+  assert.equal(readiness.setCookie, null);
+
+  // Browsers start automatic SSO from the landing page and retain the requested page.
+  const entry = await get('/?view=mine');
+  const silentLoginUrl = '/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Dmine';
+  assert.equal(entry.status, 200);
+  assert.equal(entry.location, null);
+  assert.ok(entry.body.includes(`window.location.replace(${JSON.stringify(silentLoginUrl)})`));
+  const silent = await get(silentLoginUrl);
+  assert.equal(new URL(silent.location).searchParams.get('prompt'), 'none');
+  const silentCallback = await get(`/api/auth/lenog/callback?${lenog.authorize(silent.location, {
+    sub: 'sub-silent', email: 'silent@example.com', name: 'Portal User',
+  })}`, silent.cookie);
+  assert.equal(silentCallback.location, '/?view=mine');
+  assert.equal((await me(silentCallback.cookie)).status, 200);
+  assert.equal((await get('/?view=mine', silentCallback.cookie)).status, 200);
+  assert.equal((await get('/api/auth/lenog/login?returnTo=//evil.example', silentCallback.cookie)).location, '/');
+
+  // No separate registration; the API must not create a local identity.
+  const usersBeforeRegistration = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  const registration = await fetch(`${base}/api/auth/register`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Local', email: 'local@example.com', password: 'local-password' }),
+  });
+  assert.equal(registration.status, 410);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, usersBeforeRegistration);
+
+  // An absent portal session shows one retry screen rather than redirecting forever.
+  const noSession = await get('/api/auth/lenog/login?silent=1');
+  const params = new URL(noSession.location).searchParams;
+  const denied = await get(`/api/auth/lenog/callback?${new URLSearchParams({
+    error: 'login_required', state: params.get('state'), iss: lenog.issuer,
+  })}`, noSession.cookie);
+  assert.equal(denied.location, '/?sso_error=portal_login_required');
+  assert.equal((await get(denied.location, denied.cookie)).status, 200);
+  assert.equal((await get('/?login=admin')).status, 200);
+
+  const detailStart = await get('/api/auth/lenog/login?returnTo=%2Fsubmitted.html%3Fid%3D7');
+  const detail = await get(`/api/auth/lenog/callback?${lenog.authorize(detailStart.location, {
+    sub: 'sub-silent', email: 'silent@example.com',
+  })}`, detailStart.cookie);
+  assert.equal(detail.location, '/submitted.html?id=7');
+
   // New person: an active account with the lowest role, linked on sub.
   const created = await signIn({ sub: 'sub-new', email: 'New.Person@Example.com', name: 'New Person' });
   assert.equal(created.status, 302);
@@ -186,6 +253,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.deepEqual({ email: newUser.email, name: newUser.name, role: newUser.role },
     { email: 'new.person@example.com', name: 'New Person', role: 'user' });
   assert.equal(db.prepare('SELECT status FROM users WHERE id = ?').get(newUser.id).status, 'active');
+  assert.equal(db.prepare('SELECT password_hash FROM users WHERE id = ?').get(newUser.id).password_hash, '!lenog-sso');
   assert.deepEqual(identities(newUser.id), [{ issuer: lenog.issuer, sub: 'sub-new' }]);
 
   // The session row expires with the cookie (one day), not at 30 days.
@@ -207,6 +275,9 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
 
   // Existing admin, matched by email: keeps their role, no portal restriction.
   const adminId = addUser('boss@example.com', 'admin', 'active');
+  const unverified = await signIn({ sub: 'unverified-admin', email: 'boss@example.com', email_verified: false });
+  assert.equal(unverified.location, '/?sso_error=unverified_email');
+  assert.deepEqual(identities(adminId), []);
   const admin = await signIn({ sub: 'sub-admin', email: 'boss@example.com', name: 'Boss' });
   assert.equal((await me(admin.cookie)).body.user.role, 'admin');
   assert.deepEqual(identities(adminId), [{ issuer: lenog.issuer, sub: 'sub-admin' }]);
