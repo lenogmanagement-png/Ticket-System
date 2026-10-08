@@ -16,7 +16,8 @@ externalPort = 3001
 localPort = 5099
 externalPort = 3002
 
-# Replit's Run button launches the installed app and waits for its preview port.
+# Launch Node directly so Replit owns the server process and delivers stop signals.
+# Pin the Preview port to match waitForPort and the external port mapping.
 [workflows]
 runButton = "Start App"
 
@@ -30,7 +31,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "npm start"
+args = "PORT=5000 exec node server.js"
 waitForPort = 5000
 
 [deployment]
