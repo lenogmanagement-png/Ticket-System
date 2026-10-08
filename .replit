@@ -36,5 +36,5 @@ waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
-run = "npm start"
-
+# Keep Node as the deployment process; server.js honors the deployment's PORT.
+run = "node server.js"

@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:net';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+
+test('production startup passes publishing probes even when LENOG is unavailable', { timeout: 15000 }, async (t) => {
+  // Use an isolated app/database; never run migrations against workspace data.
+  const root = mkdtempSync(join(tmpdir(), 'ticketing-readiness-'));
+  for (const file of ['server.js', 'package.json', 'src', 'public']) {
+    cpSync(new URL(`../${file}`, import.meta.url), join(root, file), { recursive: true });
+  }
+  symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
+
+  const listener = createServer();
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const port = listener.address().port;
+  await new Promise((resolve) => listener.close(resolve));
+
+  const config = readFileSync(new URL('../.replit', import.meta.url), 'utf8');
+  const run = config.split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
+  assert.equal(run, 'node server.js');
+  const [command, ...args] = run.split(' ');
+  const server = spawn(command, args, {
+    cwd: root,
+    env: {
+      ...process.env, NODE_ENV: 'production', PORT: String(port),
+      SESSION_SECRET: 'isolated-readiness-test',
+      SSO_ISSUER: 'https://unavailable-lenog.invalid',
+      SSO_CLIENT_ID: 'readiness-test', SSO_CLIENT_SECRET: 'readiness-test-secret',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let errors = '';
+  server.stderr.on('data', (chunk) => { errors += chunk; });
+  t.after(async () => {
+    if (server.exitCode === null) {
+      server.kill();
+      await once(server, 'exit');
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+  await new Promise((resolve, reject) => {
+    server.stdout.once('data', resolve);
+    server.once('error', reject);
+    server.once('exit', (code) => reject(new Error(`Startup exited ${code}: ${errors}`)));
+  });
+
+  // Follow redirects just as the failed publishing probe did. Stay on this app.
+  for (const path of ['/', '/index.html', '/submitted.html', '/healthz', '/']) {
+    const url = `http://127.0.0.1:${port}${path}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    assert.equal(response.status, 200, path);
+    assert.equal(response.url, url, 'readiness must not redirect to the Portal');
+    assert.equal(response.headers.get('set-cookie'), null);
+    if (path === '/healthz') assert.deepEqual(await response.json(), { status: 'ok' });
+    else assert.ok((await response.text()).includes('window.location.replace('));
+  }
+  assert.equal(server.exitCode, null, 'deployment process remains running');
+  assert.equal(errors, '', 'no runtime or OIDC discovery errors during readiness');
+});

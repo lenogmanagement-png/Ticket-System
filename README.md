@@ -174,6 +174,18 @@ npm start        # http://localhost:5000
 
 Set `PORT` and `SESSION_SECRET` via environment variables in production.
 
+### Replit publishing
+
+The deployment runs `node server.js` on `0.0.0.0`, using the deployment's
+`PORT` or port 5000. Start App uses port 5000 for Preview. Neither command
+runs the demo seed or replaces existing data.
+
+Replit probes `/` during publishing. It must return HTTP 200 without an HTTP
+redirect to LENOG: an internal health-check callback URL is not a registered
+SSO callback and LENOG rejects it with HTTP 400. The landing page starts SSO
+in the browser instead, preserving automatic Portal sign-in. `/healthz` also
+returns HTTP 200 without starting SSO or creating a session.
+
 ### Demo accounts (from `npm run seed`)
 
 | Role      | Email                   | Password      |

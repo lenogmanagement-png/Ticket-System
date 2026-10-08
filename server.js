@@ -18,6 +18,11 @@ const PORT = process.env.PORT || 5000;
 // Behind Replit's HTTPS proxy: trust X-Forwarded-Proto so secure cookies are issued.
 app.set('trust proxy', 1);
 
+// A readiness endpoint must never start SSO or depend on a browser session.
+app.get('/healthz', (_req, res) => {
+  res.set('Cache-Control', 'no-store').status(200).json({ status: 'ok' });
+});
+
 app.use(express.json());
 app.use(
   session({
