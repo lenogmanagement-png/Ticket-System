@@ -5,7 +5,7 @@
 //   GET /api/auth/lenog/callback  — Lenog redirects back here (SSO_REDIRECT_URI)
 //
 // Env: SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET, and optionally SSO_REDIRECT_URI
-// (defaults to this host's /api/auth/lenog/callback, which must be registered in Lenog).
+// (defaults to the confirmed published callback in production, or this host in development).
 import { Router } from 'express';
 import * as client from 'openid-client';
 import db from '../db.js';

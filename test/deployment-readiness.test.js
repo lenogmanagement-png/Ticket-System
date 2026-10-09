@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { PUBLISHED_SSO_CALLBACK } from '../src/ssoDeployment.js';
 
 test('production startup passes publishing probes even when LENOG is unavailable', { timeout: 15000 }, async (t) => {
   // Use an isolated app/database; never run migrations against workspace data.
@@ -29,6 +30,7 @@ test('production startup passes publishing probes even when LENOG is unavailable
     cwd: root,
     env: {
       ...process.env, NODE_ENV: 'development', REPLIT_DEPLOYMENT: '0', PORT: String(port),
+      SSO_REDIRECT_URI: '',
       SESSION_SECRET: 'isolated-readiness-test',
       SSO_ISSUER: 'https://unavailable-lenog.invalid',
       SSO_CLIENT_ID: 'readiness-test', SSO_CLIENT_SECRET: 'readiness-test-secret',
@@ -63,9 +65,10 @@ test('production startup passes publishing probes even when LENOG is unavailable
   assert.equal(server.exitCode, null, 'deployment process remains running');
   assert.equal(errors, '', 'no runtime or OIDC discovery errors during readiness');
 
-  // The publishing command must activate the callback guard on its own.
+  // The publishing command selects the published callback without runtime flags
+  // or secrets, before discovery or saving state on this loopback/alias origin.
   const login = await fetch(`http://127.0.0.1:${port}/api/auth/lenog/login`, { redirect: 'manual' });
   assert.equal(login.status, 302);
-  assert.equal(login.headers.get('location'), '/?sso_error=deployment_configuration');
+  assert.equal(login.headers.get('location'), new URL('/api/auth/lenog/login?silent=1&returnTo=%2F', PUBLISHED_SSO_CALLBACK).href);
   assert.equal(login.headers.get('set-cookie'), null);
 });

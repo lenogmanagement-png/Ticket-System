@@ -117,8 +117,9 @@ password login remains available only as a recovery entrance in the interface.
 The Lenog home-page tile opens `/api/auth/lenog/login`, and Lenog redirects back to
 `/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID` and `SSO_CLIENT_SECRET` in
 Replit Secrets. In development, the callback defaults to the current domain's
-`/api/auth/lenog/callback`. Published runtimes require `SSO_REDIRECT_URI` to be set
-to the exact registered HTTPS deployment callback. Development/editor URLs are
+`/api/auth/lenog/callback`. Published runtimes default to the confirmed callback
+`https://lenogticketingsys.replit.app/api/auth/lenog/callback`. Set
+`SSO_REDIRECT_URI` to override it for another registered published host. Development/editor URLs are
 rejected in production, including in the issuer and discovered OIDC endpoints.
 Login requests arriving on a different host are moved to the configured callback
 origin before saving OIDC state so the callback receives the correct session cookie,
@@ -172,15 +173,26 @@ authorization through `POST /api/oidc/authorize/approve`.
 
 **Status: not verified with a real ordinary Portal account signed out of Replit.**
 Local tests and public endpoint probes do not establish that this issue is resolved.
-The saved Portal `launchUrl` and published Ticketing host are not available in this
-workspace. The protected Portal system-list API returns HTTP 401 without Portal auth.
+The user confirmed the published Ticketing host as
+`https://lenogticketingsys.replit.app`. The saved Portal `launchUrl` is still unavailable;
+the protected Portal system-list API returns HTTP 401 without Portal auth.
 
 Observed in this workspace: only a `.replit.dev` host is advertised in
 `REPLIT_DEV_DOMAIN`/`REPLIT_DOMAINS`; `SSO_REDIRECT_URI` is unset. An unauthenticated
-preview login generates a callback on that development host. The published LENOG
-OIDC discovery endpoint is reachable. The exact user-facing redirect chain is still
-needed to determine whether the tile itself, the callback, or private publishing
-is responsible for the reported Replit sign-in page.
+preview login generates a callback on that development host. The published app's
+root returns HTTP 200 and `/api/auth/me` returns HTTP 401 JSON without Replit
+credentials. Its login endpoint currently returns `/?sso_error=deployment_configuration`;
+this does not verify the Portal tile's destination or a full authenticated visit.
+Production code now defaults the callback to the confirmed published host when
+`SSO_REDIRECT_URI` is absent. An explicitly configured invalid override still fails
+validation and must be corrected. Publish this change to activate the default.
+
+An unauthenticated authorization probe with the configured workspace client and
+the published callback returns HTTP 400: "This sign-in request did not come from
+a system registered with Lenog." The same client with the existing development
+callback returns HTTP 303 to the Portal's `/authorize` page. The published callback
+therefore needs to be accepted in LOS's Ticketing registration. Verify the deployed
+client matches that registration; no Portal login was completed during these probes.
 
 Use the redirect URL to distinguish the boundaries:
 
@@ -192,16 +204,15 @@ Use the redirect URL to distinguish the boundaries:
 | LENOG `/api/oidc/authorize` with development `redirect_uri` | Ticketing callback configuration is wrong for production |
 | LENOG `/authorize` or its Clerk sign-in screen | Portal identity/session or system grant, not Replit hosting authentication |
 
-**Required production configuration (replace the placeholder with the actual
-domain from Ticketing's Publishing panel; do not guess the deployment hostname):**
+**Required production configuration for the confirmed published Ticketing host:**
 
 ```text
 Portal Ticketing launchUrl:
-  https://<published-ticketing-host>/api/auth/lenog/login
+  https://lenogticketingsys.replit.app/api/auth/lenog/login
 Portal Ticketing redirectUris entry:
-  https://<published-ticketing-host>/api/auth/lenog/callback
+  https://lenogticketingsys.replit.app/api/auth/lenog/callback
 Ticketing deployment SSO_REDIRECT_URI:
-  https://<published-ticketing-host>/api/auth/lenog/callback
+  https://lenogticketingsys.replit.app/api/auth/lenog/callback
 Ticketing deployment SSO_ISSUER:
   https://lenog-operating-system.replit.app/api
 Ticketing deployment NODE_ENV:
@@ -231,8 +242,9 @@ existing strong `SESSION_SECRET`, `SSO_CLIENT_ID`, and `SSO_CLIENT_SECRET`; veri
 they match the registered client. The URL guard activates with `REPLIT_DEPLOYMENT=1`
 (or `true`) or `NODE_ENV=production`; set `NODE_ENV=production` in the deployment.
 Health/readiness
-endpoints remain independent of Portal discovery. A missing/invalid published
-callback produces a configuration error instead of redirecting to a preview.
+endpoints remain independent of Portal discovery. An invalid explicit callback
+produces a configuration error instead of redirecting to a preview; an absent
+override uses the confirmed published callback.
 
 **Data preservation before publishing changes:** this app stores users, roles,
 tickets, images, and sessions together in local SQLite. The workspace database is
@@ -248,7 +260,7 @@ migration or production restart was performed as part of this fix.
 Run this unauthenticated transport diagnostic against the published domain:
 
 ```bash
-npm run check:deployment -- https://<published-ticketing-host>
+npm run check:deployment -- https://lenogticketingsys.replit.app
 ```
 
 It rejects editor/development URLs, detects Replit hosting redirects, checks

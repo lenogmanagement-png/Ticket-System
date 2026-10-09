@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deploymentUrl, ssoRedirectUri, publishedRuntime } from '../src/ssoDeployment.js';
+import { deploymentUrl, ssoRedirectUri, publishedRuntime, PUBLISHED_SSO_CALLBACK } from '../src/ssoDeployment.js';
 import { checkDeployment } from '../scripts/check-sso-deployment.js';
 
 const req = { protocol: 'https', get: () => 'preview.replit.dev' };
 const callback = 'https://ticketing.replit.app/api/auth/lenog/callback';
 
-test('production requires a published HTTPS callback and never trusts the request Host as its callback', () => {
+test('production uses the confirmed published callback and never trusts the request Host as its callback', () => {
   for (const env of [{ NODE_ENV: 'production' }, { REPLIT_DEPLOYMENT: '1' }, { REPLIT_DEPLOYMENT: 'true' }]) {
     assert.equal(publishedRuntime(env), true);
-    assert.throws(() => ssoRedirectUri(req, env), /SSO_REDIRECT_URI must be set/);
+    assert.equal(ssoRedirectUri(req, env), PUBLISHED_SSO_CALLBACK);
     assert.equal(ssoRedirectUri(req, { ...env, SSO_REDIRECT_URI: callback }), callback);
     for (const invalid of [
       'https://preview.replit.dev/api/auth/lenog/callback',

@@ -11,6 +11,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { PUBLISHED_SSO_CALLBACK } from '../src/ssoDeployment.js';
 
 const ONE_DAY_MS = 1000 * 60 * 60 * 24;
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
@@ -526,8 +527,13 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });
 
-for (const runtime of ['production', 'development']) {
-test(`configured published callback canonicalizes and provisions an ordinary user in ${runtime}`, async (t) => {
+for (const scenario of [
+  { runtime: 'production', callback: 'https://ticketing.example/api/auth/lenog/callback' },
+  { runtime: 'development', callback: 'https://ticketing.example/api/auth/lenog/callback' },
+  { runtime: 'production', callback: '', name: 'production with the default published callback' },
+]) {
+test(`published callback canonicalizes and provisions an ordinary user in ${scenario.name || scenario.runtime}`, async (t) => {
+  const { runtime } = scenario;
   // Published-domain routing behind an HTTPS proxy, with a mock Portal identity.
   // This does not assert that the real Portal module or Replit visibility is fixed.
   const root = mkdtempSync(join(tmpdir(), 'ticketing-published-sso-'));
@@ -539,7 +545,8 @@ test(`configured published callback canonicalizes and provisions an ordinary use
   const clientSecret = 'published-test-secret';
   const lenog = await startMockLenog(root, { clientId, clientSecret, publicIssuer: 'https://mock-portal.example/api' });
   const port = await freePort();
-  const callback = 'https://ticketing.example/api/auth/lenog/callback';
+  const callback = scenario.callback || PUBLISHED_SSO_CALLBACK;
+  const publishedOrigin = new URL(callback).origin;
   // Resolve the mock published provider to its local TLS fixture only in this
   // test process. Runtime validation still sees realistic published OIDC URLs.
   const transport = join(root, 'mock-transport.js');
@@ -555,7 +562,7 @@ test(`configured published callback canonicalizes and provisions an ordinary use
     env: {
       ...process.env, PORT: String(port), NODE_ENV: runtime, REPLIT_DEPLOYMENT: runtime === 'production' ? '1' : '0',
       SESSION_SECRET: 'published-test-session-secret', SSO_ISSUER: lenog.issuer,
-      SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: callback,
+      SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: scenario.callback,
       NODE_TLS_REJECT_UNAUTHORIZED: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -572,7 +579,7 @@ test(`configured published callback canonicalizes and provisions an ordinary use
     server.once('error', reject);
     server.once('exit', (code) => reject(new Error(`Published test startup exited ${code}`)));
   });
-  const request = (path, { host = 'ticketing.example', cookie } = {}) => new Promise((resolve, reject) => {
+  const request = (path, { host = new URL(callback).host, cookie } = {}) => new Promise((resolve, reject) => {
     // Node fetch replaces Host; use HTTP directly to emulate the real proxy.
     const req = http.get(`http://127.0.0.1:${port}${path}`, {
       headers: { Host: host, 'X-Forwarded-Proto': 'https', ...(cookie ? { Cookie: cookie } : {}) },
@@ -588,7 +595,7 @@ test(`configured published callback canonicalizes and provisions an ordinary use
   // before a state cookie is issued, preventing a lost-cookie callback.
   const alias = await request('/api/auth/lenog/login?returnTo=%2F%3Fview%3Ddashboard', { host: 'old-preview.replit.dev' });
   assert.equal(alias.status, 302);
-  assert.equal(alias.headers.get('location'), 'https://ticketing.example/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Ddashboard');
+  assert.equal(alias.headers.get('location'), publishedOrigin + '/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Ddashboard');
   assert.equal(alias.headers.get('set-cookie'), null);
   assert.equal((await request('/api/dashboard')).status, 401);
   const login = await request('/api/auth/lenog/login?returnTo=%2F%3Fview%3Ddashboard');

@@ -1,5 +1,8 @@
 import { isIP } from 'node:net';
 
+// Confirmed published Ticketing host. Never derive production callbacks from Host.
+export const PUBLISHED_SSO_CALLBACK = 'https://lenogticketingsys.replit.app/api/auth/lenog/callback';
+
 export const publishedRuntime = (env = process.env) =>
   env.REPLIT_DEPLOYMENT === '1' || env.REPLIT_DEPLOYMENT === 'true' || env.NODE_ENV === 'production';
 
@@ -19,10 +22,8 @@ export function deploymentUrl(value) {
 
 export function ssoRedirectUri(req, env = process.env) {
   const production = publishedRuntime(env);
-  if (production && !env.SSO_REDIRECT_URI) {
-    throw new Error('SSO_REDIRECT_URI must be set to the registered published callback URL.');
-  }
-  const value = env.SSO_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/lenog/callback`;
+  const value = env.SSO_REDIRECT_URI || (production ? PUBLISHED_SSO_CALLBACK
+    : `${req.protocol}://${req.get('host')}/api/auth/lenog/callback`);
   const url = production ? deploymentUrl(value) : new URL(value);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
       || url.pathname !== '/api/auth/lenog/callback' || url.search || url.hash) {
