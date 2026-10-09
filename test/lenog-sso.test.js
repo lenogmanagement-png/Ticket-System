@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,6 +8,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import https from 'node:https';
+import http from 'node:http';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
@@ -25,7 +26,7 @@ const freePort = async () => {
 
 // A minimal OpenID Connect provider standing in for Lenog: discovery, JWKS, and a
 // token endpoint that checks client auth + PKCE and issues ES256 ID tokens.
-async function startMockLenog(root, { clientId, clientSecret }) {
+async function startMockLenog(root, { clientId, clientSecret, publicIssuer }) {
   execFileSync('openssl', [
     'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
     '-keyout', join(root, 'tls.key'), '-out', join(root, 'tls.crt'), '-days', '1', '-subj', '/CN=127.0.0.1',
@@ -36,7 +37,8 @@ async function startMockLenog(root, { clientId, clientSecret }) {
   const profiles = new Map();
   const userInfoStatuses = new Map();
   const port = await freePort();
-  const issuer = `https://127.0.0.1:${port}/api`;
+  const networkOrigin = `https://127.0.0.1:${port}`;
+  const issuer = publicIssuer || `${networkOrigin}/api`;
 
   const idToken = (claims) => {
     const now = Math.floor(Date.now() / 1000);
@@ -120,7 +122,7 @@ async function startMockLenog(root, { clientId, clientSecret }) {
   };
 
   return {
-    issuer, authorize,
+    issuer, networkOrigin, authorize,
     updateProfile(sub, changes) {
       for (const [token, profile] of profiles) if (profile.sub === sub) profiles.set(token, { ...profile, ...changes });
     },
@@ -151,6 +153,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
     env: {
       ...process.env,
       PORT: String(port),
+      NODE_ENV: 'test', REPLIT_DEPLOYMENT: '0', SSO_REDIRECT_URI: '',
       SESSION_SECRET: 'isolated-test-secret',
       SSO_ISSUER: lenog.issuer,
       SSO_CLIENT_ID: clientId,
@@ -521,4 +524,93 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 200);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n, 0);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
+});
+
+test('published-domain SSO canonicalizes before saving state and opens an ordinary user dashboard', async (t) => {
+  // Published-domain routing behind an HTTPS proxy, with a mock Portal identity.
+  // This does not assert that the real Portal module or Replit visibility is fixed.
+  const root = mkdtempSync(join(tmpdir(), 'ticketing-published-sso-'));
+  for (const file of ['src', 'server.js', 'package.json', 'public']) {
+    cpSync(new URL(`../${file}`, import.meta.url), join(root, file), { recursive: true });
+  }
+  symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
+  const clientId = 'published-ticketing-test';
+  const clientSecret = 'published-test-secret';
+  const lenog = await startMockLenog(root, { clientId, clientSecret, publicIssuer: 'https://mock-portal.example/api' });
+  const port = await freePort();
+  const callback = 'https://ticketing.example/api/auth/lenog/callback';
+  // Resolve the mock published provider to its local TLS fixture only in this
+  // test process. Runtime validation still sees realistic published OIDC URLs.
+  const transport = join(root, 'mock-transport.js');
+  writeFileSync(transport, `
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (input, options) => {
+      const url = new URL(input);
+      if (url.origin === 'https://mock-portal.example') url.host = ${JSON.stringify(new URL(lenog.networkOrigin).host)};
+      return originalFetch(url, options);
+    };
+  `);
+  const server = spawn(process.execPath, ['--import', transport, join(root, 'server.js')], {
+    env: {
+      ...process.env, PORT: String(port), NODE_ENV: 'production', REPLIT_DEPLOYMENT: '1',
+      SESSION_SECRET: 'published-test-session-secret', SSO_ISSUER: lenog.issuer,
+      SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: callback,
+      NODE_TLS_REJECT_UNAUTHORIZED: '0',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let publishedErrors = '';
+  server.stderr.on('data', (chunk) => { publishedErrors += chunk; });
+  t.after(async () => {
+    if (server.exitCode === null) { server.kill(); await once(server, 'exit'); }
+    await lenog.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  await new Promise((resolve, reject) => {
+    server.stdout.once('data', resolve);
+    server.once('error', reject);
+    server.once('exit', (code) => reject(new Error(`Published test startup exited ${code}`)));
+  });
+  const request = (path, { host = 'ticketing.example', cookie } = {}) => new Promise((resolve, reject) => {
+    // Node fetch replaces Host; use HTTP directly to emulate the real proxy.
+    const req = http.get(`http://127.0.0.1:${port}${path}`, {
+      headers: { Host: host, 'X-Forwarded-Proto': 'https', ...(cookie ? { Cookie: cookie } : {}) },
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode, headers: res.headers })));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+  });
+  // An alias/dev-origin request must move to the registered published origin
+  // before a state cookie is issued, preventing a lost-cookie callback.
+  const alias = await request('/api/auth/lenog/login?returnTo=%2F%3Fview%3Ddashboard', { host: 'old-preview.replit.dev' });
+  assert.equal(alias.status, 302);
+  assert.equal(alias.headers.get('location'), 'https://ticketing.example/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Ddashboard');
+  assert.equal(alias.headers.get('set-cookie'), null);
+  assert.equal((await request('/api/dashboard')).status, 401);
+  const login = await request('/api/auth/lenog/login?returnTo=%2F%3Fview%3Ddashboard');
+  const authUrl = login.headers.get('location');
+  assert.ok(authUrl?.startsWith(lenog.issuer + '/oidc/auth?'), `${authUrl}: ${publishedErrors}`);
+  assert.equal(new URL(authUrl).searchParams.get('redirect_uri'), callback);
+  assert.equal(new URL(authUrl).searchParams.get('prompt'), 'none');
+  assert.match(login.headers.get('set-cookie'), /; Secure/);
+  const pendingCookie = login.headers.get('set-cookie').split(';')[0];
+  const query = lenog.authorize(authUrl, {
+    sub: 'ordinary-portal-user', email: 'ordinary@example.com', name: 'Ordinary User',
+  });
+  const completed = await request(`/api/auth/lenog/callback?${query}`, { cookie: pendingCookie });
+  assert.equal(completed.status, 302);
+  assert.equal(completed.headers.get('location'), '/?view=dashboard');
+  const cookie = completed.headers.get('set-cookie').split(';')[0];
+  const user = await (await request('/api/auth/me', { cookie })).json();
+  assert.equal(user.user.role, 'user');
+  const dashboard = await request('/api/dashboard', { cookie });
+  assert.equal(dashboard.status, 200);
+  assert.equal((await dashboard.json()).scope, 'mine');
+  assert.equal((await request('/api/users', { cookie })).status, 403);
+  const landing = await request('/?view=dashboard', { cookie });
+  assert.equal(landing.status, 200);
+  assert.match(await landing.text(), /LENOG Ticketing System/);
 });

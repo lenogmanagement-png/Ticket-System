@@ -11,6 +11,7 @@ import * as client from 'openid-client';
 import db from '../db.js';
 import { sealPortalToken, openPortalToken } from '../portalToken.js';
 import { clearSessionCookie } from '../sessionStore.js';
+import { ssoRedirectUri, publishedRuntime, deploymentUrl } from '../ssoDeployment.js';
 
 const router = Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -66,17 +67,20 @@ export function appReturnTo(value) {
   return url.pathname + url.search;
 }
 
-// The callback URL Lenog redirects back to. Behind Replit's proxy ('trust proxy'),
-// req.protocol is https and the Host header is the public dev or published domain.
-const redirectUriFor = (req) =>
-  process.env.SSO_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/lenog/callback`;
-
 // Discovery is fetched once and cached; a failed attempt is retried on the next login.
 let configPromise = null;
 function getConfig() {
   if (!configPromise) {
     const { issuer, clientId, clientSecret } = env();
-    configPromise = client.discovery(new URL(issuer), clientId, clientSecret, undefined, { timeout: 10 }).catch((err) => {
+    configPromise = client.discovery(new URL(issuer), clientId, clientSecret, undefined, { timeout: 10 }).then((config) => {
+      if (publishedRuntime()) {
+        for (const field of ['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri']) {
+          const endpoint = config.serverMetadata()[field];
+          if (endpoint) deploymentUrl(endpoint);
+        }
+      }
+      return config;
+    }).catch((err) => {
       configPromise = null;
       throw err;
     });
@@ -93,8 +97,25 @@ const fail = (res, code, returnTo = '/') => {
 
 router.get('/login', async (req, res) => {
   const returnTo = appReturnTo(req.query.returnTo);
-  if (req.user) return res.redirect(returnTo);
   if (!ssoConfigured()) return fail(res, 'not_configured', returnTo);
+  let redirectUri;
+  try {
+    redirectUri = ssoRedirectUri(req);
+    if (publishedRuntime()) deploymentUrl(process.env.SSO_ISSUER);
+  } catch (error) {
+    console.error('Lenog deployment configuration:', error.message);
+    return fail(res, 'deployment_configuration', returnTo);
+  }
+  // The pending OIDC state cookie and callback must live on the same origin.
+  // Only published runtimes canonicalize; the private development app stays private.
+  const canonical = new URL(redirectUri);
+  if (publishedRuntime() && `${req.protocol}://${req.get('host')}` !== canonical.origin) {
+    const url = new URL('/api/auth/lenog/login', canonical);
+    url.searchParams.set('silent', req.query.silent === '0' ? '0' : '1');
+    url.searchParams.set('returnTo', returnTo);
+    return res.redirect(url.href);
+  }
+  if (req.user) return res.redirect(returnTo);
   let config;
   try {
     config = await getConfig();
@@ -103,7 +124,6 @@ router.get('/login', async (req, res) => {
     return fail(res, 'unavailable', returnTo);
   }
 
-  const redirectUri = redirectUriFor(req);
   const codeVerifier = client.randomPKCECodeVerifier();
   const state = client.randomState();
   const nonce = client.randomNonce();

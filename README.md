@@ -59,7 +59,7 @@ The available entrances are:
 
 | Entrance        | Who                       | Lands on        | Tabs                                                     |
 |-----------------|---------------------------|-----------------|----------------------------------------------------------|
-| **Lenog SSO**  | `user`                    | Submit a ticket | Submit a ticket · My requests                            |
+| **Lenog SSO**  | `user`                    | Dashboard | Dashboard (own requests) · Submit a ticket · My requests |
 | **Lenog SSO** or **staff recovery login** | `personnel` (Management) | Dashboard | Dashboard · All tickets · Submit a ticket · My requests |
 | **Lenog SSO** or **staff recovery login** | `admin` | Tickets | Tickets · Dashboard · Manage users · Submit a ticket · My requests |
 
@@ -116,8 +116,12 @@ LENOG LOS (OpenID Connect) is the primary identity provider. Existing staff
 password login remains available only as a recovery entrance in the interface.
 The Lenog home-page tile opens `/api/auth/lenog/login`, and Lenog redirects back to
 `/api/auth/lenog/callback`. Set `SSO_ISSUER`, `SSO_CLIENT_ID` and `SSO_CLIENT_SECRET` in
-Replit Secrets. The callback URL defaults to the current domain's `/api/auth/lenog/callback`
-(set `SSO_REDIRECT_URI` to override); it must be registered in Lenog exactly.
+Replit Secrets. In development, the callback defaults to the current domain's
+`/api/auth/lenog/callback`. Published runtimes require `SSO_REDIRECT_URI` to be set
+to the exact registered HTTPS deployment callback. Development/editor URLs are
+rejected in production, including in the issuer and discovered OIDC endpoints.
+Login requests arriving on a published alias are moved to the canonical callback
+origin before saving OIDC state so the callback receives the correct session cookie.
 
 - Accounts are linked by Lenog's permanent user id (`sso_identities`), or by a verified email the first time. An unverified email cannot claim an existing local account.
 - Lenog access counts as approval: a new person gets an active **user** account, and a
@@ -161,6 +165,109 @@ or callback allowlist. Its public frontend uses Clerk sign-in, `GET /api/me`, an
 `GET /api/account/systems`; an Open link requires `hasAccess` and `launchUrl`.
 It exposes system grants through `PUT /api/admin/systems/:id/access` and
 authorization through `POST /api/oidc/authorize/approve`.
+
+### Replit account sign-in when opening the Ticketing module
+
+**Status: not verified with a real ordinary Portal account signed out of Replit.**
+Local tests and public endpoint probes do not establish that this issue is resolved.
+The saved Portal `launchUrl` and published Ticketing host are not available in this
+workspace. The protected Portal system-list API returns HTTP 401 without Portal auth.
+
+Observed in this workspace: only a `.replit.dev` host is advertised in
+`REPLIT_DEV_DOMAIN`/`REPLIT_DOMAINS`; `SSO_REDIRECT_URI` is unset. An unauthenticated
+preview login generates a callback on that development host. The published LENOG
+OIDC discovery endpoint is reachable. The exact user-facing redirect chain is still
+needed to determine whether the tile itself, the callback, or private publishing
+is responsible for the reported Replit sign-in page.
+
+Use the redirect URL to distinguish the boundaries:
+
+| Destination | Interpretation / required correction |
+|---|---|
+| `replit.com/@...` | Editor/project link; replace it with the published application URL |
+| `*.replit.dev` (or old `*.repl.co`) | Development environment; keep it private and replace the module destination |
+| `replit.com/deployment-login` or `__replshield` | Replit hosting access gate; check the published app's access settings |
+| LENOG `/api/oidc/authorize` with development `redirect_uri` | Ticketing callback configuration is wrong for production |
+| LENOG `/authorize` or its Clerk sign-in screen | Portal identity/session or system grant, not Replit hosting authentication |
+
+**Required production configuration (replace the placeholder with the actual
+domain from Ticketing's Publishing panel; do not guess the deployment hostname):**
+
+```text
+Portal Ticketing launchUrl:
+  https://<published-ticketing-host>/api/auth/lenog/login
+Portal Ticketing redirectUris entry:
+  https://<published-ticketing-host>/api/auth/lenog/callback
+Ticketing deployment SSO_REDIRECT_URI:
+  https://<published-ticketing-host>/api/auth/lenog/callback
+Ticketing deployment SSO_ISSUER:
+  https://lenog-operating-system.replit.app/api
+Ticketing deployment NODE_ENV:
+  production
+```
+
+In the **LENOG Portal Superadmin → Systems** screen, edit Ticketing's login-start
+address and registered redirect addresses using the values above. Preserve its
+existing client ID/secret and authorized-user grants. Confirm the Open link uses
+the updated `launchUrl`. Standard Ticketing users now land on their own Dashboard;
+submission, request tracking, and all existing staff capabilities remain available.
+The Clerk session belongs to the Portal; Ticketing securely exchanges OIDC codes
+and does not copy Clerk cookies or ask for a Replit identity.
+
+In **Ticketing → Publishing → Who can access your app**, select **Public** for the
+published application transport. Keep the editor and development environment
+private. Application authentication remains enforced by LENOG OIDC, local account
+status, and API role/ownership checks. **Workspace only** and **Invite only** use
+Replit sign-in; **Password protected** adds another prompt and does not meet this
+workflow. Replit documents that changing a live app's access can require unpublishing
+and republishing. Preserve production data before any such operation; do not disable
+OIDC or hand out platform-bypass/access tokens to users.
+See [Replit published-app access settings](https://docs.replit.com/features/publishing/private-deployments).
+
+Set deployment secrets separately from development configuration. Retain the
+existing strong `SESSION_SECRET`, `SSO_CLIENT_ID`, and `SSO_CLIENT_SECRET`; verify
+they match the registered client. The URL guard activates with `REPLIT_DEPLOYMENT=1`
+(or `true`) or `NODE_ENV=production`; set `NODE_ENV=production` in the deployment.
+Health/readiness
+endpoints remain independent of Portal discovery. A missing/invalid published
+callback produces a configuration error instead of redirecting to a preview.
+
+**Data preservation before publishing changes:** this app stores users, roles,
+tickets, images, and sessions together in local SQLite. The workspace database is
+not evidence of the deployment's current data. Back up the actual production
+database using SQLite's backup API (or with writes stopped, preserving WAL data)
+and verify users, ownership/history, and attachments before changing publishing
+settings. Retain a tested restore plan. Do not seed, replace it with the workspace
+copy, or assume republishing preserves container-local files. A multi-instance
+deployment needs shared durable account/session/ticket storage; otherwise login
+state created on one instance may not exist on the callback instance. No storage
+migration or production restart was performed as part of this fix.
+
+Run this unauthenticated transport diagnostic against the published domain:
+
+```bash
+npm run check:deployment -- https://<published-ticketing-host>
+```
+
+It rejects editor/development URLs, detects Replit hosting redirects, checks
+`/healthz`, confirms protected APIs return HTTP 401 anonymously, and validates the
+silent authorization destination, published callback, and secure state-cookie flags.
+It sends no Replit/Clerk credentials, prints no cookie/token/state values, and never
+completes a production login or creates a user/ticket. It may create a temporary
+pending SSO session. A passing diagnostic is **not** normal-user workflow verification.
+
+**Required acceptance test:** open a fresh browser profile/private window with no
+Replit cookies. Log in only to the published LENOG Portal using a standard authorized
+user account; click Ticketing. Confirm the full chain ends on the published Ticketing
+Dashboard without a Replit sign-in or Ticketing password prompt. `GET /api/auth/me`
+must identify that person as a standard user; `GET /api/dashboard` must show
+`scope: "mine"`. Repeat after local token expiry, with an existing linked account,
+and with an existing admin to confirm preserved roles. Check submit/track with an
+approved test ticket, and confirm an unrelated user cannot view it. Do not record
+passwords, authorization codes, bearer tokens, or session cookies in the results.
+Only mark the issue resolved after this test passes against the real deployment.
+
+### Portal identity and system-access requirements
 
 Verify or implement the following in the Portal project:
 

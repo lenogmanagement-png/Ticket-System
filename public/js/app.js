@@ -200,11 +200,11 @@ $('#status-filter').addEventListener('change', loadTickets);
 $('#category-filter').addEventListener('change', loadTickets);
 
 // ---------- navigation ----------
-// Users get "Submit a ticket" + "My requests"; personnel/admin get the ticket
+// Users get their own dashboard, submission, and requests; personnel/admin get the ticket
 // record and dashboard (admins also manage users). The first tab is the landing page.
 // Management (role 'personnel'): dashboard, ticket handling, and submitting.
 function navFor(role) {
-  if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
+  if (role === 'user') return [['dashboard', 'Dashboard'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
   if (role === 'personnel') {
     return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
   }
@@ -1098,6 +1098,7 @@ const SSO_ERRORS = {
   unavailable: 'Lenog could not be reached. Please try again shortly.',
   session: 'Could not save your sign-in session. Please allow cookies and try again.',
   account_sync: 'Could not synchronize your Ticketing account. Please try again or contact an admin.',
+  deployment_configuration: 'Ticketing sign-in needs its published callback URL configured. Please contact your administrator.',
 };
 
 // ---------- bootstrap: restore session if any ----------

@@ -67,6 +67,16 @@ test('legacy login remains available when SSO is not configured', async () => {
   assert.equal(redirects.length, 0);
 });
 
+test('ordinary users land on their own Dashboard while retaining submission and tracking tabs', () => {
+  const start = app.indexOf('function navFor(role)');
+  const end = app.indexOf('const VIEW_PANELS', start);
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(start, end), context);
+  assert.deepEqual(Array.from(context.navFor('user'), (item) => Array.from(item)),
+    [['dashboard', 'Dashboard'], ['submit', 'Submit a ticket'], ['mine', 'My requests']]);
+  assert.ok(!context.navFor('user').some(([view]) => view === 'users'));
+});
+
 test('bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery', async () => {
   for (const [path, automatic] of [['/?view=mine', true], ['/?view=mine&sso_error=deleted', false], ['/?login=admin', false]]) {
     const { context, redirects, node } = browser(path);
