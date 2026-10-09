@@ -173,7 +173,7 @@ router.get('/:id/history', (req, res) => {
   res.json({ events });
 });
 
-// Management ('personnel') accounts may submit tickets but not change them.
+// Comments follow the same ownership and staff visibility rules as tickets.
 const SELECT_COMMENT = `SELECT c.id, c.ticket_id, c.author_id, c.body, c.created_at,
   u.name AS author_name, u.role AS author_role FROM ticket_comments c
   JOIN users u ON u.id = c.author_id`;
@@ -199,8 +199,6 @@ router.post('/:id/comments', (req, res) => {
   })();
   res.status(201).json({ comment: db.prepare(`${SELECT_COMMENT} WHERE c.id = ?`).get(id) });
 });
-
-const VIEW_ONLY = 'Management accounts have view-only access and cannot change tickets.';
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', parseTicketUpload, (req, res) => {
@@ -258,7 +256,6 @@ router.delete('/:id', (req, res) => {
 // Optional body: { note } — stored in the activity log; for "complete" it is
 // also saved as the ticket's resolution note.
 router.post('/:id/:action', (req, res) => {
-  if (req.user.role === 'personnel') return res.status(403).json({ error: VIEW_ONLY });
   const { id, action } = req.params;
   const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
   if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });

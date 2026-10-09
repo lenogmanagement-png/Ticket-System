@@ -12,11 +12,11 @@ New ──acknowledge──▶ Acknowledged ──start──▶ In Progress ─
 | Action        | Who can do it            | From → To                       |
 |---------------|--------------------------|---------------------------------|
 | submit        | any logged-in user       | → New                           |
-| acknowledge   | admin                    | New → Acknowledged (auto-assigns to that person) |
-| start         | admin                    | Acknowledged → In Progress      |
-| complete      | admin                    | In Progress → Done              |
-| close         | ticket owner (user), admin | Done → Closed (admin may close from any state) |
-| reopen        | admin                    | Done/Closed → In Progress       |
+| acknowledge   | personnel, admin         | New → Acknowledged (auto-assigns to that person) |
+| start         | personnel, admin         | Acknowledged → In Progress      |
+| complete      | personnel, admin         | In Progress → Done              |
+| close         | ticket owner (user), personnel, admin | Done → Closed (admin may close from any state) |
+| reopen        | personnel, admin         | Done/Closed → In Progress       |
 
 ## Record keeping & dashboard
 
@@ -65,9 +65,10 @@ The available entrances are:
 
 LENOG Portal LOS is the default entrance for every role. Opening Ticketing or a
 ticket confirmation page first tries to reuse the user's existing portal session
-without a login prompt. If LOS requires sign-in or consent, a **Continue with
-LENOG Portal** link opens the portal's own authentication flow. Error returns show
-this screen once rather than starting a redirect loop.
+without a login prompt. If LOS requires sign-in or consent, Ticketing automatically
+retries once through the portal's own interactive authorization flow. Existing Clerk
+sessions are reused there. Error returns show a retry screen rather than starting a
+redirect loop, and retries preserve the requested page or ticket confirmation.
 
 Existing and future LOS users receive an active Ticketing identity automatically
 on their first successful SSO visit, with no Ticketing registration, password, or
@@ -101,7 +102,8 @@ to preserve ticket ownership, completion records, and activity history.
 
 - **user** — submits tickets, sees and closes only their own.
 - **personnel** (shown as **Management**) — sees all tickets, their history and the dashboard
-  (and can export CSV), and can submit tickets and comment. Cannot change ticket lifecycle status or manage accounts.
+  (and can export CSV), can submit tickets and comment, and can acknowledge, start,
+  complete, close completed tickets, and reopen tickets. Cannot manage accounts or delete tickets.
 - **admin** — acknowledges / marks in progress / marks completed / reopens any ticket,
   closes any ticket, and manages/approves accounts.
 
@@ -122,7 +124,10 @@ Replit Secrets. The callback URL defaults to the current domain's `/api/auth/len
   pending sign-up is approved. Rejected or deleted accounts stay blocked. Roles are never
   raised by Lenog; staff sign in with the role they already have.
 - Lenog sessions end at most 24 hours after sign-in. Expired Portal access tokens
-  require fresh SSO; an existing portal login can be reused. Logout is local only.
+  require fresh SSO; browser API failures automatically start silent authorization
+  and return to the requested view or confirmation page. No Ticketing password is
+  requested. There is no refresh-token grant because the current LOS discovery
+  advertises only authorization-code grants. Logout is local only.
 - Name, verified email, department, and Portal user ID are synchronized on SSO
   sign-in. The stable identity is issuer + `sub`. Optional `user_id` and
   `department` claims come from the verified ID token or subject-checked UserInfo.
@@ -134,8 +139,10 @@ Replit Secrets. The callback URL defaults to the current domain's `/api/auth/len
   Provider outages return HTTP 503 without deleting users or sessions. Access
   tokens remain encrypted in the SQLite session store and never reach the frontend.
 - Direct module access requests `prompt=none` to reuse an authenticated portal
-  session; interactive sign-in takes place at LOS when needed. Successful login
+  session, including the Portal tile's `/api/auth/lenog/login` entrance. Use
+  `silent=0` only for an interactive retry. Interactive sign-in takes place at LOS when needed. Successful login
   returns to the requested Ticketing page. Return destinations cannot leave the app.
+  Pending authorization attempts expire after ten minutes. Auth responses are not cached.
 
 LOS must allow every registered portal user to authorize this OIDC client and show
 the Ticketing tile to every such user. Register each development/production callback
@@ -145,6 +152,59 @@ Automatic provisioning happens on first module access, so it needs no bulk impor
 or copy of the LOS password database. Revocation checks depend on LOS returning
 401/403 for revoked tokens at UserInfo; immediate global logout requires a LOS
 back-channel logout integration, which the current provider does not advertise.
+
+### Required checks in the separate LENOG Portal Replit
+
+The Portal backend and database are not in this repository. Ticketing changes alone
+cannot change its Clerk account mapping, system-access grants, registered clients,
+or callback allowlist. Its public frontend uses Clerk sign-in, `GET /api/me`, and
+`GET /api/account/systems`; an Open link requires `hasAccess` and `launchUrl`.
+It exposes system grants through `PUT /api/admin/systems/:id/access` and
+authorization through `POST /api/oidc/authorize/approve`.
+
+Verify or implement the following in the Portal project:
+
+1. Set Ticketing's `launchUrl` to
+   `https://<ticketing-host>/api/auth/lenog/login`. Ensure every authorized existing
+   account has the Ticketing system grant, and automatically grant authorized future
+   accounts when provisioned. Preserve deliberate revocations. A portal role alone
+   must not be confused with a system-access grant.
+2. Register each exact callback:
+   `https://<ticketing-host>/api/auth/lenog/callback`, including the development
+   callback if that environment is used. Match the same `clientId` and secret as
+   Ticketing's `SSO_CLIENT_ID` and `SSO_CLIENT_SECRET`. Pin `SSO_REDIRECT_URI` in
+   each Ticketing environment when it has a canonical public host. Never use the
+   internal publishing-probe or loopback host as the production callback.
+3. Make the authorize/approve handler recognize the existing Clerk session and
+   its registered portal user. Accept authorization only for that user's granted
+   system. Honor `prompt=none`: return a standards-compliant `login_required` or
+   `consent_required` callback when necessary; preserve state and use the registered
+   redirect URI. Pre-authorize Ticketing if consent must never be shown.
+4. Issue a stable `sub`, a real email, and boolean `email_verified: true` after actual
+   verification. Supply profile claims in the ID token or subject-matched UserInfo.
+   Do not fabricate email verification to bypass linking protection. Optional
+   `department` and `user_id` claims improve profile synchronization; their absence
+   does not prevent sign-in. Portal `superadmin`/`sysadmin` roles do not automatically
+   elevate Ticketing roles; new accounts are always `user`.
+5. Ensure UserInfo rejects expired/revoked authorization with HTTP 401/403 and checks
+   current system access. Confirm bearer tokens belong to the same subject as the
+   verified ID token. Return a valid `expires_in` with token responses.
+6. Test in a real browser: signed-in ordinary portal user → Ticketing tile → automatic
+   first provisioning → submit → My requests → personnel acknowledge/start/complete
+   → owner close → confirmation link. Repeat for an existing admin and after token
+   expiry. An embedded cross-site preview may restrict Clerk cookies; test the
+   published top-level URLs as well.
+
+Local rejected/deleted accounts remain blocked even with a valid portal login.
+Their emails and history remain reserved. Investigate such accounts individually;
+this implementation does not mass-reactivate them or overwrite historical owners.
+Legacy emails differing only by capitalization are refused as ambiguous rather than
+silently choosing an account. Existing IDs, password hashes, roles, and tickets are retained.
+
+`npm test` runs against temporary databases and a local mock OIDC provider; it does
+not authenticate against production Clerk or mutate the workspace database. This
+covers secure linking, role preservation, silent/interactive fallback, expiry and
+revocation, ticket ownership, staff lifecycle actions, comments, and existing regressions.
 
 ### Ticket comments
 

@@ -2,8 +2,10 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db.js';
 import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
+import { ssoLoginUrl } from './sso.js';
 
 const router = Router();
+router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role,
   department: u.department, portal_user_id: u.portal_user_id, portal_synced_at: u.portal_synced_at });
@@ -66,7 +68,7 @@ router.post('/logout', (req, res) => {
 router.get('/me', (req, res) => {
   if (!req.user) {
     if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`)) clearSessionCookie(req, res);
-    return res.status(401).json({ error: 'Not authenticated.' });
+    return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl() });
   }
   res.json({ user: publicUser(req.user) });
 });

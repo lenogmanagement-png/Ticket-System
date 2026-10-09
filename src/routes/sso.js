@@ -13,6 +13,7 @@ import { sealPortalToken, openPortalToken } from '../portalToken.js';
 import { clearSessionCookie } from '../sessionStore.js';
 
 const router = Router();
+router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 // Return to the portal without ending the ticketing session.
 router.get('/home', (req, res) => {
@@ -30,6 +31,7 @@ router.get('/home', (req, res) => {
 // Sessions started via Lenog last at most one day, measured from sign-in.
 export const SSO_SESSION_MAX_AGE = 1000 * 60 * 60 * 24;
 export const PORTAL_SYNC_INTERVAL = 1000 * 60 * 5;
+const LOGIN_MAX_AGE = 1000 * 60 * 10;
 const departmentClaim = () => process.env.SSO_DEPARTMENT_CLAIM || 'department';
 const userIdClaim = () => process.env.SSO_USER_ID_CLAIM || 'user_id';
 const profileText = (value) => typeof value === 'string' ? value.trim() : '';
@@ -51,6 +53,7 @@ const env = () => ({
   clientSecret: process.env.SSO_CLIENT_SECRET,
 });
 export const ssoConfigured = () => Object.values(env()).every(Boolean);
+export const ssoLoginUrl = () => ssoConfigured() ? '/api/auth/lenog/login?silent=1' : undefined;
 
 // Only return to app pages, never an external site or another auth endpoint.
 export function appReturnTo(value) {
@@ -82,24 +85,29 @@ function getConfig() {
 }
 
 // Back to the login page with a short error code the frontend turns into a message.
-const fail = (res, code) => res.redirect(`/?sso_error=${encodeURIComponent(code)}`);
+const fail = (res, code, returnTo = '/') => {
+  const url = new URL(appReturnTo(returnTo), 'http://ticketing.local');
+  url.searchParams.set('sso_error', code);
+  return res.redirect(url.pathname + url.search);
+};
 
 router.get('/login', async (req, res) => {
   const returnTo = appReturnTo(req.query.returnTo);
   if (req.user) return res.redirect(returnTo);
-  if (!ssoConfigured()) return fail(res, 'not_configured');
+  if (!ssoConfigured()) return fail(res, 'not_configured', returnTo);
   let config;
   try {
     config = await getConfig();
   } catch (err) {
     console.error('Lenog discovery failed:', err);
-    return fail(res, 'unavailable');
+    return fail(res, 'unavailable', returnTo);
   }
 
   const redirectUri = redirectUriFor(req);
   const codeVerifier = client.randomPKCECodeVerifier();
   const state = client.randomState();
   const nonce = client.randomNonce();
+  const silent = req.query.silent !== '0';
   const url = client.buildAuthorizationUrl(config, {
     redirect_uri: redirectUri,
     scope: 'openid email profile',
@@ -108,12 +116,12 @@ router.get('/login', async (req, res) => {
     code_challenge_method: 'S256',
     state,
     nonce,
-    ...(req.query.silent === '1' ? { prompt: 'none' } : {}),
+    ...(silent ? { prompt: 'none' } : {}),
   });
 
-  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo };
+  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, startedAt: Date.now() };
   req.session.save((err) => {
-    if (err) return fail(res, 'session');
+    if (err) return fail(res, 'session', returnTo);
     res.redirect(url.href);
   });
 });
@@ -129,7 +137,13 @@ const linkAccount = db.transaction((issuer, claims) => {
   const linked = db
     .prepare('SELECT u.* FROM sso_identities i JOIN users u ON u.id = i.user_id WHERE i.issuer = ? AND i.sub = ?')
     .get(issuer, claims.sub);
-  const existingEmail = !linked && email && db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email);
+  const emailMatches = !linked && email
+    ? db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE LIMIT 2').all(email)
+    : [];
+  // Older databases enforce case-sensitive uniqueness. Never choose arbitrarily
+  // between two legacy accounts that differ only by email capitalization.
+  if (emailMatches.length > 1) return { error: 'identity_mismatch' };
+  const existingEmail = emailMatches[0];
   // A signed but unverified email must not take over an existing local identity.
   if (existingEmail && claims.email_verified !== true) return { error: 'unverified_email' };
   let user = linked || existingEmail;
@@ -210,6 +224,7 @@ router.get('/callback', async (req, res) => {
   delete req.session.lenog;
   if (!ssoConfigured()) return fail(res, 'not_configured');
   if (!pending) return fail(res, 'expired');
+  if (pending.startedAt && Date.now() - pending.startedAt > LOGIN_MAX_AGE) return fail(res, 'expired', pending.returnTo);
 
   let claims;
   let tokens;
@@ -235,19 +250,31 @@ router.get('/callback', async (req, res) => {
     }
   } catch (err) {
     if (err.code === 'OAUTH_AUTHORIZATION_RESPONSE_ERROR' && ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'].includes(err.error)) {
-      return fail(res, 'portal_login_required');
+      // A silent attempt may need the Portal's own interactive authorization.
+      // Retry once there; an existing Clerk login is reused, never copied here.
+      if (pending.silent) {
+        return res.redirect(`/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(appReturnTo(pending.returnTo))}`);
+      }
+      return fail(res, 'portal_login_required', pending.returnTo);
     }
     console.error('Lenog sign-in failed:', err);
-    return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed');
+    return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed', pending.returnTo);
   }
-  if (!claims?.sub) return fail(res, 'failed');
+  if (!claims?.sub) return fail(res, 'failed', pending.returnTo);
 
-  const { user, error } = linkAccount(config.serverMetadata().issuer, claims);
-  if (error) return fail(res, error);
+  let result;
+  try {
+    result = linkAccount(config.serverMetadata().issuer, claims);
+  } catch (error) {
+    console.error('Lenog account synchronization failed:', error.code || error.name);
+    return fail(res, 'account_sync', pending.returnTo);
+  }
+  const { user, error } = result;
+  if (error) return fail(res, error, pending.returnTo);
 
   // Fresh session id (prevents fixation), capped at one day from sign-in.
   req.session.regenerate((err) => {
-    if (err) return fail(res, 'session');
+    if (err) return fail(res, 'session', pending.returnTo);
     req.session.userId = user.id;
     req.session.ssoLoginAt = Date.now();
     req.session.portal = {
@@ -257,7 +284,7 @@ router.get('/callback', async (req, res) => {
     };
     req.session.cookie.maxAge = SSO_SESSION_MAX_AGE;
     req.session.save((err) => {
-      if (err) return fail(res, 'session');
+      if (err) return fail(res, 'session', pending.returnTo);
       // The app opens on the right home tab for the user's role.
       res.redirect(appReturnTo(pending.returnTo));
     });

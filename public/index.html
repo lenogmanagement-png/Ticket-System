@@ -119,7 +119,7 @@
             <option value="">All categories</option>
           </select>
         </div>
-        <p id="readonly-note" class="readonly-note hidden">Management accounts can view all tickets, submit requests, and comment. Only admins change ticket status.</p>
+        <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts or delete tickets.</p>
         <div id="tickets"></div>
       </section>
     </main>
@@ -133,7 +133,7 @@
       </section>
       <section class="card">
         <h2>Active accounts</h2>
-        <p class="muted"><strong>Management</strong>: view-only access to all tickets and the dashboard, and can submit tickets; cannot change anything. <strong>Admin</strong>: full control, including approving and deleting accounts. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
+        <p class="muted"><strong>Management</strong>: access to all tickets and the dashboard, including acknowledging, starting, completing, closing, and reopening tickets. <strong>Admin</strong>: full control, including approving and deleting accounts. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
         <div id="users"></div>
       </section>
       <section id="rejected-card" class="card hidden">
@@ -199,6 +199,6 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js?v=20261008-lenog-profile-comments"></script>
+  <script src="/js/app.js?v=20261009-seamless-sso"></script>
 </body>
 </html>

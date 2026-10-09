@@ -18,10 +18,26 @@ async function api(path, { method = 'GET', body } = {}) {
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  // Session expired or was invalidated while the app was open: back to login.
-  if (res.status === 401 && currentUser && !path.startsWith('/auth/')) showLoginView();
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  // Reuse Portal authorization when a Ticketing session expires mid-visit.
+  if (res.status === 401 && currentUser && !path.startsWith('/auth/')) {
+    if (data.loginUrl) resumePortalLogin(data.loginUrl);
+    else showLoginView();
+  }
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, loginUrl: data.loginUrl });
   return data;
+}
+
+let portalLoginStarted = false;
+function resumePortalLogin(loginUrl) {
+  if (portalLoginStarted) return;
+  portalLoginStarted = true;
+  const target = new URL(location.href);
+  if (currentView) target.searchParams.set('view', currentView);
+  target.searchParams.delete('sso_error');
+  target.searchParams.delete('login');
+  const url = new URL(loginUrl, location.origin);
+  url.searchParams.set('returnTo', target.pathname + target.search);
+  location.replace(url.pathname + url.search);
 }
 
 // Human-friendly label for each lifecycle action.
@@ -186,7 +202,7 @@ $('#category-filter').addEventListener('change', loadTickets);
 // ---------- navigation ----------
 // Users get "Submit a ticket" + "My requests"; personnel/admin get the ticket
 // record and dashboard (admins also manage users). The first tab is the landing page.
-// Management (role 'personnel'): the dashboard and all tickets (view-only), plus submitting.
+// Management (role 'personnel'): dashboard, ticket handling, and submitting.
 function navFor(role) {
   if (role === 'user') return [['submit', 'Submit a ticket'], ['mine', 'My requests']];
   if (role === 'personnel') {
@@ -232,7 +248,7 @@ function showView(view) {
   else if (view === 'mine' || view === 'tickets') {
     $('#list-title').textContent =
       view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
-    $('#readonly-note').classList.toggle('hidden', !(view === 'tickets' && currentUser.role === 'personnel'));
+    $('#readonly-note').classList.add('hidden');
     loadTickets();
   }
 }
@@ -393,7 +409,7 @@ function renderTicket(t) {
 
   // Staff finishing a job (mark done / close) get its full record on the dashboard in a new tab.
   const opensRecord = (action) =>
-    currentUser.role === 'admin' && (action === 'complete' || action === 'close');
+    ['personnel', 'admin'].includes(currentUser.role) && (action === 'complete' || action === 'close');
 
   async function send(action, note) {
     const tab = opensRecord(action) ? openPendingTab('Recording job…') : null;
@@ -1080,18 +1096,29 @@ const SSO_ERRORS = {
   expired: 'The Lenog sign-in took too long. Please try again from Lenog.',
   not_configured: 'Lenog sign-in is not set up for this app yet.',
   unavailable: 'Lenog could not be reached. Please try again shortly.',
+  session: 'Could not save your sign-in session. Please allow cookies and try again.',
+  account_sync: 'Could not synchronize your Ticketing account. Please try again or contact an admin.',
 };
 
 // ---------- bootstrap: restore session if any ----------
 (async function init() {
   if (urlParams.get('login') === 'admin') $('#staff-login').open = true;
   const ssoError = urlParams.get('sso_error');
-  if (ssoError) history.replaceState(null, '', location.pathname);
+  const returnTo = new URL(location.href);
+  returnTo.searchParams.delete('sso_error');
+  returnTo.searchParams.delete('login');
+  $('#lenog-login').href = `/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(returnTo.pathname + returnTo.search)}`;
+  if (ssoError) history.replaceState(null, '', returnTo.pathname + returnTo.search);
   try {
     const { user } = await api('/auth/me');
     enterApp(user);
-  } catch {
+  } catch (error) {
+    if (error.status === 401 && error.loginUrl && !ssoError && urlParams.get('login') !== 'admin') {
+      resumePortalLogin(error.loginUrl);
+      return;
+    }
     $('#auth-view').classList.remove('hidden');
     if (ssoError) showAuthError(SSO_ERRORS[ssoError] || 'Lenog sign-in failed. Please try again.');
+    else if (error.status === 503) showAuthError(error.message);
   }
 })();

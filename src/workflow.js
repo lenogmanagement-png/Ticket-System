@@ -5,8 +5,8 @@
 //
 // Who can do what:
 //   - user:      creates tickets; may close their OWN ticket once it is Done
-//   - personnel: ("Management") sees all tickets and the dashboard and may submit
-//                tickets, but cannot update or close any ticket
+//   - personnel: ("Management") sees all tickets and handles their lifecycle,
+//                but cannot manage accounts or permanently delete tickets
 //   - admin:     acknowledge / start / complete / reopen any ticket, close any ticket
 //                at any stage, and manage/approve user accounts
 
@@ -17,13 +17,13 @@ export const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admi
 
 // action -> { from: <required current status(es)>, to: <next status>, roles: [...] }
 export const TRANSITIONS = {
-  acknowledge: { from: ['New'],          to: 'Acknowledged', roles: ['admin'] },
-  start:       { from: ['Acknowledged'], to: 'In Progress',  roles: ['admin'] },
-  complete:    { from: ['In Progress'],  to: 'Done',         roles: ['admin'] },
+  acknowledge: { from: ['New'],          to: 'Acknowledged', roles: ['personnel', 'admin'] },
+  start:       { from: ['Acknowledged'], to: 'In Progress',  roles: ['personnel', 'admin'] },
+  complete:    { from: ['In Progress'],  to: 'Done',         roles: ['personnel', 'admin'] },
   // Closing: the ticket owner may close once Done; an admin may close from any non-closed state.
-  close:       { from: ['Done'],         to: 'Closed',       roles: ['user', 'admin'] },
+  close:       { from: ['Done'],         to: 'Closed',       roles: ['user', 'personnel', 'admin'] },
   // Reopen lets an admin send a Closed or Done ticket back into the queue.
-  reopen:      { from: ['Done', 'Closed'], to: 'In Progress', roles: ['admin'] },
+  reopen:      { from: ['Done', 'Closed'], to: 'In Progress', roles: ['personnel', 'admin'] },
 };
 
 /**
@@ -40,11 +40,11 @@ export function canTransition(action, ticket, user) {
   }
 
   // Users may only close tickets they created.
-  if (user.role !== 'admin' && ticket.created_by !== user.id) {
+  if (user.role === 'user' && ticket.created_by !== user.id) {
     return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
   }
 
-  // Admins may close from any non-closed state; everyone else must follow the exact "from" set.
+  // Admins may close from any non-closed state; personnel follow the lifecycle.
   const adminCloseAnytime =
     action === 'close' && user.role === 'admin' && ticket.status !== 'Closed';
 

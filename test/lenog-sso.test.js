@@ -190,6 +190,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
     const start = await get('/api/auth/lenog/login');
     assert.equal(start.status, 302);
     assert.ok(start.location.startsWith(`${lenog.issuer}/oidc/auth?`), start.location);
+    assert.equal(new URL(start.location).searchParams.get('prompt'), 'none');
     return get(`/api/auth/lenog/callback?${lenog.authorize(start.location, claims)}`, start.cookie);
   };
   const addUser = (email, role, status) =>
@@ -238,14 +239,36 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.equal(registration.status, 410);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, usersBeforeRegistration);
 
-  // An absent portal session shows one retry screen rather than redirecting forever.
-  const noSession = await get('/api/auth/lenog/login?silent=1');
+  // Silent authorization falls back once to Portal authorization, preserving the page.
+  const noSession = await get('/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Dmine');
   const params = new URL(noSession.location).searchParams;
   const denied = await get(`/api/auth/lenog/callback?${new URLSearchParams({
     error: 'login_required', state: params.get('state'), iss: lenog.issuer,
   })}`, noSession.cookie);
-  assert.equal(denied.location, '/?sso_error=portal_login_required');
-  assert.equal((await get(denied.location, denied.cookie)).status, 200);
+  assert.equal(denied.location, '/api/auth/lenog/login?silent=0&returnTo=%2F%3Fview%3Dmine');
+  const interactive = await get(denied.location, denied.cookie || noSession.cookie);
+  const interactiveParams = new URL(interactive.location).searchParams;
+  assert.equal(interactiveParams.get('prompt'), null);
+  const interactiveDenied = await get(`/api/auth/lenog/callback?${new URLSearchParams({
+    error: 'login_required', state: interactiveParams.get('state'), iss: lenog.issuer,
+  })}`, interactive.cookie || denied.cookie || noSession.cookie);
+  assert.equal(interactiveDenied.location, '/?view=mine&sso_error=portal_login_required');
+  const errorPage = await get(interactiveDenied.location, noSession.cookie);
+  assert.equal(errorPage.status, 200);
+  assert.ok(!errorPage.body.includes('window.location.replace('));
+
+  // A provider requiring consent can reuse Clerk sign-in without Ticketing login.
+  const consentStart = await get('/api/auth/lenog/login?returnTo=%2Fsubmitted.html%3Fid%3D7');
+  const consentParams = new URL(consentStart.location).searchParams;
+  const consent = await get(`/api/auth/lenog/callback?${new URLSearchParams({
+    error: 'consent_required', state: consentParams.get('state'), iss: lenog.issuer,
+  })}`, consentStart.cookie);
+  const consentInteractive = await get(consent.location, consent.cookie || consentStart.cookie);
+  const consentCompleted = await get(`/api/auth/lenog/callback?${lenog.authorize(consentInteractive.location, {
+    sub: 'sub-silent', email: 'silent@example.com',
+  })}`, consentInteractive.cookie || consent.cookie || consentStart.cookie);
+  assert.equal(consentCompleted.location, '/submitted.html?id=7');
+  assert.equal((await me(consentCompleted.cookie)).status, 200);
   assert.equal((await get('/?login=admin')).status, 200);
 
   const detailStart = await get('/api/auth/lenog/login?returnTo=%2Fsubmitted.html%3Fid%3D7');
@@ -290,11 +313,14 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
 
   // Existing admin, matched by email: keeps their role, no portal restriction.
   const adminId = addUser('boss@example.com', 'admin', 'active');
+  const adminHash = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(adminId).password_hash;
   const unverified = await signIn({ sub: 'unverified-admin', email: 'boss@example.com', email_verified: false });
   assert.equal(unverified.location, '/?sso_error=unverified_email');
   assert.deepEqual(identities(adminId), []);
   const admin = await signIn({ sub: 'sub-admin', email: 'boss@example.com', name: 'Boss' });
   assert.equal((await me(admin.cookie)).body.user.role, 'admin');
+  assert.equal((await me(admin.cookie)).body.user.id, adminId);
+  assert.equal(db.prepare('SELECT password_hash FROM users WHERE id = ?').get(adminId).password_hash, adminHash);
   assert.deepEqual(identities(adminId), [{ issuer: lenog.issuer, sub: 'sub-admin' }]);
 
   // Pending sign-up: Lenog access approves it.
@@ -317,6 +343,14 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const takeover = await signIn({ sub: 'sub-other', email: 'boss@example.com', name: 'Impostor' });
   assert.equal(takeover.location, '/?sso_error=identity_mismatch');
 
+  // Case-insensitive email collisions in legacy data must not capture either account.
+  const caseA = addUser('Collision@example.com', 'admin', 'active');
+  const caseB = addUser('collision@example.com', 'user', 'active');
+  const collision = await signIn({ sub: 'sub-collision', email: 'COLLISION@example.com' });
+  assert.equal(collision.location, '/?sso_error=identity_mismatch');
+  assert.deepEqual(identities(caseA), []);
+  assert.deepEqual(identities(caseB), []);
+
   // Tampered state is refused.
   const start = await get('/api/auth/lenog/login');
   const query = new URLSearchParams(lenog.authorize(start.location, { sub: 'sub-x', email: 'x@example.com' }));
@@ -324,6 +358,24 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const forged = await get(`/api/auth/lenog/callback?${query}`, start.cookie);
   assert.equal(forged.location, '/?sso_error=failed');
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'x@example.com'").get().n, 0);
+
+  // An attacker cannot turn an invalid state into an automatic interactive retry.
+  const errorStart = await get('/api/auth/lenog/login');
+  const forgedError = await get(`/api/auth/lenog/callback?${new URLSearchParams({
+    error: 'login_required', state: 'forged', iss: lenog.issuer,
+  })}`, errorStart.cookie);
+  assert.equal(forgedError.location, '/?sso_error=failed');
+
+  const timedOut = await get('/api/auth/lenog/login?returnTo=%2F%3Fview%3Dmine');
+  const timedOutSid = decodeURIComponent(timedOut.cookie.split('=')[1]).slice(2).split('.')[0];
+  const timedOutSession = JSON.parse(db.prepare('SELECT data FROM sessions WHERE sid = ?').get(timedOutSid).data);
+  timedOutSession.lenog.startedAt = Date.now() - 11 * 60 * 1000;
+  db.prepare('UPDATE sessions SET data = ? WHERE sid = ?').run(JSON.stringify(timedOutSession), timedOutSid);
+  const timedOutResult = await get(`/api/auth/lenog/callback?${lenog.authorize(timedOut.location, {
+    sub: 'timed-out', email: 'timed-out@example.com',
+  })}`, timedOut.cookie);
+  assert.equal(timedOutResult.location, '/?view=mine&sso_error=expired');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'timed-out@example.com'").get().n, 0);
 
   // A response claiming a different issuer (RFC 9207 iss) is refused.
   const start2 = await get('/api/auth/lenog/login');
@@ -393,6 +445,31 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const history = await (await request(`/tickets/${ticket.id}/history`, requester.cookie)).json();
   assert.equal(history.events.filter((event) => event.action === 'comment').length, 3);
 
+  // Personnel handle another user's ticket; lifecycle ordering and ownership stay enforced.
+  assert.equal((await request(`/tickets/${ticket.id}/start`, requester.cookie, 'POST', {})).status, 403);
+  assert.equal((await request(`/tickets/${ticket.id}/close`, manager.cookie, 'POST', {})).status, 409);
+  assert.equal((await request(`/tickets/${ticket.id}/start`, manager.cookie, 'POST', {})).status, 200);
+  assert.equal((await request(`/tickets/${ticket.id}/complete`, manager.cookie, 'POST', { note: 'Resolved by personnel' })).status, 200);
+  const completed = (await (await request(`/tickets/${ticket.id}`, requester.cookie)).json()).ticket;
+  assert.equal(completed.completed_by, managerId);
+  assert.equal(completed.resolution_note, 'Resolved by personnel');
+  assert.ok(completed.actions.includes('close'));
+  assert.equal((await request(`/tickets/${ticket.id}/close`, stranger.cookie, 'POST', {})).status, 403);
+  assert.equal((await request(`/tickets/${ticket.id}/close`, requester.cookie, 'POST', {})).status, 200);
+  assert.equal((await request(`/tickets/${ticket.id}/reopen`, manager.cookie, 'POST', {})).status, 200);
+  assert.equal((await request(`/tickets/${ticket.id}/complete`, manager.cookie, 'POST', {})).status, 200);
+  assert.equal((await request(`/tickets/${ticket.id}/close`, manager.cookie, 'POST', {})).status, 200);
+  const managed = await request('/tickets', requester.cookie, 'POST', inquiry);
+  const managedTicket = (await managed.json()).ticket;
+  assert.equal((await request(`/tickets/${managedTicket.id}/acknowledge`, manager.cookie, 'POST', {})).status, 200);
+  assert.equal((await (await request(`/tickets/${managedTicket.id}`, requester.cookie)).json()).ticket.assigned_to, managerId);
+  assert.equal((await request(`/tickets/${managedTicket.id}`, manager.cookie, 'DELETE')).status, 403);
+  assert.equal((await request('/users', manager.cookie)).status, 403);
+  assert.equal((await request(`/users/${requesterProfile.id}/role`, manager.cookie, 'PATCH', { role: 'admin' })).status, 403);
+  const managedHistory = (await (await request(`/tickets/${ticket.id}/history`, requester.cookie)).json()).events;
+  assert.deepEqual(managedHistory.filter((event) => event.action !== 'comment').map((event) => event.action),
+    ['submit', 'acknowledge', 'start', 'complete', 'close', 'reopen', 'complete', 'close']);
+
   // Periodic access checks update Portal profiles and preserve local staff roles.
   lenog.updateProfile('portal-manager', { name: 'Updated Manager', department: 'Sales', email: 'updated-manager@example.com', user_id: 'LOS-manager', email_verified: true });
   forceSync(manager.cookie);
@@ -424,8 +501,22 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.equal((await me(requester.cookie)).status, 401);
   assert.equal((await request(`/tickets/${ticket.id}/comments`, requester.cookie, 'POST', { body: 'Revoked' })).status, 401);
   const tokenExpired = await signIn({ sub: 'expired-token', email: 'expired-token@example.com' });
+  const expiredUserId = (await me(tokenExpired.cookie)).body.user.id;
   forceSync(tokenExpired.cookie, (session) => { session.portal.expiresAt = Date.now() - 1; });
-  assert.equal((await me(tokenExpired.cookie)).status, 401);
+  const expiredMe = await me(tokenExpired.cookie);
+  assert.equal(expiredMe.status, 401);
+  assert.equal(expiredMe.body.loginUrl, '/api/auth/lenog/login?silent=1');
+  const expiredApi = await request(`/tickets/${ticket.id}`, tokenExpired.cookie);
+  assert.equal(expiredApi.status, 401);
+  assert.equal((await expiredApi.json()).loginUrl, '/api/auth/lenog/login?silent=1');
+  // Renew authorization silently with the Portal and retain the same local account.
+  const recovered = await get(`${expiredMe.body.loginUrl}&returnTo=%2F%3Fview%3Dmine`, tokenExpired.cookie);
+  assert.equal(new URL(recovered.location).searchParams.get('prompt'), 'none');
+  const recoveredCallback = await get(`/api/auth/lenog/callback?${lenog.authorize(recovered.location, {
+    sub: 'expired-token', email: 'expired-token@example.com',
+  })}`, recovered.cookie);
+  assert.equal(recoveredCallback.location, '/?view=mine');
+  assert.equal((await me(recoveredCallback.cookie)).body.user.id, expiredUserId);
   // Normal explicit ticket deletion cascades the added comment rows.
   assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 200);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n, 0);

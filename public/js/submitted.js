@@ -23,7 +23,22 @@ const STEPS = [
 ];
 
 const box = document.getElementById('confirm');
-const id = Number(new URLSearchParams(location.search).get('id'));
+const pageParams = new URLSearchParams(location.search);
+const id = Number(pageParams.get('id'));
+const ssoError = pageParams.get('sso_error');
+if (ssoError) {
+  pageParams.delete('sso_error');
+  const returnTo = location.pathname + '?' + pageParams;
+  const retry = `/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(returnTo)}`;
+  const messages = {
+    deleted: 'This Ticketing account has been removed. Please contact an admin.',
+    rejected: 'Ticketing access has been revoked. Please contact an admin.',
+    unverified_email: 'LENOG must verify your email before linking your Ticketing account.',
+    identity_mismatch: 'Your Ticketing identity could not be linked safely. Please contact an admin.',
+  };
+  box.innerHTML = `<p class="error">${esc(messages[ssoError] || 'LENOG could not authorize Ticketing access. Please try again or contact an admin.')}</p>
+    <p><a href="${esc(retry)}">Continue with LENOG Portal</a></p>`;
+}
 
 async function load() {
   if (!id) {
@@ -31,9 +46,13 @@ async function load() {
     return;
   }
   const res = await fetch(`/api/tickets/${id}`);
-  // No valid session: go to the login page.
-  if (res.status === 401) return location.replace('/');
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    const returnTo = location.pathname + location.search;
+    const url = new URL(data.loginUrl || '/', location.origin);
+    if (data.loginUrl) url.searchParams.set('returnTo', returnTo);
+    return location.replace(url.pathname + url.search);
+  }
   if (!res.ok) {
     box.innerHTML = `<p class="error">${esc(data.error || 'Could not load ticket.')}</p>
       <p><a href="/">Go to the ticketing system</a></p>`;
@@ -85,5 +104,7 @@ function render(t) {
   `;
 }
 
-load();
-setInterval(() => !document.hidden && load(), 20000);
+if (!ssoError) {
+  load();
+  setInterval(() => !document.hidden && load(), 20000);
+}
