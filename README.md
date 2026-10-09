@@ -120,8 +120,10 @@ Replit Secrets. In development, the callback defaults to the current domain's
 `/api/auth/lenog/callback`. Published runtimes require `SSO_REDIRECT_URI` to be set
 to the exact registered HTTPS deployment callback. Development/editor URLs are
 rejected in production, including in the issuer and discovered OIDC endpoints.
-Login requests arriving on a published alias are moved to the canonical callback
-origin before saving OIDC state so the callback receives the correct session cookie.
+Login requests arriving on a different host are moved to the configured callback
+origin before saving OIDC state so the callback receives the correct session cookie,
+including when development/runtime flags are missing. The publishing command
+explicitly sets `NODE_ENV=production` to enforce published callback validation.
 
 - Accounts are linked by Lenog's permanent user id (`sso_identities`), or by a verified email the first time. An unverified email cannot claim an existing local account.
 - Lenog access counts as approval: a new person gets an active **user** account, and a

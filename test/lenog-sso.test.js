@@ -526,7 +526,8 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });
 
-test('published-domain SSO canonicalizes before saving state and opens an ordinary user dashboard', async (t) => {
+for (const runtime of ['production', 'development']) {
+test(`configured published callback canonicalizes and provisions an ordinary user in ${runtime}`, async (t) => {
   // Published-domain routing behind an HTTPS proxy, with a mock Portal identity.
   // This does not assert that the real Portal module or Replit visibility is fixed.
   const root = mkdtempSync(join(tmpdir(), 'ticketing-published-sso-'));
@@ -552,7 +553,7 @@ test('published-domain SSO canonicalizes before saving state and opens an ordina
   `);
   const server = spawn(process.execPath, ['--import', transport, join(root, 'server.js')], {
     env: {
-      ...process.env, PORT: String(port), NODE_ENV: 'production', REPLIT_DEPLOYMENT: '1',
+      ...process.env, PORT: String(port), NODE_ENV: runtime, REPLIT_DEPLOYMENT: runtime === 'production' ? '1' : '0',
       SESSION_SECRET: 'published-test-session-secret', SSO_ISSUER: lenog.issuer,
       SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: callback,
       NODE_TLS_REJECT_UNAUTHORIZED: '0',
@@ -614,3 +615,4 @@ test('published-domain SSO canonicalizes before saving state and opens an ordina
   assert.equal(landing.status, 200);
   assert.match(await landing.text(), /LENOG Ticketing System/);
 });
+}

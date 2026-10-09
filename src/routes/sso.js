@@ -107,9 +107,10 @@ router.get('/login', async (req, res) => {
     return fail(res, 'deployment_configuration', returnTo);
   }
   // The pending OIDC state cookie and callback must live on the same origin.
-  // Only published runtimes canonicalize; the private development app stays private.
+  // Honor an explicitly configured callback even when runtime flags are absent.
+  // Otherwise a preview/alias can save state on one host and return to another.
   const canonical = new URL(redirectUri);
-  if (publishedRuntime() && `${req.protocol}://${req.get('host')}` !== canonical.origin) {
+  if ((publishedRuntime() || process.env.SSO_REDIRECT_URI) && `${req.protocol}://${req.get('host')}` !== canonical.origin) {
     const url = new URL('/api/auth/lenog/login', canonical);
     url.searchParams.set('silent', req.query.silent === '0' ? '0' : '1');
     url.searchParams.set('returnTo', returnTo);

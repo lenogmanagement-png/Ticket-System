@@ -36,5 +36,6 @@ waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
-# Keep Node as the deployment process; server.js honors the deployment's PORT.
-run = "node server.js"
+# Enable published-URL validation even if Replit omits deployment runtime flags.
+# env replaces itself with Node; server.js honors the deployment's PORT.
+run = "env NODE_ENV=production node server.js"

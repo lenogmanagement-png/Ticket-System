@@ -23,12 +23,12 @@ test('production startup passes publishing probes even when LENOG is unavailable
 
   const config = readFileSync(new URL('../.replit', import.meta.url), 'utf8');
   const run = config.split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
-  assert.equal(run, 'node server.js');
+  assert.equal(run, 'env NODE_ENV=production node server.js');
   const [command, ...args] = run.split(' ');
   const server = spawn(command, args, {
     cwd: root,
     env: {
-      ...process.env, NODE_ENV: 'production', PORT: String(port),
+      ...process.env, NODE_ENV: 'development', REPLIT_DEPLOYMENT: '0', PORT: String(port),
       SESSION_SECRET: 'isolated-readiness-test',
       SSO_ISSUER: 'https://unavailable-lenog.invalid',
       SSO_CLIENT_ID: 'readiness-test', SSO_CLIENT_SECRET: 'readiness-test-secret',
@@ -62,4 +62,10 @@ test('production startup passes publishing probes even when LENOG is unavailable
   }
   assert.equal(server.exitCode, null, 'deployment process remains running');
   assert.equal(errors, '', 'no runtime or OIDC discovery errors during readiness');
+
+  // The publishing command must activate the callback guard on its own.
+  const login = await fetch(`http://127.0.0.1:${port}/api/auth/lenog/login`, { redirect: 'manual' });
+  assert.equal(login.status, 302);
+  assert.equal(login.headers.get('location'), '/?sso_error=deployment_configuration');
+  assert.equal(login.headers.get('set-cookie'), null);
 });
