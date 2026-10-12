@@ -644,7 +644,7 @@ async function setUserStatus(u, status) {
 
 function wireDeleteUser(row, u) {
   const button = row.querySelector('.delete-user');
-  if (!button || u.id === currentUser.id) return;
+  if (!button || u.id === currentUser.id || u.protected_admin) return;
   button.addEventListener('click', () => {
     const controls = [...row.querySelectorAll('button, select')];
     controls.forEach((control) => (control.disabled = true));
@@ -733,15 +733,15 @@ function renderUser(u) {
     <div class="user-row">
       <div class="user-info">
         <div>${esc(u.name)}${u.id === currentUser.id ? ' (you)' : ''}</div>
-        <div class="muted">${esc(u.email)}${approved}</div>
+        <div class="muted">${esc(u.email)}${approved}${u.protected_admin ? ' · Permanent Admin' : ''}</div>
       </div>
       <div class="user-actions">
-        <select aria-label="Role for ${esc(u.name)}">
+        <select aria-label="Role for ${esc(u.name)}" ${u.protected_admin ? 'disabled title="Permanent Admin"' : ''}>
           ${['user', 'personnel', 'admin']
             .map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${roleLabel(r)}</option>`)
             .join('')}
         </select>
-        <button type="button" class="btn small ghost danger delete-user" ${u.id === currentUser.id ? 'disabled title="You cannot delete your own account"' : ''}>Delete</button>
+        <button type="button" class="btn small ghost danger delete-user" ${u.protected_admin ? 'disabled title="Permanent Admin"' : u.id === currentUser.id ? 'disabled title="You cannot delete your own account"' : ''}>Delete</button>
       </div>
     </div>
   `);

@@ -3,3 +3,4 @@
 - [Published filesystem durability](published-filesystem-durability.md) — Reserved VM is not a durable SQLite fix; published files reset on republishing.
 - [Production-mode checks](production-mode-checks.md) — Runtime production flags in the workspace do not select or verify the published database.
 - [Production database provisioning](managed-production-provisioning.md) — A live site and DATABASE_URL metadata do not prove a managed production database exists.
+- [Permanent Admin](permanent-admin.md) — Adam Fabian Evaritus must remain an active Admin; preserve account protection in future work.

@@ -3,6 +3,7 @@ import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS } from './databaseSchema.js';
 import { postgresSql } from './postgresSql.js';
 import { targetId } from './launchTarget.js';
 import { postgresTarget, protectManagedRecords } from './postgresTarget.js';
+import { PROTECTED_ADMIN, assertProtectedAdminAccess } from './protectedAdmin.js';
 
 const production = process.env.NODE_ENV === 'production'
   || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT);
@@ -105,6 +106,7 @@ const db = {
         const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
         if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention schema upgrade required. Startup did not change records.');
       }
+      assertProtectedAdminAccess(await db.prepare('SELECT id, created_at, role, status, deleted_at FROM users WHERE id = ?').all(PROTECTED_ADMIN.id));
       return;
     }
     if (production && storageMode === 'custom') {
@@ -147,6 +149,7 @@ const db = {
         throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
       }
     }
+    assertProtectedAdminAccess(await db.prepare('SELECT id, created_at, role, status, deleted_at FROM users WHERE id = ?').all(PROTECTED_ADMIN.id));
     await pool.query('SELECT 1');
   },
   async close() {

@@ -18,6 +18,16 @@ Process restarts and replacement application filesystems use the same persistent
 
 ## Roles and workflow
 
+Adam Fabian Evaritus's preserved account (ID 13, created `2026-10-06 06:27:43`)
+is a permanent active Admin by user instruction. Account-management APIs reject
+demotion, rejection and removal, even by another Admin; the interface labels the
+account Permanent Admin and disables role/removal controls. Protection follows
+the preserved account identity through Portal name/email changes and restarts.
+`schema/protected-admin.sql` installs additional PostgreSQL update/delete/truncate
+guards explicitly, after verifying that identity; it is not a startup migration.
+Keep this policy during future maintenance and preserve its triggers in database
+backups/restores. Workspace protection does not establish production deployment.
+
 | Capability | User | Management (`personnel`) | Admin |
 |---|---|---|---|
 | Submit a ticket | Yes, optional image | Yes | Yes |

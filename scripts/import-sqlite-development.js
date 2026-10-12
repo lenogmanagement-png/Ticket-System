@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path';
 import Database from 'better-sqlite3';
 import pg from 'pg';
 import { REQUIRED_COLUMNS, validateDatabaseSchema } from '../src/databaseSchema.js';
+import { assertProtectedAdminAccess } from '../src/protectedAdmin.js';
 
 // This tool populates DEVELOPMENT only. Production schema/data transfer is
 // controlled through Publishing, not a custom production migration script.
@@ -22,6 +23,7 @@ source.pragma('query_only = ON');
 validateDatabaseSchema(source);
 assert.deepEqual(source.pragma('quick_check'), [{ quick_check: 'ok' }]);
 assert.deepEqual(source.pragma('foreign_key_check'), []);
+assertProtectedAdminAccess(source.prepare('SELECT id, created_at, role, status, deleted_at FROM users').all());
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const backupDir = resolve('backups', `postgres-import-${stamp}`);
 mkdirSync(backupDir, { recursive: true, mode: 0o700 });

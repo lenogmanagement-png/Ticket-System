@@ -6,6 +6,7 @@ import Database from 'better-sqlite3';
 import pg from 'pg';
 import { REQUIRED_COLUMNS, validateDatabaseSchema } from '../src/databaseSchema.js';
 import { targetId } from '../src/launchTarget.js';
+import { assertProtectedAdminAccess } from '../src/protectedAdmin.js';
 
 // Never fall back to DATABASE_URL: it can be a previous production database.
 const raw = process.env.LENOG_DATABASE_URL;
@@ -43,6 +44,7 @@ const accounts = source.transaction(() => {
   return rows;
 })();
 source.close();
+assertProtectedAdminAccess(accounts.users);
 const pool = new pg.Pool({ connectionString: raw, connectionTimeoutMillis: 10000 });
 const client = await pool.connect();
 try {
