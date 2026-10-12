@@ -369,3 +369,5 @@ input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 3px rgba(15, 118, 
   background: var(--mint-50); border: 1px solid var(--mint-200); color: var(--ink-2);
   border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.85rem; margin: 0 0 0.9rem;
 }
+
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.85rem; }

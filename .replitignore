@@ -1,0 +1,5 @@
+backups/
+data/
+generated-artifacts/
+ticketing-migration-export/
+ticketing-migration-export.zip

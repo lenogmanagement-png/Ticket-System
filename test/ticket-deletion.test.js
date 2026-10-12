@@ -8,8 +8,9 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import bcrypt from 'bcryptjs';
+import { issueFixtureSession } from './fixtureSession.js';
 
-test('only admins can delete tickets, and their history and image go with them', async (t) => {
+test('tickets, history and images are retained even when admins request deletion', async (t) => {
   // Run the real app against an isolated database, never the workspace's tickets.
   const root = mkdtempSync(join(tmpdir(), 'ticketing-ticket-deletion-'));
   cpSync(new URL('../src', import.meta.url), join(root, 'src'), { recursive: true });
@@ -70,7 +71,7 @@ test('only admins can delete tickets, and their history and image go with them',
     });
     return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] };
   };
-  const login = async (a) => (await request('/auth/login', null, 'POST', { email: a.email, password: 'test-password' })).cookie;
+  const login = async (a) => a.id === user.id ? issueFixtureSession(db, a.id, 'isolated-test-secret') : (await request('/auth/login', null, 'POST', { email: a.email, password: 'test-password' })).cookie;
   const count = (table, column, id) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`).get(id).n;
 
   // Not logged in, ticket owner, and management can't delete.
@@ -79,16 +80,18 @@ test('only admins can delete tickets, and their history and image go with them',
   assert.equal((await request(`/tickets/${unwanted}`, await login(management), 'DELETE')).status, 403);
   assert.equal(count('tickets', 'id', unwanted), 1);
 
-  // Admin deletes it: ticket, activity log and image are gone; other tickets untouched.
+  // Admin requests are rejected; direct SQL deletion is also guarded.
   const adminCookie = await login(admin);
-  const deleted = await request(`/tickets/${unwanted}`, adminCookie, 'DELETE');
-  assert.equal(deleted.status, 200);
-  assert.equal(count('tickets', 'id', unwanted), 0);
-  assert.equal(count('ticket_events', 'ticket_id', unwanted), 0);
-  assert.equal(count('ticket_attachments', 'ticket_id', unwanted), 0);
+  const result = await request(`/tickets/${unwanted}`, adminCookie, 'DELETE');
+  assert.equal(result.status, 409);
+  assert.match(result.body.error, /retained permanently/);
+  assert.equal(count('tickets', 'id', unwanted), 1);
+  assert.equal(count('ticket_events', 'ticket_id', unwanted), 1);
+  assert.equal(count('ticket_attachments', 'ticket_id', unwanted), 1);
   assert.equal(count('tickets', 'id', kept), 1);
-  assert.deepEqual((await request('/tickets', adminCookie)).body.tickets.map((x) => x.id), [kept]);
-
-  // Deleting again (or an unknown id) is a 404.
-  assert.equal((await request(`/tickets/${unwanted}`, adminCookie, 'DELETE')).status, 404);
+  assert.throws(() => db.prepare('DELETE FROM tickets WHERE id = ?').run(unwanted), /retained/);
+  assert.equal((await request('/tickets', adminCookie)).body.tickets.length, 2);
+  const dashboard = await request('/dashboard', adminCookie);
+  assert.equal(dashboard.body.totals.total, 2);
+  assert.ok(dashboard.body.register.some(row => row.id === unwanted));
 });

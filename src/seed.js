@@ -1,7 +1,12 @@
 // Seeds default accounts for first-time setup / demos.
 // Run with: npm run seed
 import bcrypt from 'bcryptjs';
-import db from './db.js';
+if (process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT)) {
+  throw new Error('Demo accounts cannot be seeded in production.');
+}
+process.env.DATABASE_BACKEND ||= 'postgres';
+const { default: db } = await import('./runtimeDb.js');
+await db.ready();
 
 const accounts = [
   { name: 'Admin',           email: 'admin@example.com',     password: 'admin123',     role: 'admin' },
@@ -15,14 +20,15 @@ const insert = db.prepare(
 
 let created = 0;
 for (const a of accounts) {
-  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(a.email);
+  const exists = await db.prepare('SELECT id FROM users WHERE email = ?').get(a.email);
   if (exists) {
     console.log(`• ${a.email} already exists — skipping`);
     continue;
   }
-  insert.run(a.name, a.email, bcrypt.hashSync(a.password, 10), a.role);
+  await insert.run(a.name, a.email, bcrypt.hashSync(a.password, 10), a.role);
   console.log(`✓ created ${a.role}: ${a.email} / ${a.password}`);
   created++;
 }
 
 console.log(`\nDone. ${created} account(s) created.`);
+await db.close();

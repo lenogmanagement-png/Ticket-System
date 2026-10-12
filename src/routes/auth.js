@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import { Router } from '../asyncRouter.js';
 import bcrypt from 'bcryptjs';
-import db from '../db.js';
+import db from '../runtimeDb.js';
 import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
 import { ssoLoginUrl } from './sso.js';
+import { createHmac } from 'node:crypto';
+import { objectBody } from '../requestValidation.js';
 
 const router = Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -19,12 +21,33 @@ router.post('/register', (req, res) => {
 });
 
 // Existing password hashes and legacy sessions remain available for recovery.
-router.post('/login', (req, res) => {
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
+router.post('/login', objectBody, async (req, res) => {
+  if (typeof req.body.email !== 'string' || req.body.email.length > 254
+      || typeof req.body.password !== 'string' || req.body.password.length > 256) {
+    return res.status(400).json({ error: 'Provide a valid email and password.' });
+  }
+  const email = req.body.email.trim().toLowerCase();
+  const password = req.body.password;
+  const now = Date.now();
+  const expires = now + 15 * 60000;
+  const limits = [[`ip:${req.ip}`, 50], [`account:${req.ip}:${email}`, 10]];
+  const permitted = await db.transaction(async () => {
+    let allowed = true;
+    for (const [value, limit] of limits) {
+      const bucket = createHmac('sha256', process.env.SESSION_SECRET || 'dev-secret-change-me').update(value).digest('hex');
+      const row = await db.prepare(`INSERT INTO login_attempts(bucket, attempts, expires) VALUES (?, 1, ?)
+        ON CONFLICT(bucket) DO UPDATE SET
+        attempts = CASE WHEN login_attempts.expires <= ? THEN 1 ELSE login_attempts.attempts + 1 END,
+        expires = CASE WHEN login_attempts.expires <= ? THEN excluded.expires ELSE login_attempts.expires END
+        RETURNING attempts, expires`).get(bucket, expires, now, now);
+      if (row.attempts > limit) allowed = false;
+    }
+    return allowed;
+  })();
+  if (!permitted) return res.set('Retry-After', '900').status(429).json({ error: 'Too many sign-in attempts. Please try again in 15 minutes.' });
 
-  const user = db.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').get(email);
-  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+  const user = await db.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').get(email);
+  if (!user || !await bcrypt.compare(password, user.password_hash)) {
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
   if (user.status === 'pending') {
@@ -33,9 +56,11 @@ router.post('/login', (req, res) => {
   if (user.status !== 'active') {
     return res.status(403).json({ error: 'Your account request was not approved. Please contact an admin.' });
   }
+  if (!['admin', 'personnel'].includes(user.role)) {
+    return res.status(403).json({ error: 'User accounts sign in through LENOG Portal.', loginUrl: ssoLoginUrl() });
+  }
 
-  // The login page has separate User and Admin entrances. Users only use User login,
-  // admins only Admin login; management (read-only staff) may use either.
+  // Recovery login is restricted to staff regardless of caller-supplied portal.
   if (req.body.portal === 'admin' && user.role === 'user') {
     return res.status(403).json({ error: 'This account does not have admin access. Please use User login.' });
   }

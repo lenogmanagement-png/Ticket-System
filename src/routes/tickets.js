@@ -1,31 +1,39 @@
-import { Router } from 'express';
-import db from '../db.js';
+import { Router } from '../asyncRouter.js';
+import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
 import { parseTicketUpload } from '../ticketUpload.js';
 import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
+import { createHash } from 'node:crypto';
+import { objectBody, ticketId, pagination, queryText, dateFilter } from '../requestValidation.js';
 
 const router = Router();
 router.use(requireAuth);
+router.param('id', ticketId);
 
 // Join tickets with creator/assignee/completer names and attach the current user's allowed actions.
 const SELECT_TICKET = `
   SELECT t.*,
          c.name AS created_by_name,
          a.name AS assigned_to_name,
-         d.name AS completed_by_name
+         d.name AS completed_by_name,
+         att.name AS attachment_name, att.mime_type AS attachment_mime_type,
+         att.size AS attachment_size,
+         (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count
   FROM tickets t
   JOIN users c ON c.id = t.created_by
   LEFT JOIN users a ON a.id = t.assigned_to
   LEFT JOIN users d ON d.id = t.completed_by
+  LEFT JOIN ticket_attachments att ON att.ticket_id = t.id
 `;
 
-function decorate(ticket, user) {
-  const attachment = db.prepare('SELECT name, mime_type, size FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
+async function decorate(ticket, user) {
+  const attachment = ticket.attachment_name !== null && ticket.attachment_name !== undefined
+    ? { name: ticket.attachment_name, mime_type: ticket.attachment_mime_type, size: ticket.attachment_size } : null;
   return {
     ...ticket,
     actions: availableActions(ticket, user),
     attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
-    comment_count: db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n,
+    comment_count: ticket.comment_count || 0,
   };
 }
 
@@ -38,7 +46,12 @@ const logEvent = db.prepare(
 // Plain users see only their own; personnel/admin see all.
 // Filters: status, category, q (text search), from/to (YYYY-MM-DD, on created_at).
 function buildFilters(req) {
-  const { status, category, q, from, to } = req.query;
+  const status = queryText(req.query.status, 'status', 30);
+  const category = queryText(req.query.category, 'category');
+  const q = queryText(req.query.q, 'q');
+  const from = dateFilter(req.query.from, 'from');
+  const to = dateFilter(req.query.to, 'to');
+  if (status && !STATUSES.includes(status)) throw Object.assign(new Error('Invalid ticket status.'), { status: 400 });
   const clauses = [];
   const params = [];
 
@@ -75,19 +88,21 @@ function buildFilters(req) {
   return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
 }
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { where, params } = buildFilters(req);
-  const rows = db
-    .prepare(`${SELECT_TICKET} ${where} ORDER BY t.updated_at DESC`)
-    .all(...params);
+  const { page, limit, offset } = pagination(req.query);
+  const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
+  const rows = await db
+    .prepare(`${SELECT_TICKET} ${where} ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?`)
+    .all(...params, limit, offset);
 
-  res.json({ tickets: rows.map((t) => decorate(t, req.user)) });
+  res.json({ tickets: await Promise.all(rows.map((t) => decorate(t, req.user))), pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
 });
 
 // Download the (filtered) ticket list as a spreadsheet-friendly CSV.
-router.get('/export.csv', (req, res) => {
+router.get('/export.csv', async (req, res) => {
   const { where, params } = buildFilters(req);
-  const rows = db.prepare(`${SELECT_TICKET} ${where} ORDER BY t.id`).all(...params);
+  const rows = await db.prepare(`${SELECT_TICKET} ${where} ORDER BY t.id`).all(...params);
 
   const columns = [
     ['ID', 'id'],
@@ -124,8 +139,8 @@ router.get('/export.csv', (req, res) => {
   res.send('﻿' + lines.join('\r\n')); // BOM so Excel reads UTF-8 correctly
 });
 
-function loadVisibleTicket(req, res) {
-  const ticket = db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id);
+async function loadVisibleTicket(req, res) {
+  const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id);
   if (!ticket) {
     res.status(404).json({ error: 'Ticket not found.' });
     return null;
@@ -137,16 +152,16 @@ function loadVisibleTicket(req, res) {
   return ticket;
 }
 
-router.get('/:id', (req, res) => {
-  const ticket = loadVisibleTicket(req, res);
-  if (ticket) res.json({ ticket: decorate(ticket, req.user) });
+router.get('/:id', async (req, res) => {
+  const ticket = await loadVisibleTicket(req, res);
+  if (ticket) res.json({ ticket: await decorate(ticket, req.user) });
 });
 
 // Attachments follow the ticket's access rules; they are never public files.
-router.get('/:id/attachment', (req, res) => {
-  const ticket = loadVisibleTicket(req, res);
+router.get('/:id/attachment', async (req, res) => {
+  const ticket = await loadVisibleTicket(req, res);
   if (!ticket) return;
-  const attachment = db.prepare('SELECT mime_type, data FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
+  const attachment = await db.prepare('SELECT mime_type, data FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
   if (!attachment) return res.status(404).json({ error: 'Attachment not found.' });
   res.set({
     'Content-Type': attachment.mime_type,
@@ -157,10 +172,10 @@ router.get('/:id/attachment', (req, res) => {
 });
 
 // Full activity history for one ticket, oldest first.
-router.get('/:id/history', (req, res) => {
-  const ticket = loadVisibleTicket(req, res);
+router.get('/:id/history', async (req, res) => {
+  const ticket = await loadVisibleTicket(req, res);
   if (!ticket) return;
-  const events = db
+  const events = await db
     .prepare(
       `SELECT e.id, e.action, e.from_status, e.to_status, e.note, e.created_at,
               u.name AS actor_name
@@ -178,30 +193,30 @@ const SELECT_COMMENT = `SELECT c.id, c.ticket_id, c.author_id, c.body, c.created
   u.name AS author_name, u.role AS author_role FROM ticket_comments c
   JOIN users u ON u.id = c.author_id`;
 
-router.get('/:id/comments', (req, res) => {
-  const ticket = loadVisibleTicket(req, res);
+router.get('/:id/comments', async (req, res) => {
+  const ticket = await loadVisibleTicket(req, res);
   if (!ticket) return;
   res.set('Cache-Control', 'private, no-store');
-  res.json({ comments: db.prepare(`${SELECT_COMMENT} WHERE c.ticket_id = ? ORDER BY c.id`).all(ticket.id) });
+  res.json({ comments: await db.prepare(`${SELECT_COMMENT} WHERE c.ticket_id = ? ORDER BY c.id`).all(ticket.id) });
 });
 
-router.post('/:id/comments', (req, res) => {
-  const ticket = loadVisibleTicket(req, res);
+router.post('/:id/comments', objectBody, async (req, res) => {
+  const ticket = await loadVisibleTicket(req, res);
   if (!ticket) return;
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
   if (!body || body.length > 5000) return res.status(400).json({ error: 'Comments must contain 1 to 5000 characters.' });
-  const id = db.transaction(() => {
-    const { lastInsertRowid } = db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
+  const id = await db.transaction(async () => {
+    const { lastInsertRowid } = await db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
       .run(ticket.id, req.user.id, body);
-    logEvent.run(ticket.id, 'comment', ticket.status, ticket.status, req.user.id, body);
-    db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(ticket.id);
+    await logEvent.run(ticket.id, 'comment', ticket.status, ticket.status, req.user.id, body);
+    await db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(ticket.id);
     return lastInsertRowid;
   })();
-  res.status(201).json({ comment: db.prepare(`${SELECT_COMMENT} WHERE c.id = ?`).get(id) });
+  res.status(201).json({ comment: await db.prepare(`${SELECT_COMMENT} WHERE c.id = ?`).get(id) });
 });
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
-router.post('/', parseTicketUpload, (req, res) => {
+router.post('/', parseTicketUpload, objectBody, async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
   const requestedDepartment = req.body?.department || req.user.department || '';
@@ -211,8 +226,8 @@ router.post('/', parseTicketUpload, (req, res) => {
   const category = req.body?.category || '';
   const priority = req.body?.priority || 'Medium';
 
-  if (!title || !description) {
-    return res.status(400).json({ error: 'Title and description are required.' });
+  if (!title || title.length > 200 || !description || description.length > 20000) {
+    return res.status(400).json({ error: 'Title must contain 1–200 characters and description 1–20000 characters.' });
   }
   if (!DEPARTMENTS.includes(department)) {
     return res.status(400).json({ error: `Please choose a department: ${DEPARTMENTS.join(', ')}.` });
@@ -223,54 +238,78 @@ router.post('/', parseTicketUpload, (req, res) => {
   if (!PRIORITIES.includes(priority)) {
     return res.status(400).json({ error: `Priority must be one of: ${PRIORITIES.join(', ')}.` });
   }
+  const submissionKey = req.get('Idempotency-Key');
+  if (submissionKey && !/^[a-zA-Z0-9_-]{16,100}$/.test(submissionKey)) {
+    return res.status(400).json({ error: 'Invalid submission key.' });
+  }
+  const payloadHash = createHash('sha256').update(JSON.stringify({ title, description, department, category, priority,
+    attachment: req.file ? { name: req.file.originalname, mime: req.file.mimetype,
+      sha256: createHash('sha256').update(req.file.buffer).digest('hex') } : null })).digest('hex');
+  let replay = false;
 
-  const id = db.transaction(() => {
-    const info = db
+  const id = await db.transaction(async () => {
+    if (submissionKey) {
+      if (db.kind === 'postgres') await db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`submit:${req.user.id}:${submissionKey}`);
+      const receipt = await db.prepare('SELECT ticket_id, payload_hash FROM submission_receipts WHERE user_id = ? AND submission_key = ?').get(req.user.id, submissionKey);
+      if (receipt) {
+        if (receipt.payload_hash !== payloadHash) throw Object.assign(new Error('Submission key was already used for different ticket details.'), { code: 'TICKET_CONFLICT' });
+        replay = true;
+        return receipt.ticket_id;
+      }
+    }
+    const info = await db
       .prepare(
         `INSERT INTO tickets (title, description, department, category, priority, created_by)
          VALUES (?, ?, ?, ?, ?, ?)`
       )
       .run(title, description, department, category, priority, req.user.id);
-    logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
+    await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
     if (req.file) {
-      db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
         .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
     }
+    if (submissionKey) await db.prepare('INSERT INTO submission_receipts(user_id, submission_key, payload_hash, ticket_id) VALUES (?, ?, ?, ?)').run(req.user.id, submissionKey, payloadHash, info.lastInsertRowid);
     return info.lastInsertRowid;
   })();
 
-  const ticket = db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
-  res.status(201).json({ ticket: decorate(ticket, req.user) });
+  const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
+  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay });
 });
 
-// Admins can permanently delete an unwanted ticket. Its activity log and image
-// attachment go with it (ON DELETE CASCADE).
-router.delete('/:id', (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Only admins can delete tickets.' });
-  const { changes } = db.prepare('DELETE FROM tickets WHERE id = ?').run(req.params.id);
-  if (!changes) return res.status(404).json({ error: 'Ticket not found.' });
-  res.json({ ok: true });
+// Retention is deliberate: tickets and supporting records must remain available.
+router.delete('/:id', async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Tickets are retained; you cannot delete them.' });
+  res.status(409).json({ error: 'Tickets are retained permanently. Close the ticket instead; it will remain in the dashboard and database.' });
 });
 
 // Apply a lifecycle action: acknowledge | start | complete | close | reopen.
 // Optional body: { note } — stored in the activity log; for "complete" it is
 // also saved as the ticket's resolution note.
-router.post('/:id/:action', (req, res) => {
+router.post('/:id/:action', objectBody, async (req, res) => {
   const { id, action } = req.params;
-  const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
+  const ticket = await db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
   if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
 
   const verdict = canTransition(action, ticket, req.user);
   if (!verdict.ok) return res.status(verdict.status).json({ error: verdict.message });
 
-  const note = ((req.body && req.body.note) || '').trim() || null;
+  if (req.body.note !== undefined && (typeof req.body.note !== 'string' || req.body.note.length > 5000)) {
+    return res.status(400).json({ error: 'Resolution notes must be text of at most 5000 characters.' });
+  }
+  const note = req.body.note?.trim() || null;
 
   // When personnel acknowledges an unassigned ticket, assign it to them.
   const shouldAssign =
     action === 'acknowledge' && !ticket.assigned_to && req.user.role !== 'user';
 
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    const current = await db.prepare(`SELECT status FROM tickets WHERE id = ?${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);
+    if (!current || current.status !== ticket.status) {
+      const error = new Error('Ticket changed during update. Please refresh and try again.');
+      error.code = 'TICKET_CONFLICT';
+      throw error;
+    }
+    await db.prepare(
       `UPDATE tickets
          SET status = ?,
              assigned_to = COALESCE(?, assigned_to),
@@ -279,30 +318,30 @@ router.post('/:id/:action', (req, res) => {
     ).run(verdict.to, shouldAssign ? req.user.id : null, id);
 
     if (action === 'complete') {
-      db.prepare(
+      await db.prepare(
         `UPDATE tickets
            SET completed_at = datetime('now'), completed_by = ?, resolution_note = ?
          WHERE id = ?`
       ).run(req.user.id, note, id);
     } else if (action === 'close' && !ticket.completed_at) {
       // Admin closed it without it ever being marked done — still record when it ended.
-      db.prepare(
+      await db.prepare(
         `UPDATE tickets SET completed_at = datetime('now'), completed_by = ?,
                 resolution_note = COALESCE(?, resolution_note)
          WHERE id = ?`
       ).run(req.user.id, note, id);
     } else if (action === 'reopen') {
       // Work is no longer finished; the old completion stays in the activity log.
-      db.prepare(
+      await db.prepare(
         'UPDATE tickets SET completed_at = NULL, completed_by = NULL, resolution_note = NULL WHERE id = ?'
       ).run(id);
     }
 
-    logEvent.run(id, action, ticket.status, verdict.to, req.user.id, note);
+    await logEvent.run(id, action, ticket.status, verdict.to, req.user.id, note);
   })();
 
-  const updated = db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
-  res.json({ ticket: decorate(updated, req.user) });
+  const updated = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
+  res.json({ ticket: await decorate(updated, req.user) });
 });
 
 export default router;

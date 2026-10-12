@@ -23,6 +23,7 @@ test('production preflight identifies startup configuration errors without creat
     [new URL('../scripts/check-storage.js', import.meta.url).pathname], {
       encoding: 'utf8', env: {
         ...process.env, NODE_ENV: 'development', REPLIT_DEPLOYMENT: '0',
+        DATABASE_BACKEND: 'sqlite',
         DATABASE_PATH: '', SQLITE_STORAGE_MODE: '', ...env,
       },
     });

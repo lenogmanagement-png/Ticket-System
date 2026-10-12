@@ -1,9 +1,11 @@
-import { Router } from 'express';
-import db from '../db.js';
+import { Router } from '../asyncRouter.js';
+import db from '../runtimeDb.js';
 import { requireRole } from '../middleware.js';
+import { ticketId, objectBody } from '../requestValidation.js';
 
 const router = Router();
 router.use(requireRole('admin'));
+router.param('id', ticketId);
 
 const ROLES = ['user', 'personnel', 'admin'];
 const STATUSES = ['active', 'rejected'];
@@ -16,71 +18,83 @@ const SELECT_USER = `
   LEFT JOIN users r ON r.id = u.reviewed_by
 `;
 
-const activeAdmins = () =>
-  db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active' AND deleted_at IS NULL").get().n;
+const activeAdmins = async () =>
+  (await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active' AND deleted_at IS NULL").get()).n;
 
-router.get('/', (req, res) => {
-  const users = db.prepare(`${SELECT_USER} WHERE u.deleted_at IS NULL ORDER BY u.created_at`).all();
+const denied = (status, error) => ({ status, body: { error } });
+const mutation = handler => async (req, res) => {
+  const result = await db.transaction(async () => {
+    // Serialize admin changes so concurrent requests cannot remove the last admin.
+    if (db.kind === 'postgres') {
+      await db.prepare("SELECT id FROM users WHERE role = 'admin' AND status = 'active' AND deleted_at IS NULL ORDER BY id FOR UPDATE").all();
+    }
+    return handler(req);
+  })();
+  res.status(result.status || 200).json(result.body);
+};
+
+router.get('/', async (req, res) => {
+  const users = await db.prepare(`${SELECT_USER} WHERE u.deleted_at IS NULL ORDER BY u.created_at`).all();
   res.json({ users });
 });
 
 // Approve (status: 'active') or reject (status: 'rejected') an account.
 // Also used to re-approve a rejected account or revoke an active one.
-router.patch('/:id/status', (req, res) => {
+router.patch('/:id/status', objectBody, mutation(async (req) => {
   const { status } = req.body;
   if (!STATUSES.includes(status)) {
-    return res.status(400).json({ error: `Status must be one of: ${STATUSES.join(', ')}.` });
+    return denied(400, `Status must be one of: ${STATUSES.join(', ')}.`);
   }
 
-  const target = db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
-  if (!target) return res.status(404).json({ error: 'User not found.' });
+  const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
+  if (!target) return denied(404, 'User not found.');
   if (target.id === req.user.id) {
-    return res.status(409).json({ error: 'You cannot change the status of your own account.' });
+    return denied(409, 'You cannot change the status of your own account.');
   }
-  if (target.role === 'admin' && target.status === 'active' && status !== 'active' && activeAdmins() <= 1) {
-    return res.status(409).json({ error: 'Cannot deactivate the last remaining admin.' });
+  if (target.role === 'admin' && target.status === 'active' && status !== 'active' && await activeAdmins() <= 1) {
+    return denied(409, 'Cannot deactivate the last remaining admin.');
   }
 
-  db.prepare("UPDATE users SET status = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?")
+  await db.prepare("UPDATE users SET status = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?")
     .run(status, req.user.id, target.id);
-  res.json({ user: db.prepare(`${SELECT_USER} WHERE u.id = ?`).get(target.id) });
-});
+  return { body: { user: await db.prepare(`${SELECT_USER} WHERE u.id = ?`).get(target.id) } };
+}));
 
 // Change a user's role. Admins use this to grant personnel/admin access.
-router.patch('/:id/role', (req, res) => {
+router.patch('/:id/role', objectBody, mutation(async (req) => {
   const { role } = req.body;
   if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: `Role must be one of: ${ROLES.join(', ')}.` });
+    return denied(400, `Role must be one of: ${ROLES.join(', ')}.`);
   }
 
-  const target = db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
-  if (!target) return res.status(404).json({ error: 'User not found.' });
+  const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
+  if (!target) return denied(404, 'User not found.');
 
   // Guard against removing the last admin.
   if (target.role === 'admin' && role !== 'admin' && target.status === 'active') {
-    if (activeAdmins() <= 1) {
-      return res.status(409).json({ error: 'Cannot demote the last remaining admin.' });
+    if (await activeAdmins() <= 1) {
+      return denied(409, 'Cannot demote the last remaining admin.');
     }
   }
 
-  db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, req.params.id);
-  const updated = db.prepare(`${SELECT_USER} WHERE u.id = ?`).get(req.params.id);
-  res.json({ user: updated });
-});
+  await db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, req.params.id);
+  const updated = await db.prepare(`${SELECT_USER} WHERE u.id = ?`).get(req.params.id);
+  return { body: { user: updated } };
+}));
 
 // Delete access while retaining the account's ticket and audit references.
-router.delete('/:id', (req, res) => {
-  const target = db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
-  if (!target) return res.status(404).json({ error: 'User not found.' });
+router.delete('/:id', mutation(async (req) => {
+  const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
+  if (!target) return denied(404, 'User not found.');
   if (target.id === req.user.id) {
-    return res.status(409).json({ error: 'You cannot delete your own account.' });
+    return denied(409, 'You cannot delete your own account.');
   }
-  if (target.role === 'admin' && target.status === 'active' && activeAdmins() <= 1) {
-    return res.status(409).json({ error: 'Cannot delete the last remaining admin.' });
+  if (target.role === 'admin' && target.status === 'active' && await activeAdmins() <= 1) {
+    return denied(409, 'Cannot delete the last remaining admin.');
   }
 
-  db.prepare("UPDATE users SET deleted_at = datetime('now') WHERE id = ?").run(target.id);
-  res.json({ ok: true });
-});
+  await db.prepare("UPDATE users SET deleted_at = datetime('now') WHERE id = ?").run(target.id);
+  return { body: { ok: true } };
+}));
 
 export default router;

@@ -119,8 +119,9 @@
             <option value="">All categories</option>
           </select>
         </div>
-        <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts or delete tickets.</p>
+        <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts. Tickets are retained after completion and closure.</p>
         <div id="tickets"></div>
+        <div id="ticket-pages" class="pagination" aria-label="Ticket pages"></div>
       </section>
     </main>
 
@@ -133,7 +134,7 @@
       </section>
       <section class="card">
         <h2>Active accounts</h2>
-        <p class="muted"><strong>Management</strong>: access to all tickets and the dashboard, including acknowledging, starting, completing, closing, and reopening tickets. <strong>Admin</strong>: full control, including approving and deleting accounts. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
+        <p class="muted"><strong>Management</strong>: access to all tickets and the dashboard, including acknowledging, starting, completing, closing, and reopening tickets. <strong>Admin</strong>: full control, including approving and removing account access. Tickets are retained permanently. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
         <div id="users"></div>
       </section>
       <section id="rejected-card" class="card hidden">
@@ -192,6 +193,7 @@
           <input type="search" id="log-search" placeholder="Search requests…" />
         </div>
         <div id="completed-log" class="table-wrap"></div>
+        <div id="register-pages" class="pagination" aria-label="Register pages"></div>
       </section>
     </main>
   </div>

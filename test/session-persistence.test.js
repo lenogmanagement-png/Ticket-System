@@ -32,7 +32,7 @@ test('sessions persist for 30 days and logout/expiry/invalid cookies end them', 
     rmSync(root, { recursive: true, force: true });
   });
 
-  db.prepare("INSERT INTO users (name, email, password_hash, role, status) VALUES ('alice', 'alice@example.com', ?, 'user', 'active')")
+  db.prepare("INSERT INTO users (name, email, password_hash, role, status) VALUES ('alice', 'alice@example.com', ?, 'admin', 'active')")
     .run(bcrypt.hashSync('test-password', 4));
 
   const portProbe = createServer();

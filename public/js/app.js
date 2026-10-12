@@ -10,12 +10,12 @@ const esc = (s) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
 
-async function api(path, { method = 'GET', body } = {}) {
+async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
     cache: 'no-store',
-    headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+    headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -95,6 +95,10 @@ function showLoginView() {
   $('#auth-view').classList.remove('hidden');
 }
 
+let pendingSubmissionKey = null;
+$('#ticket-form').addEventListener('input', () => { pendingSubmissionKey = null; });
+$('#ticket-form').addEventListener('change', () => { pendingSubmissionKey = null; });
+
 $('#ticket-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
@@ -111,6 +115,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     }
   }
   const body = new FormData(f);
+  pendingSubmissionKey ||= crypto.randomUUID();
   if (!file || currentUser.role !== 'user') body.delete('attachment');
   const submitButton = f.querySelector('button[type="submit"]');
   submitButton.disabled = true;
@@ -119,7 +124,9 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     const { ticket } = await api('/tickets', {
       method: 'POST',
       body,
+      headers: { 'Idempotency-Key': pendingSubmissionKey },
     });
+    pendingSubmissionKey = null;
     f.reset();
     const ok = $('#ticket-success');
     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
@@ -192,13 +199,15 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshCurrentView();
 });
 
+let ticketPage = 1;
+let registerPage = 1;
 let searchTimer;
 $('#ticket-search').addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadTickets, 250);
+  searchTimer = setTimeout(() => { ticketPage = 1; loadTickets(); }, 250);
 });
-$('#status-filter').addEventListener('change', loadTickets);
-$('#category-filter').addEventListener('change', loadTickets);
+$('#status-filter').addEventListener('change', () => { ticketPage = 1; loadTickets(); });
+$('#category-filter').addEventListener('change', () => { ticketPage = 1; loadTickets(); });
 
 // ---------- navigation ----------
 // Users get their own dashboard, submission, and requests; personnel/admin get the ticket
@@ -233,6 +242,7 @@ let focusJob = Number(urlParams.get('job')) || null;
 function showView(view) {
   const allowed = navFor(currentUser.role).map(([v]) => v);
   if (!allowed.includes(view)) view = allowed[0];
+  if (currentView !== view) { ticketPage = 1; registerPage = 1; }
   currentView = view;
   if (view !== 'dashboard' && location.search) {
     history.replaceState(null, '', '/');
@@ -309,7 +319,7 @@ async function enterApp(user) {
   refreshPendingBadge();
 }
 
-function ticketQuery() {
+function ticketQuery(paged = true) {
   const params = new URLSearchParams();
   if (currentView === 'mine' && currentUser.role !== 'user') params.set('mine', '1');
   const status = $('#status-filter').value;
@@ -318,16 +328,18 @@ function ticketQuery() {
   if (status) params.set('status', status);
   if (category) params.set('category', category);
   if (q) params.set('q', q);
+  if (paged) params.set('page', ticketPage);
   const qs = params.toString();
   return qs ? `?${qs}` : '';
 }
 
 async function loadTickets() {
   const q = ticketQuery();
-  $('#export-tickets').href = `/api/tickets/export.csv${q}`;
+  $('#export-tickets').href = `/api/tickets/export.csv${ticketQuery(false)}`;
   const container = $('#tickets');
   try {
-    const { tickets } = await api(`/tickets${q}`);
+    const { tickets, pagination } = await api(`/tickets${q}`);
+    renderPagination('#ticket-pages', pagination, (page) => { ticketPage = page; loadTickets(); });
     container.innerHTML = '';
     if (!tickets.length) {
       container.appendChild(el('<p class="empty">No tickets match.</p>'));
@@ -534,54 +546,9 @@ function renderTicket(t) {
   });
   actionsEl.appendChild(commentsButton);
 
-  if (currentUser.role === 'admin') wireDeleteTicket(node, t);
+  // Closed tickets remain visible; permanent deletion is disabled.
 
   return node;
-}
-
-// Admins: Delete → inline confirmation (works where browser popups are blocked).
-function wireDeleteTicket(node, t) {
-  const actionsEl = node.querySelector('.ticket-actions');
-  const button = el('<button type="button" class="btn small ghost danger delete-ticket">Delete</button>');
-  actionsEl.appendChild(button);
-  button.addEventListener('click', () => {
-    const controls = [...actionsEl.querySelectorAll('button')];
-    controls.forEach((control) => (control.disabled = true));
-    const confirmation = el(`
-      <div class="account-delete-confirmation" role="group" aria-label="Confirm ticket deletion">
-        <p>Delete ticket <strong>#${t.id} · ${esc(t.title)}</strong>? Its history and image are removed too. This cannot be undone.</p>
-        <div class="user-actions">
-          <button type="button" class="btn small danger delete-confirm">Confirm deletion</button>
-          <button type="button" class="btn small ghost delete-cancel">Cancel</button>
-        </div>
-        <p class="error hidden" role="alert"></p>
-      </div>
-    `);
-    node.appendChild(confirmation);
-    const confirmButton = confirmation.querySelector('.delete-confirm');
-    const cancelButton = confirmation.querySelector('.delete-cancel');
-    cancelButton.addEventListener('click', () => {
-      confirmation.remove();
-      controls.forEach((control) => (control.disabled = false));
-      button.focus();
-    });
-    confirmButton.addEventListener('click', async () => {
-      confirmButton.disabled = true;
-      cancelButton.disabled = true;
-      const error = confirmation.querySelector('.error');
-      error.classList.add('hidden');
-      try {
-        await api(`/tickets/${t.id}`, { method: 'DELETE' });
-        await loadTickets();
-        announceChange();
-      } catch (err) {
-        error.textContent = err.message;
-        error.classList.remove('hidden');
-        confirmButton.disabled = false;
-        cancelButton.disabled = false;
-      }
-    });
-  });
 }
 
 function timelineHtml(events) {
@@ -803,11 +770,16 @@ function renderUser(u) {
 let dashData = null;
 
 $('#dash-refresh').addEventListener('click', loadDashboard);
-$('#log-search').addEventListener('input', renderCompletedLog);
+let registerSearchTimer;
+$('#log-search').addEventListener('input', () => {
+  clearTimeout(registerSearchTimer);
+  registerSearchTimer = setTimeout(() => { registerPage = 1; loadDashboard(); }, 250);
+});
 
 async function loadDashboard() {
   try {
-    dashData = await api('/dashboard');
+    const query = new URLSearchParams({ register_page: registerPage, register_filter: logFilter, register_q: $('#log-search').value.trim() });
+    dashData = await api(`/dashboard?${query}`);
   } catch (err) {
     $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
     return;
@@ -840,6 +812,7 @@ async function loadDashboard() {
   renderCategoryTable(d.byCategory);
   renderWorkload(d.byAssignee);
   renderCompletedLog();
+  renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });
   renderJobRecord();
 }
 
@@ -906,7 +879,8 @@ async function renderJobRecord() {
     focusJob = null;
     history.replaceState(null, '', '/?view=dashboard');
     box.classList.add('hidden');
-    renderCompletedLog();
+    registerPage = 1;
+    loadDashboard();
   });
 }
 
@@ -1002,7 +976,8 @@ document.querySelectorAll('#log-filter button').forEach((b) =>
   b.addEventListener('click', () => {
     logFilter = b.dataset.filter;
     document.querySelectorAll('#log-filter button').forEach((x) => x.classList.toggle('active', x === b));
-    renderCompletedLog();
+    registerPage = 1;
+    loadDashboard();
   })
 );
 
@@ -1013,25 +988,12 @@ const hoursBetween = (from, to) =>
 function renderCompletedLog() {
   if (!dashData) return;
   const all = dashData.register;
-  const counts = {
-    all: all.length,
-    open: all.filter((r) => !r.completed_at).length,
-    completed: all.filter((r) => r.completed_at).length,
-  };
-  document.querySelectorAll('#log-filter button').forEach((b) => {
-    const label = { all: 'All', open: 'Open', completed: 'Completed' }[b.dataset.filter];
-    b.textContent = `${label} (${counts[b.dataset.filter]})`;
+  const counts = { all: dashData.totals.total, open: dashData.totals.open || 0, completed: dashData.totals.completed || 0 };
+  document.querySelectorAll('#log-filter button').forEach((button) => {
+    const label = { all: 'All', open: 'Open', completed: 'Completed' }[button.dataset.filter];
+    button.textContent = `${label} (${counts[button.dataset.filter]})`;
   });
-
-  const q = $('#log-search').value.trim().toLowerCase();
-  const rows = all.filter(
-    (r) =>
-      (logFilter === 'all' || (logFilter === 'open') === !r.completed_at) &&
-      (!q ||
-        [r.title, r.department, r.location, r.category, r.status, r.resolution_note, r.completed_by_name, r.created_by_name, r.assigned_to_name]
-          .filter(Boolean)
-          .some((v) => v.toLowerCase().includes(q)))
-  );
+  const rows = all;
   if (!rows.length) {
     $('#completed-log').innerHTML = `<p class="empty">${all.length ? 'No requests match.' : 'No requests yet.'}</p>`;
     return;
@@ -1045,6 +1007,7 @@ function renderCompletedLog() {
       .map((r) => {
         const taken = r.completed_at
           ? fmtDuration(hoursBetween(r.created_at, r.completed_at))
+          : ['Done', 'Closed'].includes(r.status) ? '—'
           : `<span class="muted">open ${esc(fmtDuration(hoursBetween(r.created_at)))}</span>`;
         return `<tr id="log-row-${r.id}" class="${r.id === focusJob ? 'highlight' : ''}">
           <td class="num">${r.id}</td>
@@ -1124,3 +1087,19 @@ const SSO_ERRORS = {
     else if (error.status === 503) showAuthError(error.message);
   }
 })();
+
+
+function renderPagination(selector, paging, navigate) {
+  const box = $(selector);
+  if (!box || !paging) return;
+  box.innerHTML = '';
+  const previous = el('<button type="button" class="btn small ghost">Previous</button>');
+  const next = el('<button type="button" class="btn small ghost">Next</button>');
+  const label = document.createElement('span');
+  label.textContent = `Page ${paging.page} of ${paging.pages} · ${paging.total} tickets`;
+  previous.disabled = paging.page <= 1;
+  next.disabled = paging.page >= paging.pages;
+  previous.addEventListener('click', () => navigate(paging.page - 1));
+  next.addEventListener('click', () => navigate(paging.page + 1));
+  box.append(previous, label, next);
+}

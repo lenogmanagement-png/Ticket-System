@@ -1,0 +1,44 @@
+LENOG preservation release validation — durable-ticket-retention-v1
+
+Prepared repository release; production deployment has NOT been performed.
+
+31 tests passed, 0 failed, 0 skipped. All 54 JavaScript files passed syntax checks.
+Actual Chromium verification passed against an isolated database: dashboard totals,
+pagination/search, ordinary-user submission/confirmation, staff recovery login,
+retained records and absence of permanent ticket-delete controls.
+
+Temporary PostgreSQL tests passed: full historical-data import, repeatable additive
+upgrade without business-row changes, restricted web/backup roles, transactional
+submission/rollback, concurrent retry deduplication, retention, app/database restarts,
+replacement filesystem, snapshot-consistent encrypted backups, checksum verification,
+separate empty-database restore and refusal of nonempty/source restore targets.
+Remote storage in the integration tests was mocked.
+
+The actual preserved available-PostgreSQL dump was separately restored into a new
+isolated PostgreSQL cluster. All business rows exactly match the preserved SQLite
+snapshot: 14 users, 9 tickets, 29 events, 2 SSO identities and no comments/images.
+Independent session snapshots can differ; sessions were not substituted or reset.
+Workspace business rows and original preservation artifacts remain unchanged.
+
+Historical tickets will remain in the live queue under the prepared policy. The
+former accounts-only launch plan is superseded by PERSISTENCE_RUNBOOK.txt.
+
+PENDING LIVE WORK:
+- Confirm actual production database/backup and deployed backend through hosting.
+- Configure/review production database upgrade or full-data migration and roles.
+- Configure real external bucket/retention, independent schedule and failure alerts.
+- Complete a real backup restore drill with provider storage.
+- Verify a real authorized Portal browser flow, then restart/republish retention.
+Replit integration remains unconnected, and live service access/settings are absent.
+Do not claim the published application already has this release or durable storage.
+
+Evidence directory: backups/durability-work-20261012T025422Z/
+  validation.json
+  tests-retention-final.log
+  browser-validation.json
+  preserved-backup-restore.json
+  published-version-evidence.json
+  task-changes.patch
+  source-before.tar.gz
+  sqlite-consistent.db
+  available-postgres.dump

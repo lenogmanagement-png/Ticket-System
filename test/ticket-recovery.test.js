@@ -34,6 +34,8 @@ test('insert-only recovery preserves identities, current records, binary images 
   await source.backup(targetPath);
   const target = new Database(targetPath);
   target.pragma('foreign_keys=ON');
+  // Only this temporary fixture simulates historical loss before retention safeguards.
+  for (const table of ['tickets', 'ticket_events', 'ticket_comments', 'ticket_attachments']) target.exec(`DROP TRIGGER lenog_retain_${table}`);
   target.prepare('DELETE FROM tickets').run();
   target.prepare("UPDATE users SET role='admin', department='Current department'").run();
   target.prepare("INSERT INTO tickets (id,title,description,created_by) VALUES (99,'Current','Must remain',1)").run();

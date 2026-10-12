@@ -1,0 +1,108 @@
+LENOG preservation rollout — durable-ticket-retention-v1
+
+STATE: Prepared repository changes. Production rollout NOT performed.
+Replit integration is not connected. Actual production database identity and
+backend version, real storage/schedule and live Portal browser login are pending.
+
+DECISION: Retain historical tickets in the live queue, including Done/Closed
+records, with original ownership/status/history/images. Never start empty merely
+to resolve a publishing failure. Ticket deletion is disabled. Completion/closure
+keeps the database record and dashboard entry.
+
+1. IDENTIFY AND PRESERVE ACTUAL PRODUCTION
+Use Publishing settings/logs to record the deployed version, exact database
+provider/target and secret names (never copy secret values into reports).
+Capture the actual production database consistently; do not infer it from the
+workspace DATABASE_URL or data/ticketing.db. Preserve SQLite WAL data using its
+backup API or a stopped-write consistent export. For PostgreSQL use a verified
+provider snapshot or pg_dump. Hash, inspect and restore-test the pre-change backup.
+Compare accounts, ticket ownership, history, comments and image bytes; reconcile
+any missing/conflicting historical rows before preparing an import. Preserve the
+old target and all backups. Review Replit's proposed schema operations separately.
+
+Available workspace artifacts (NOT evidence of production recovery):
+  backups/durability-work-20261012T025422Z/source-before.tar.gz
+  backups/durability-work-20261012T025422Z/sqlite-consistent.db
+  backups/durability-work-20261012T025422Z/available-postgres.dump
+  backups/durability-work-20261012T025422Z/manifest.json
+Both accessible databases had 14 users, 9 tickets, 29 events, 2 SSO links, and
+no comments/images. These are safeguarded, not substituted for production.
+
+2. CHOOSE THE PRESERVING DATABASE PATH
+A. Actual production is compatible PostgreSQL:
+  Set LENOG_DATABASE_URL to its verified target with owner maintenance credentials,
+  and a stable LENOG_LAUNCH_ID. First run:
+    npm run db:upgrade:preserved
+  Review the fingerprint, backup identity and counts. Then explicitly execute:
+    npm run db:upgrade:preserved -- --execute --target-id <fingerprint> --backup-file <verified-dump> --backup-sha256 <sha256> --scope verified-production
+  The upgrade is additive and checks exact before/after business rows in a locked
+  transaction. Existing data remains. It refuses incompatible/partial safeguards.
+
+B. Actual production is SQLite or needs a separate persistent PostgreSQL target:
+  Provision a distinct EMPTY provider-managed database and preserve the old one.
+  Prepare a reconciled consistent SQLite snapshot verified against production.
+  Set LENOG_DATABASE_URL and LENOG_LAUNCH_ID for the new target, then run:
+    npm run db:init:preserved
+  Review the fingerprint and snapshot checksum. Execute:
+    npm run db:init:preserved -- --execute --target-id <fingerprint> --data-from <snapshot> --source-sha256 <sha256> --source-scope verified-production
+  All historical business records and allocated IDs are copied and checked exactly.
+  Session rows are excluded; users sign in again through LENOG. Nonempty targets
+  are refused. Never run the old accounts-only launch instructions.
+
+Use provider TLS. Remote production requires sslmode=verify-full and the trusted
+provider CA. Create dedicated non-owner web/backup roles through provider controls;
+apply reviewed grants from schema/runtime-grants.sql. Store passwords in the secret
+manager. Replace LENOG_DATABASE_URL in the web deployment with the web-role URL.
+The host/database fingerprint remains stable when credentials change.
+
+3. INDEPENDENT BACKUPS AND FAILURE MONITORING
+Provision external S3-compatible storage with versioning, at least 30 days of
+retention and least-privilege prefix access. Keep BACKUP_ENCRYPTION_KEY separately
+recoverable. Set the backup worker's LENOG_DATABASE_URL to the read/backup-role URL,
+LENOG_LAUNCH_ID, S3 settings and 64-hex-character encryption key.
+Install ops/backup-job.sh on an independent scheduler at 0 * * * * (UTC).
+Install ops/backup-monitor.sh on a separate monitor at */15 * * * * (UTC), with
+native failure alerts. Do not run the sole schedule in the web process or store
+the sole archive on the published filesystem. Worker needs Node dependencies and
+PostgreSQL client tools compatible with the provider's server.
+Run a first real backup and verify remote bytes, manifest/table counts and
+backup_runs. Confirm actual scheduler execution at the next hour. Local mocked
+storage tests do not establish real bucket retention or schedule installation.
+
+4. RESTORE DRILL
+Provision a distinct EMPTY drill database. Set RESTORE_DATABASE_URL, then run:
+  npm run backup:restore-drill
+Set RESTORE_TARGET_ID to that fingerprint, BACKUP_OBJECT_KEY to the verified archive
+key and the real backup storage/encryption settings. Execute:
+  npm run backup:restore-drill -- --execute
+Verify all saved table counts, account roles/ownership, image bytes and histories.
+Never overwrite an existing database. Do not publish the drill database; its
+copied launch marker is deliberately incompatible with the drill target.
+
+5. DEPLOYMENT AND PORTAL ACCEPTANCE
+Keep stable SESSION_SECRET and existing SSO client credentials. Pin published
+callback and issuer to their exact registered URLs. Confirm the Portal tile points
+to the published /api/auth/lenog/login entrance and grants authorized users access.
+Review platform database/schema changes before publishing; they must target the
+verified intended database and preserve historical rows. Run npm test and launch
+checks with the actual production environment, then publish the reviewed release.
+Compare /versionz source hash to the prepared release, verify /healthz and /livez,
+and inspect startup logs for PostgreSQL/restricted role/launch identity.
+
+Use a fresh browser profile signed out of Replit: sign into the real LENOG Portal
+as an authorized ordinary user, click Ticketing, verify identity and scope=mine,
+submit an identified verification ticket, find it in both requester and admin
+views, and exercise the workflow. Check unrelated-user denial. Repeat after token
+expiry. Verify historical tickets remain in the staff register.
+Restart and republish the web application, then retrieve that SAME ticket ID,
+history, comments and image and verify dashboard totals. Confirm backup recovery
+includes it. These live checks require account/service access and have not been
+performed by this repository update.
+
+6. OPERATION
+Tickets have no automatic expiry or deletion path. Closing retains them.
+Keep PostgreSQL target/launch identity stable across releases and scaling.
+Monitor database failures, failed submissions and stale backups. Never seed/reset
+production to fix an empty dashboard. Confirm identity and scope first.
+Healthy hourly backups imply roughly a one-hour recovery point; provider PITR can
+reduce it. No system can promise zero loss under every provider/admin failure.

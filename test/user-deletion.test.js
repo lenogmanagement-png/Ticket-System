@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import bcrypt from 'bcryptjs';
+import { issueFixtureSession } from './fixtureSession.js';
 
 test('all admins can delete accounts while preserving history and enforcing access', async (t) => {
   // Run the real app against an isolated database, never the workspace's accounts.
@@ -70,6 +71,7 @@ test('all admins can delete accounts while preserving history and enforcing acce
     return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] };
   };
   const login = async (a) => {
+    if (db.prepare('SELECT role FROM users WHERE id = ?').get(a.id).role === 'user') return issueFixtureSession(db, a.id, 'isolated-test-secret');
     const result = await request('/auth/login', null, 'POST', { email: a.email, password: 'test-password' });
     assert.equal(result.status, 200);
     return result.cookie;

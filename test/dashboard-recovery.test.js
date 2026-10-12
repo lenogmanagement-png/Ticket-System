@@ -38,6 +38,8 @@ test('recovering historical tickets fixes dashboard totals and retains ownership
   const historical = new Database(sourcePath);
   historical.exec('DROP TABLE ticket_comments');
   historical.close();
+  // Only this temporary fixture simulates historical loss before retention safeguards.
+  for (const table of ['tickets', 'ticket_events', 'ticket_comments', 'ticket_attachments']) db.exec(`DROP TRIGGER lenog_retain_${table}`);
   db.prepare('DELETE FROM tickets').run();
   const accountsBefore = db.prepare('SELECT * FROM users ORDER BY id').all();
 

@@ -1,7 +1,6 @@
-// Minimal express-session store backed by the app's better-sqlite3 database.
-// Avoids pulling in a second native driver just for session persistence.
+// Shared database-backed sessions survive process restarts and work across instances.
 import session from 'express-session';
-import db from './db.js';
+import db from './runtimeDb.js';
 
 const Store = session.Store;
 
@@ -30,7 +29,7 @@ export function clearSessionCookie(req, res) {
   });
 }
 
-export default class SqliteSessionStore extends Store {
+export default class DatabaseSessionStore extends Store {
   constructor() {
     super();
     this.getStmt = db.prepare('SELECT data, expires FROM sessions WHERE sid = ?');
@@ -41,10 +40,11 @@ export default class SqliteSessionStore extends Store {
     this.delStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
     this.touchStmt = db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?');
 
-    // Drop expired sessions on startup and hourly so stale rows don't accumulate.
+    // Drop expired sessions and throttle buckets hourly. Startup never writes.
     const pruneStmt = db.prepare('DELETE FROM sessions WHERE expires < ?');
-    const prune = () => pruneStmt.run(Date.now());
-    prune();
+    const pruneAttempts = db.prepare('DELETE FROM login_attempts WHERE expires < ?');
+    const prune = () => Promise.all([pruneStmt.run(Date.now()), pruneAttempts.run(Date.now())]).catch(error =>
+      console.error('Session cleanup failed:', error.code || error.name));
     setInterval(prune, 1000 * 60 * 60).unref();
   }
 
@@ -56,12 +56,12 @@ export default class SqliteSessionStore extends Store {
     return ms;
   }
 
-  get(sid, cb) {
+  async get(sid, cb) {
     try {
-      const row = this.getStmt.get(sid);
+      const row = await this.getStmt.get(sid);
       if (!row) return cb(null, null);
       if (row.expires < Date.now()) {
-        this.delStmt.run(sid);
+        await this.delStmt.run(sid);
         return cb(null, null);
       }
       cb(null, JSON.parse(row.data));
@@ -70,27 +70,27 @@ export default class SqliteSessionStore extends Store {
     }
   }
 
-  set(sid, sess, cb) {
+  async set(sid, sess, cb) {
     try {
-      this.setStmt.run(sid, this.#expiry(sess), JSON.stringify(sess));
+      await this.setStmt.run(sid, this.#expiry(sess), JSON.stringify(sess));
       cb && cb(null);
     } catch (err) {
       cb && cb(err);
     }
   }
 
-  destroy(sid, cb) {
+  async destroy(sid, cb) {
     try {
-      this.delStmt.run(sid);
+      await this.delStmt.run(sid);
       cb && cb(null);
     } catch (err) {
       cb && cb(err);
     }
   }
 
-  touch(sid, sess, cb) {
+  async touch(sid, sess, cb) {
     try {
-      this.touchStmt.run(this.#expiry(sess), sid);
+      await this.touchStmt.run(this.#expiry(sess), sid);
       cb && cb(null);
     } catch (err) {
       cb && cb(err);

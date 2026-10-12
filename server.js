@@ -3,25 +3,45 @@ import session from 'express-session';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
-import db from './src/db.js';
+import db from './src/runtimeDb.js';
+import { asyncHandler } from './src/asyncRouter.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
 import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo, refreshPortalSession } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
+import { sameOriginMutations } from './src/requestSecurity.js';
+import { appVersion } from './src/appVersion.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
+if ((process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT))
+    && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret-change-me')) {
+  await db.close();
+  throw new Error('Production requires a persistent SESSION_SECRET.');
+}
 
 // Behind Replit's HTTPS proxy: trust X-Forwarded-Proto so secure cookies are issued.
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'same-origin');
+  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+  next();
+});
 
 // A readiness endpoint must never start SSO or depend on a browser session.
-app.get('/healthz', (_req, res) => {
-  db.prepare('SELECT id FROM tickets LIMIT 1').get();
-  res.set('Cache-Control', 'no-store').status(200).json({ status: 'ok' });
+app.get('/livez', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'alive' }));
+app.get('/versionz', (_req, res) => res.set('Cache-Control', 'no-store').json(appVersion));
+app.get('/healthz', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    await db.prepare('SELECT id FROM tickets LIMIT 1').get();
+    res.status(200).json({ status: 'ok' });
+  } catch { res.status(503).json({ status: 'unavailable' }); }
 });
 
 app.use('/api', (_req, res, next) => {
@@ -29,7 +49,8 @@ app.use('/api', (_req, res, next) => {
   next();
 });
 
-app.use(express.json());
+app.use('/api', sameOriginMutations);
+app.use(express.json({ limit: '128kb' }));
 app.use(
   session({
     name: SESSION_COOKIE,
@@ -43,7 +64,7 @@ app.use(
 
 // Load the current user onto req.user for every request (if logged in).
 app.use(refreshPortalSession);
-app.use((req, res, next) => {
+app.use(asyncHandler(async (req, res, next) => {
   // Lenog sessions end one day after sign-in, however active the user has been.
   // Swapped for a fresh empty session so this request can still start a new login.
   if ((req.session.ssoLoginAt && Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE)
@@ -51,7 +72,7 @@ app.use((req, res, next) => {
     return req.session.regenerate(() => next());
   }
   if (req.session.userId) {
-    req.user = db
+    req.user = await db
       .prepare("SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL")
       .get(req.session.userId);
     // Session points at a deleted or no-longer-active user — end it entirely.
@@ -61,7 +82,9 @@ app.use((req, res, next) => {
     }
   }
   next();
-});
+}));
+
+app.use((req, _res, next) => db.withActor(req.user?.id, next));
 
 app.use('/api/auth/lenog', ssoRoutes);
 app.use('/api/auth', authRoutes);
@@ -92,6 +115,36 @@ app.use(express.static(join(__dirname, 'public')));
 // JSON 404 for unmatched API routes.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Ticketing system running on http://localhost:${PORT}`);
+app.use((error, _req, res, next) => {
+  console.error('Request failed:', error.code || error.name);
+  if (res.headersSent) return next(error);
+  if (error.code === 'TICKET_CONFLICT') return res.status(409).json({ error: error.message });
+  if ([400, 413].includes(error.status)) return res.status(error.status).json({ error: error.status === 413 ? 'Request is too large.' : error.message });
+  res.status(500).json({ error: 'The request could not be completed. Please try again.' });
 });
+
+try { await db.ready(); } catch (error) {
+  console.error('Database startup failed:', error.code || error.name, 'Check the preserved-data launch configuration and schema. No migrations were attempted.');
+  await db.close();
+  process.exit(1);
+}
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Ticketing system running on http://localhost:${PORT}`);
+  console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind}`);
+});
+
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    const deadline = setTimeout(() => process.exit(1), 15000);
+    deadline.unref();
+    server.close(async () => {
+      await db.close();
+      clearTimeout(deadline);
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+  });
+}

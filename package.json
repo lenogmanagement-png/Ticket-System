@@ -5,19 +5,31 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "exec node server.js",
+    "start": "exec env DATABASE_BACKEND=postgres node server.js",
     "test": "node --test test/*.test.js",
     "check:deployment": "node scripts/check-sso-deployment.js",
     "check:storage": "node scripts/check-storage.js",
-    "seed": "node src/seed.js"
+    "db:push": "node scripts/apply-dev-schema.js",
+    "db:import": "node scripts/import-sqlite-development.js",
+    "seed": "node src/seed.js",
+    "db:init:fresh": "node scripts/initialize-fresh-postgres.js",
+    "backup:once": "node scripts/backup-worker.js --once",
+    "backup:worker": "node scripts/backup-worker.js",
+    "check:launch": "node scripts/check-fresh-launch.js",
+    "db:init:preserved": "node scripts/initialize-fresh-postgres.js",
+    "check:backups": "node scripts/check-backups.js",
+    "backup:restore-drill": "node scripts/restore-drill.js",
+    "db:upgrade:preserved": "node scripts/upgrade-preserved-postgres.js"
   },
   "license": "MIT",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1149.0",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.3.0",
     "express": "^4.21.0",
     "express-session": "^1.18.0",
     "multer": "^2.4.0",
-    "openid-client": "^6.8.8"
+    "openid-client": "^6.8.8",
+    "pg": "^8.23.1"
   }
 }

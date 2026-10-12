@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import bcrypt from 'bcryptjs';
+import { issueFixtureSession } from './fixtureSession.js';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
 const maximum = 5 * 1024 * 1024;
@@ -42,6 +43,8 @@ test('ticket images enforce format, size, submission role and viewing permission
     body: body ? body instanceof FormData ? body : JSON.stringify(body) : undefined,
   });
   const login = async (name) => {
+    const account = db.prepare('SELECT id, role FROM users WHERE email = ?').get(`${name}@example.com`);
+    if (account.role === 'user') return issueFixtureSession(db, account.id, 'test-secret');
     const res = await request('/auth/login', null, 'POST', { email: `${name}@example.com`, password: 'test-password' });
     assert.equal(res.status, 200);
     return res.headers.get('set-cookie').split(';')[0];

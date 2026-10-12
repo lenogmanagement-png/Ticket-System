@@ -6,9 +6,9 @@
 //
 // Env: SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET, and optionally SSO_REDIRECT_URI
 // (defaults to the confirmed published callback in production, or this host in development).
-import { Router } from 'express';
+import { Router } from '../asyncRouter.js';
 import * as client from 'openid-client';
-import db from '../db.js';
+import db from '../runtimeDb.js';
 import { sealPortalToken, openPortalToken } from '../portalToken.js';
 import { clearSessionCookie } from '../sessionStore.js';
 import { ssoRedirectUri, publishedRuntime, deploymentUrl } from '../ssoDeployment.js';
@@ -150,16 +150,20 @@ router.get('/login', async (req, res) => {
 // Find or create the local account for a verified Lenog identity. Returns
 // { user } or { error } for accounts this app has rejected or deleted.
 // Lenog's access grant counts as approval, but never raises a role.
-const linkAccount = db.transaction((issuer, claims) => {
+export const linkAccount = db.transaction(async (issuer, claims) => {
   const email = profileText(claims.email).toLowerCase();
+  if (db.kind === 'postgres') {
+    await db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))')
+      .get(`sso:${email || `${issuer}:${claims.sub}`}`);
+  }
   const profileName = profileText(claims.name) || [profileText(claims.given_name), profileText(claims.family_name)].filter(Boolean).join(' ');
   const name = profileName || email;
 
-  const linked = db
+  const linked = await db
     .prepare('SELECT u.* FROM sso_identities i JOIN users u ON u.id = i.user_id WHERE i.issuer = ? AND i.sub = ?')
     .get(issuer, claims.sub);
   const emailMatches = !linked && email
-    ? db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE LIMIT 2').all(email)
+    ? await db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE LIMIT 2').all(email)
     : [];
   // Older databases enforce case-sensitive uniqueness. Never choose arbitrarily
   // between two legacy accounts that differ only by email capitalization.
@@ -173,40 +177,40 @@ const linkAccount = db.transaction((issuer, claims) => {
     if (!email) return { error: 'no_email' };
     // Retain the existing NOT NULL schema without generating a local password.
     const unusableHash = '!lenog-sso';
-    const { lastInsertRowid } = db
+    const { lastInsertRowid } = await db
       .prepare("INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'user', 'active')")
       .run(name, email, unusableHash);
-    user = db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid);
+    user = await db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid);
   }
 
   if (user.deleted_at) return { error: 'deleted' };
   if (user.status === 'rejected') return { error: 'rejected' };
   // An account already tied to a different Lenog identity is not re-linked by email.
-  if (!linked && db.prepare('SELECT 1 FROM sso_identities WHERE issuer = ? AND user_id = ?').get(issuer, user.id)) {
+  if (!linked && await db.prepare('SELECT 1 FROM sso_identities WHERE issuer = ? AND user_id = ?').get(issuer, user.id)) {
     return { error: 'identity_mismatch' };
   }
 
   // Reject conflicting identities before changing any existing account fields.
   const updateEmail = linked && email && email !== user.email.toLowerCase() && claims.email_verified === true;
-  if (updateEmail && db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, user.id)) {
+  if (updateEmail && await db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, user.id)) {
     return { error: 'identity_mismatch' };
   }
   if (user.status === 'pending') {
-    db.prepare("UPDATE users SET status = 'active', reviewed_by = NULL, reviewed_at = datetime('now') WHERE id = ?")
+    await db.prepare("UPDATE users SET status = 'active', reviewed_by = NULL, reviewed_at = datetime('now') WHERE id = ?")
       .run(user.id);
   }
   if (!linked) {
-    db.prepare('INSERT INTO sso_identities (issuer, sub, user_id) VALUES (?, ?, ?)').run(issuer, claims.sub, user.id);
+    await db.prepare('INSERT INTO sso_identities (issuer, sub, user_id) VALUES (?, ?, ?)').run(issuer, claims.sub, user.id);
   }
   // Refresh Portal profile data without changing local roles or ticket ids.
   if (updateEmail) {
-    db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, user.id);
+    await db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, user.id);
   }
-  db.prepare(`UPDATE users SET name = ?, department = COALESCE(?, department),
+  await db.prepare(`UPDATE users SET name = ?, department = COALESCE(?, department),
     portal_user_id = ?, portal_synced_at = datetime('now') WHERE id = ?`)
     .run(profileName || user.name, profileText(claims[departmentClaim()]) || null,
       Object.hasOwn(claims, userIdClaim()) ? portalUserId(claims) : user.portal_user_id || claims.sub, user.id);
-  return { user: db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) };
+  return { user: await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) };
 });
 
 // Revalidate active API sessions against the Portal every five minutes.
@@ -226,9 +230,9 @@ export async function refreshPortalSession(req, res, next) {
     if (config.serverMetadata().issuer !== portal.issuer) return endSession();
     if (!config.serverMetadata().userinfo_endpoint) return next();
     const profile = await client.fetchUserInfo(config, token, portal.sub);
-    const identity = db.prepare('SELECT user_id FROM sso_identities WHERE issuer = ? AND sub = ?').get(portal.issuer, portal.sub);
+    const identity = await db.prepare('SELECT user_id FROM sso_identities WHERE issuer = ? AND sub = ?').get(portal.issuer, portal.sub);
     if (identity?.user_id !== req.session.userId) return endSession();
-    const result = linkAccount(portal.issuer, profile);
+    const result = await linkAccount(portal.issuer, profile);
     if (result.error) return endSession();
     portal.checkedAt = Date.now();
     req.session.save((error) => error ? res.status(503).json({ error: 'Could not synchronize Portal access. Please try again.' }) : next());
@@ -285,7 +289,7 @@ router.get('/callback', async (req, res) => {
 
   let result;
   try {
-    result = linkAccount(config.serverMetadata().issuer, claims);
+    result = await linkAccount(config.serverMetadata().issuer, claims);
   } catch (error) {
     console.error('Lenog account synchronization failed:', error.code || error.name);
     return fail(res, 'account_sync', pending.returnTo);

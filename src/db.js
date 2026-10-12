@@ -95,7 +95,22 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_sso_identities_user ON sso_identities(user_id);
+  CREATE TABLE submission_receipts (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    submission_key TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    PRIMARY KEY (user_id, submission_key)
+  );
+  CREATE TABLE login_attempts (bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL);
+  CREATE INDEX idx_tickets_updated ON tickets(updated_at DESC, id DESC);
+  CREATE INDEX idx_sessions_expires ON sessions(expires);
+  CREATE INDEX idx_login_attempts_expires ON login_attempts(expires);
 `);
+for (const table of ['tickets', 'ticket_events', 'ticket_comments', 'ticket_attachments', 'submission_receipts']) {
+  db.exec(`CREATE TRIGGER lenog_retain_${table} BEFORE DELETE ON ${table}
+    BEGIN SELECT RAISE(ABORT, 'LENOG ticket records are retained; close tickets instead'); END;`);
+}
 
 // ---------- migrations for databases created before these columns existed ----------
 const ticketCols = new Set(db.prepare('PRAGMA table_info(tickets)').all().map((c) => c.name));

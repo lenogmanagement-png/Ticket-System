@@ -31,16 +31,14 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "PORT=5000 exec node server.js"
+args = "PORT=5000 DATABASE_BACKEND=postgres exec node server.js"
 waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
-# Configure DATABASE_PATH and SQLITE_STORAGE_MODE for verified durable storage
-# in the production environment before publishing; see README.md.
-# Enable published-URL validation even if Replit omits deployment runtime flags.
-# env replaces itself with Node; server.js honors the deployment's PORT.
-run = "env NODE_ENV=production node server.js"
+# Production uses the preserved-data LENOG_DATABASE_URL and LENOG_LAUNCH_ID.
+# No SQLite files or startup migrations are used. See PERSISTENCE_RUNBOOK.txt.
+run = "env NODE_ENV=production DATABASE_BACKEND=postgres node server.js"
 
 [nix]
 channel = "stable-25_05"

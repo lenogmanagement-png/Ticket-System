@@ -1,0 +1,13 @@
+SUPERSEDED — do not use the former accounts-only fresh launch instructions.
+
+The requested policy now retains historical tickets in the live queue.
+Follow PERSISTENCE_RUNBOOK.txt and README.md. db:init:fresh is a compatibility
+alias for the preserving initializer; it now requires --data-from and copies
+all historical business records. Existing PostgreSQL databases have a guarded
+additive upgrade path with exact before/after data verification.
+
+The former runbook is preserved in:
+backups/durability-work-20261012T025422Z/source-before.tar.gz
+
+Prepared changes have NOT been deployed. Production identity, real backup
+storage/scheduling, real restore drill and real Portal sign-in remain pending.

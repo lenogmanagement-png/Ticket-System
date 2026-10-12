@@ -521,9 +521,9 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   })}`, recovered.cookie);
   assert.equal(recoveredCallback.location, '/?view=mine');
   assert.equal((await me(recoveredCallback.cookie)).body.user.id, expiredUserId);
-  // Normal explicit ticket deletion cascades the added comment rows.
-  assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 200);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n, 0);
+  // Tickets and comments remain available after an attempted deletion.
+  assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 409);
+  assert.ok(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n > 0);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });
 
@@ -563,7 +563,7 @@ test(`published callback canonicalizes and provisions an ordinary user in ${scen
   const server = spawn(process.execPath, ['--import', transport, join(root, 'server.js')], {
     env: {
       ...process.env, PORT: String(port), NODE_ENV: runtime, REPLIT_DEPLOYMENT: runtime === 'production' ? '1' : '0',
-      DATABASE_PATH: join(root, 'data/ticketing.db'), SQLITE_STORAGE_MODE: 'durable-single-instance',
+      DATABASE_BACKEND: 'sqlite', DATABASE_PATH: join(root, 'data/ticketing.db'), SQLITE_STORAGE_MODE: 'durable-single-instance',
       SESSION_SECRET: 'published-test-session-secret', SSO_ISSUER: lenog.issuer,
       SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: scenario.callback,
       NODE_TLS_REJECT_UNAUTHORIZED: '0',

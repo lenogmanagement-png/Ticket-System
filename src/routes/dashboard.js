@@ -1,7 +1,8 @@
-import { Router } from 'express';
-import db from '../db.js';
+import { Router } from '../asyncRouter.js';
+import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
 import { STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
+import { pagination, queryText } from '../requestValidation.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -13,42 +14,58 @@ router.get('/options', (req, res) => {
 
 // Aggregated numbers for the dashboard. Plain users get stats for their own
 // tickets only; personnel/admin see everything.
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  const { page, limit, offset } = pagination(req.query, 'register_page');
+  const registerFilter = queryText(req.query.register_filter, 'register_filter', 20) || 'all';
+  const registerQuery = queryText(req.query.register_q, 'register_q');
+  if (!['all', 'open', 'completed'].includes(registerFilter)) throw Object.assign(new Error('Invalid register filter.'), { status: 400 });
   const own = req.user.role === 'user';
   const scope = own ? 'WHERE t.created_by = ?' : 'WHERE 1 = 1';
   const p = own ? [req.user.id] : [];
   const all = (sql) => db.prepare(sql).all(...p);
   const one = (sql) => db.prepare(sql).get(...p);
 
-  const totals = one(`
+  const monthStart = db.kind === 'postgres'
+    ? "to_char(date_trunc('month', timezone('UTC', CURRENT_TIMESTAMP)), 'YYYY-MM-DD HH24:MI:SS')"
+    : "datetime('now', 'start of month')";
+  const elapsedHours = db.kind === 'postgres'
+    ? 'EXTRACT(EPOCH FROM (completed_at::timestamp - created_at::timestamp)) / 3600'
+    : '(julianday(completed_at) - julianday(created_at)) * 24';
+  const totals = await one(`
     SELECT COUNT(*) AS total,
-           SUM(status IN ('New', 'Acknowledged', 'In Progress')) AS open,
-           SUM(status = 'New') AS awaiting,
-           SUM(completed_at IS NOT NULL) AS completed,
-           SUM(completed_at >= datetime('now', 'start of month')) AS completed_this_month,
+           SUM(CASE WHEN status IN ('New', 'Acknowledged', 'In Progress') THEN 1 ELSE 0 END) AS open,
+           SUM(CASE WHEN status = 'New' THEN 1 ELSE 0 END) AS awaiting,
+           SUM(CASE WHEN status IN ('Done', 'Closed') THEN 1 ELSE 0 END) AS completed,
+           SUM(CASE WHEN completed_at >= ${monthStart} THEN 1 ELSE 0 END) AS completed_this_month,
            AVG(CASE WHEN completed_at IS NOT NULL
-                    THEN (julianday(completed_at) - julianday(created_at)) * 24 END) AS avg_hours_to_complete
+                    THEN ${elapsedHours} END) AS avg_hours_to_complete
     FROM tickets t ${scope}
   `);
 
-  const statusRows = all(`SELECT status, COUNT(*) AS n FROM tickets t ${scope} GROUP BY status`);
+  const statusRows = await all(`SELECT status, COUNT(*) AS n FROM tickets t ${scope} GROUP BY status`);
   const byStatus = STATUSES.map((s) => ({
     status: s,
     count: statusRows.find((r) => r.status === s)?.n || 0,
   }));
 
-  const byCategory = all(`
+  const byCategory = await all(`
     SELECT category,
            COUNT(*) AS total,
-           SUM(completed_at IS NOT NULL) AS completed
+           SUM(CASE WHEN status IN ('Done', 'Closed') THEN 1 ELSE 0 END) AS completed
     FROM tickets t ${scope}
     GROUP BY category ORDER BY total DESC
   `);
 
   // Completions per ISO-ish week (weeks start Monday) for the last 12 weeks, zero-filled.
-  const weekRows = all(`
-    SELECT date(completed_at, 'weekday 0', '-6 days') AS week_start, COUNT(*) AS n
-    FROM tickets t ${scope} AND completed_at >= date('now', '-84 days')
+  const weekStart = db.kind === 'postgres'
+    ? "to_char(date_trunc('week', completed_at::timestamp), 'YYYY-MM-DD')"
+    : "date(completed_at, 'weekday 0', '-6 days')";
+  const cutoff = db.kind === 'postgres'
+    ? "to_char(timezone('UTC', CURRENT_TIMESTAMP) - INTERVAL '84 days', 'YYYY-MM-DD')"
+    : "date('now', '-84 days')";
+  const weekRows = await all(`
+    SELECT ${weekStart} AS week_start, COUNT(*) AS n
+    FROM tickets t ${scope} AND completed_at >= ${cutoff}
     GROUP BY week_start
   `);
   const weekly = [];
@@ -65,7 +82,7 @@ router.get('/', (req, res) => {
   // Workload per staff member (who has what open, who finished what).
   const byAssignee = own
     ? []
-    : db
+    : await db
         .prepare(`
           SELECT u.id, u.name,
                  (SELECT COUNT(*) FROM tickets t
@@ -81,7 +98,20 @@ router.get('/', (req, res) => {
 
   // The request register: every inquiry ever submitted, open and completed,
   // most recently active first.
-  const register = all(`
+  let registerScope = scope;
+  const registerParams = [...p];
+  if (registerFilter === 'open') registerScope += " AND t.status IN ('New', 'Acknowledged', 'In Progress')";
+  if (registerFilter === 'completed') registerScope += " AND t.status IN ('Done', 'Closed')";
+  if (registerQuery) {
+    registerScope += ` AND (t.title LIKE ? OR COALESCE(t.department, '') LIKE ? OR t.category LIKE ?
+      OR t.status LIKE ? OR COALESCE(t.resolution_note, '') LIKE ? OR c.name LIKE ?
+      OR COALESCE(a.name, '') LIKE ? OR COALESCE(d.name, '') LIKE ? OR COALESCE(t.location, '') LIKE ?)`;
+    registerParams.push(...Array(9).fill(`%${registerQuery}%`));
+  }
+  const registerJoins = `FROM tickets t JOIN users c ON c.id = t.created_by
+    LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by`;
+  const { total: registerTotal } = await db.prepare(`SELECT count(*) AS total ${registerJoins} ${registerScope}`).get(...registerParams);
+  const register = await db.prepare(`
     SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status,
            t.created_at, t.updated_at, t.completed_at, t.resolution_note,
            c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
@@ -89,11 +119,13 @@ router.get('/', (req, res) => {
     JOIN users c ON c.id = t.created_by
     LEFT JOIN users a ON a.id = t.assigned_to
     LEFT JOIN users d ON d.id = t.completed_by
-    ${scope}
+    ${registerScope}
     ORDER BY t.updated_at DESC, t.id DESC
-  `);
+    LIMIT ? OFFSET ?
+  `).all(...registerParams, limit, offset);
 
-  res.json({ scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, register });
+  res.json({ scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, register,
+    pagination: { page, limit, total: registerTotal, pages: Math.max(1, Math.ceil(registerTotal / limit)) } });
 });
 
 export default router;
