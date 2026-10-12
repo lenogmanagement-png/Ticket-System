@@ -541,6 +541,8 @@ test(`published callback canonicalizes and provisions an ordinary user in ${scen
     cpSync(new URL(`../${file}`, import.meta.url), join(root, file), { recursive: true });
   }
   symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
+  const { default: fixtureDb } = await import(pathToFileURL(join(root, 'src/db.js')));
+  fixtureDb.close();
   const clientId = 'published-ticketing-test';
   const clientSecret = 'published-test-secret';
   const lenog = await startMockLenog(root, { clientId, clientSecret, publicIssuer: 'https://mock-portal.example/api' });
@@ -561,6 +563,7 @@ test(`published callback canonicalizes and provisions an ordinary user in ${scen
   const server = spawn(process.execPath, ['--import', transport, join(root, 'server.js')], {
     env: {
       ...process.env, PORT: String(port), NODE_ENV: runtime, REPLIT_DEPLOYMENT: runtime === 'production' ? '1' : '0',
+      DATABASE_PATH: join(root, 'data/ticketing.db'), SQLITE_STORAGE_MODE: 'durable-single-instance',
       SESSION_SECRET: 'published-test-session-secret', SSO_ISSUER: lenog.issuer,
       SSO_CLIENT_ID: clientId, SSO_CLIENT_SECRET: clientSecret, SSO_REDIRECT_URI: scenario.callback,
       NODE_TLS_REJECT_UNAUTHORIZED: '0',

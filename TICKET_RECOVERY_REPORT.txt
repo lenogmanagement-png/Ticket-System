@@ -1,0 +1,116 @@
+LENOG Ticketing System — interruption audit and recovery
+Verified 2026-10-12 UTC
+
+State found before making changes
+
+Git branch: main. HEAD: 4e3d8e2414a0c185ba021162da17013295ec885a,
+"Published your App", 2026-10-09 04:43:29 UTC. The recent published commits
+contain SSO callback, browser navigation and deployment-readiness changes.
+There were no staged changes and no later recovery commit in the local history.
+
+Eight tracked files already had saved, uncommitted changes:
+  .gitignore
+  public/js/app.js
+  public/js/submitted.js
+  server.js
+  src/db.js
+  src/sessionStore.js
+  test/deployment-readiness.test.js
+  test/lenog-sso.test.js
+Three new files were already saved but untracked:
+  scripts/recover-tickets.py
+  src/storageConfig.js
+  test/ticket-recovery.test.js
+
+Those changes disable API caching, check database readability on /healthz,
+require explicit production storage configuration, refuse missing production
+databases and incompatible existing schemas, and avoid automatic schema or
+historical-data migrations on restart. The recovery script defaults to dry-run
+and inserts missing records only, with identity/conflict/integrity checks,
+transaction rollback and an exclusive new pre-recovery backup on application.
+These are implementations saved on disk, not evidence of a production rollout.
+
+Earlier investigation artifacts survived in:
+  backups/ticket-investigation-20261012T004506Z/
+Its consistent backup and raw database/WAL copies contained zero tickets.
+Only the current Codex session was indexed and available in the session logs.
+Available Replit workflow logs reported startup on port 5000, but did not contain
+a prior recovery transcript. No earlier test completion or interruption cause
+could be established from those logs. No recovery had been applied to the
+workspace database when inspected: it had zero tickets and zero ticket events.
+
+Historical data located
+
+  backups/ticketing-pre-migration-20261006.db
+  9 tickets: IDs 1, 2, 5, 6, 7, 8, 9, 10, 11.
+  29 ticket events; no ticket attachments; no comments table in that older schema.
+  12 source users. All matched existing target account IDs and stable identities.
+Both source and current databases passed integrity and foreign-key checks.
+The old database does not establish whether newer employee submissions existed
+in another deployment. The reason the workspace tickets disappeared remains
+unproven. The dashboard's zero was consistent with an actually empty table.
+
+Work safely completed in this continuation
+
+Preserved all pre-existing source files byte-for-byte and saved their archive,
+hashes, Git patches, status and recent history in:
+  backups/restart-verification-20261012T005351Z/
+The archive includes the unfinished and untracked source files as found.
+
+All 21 existing tests passed against temporary databases. Added and passed:
+  test/dashboard-recovery.test.js
+It verifies the real dashboard route before/after recovery, an older source
+schema, retained former-employee history, staff totals and employee ownership
+scopes. No workspace account or ticket was created by those tests.
+
+Applied the existing insert-only recovery script to data/ticketing.db after a
+successful dry-run. Inserted exactly 9 tickets and 29 events. Preserved all
+existing accounts, sessions, SSO links, comments and attachment records.
+Restored fields exactly match the source; no IDs were reassigned and no deleted
+accounts were reactivated. A repeat dry-run reports zero remaining inserts.
+
+New consistent database snapshots:
+  backups/restart-verification-20261012T005351Z/pre-recovery.db
+  backups/restart-verification-20261012T005351Z/post-recovery-consistent.db
+Pre-recovery SHA-256:
+  acc493ecd085c21c23c3279a71075277192e1d2df17e5a51b3d6a69baf02f901
+Additional checks and snapshot hashes are saved in verification.json there.
+
+Verified current counts: users 14, tickets 9, ticket_events 29, sessions 3,
+sso_identities 2, ticket_comments 0, ticket_attachments 0.
+Final database integrity: ok. Foreign-key violations: none.
+
+Executed the actual dashboard route against an isolated copy of the recovered
+workspace data. Active admin ID 14 receives all 9 tickets, including 2 open and
+7 completed, with all 9 entries in the request register. Active ordinary user
+ID 13 still receives zero because none of these historical tickets belong to
+that account. Employee views remain limited to their original local owner IDs.
+The existing live workspace process uses this same data/ticketing.db path.
+
+No reset, revert, rebuild, seed, source replacement, deployment or app restart
+was performed. Original unfinished source changes remain uncommitted; this
+continuation adds only this report and the dashboard regression test.
+
+Remaining work and limits
+
+The published Replit app may use an independent, ephemeral database. Its data
+and runtime storage configuration have not been accessed or recovered here.
+Workspace recovery is not evidence of production recovery. Obtain the actual
+production database or a consistent backup before attempting recovery there;
+validate ownership and conflicts against that database, never replace it with
+the workspace copy.
+
+The saved production guard now requires an absolute DATABASE_PATH pointing to
+an existing compatible database and SQLITE_STORAGE_MODE=durable-single-instance.
+The mode string is an operator declaration, not proof of storage durability.
+Verify an actual persistent volume and single app instance before setting it.
+If the hosting environment cannot provide that arrangement, shared durable
+storage requires a separate migration. Publishing the guard with these settings
+missing will refuse startup. No production setting was changed in this session.
+
+README.md still describes automatic startup migrations and the default local
+database path; those descriptions predate the saved recovery safeguards.
+No prior source documentation was edited during this preservation-focused run.
+
+Original source work, recovery tools and tests still need review/commit. The
+historical record recovery is complete for the verified workspace backup only.

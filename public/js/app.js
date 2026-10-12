@@ -14,6 +14,7 @@ async function api(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
+    cache: 'no-store',
     headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });

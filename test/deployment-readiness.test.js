@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
 import { PUBLISHED_SSO_CALLBACK } from '../src/ssoDeployment.js';
 
 test('production startup passes publishing probes even when LENOG is unavailable', { timeout: 15000 }, async (t) => {
@@ -15,6 +16,8 @@ test('production startup passes publishing probes even when LENOG is unavailable
     cpSync(new URL(`../${file}`, import.meta.url), join(root, file), { recursive: true });
   }
   symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
+  const { default: fixtureDb } = await import(pathToFileURL(join(root, 'src/db.js')));
+  fixtureDb.close();
 
   const listener = createServer();
   listener.listen(0, '127.0.0.1');
@@ -30,6 +33,7 @@ test('production startup passes publishing probes even when LENOG is unavailable
     cwd: root,
     env: {
       ...process.env, NODE_ENV: 'development', REPLIT_DEPLOYMENT: '0', PORT: String(port),
+      DATABASE_PATH: join(root, 'data/ticketing.db'), SQLITE_STORAGE_MODE: 'durable-single-instance',
       SSO_REDIRECT_URI: '',
       SESSION_SECRET: 'isolated-readiness-test',
       SSO_ISSUER: 'https://unavailable-lenog.invalid',

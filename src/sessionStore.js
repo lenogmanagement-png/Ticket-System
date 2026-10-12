@@ -3,14 +3,6 @@
 import session from 'express-session';
 import db from './db.js';
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS sessions (
-    sid     TEXT PRIMARY KEY,
-    expires INTEGER NOT NULL,
-    data    TEXT NOT NULL
-  );
-`);
-
 const Store = session.Store;
 
 const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;

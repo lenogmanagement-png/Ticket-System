@@ -20,7 +20,13 @@ app.set('trust proxy', 1);
 
 // A readiness endpoint must never start SSO or depend on a browser session.
 app.get('/healthz', (_req, res) => {
+  db.prepare('SELECT id FROM tickets LIMIT 1').get();
   res.set('Cache-Control', 'no-store').status(200).json({ status: 'ok' });
+});
+
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
 });
 
 app.use(express.json());

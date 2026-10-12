@@ -1,17 +1,29 @@
 import Database from 'better-sqlite3';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { mkdirSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
+import { storageConfig } from './storageConfig.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const dataDir = join(__dirname, '..', 'data');
-mkdirSync(dataDir, { recursive: true });
+const { production, databasePath } = storageConfig(process.env, join(__dirname, '..', 'data', 'ticketing.db'));
+const existing = existsSync(databasePath);
+if (!existing && production) {
+  throw new Error('Configured production database does not exist. Startup refused; no database was created.');
+}
+if (!existing) mkdirSync(dirname(databasePath), { recursive: true });
 
-const db = new Database(join(dataDir, 'ticketing.db'));
-db.pragma('journal_mode = WAL');
+const db = new Database(databasePath, { fileMustExist: existing || production });
 db.pragma('foreign_keys = ON');
 
+// Initialize only a new development/test database. Existing databases are never
+// migrated or backfilled on restart; upgrades require a separately approved step.
+if (!existing) {
 db.exec(`
+  CREATE TABLE IF NOT EXISTS sessions (
+    sid TEXT PRIMARY KEY,
+    expires INTEGER NOT NULL,
+    data TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT NOT NULL,
@@ -127,5 +139,27 @@ db.transaction(() => {
      WHERE status IN ('Done', 'Closed') AND completed_at IS NULL;
   `);
 })();
+}
+
+// Fail clearly on a wrong or old database instead of serving an empty dashboard
+// or silently changing its schema. These checks only inspect schema metadata.
+const requiredColumns = {
+  users: ['id', 'name', 'email', 'password_hash', 'role', 'status', 'reviewed_by', 'reviewed_at', 'deleted_at', 'created_at', 'department', 'portal_user_id', 'portal_synced_at'],
+  tickets: ['id', 'title', 'description', 'status', 'created_by', 'assigned_to', 'created_at', 'updated_at', 'location', 'department', 'category', 'priority', 'completed_at', 'completed_by', 'resolution_note'],
+  ticket_events: ['id', 'ticket_id', 'action', 'from_status', 'to_status', 'actor_id', 'note', 'created_at'],
+  ticket_comments: ['id', 'ticket_id', 'author_id', 'body', 'created_at'],
+  ticket_attachments: ['ticket_id', 'name', 'mime_type', 'size', 'data'],
+  sso_identities: ['issuer', 'sub', 'user_id', 'created_at'],
+  sessions: ['sid', 'expires', 'data'],
+};
+for (const [table, columns] of Object.entries(requiredColumns)) {
+  const present = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
+  if (columns.some(column => !present.has(column))) {
+    db.close();
+    throw new Error(`Database schema is incompatible: ${table}. Startup refused without changing records or applying migrations.`);
+  }
+}
+db.pragma('journal_mode = WAL');
+db.pragma('synchronous = FULL');
 
 export default db;

@@ -45,7 +45,7 @@ async function load() {
     box.innerHTML = '<p class="error">No ticket specified.</p>';
     return;
   }
-  const res = await fetch(`/api/tickets/${id}`);
+  const res = await fetch(`/api/tickets/${id}`, { cache: 'no-store' });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     const returnTo = location.pathname + location.search;
