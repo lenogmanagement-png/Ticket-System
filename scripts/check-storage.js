@@ -10,14 +10,14 @@ if ((process.env.DATABASE_BACKEND || 'postgres') === 'postgres') {
     db = (await import('../src/runtimeDb.js')).default;
     await db.ready();
     const { tickets } = await db.prepare('SELECT count(*) AS tickets FROM tickets').get();
-    console.log(JSON.stringify({ status: 'ok', backend: 'postgres', tickets,
+    console.log(JSON.stringify({ status: 'ok', backend: 'postgres', storageMode: db.storageMode, tickets,
       schema: 'compatible', readonly: true,
       environment: process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT)
         ? 'production' : 'development' }));
     console.log('PostgreSQL does not require DATABASE_PATH or SQLITE_STORAGE_MODE. This check verifies only the connected database.');
   } catch (error) {
     console.error('PostgreSQL storage check failed:', error.code || error.message);
-    console.error('For a fresh production database use the guarded db:init:fresh tool. Never migrate an existing production database without approval.');
+    console.error('For Replit-managed storage apply the development schema, then publish. Custom databases use the guarded preservation tools. No production migrations were run.');
     process.exitCode = 1;
   } finally {
     await db?.close();

@@ -1,5 +1,23 @@
 import pg from 'pg';
 import { targetId } from '../src/launchTarget.js';
+if (!process.env.LENOG_DATABASE_URL) {
+  let db;
+  try {
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret-change-me') {
+      throw new Error('A persistent session signing secret is required.');
+    }
+    process.env.NODE_ENV = 'production'; process.env.DATABASE_BACKEND = 'postgres';
+    db = (await import('../src/runtimeDb.js')).default;
+    await db.ready();
+    const counts = await db.prepare('SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM tickets) AS tickets').get();
+    console.log(JSON.stringify({ ready: true, storageMode: db.storageMode, ...counts,
+      schema: 'compatible', readonly: true, launchMarkerRequired: false,
+      externalBackupAndLivePortalNotVerified: true }));
+  } catch (error) {
+    console.error('Managed database check failed:', error.code || error.message);
+    process.exitCode = 1;
+  } finally { await db?.close(); }
+} else {
 const identity = targetId(process.env.LENOG_DATABASE_URL);
 if (!process.env.LENOG_LAUNCH_ID || !process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret-change-me') {
   throw new Error('Launch identity and a persistent session signing secret are required.');
@@ -20,3 +38,4 @@ try {
     livePortalAndReplitDeploymentStillRequireVerification: true }));
 } catch (error) { console.error('Launch check failed:', error.code || error.message); process.exitCode = 1; }
 finally { await pool.end(); }
+}

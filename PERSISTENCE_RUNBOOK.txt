@@ -1,5 +1,18 @@
 LENOG preservation rollout — durable-ticket-retention-v1
 
+DEFAULT MANAGED PUBLISHING PATH
+The app now accepts Replit's production DATABASE_URL without LENOG_DATABASE_URL,
+LENOG_LAUNCH_ID, custom role provisioning or a custom database launch marker.
+Apply schema to DEVELOPMENT with npm run db:push; Publishing synchronizes the
+managed production schema. Do not run initialization/upgrade DDL against a
+managed production database or add migrations to the production start/build.
+Keep SESSION_SECRET and SSO settings stable. Verify /, /healthz and Portal login
+after publishing. Ticket deletion remains disabled in the API and managed
+runtime; custom SQL triggers/roles remain optional additional controls.
+No live dataset was replaced. Copy/overwrite-data options require explicit
+approval of the source dataset; workspace backups are not live backups.
+The custom-target instructions below apply only when LENOG_DATABASE_URL is set.
+
 STATE: Prepared repository changes. Production rollout NOT performed.
 Replit integration is not connected. Actual production database identity and
 backend version, real storage/schedule and live Portal browser login are pending.

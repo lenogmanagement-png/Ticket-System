@@ -30,11 +30,17 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   const pgData = join(root, 'postgres');
   const pgPort = await freePort(); const appPort = await freePort();
   let server;
+  let managedServer;
+  let managedPool;
   let running = false;
   let pool;
   const pgStart = () => { run('pg_ctl', ['-D', pgData, '-l', join(root, 'postgres.log'), '-o', `-p ${pgPort} -h 127.0.0.1 -k ${root}`, '-w', 'start']); running = true; };
   const pgStop = () => { run('pg_ctl', ['-D', pgData, '-m', 'fast', '-w', 'stop']); running = false; };
   t.after(async () => {
+    if (managedServer && managedServer.exitCode === null) {
+      const exited = once(managedServer, 'exit'); managedServer.kill(); await exited;
+    }
+    await managedPool?.end();
     if (server && server.exitCode === null) { server.kill(); await once(server, 'exit'); }
     await pool?.end();
     if (running) pgStop();
@@ -44,8 +50,50 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   pgStart();
   const baseUrl = `postgresql://lenogtest@127.0.0.1:${pgPort}/`;
   const admin = new pg.Pool({ connectionString: baseUrl + 'postgres' });
-  try { await admin.query('CREATE DATABASE lenog_fresh'); await admin.query('CREATE DATABASE lenog_restore'); await admin.query('CREATE DATABASE lenog_drill'); await admin.query('CREATE DATABASE lenog_upgrade'); } finally { await admin.end(); }
+   try { await admin.query('CREATE DATABASE lenog_fresh'); await admin.query('CREATE DATABASE lenog_restore'); await admin.query('CREATE DATABASE lenog_drill'); await admin.query('CREATE DATABASE lenog_upgrade'); await admin.query('CREATE DATABASE lenog_managed'); } finally { await admin.end(); }
   const url = baseUrl + 'lenog_fresh';
+  // Replit supplies DATABASE_URL and synchronizes the base schema. This path
+  // must start with a platform-owned role and without custom launch/audit tables.
+  const managedUrl = baseUrl + 'lenog_managed';
+  managedPool = new pg.Pool({ connectionString: managedUrl });
+  await managedPool.query(readFileSync(join(cwd, 'schema/postgres.sql'), 'utf8'));
+  await managedPool.query("INSERT INTO users(id,name,email,password_hash,role) VALUES (1,'Managed Admin','managed@example.test','!sso','admin'); INSERT INTO tickets(id,title,description,created_by) VALUES (42,'Keep managed history','Preserve fields',1)");
+  const managedRows = (await managedPool.query('SELECT * FROM tickets')).rows;
+  const managedSchema = (await managedPool.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name")).rows;
+  const managedCookie = sessionFixture(1, 'managed-test-session-secret');
+  await managedPool.query('INSERT INTO sessions(sid,expires,data) VALUES ($1,$2,$3)', [managedCookie.sid, managedCookie.expires, managedCookie.data]);
+  const managedPort = await freePort();
+  const managedEnv = { ...process.env, NODE_ENV: 'production', REPLIT_DEPLOYMENT: '1',
+    DATABASE_BACKEND: 'postgres', DATABASE_URL: managedUrl,
+    LENOG_DATABASE_URL: '', LENOG_LAUNCH_ID: '', DATABASE_PATH: '', SQLITE_STORAGE_MODE: '',
+    PORT: String(managedPort), SESSION_SECRET: 'managed-test-session-secret',
+    SSO_ISSUER: 'https://unavailable-portal.invalid', SSO_CLIENT_ID: 'test', SSO_CLIENT_SECRET: 'test' };
+  const managedRun = readFileSync(join(cwd, '.replit'), 'utf8').split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1].split(' ');
+  managedServer = spawn(managedRun[0], managedRun.slice(1), { cwd, env: managedEnv, stdio: ['ignore', 'pipe', 'pipe'] });
+  let managedErrors = '';
+  managedServer.stderr.on('data', chunk => { managedErrors += chunk; });
+  await new Promise((accept, reject) => {
+    managedServer.stdout.once('data', accept);
+    managedServer.once('error', reject);
+    managedServer.once('exit', code => reject(new Error(`Managed startup failed ${code}: ${managedErrors}`)));
+  });
+  for (const path of ['/', '/livez', '/healthz']) {
+    const response = await fetch(`http://127.0.0.1:${managedPort}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
+    assert.equal(response.status, 200); assert.equal(response.headers.get('location'), null);
+  }
+  const noDelete = await fetch(`http://127.0.0.1:${managedPort}/api/tickets/42`, {
+    method: 'DELETE', headers: { Cookie: managedCookie.cookie }, signal: AbortSignal.timeout(5000) });
+  assert.equal(noDelete.status, 409);
+  run(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict'; import db from './src/runtimeDb.js';
+    await db.ready(); assert.equal(db.storageMode, 'replit-managed');
+    await assert.rejects(db.prepare('DELETE FROM public.tickets WHERE id = ?').run(42), {code:'TICKET_RETENTION'});
+    await db.close();`], managedEnv);
+  assert.deepEqual((await managedPool.query('SELECT * FROM tickets')).rows, managedRows);
+  assert.deepEqual((await managedPool.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name")).rows, managedSchema);
+  const managedExited = once(managedServer, 'exit'); managedServer.kill(); await managedExited;
+  managedServer = undefined;
+  await managedPool.end(); managedPool = undefined;
   // Existing PostgreSQL upgrades preserve exact rows and are repeatable.
   const upgradeUrl = baseUrl + 'lenog_upgrade';
   const existing = new pg.Pool({ connectionString: upgradeUrl });

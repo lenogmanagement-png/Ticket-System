@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS } from './databaseSchema.js';
 import { postgresSql } from './postgresSql.js';
 import { targetId } from './launchTarget.js';
+import { postgresTarget, protectManagedRecords } from './postgresTarget.js';
 
 const production = process.env.NODE_ENV === 'production'
   || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT);
@@ -11,21 +12,14 @@ if (!['postgres', 'sqlite'].includes(kind)) throw new Error('Unsupported DATABAS
 const context = new AsyncLocalStorage();
 let pool;
 let sqlite;
+let storageMode = 'sqlite';
 if (kind === 'postgres') {
   const { default: pg } = await import('pg');
   pg.types.setTypeParser(20, Number); // counts and millisecond session expiry
   pg.types.setTypeParser(1700, Number); // aggregate averages
   pg.types.setTypeParser(1082, value => value); // date-only JSON values
-  const connectionString = production ? process.env.LENOG_DATABASE_URL : (process.env.LENOG_DATABASE_URL || process.env.DATABASE_URL);
-  if (production && (!connectionString || !process.env.LENOG_LAUNCH_ID)) {
-    throw new Error('Fresh production launch requires LENOG_DATABASE_URL and LENOG_LAUNCH_ID. Existing DATABASE_URL was not used.');
-  }
-  targetId(connectionString);
-  const databaseUrl = new URL(connectionString);
-  if (production && !['127.0.0.1', 'localhost', '[::1]'].includes(databaseUrl.hostname)
-      && databaseUrl.searchParams.get('sslmode') !== 'verify-full') {
-    throw new Error('Remote production PostgreSQL requires sslmode=verify-full and a trusted provider certificate.');
-  }
+  const { connectionString, mode } = postgresTarget(process.env, production);
+  storageMode = mode;
   pool = new pg.Pool({ connectionString, max: 10,
     options: '-c search_path=public -c synchronous_commit=on',
     connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000, statement_timeout: 10000 });
@@ -47,8 +41,10 @@ function sqliteExclusive(operation) {
 
 const db = {
   kind,
+  storageMode,
   prepare(sql) {
     const query = async (operation, values) => {
+      if (storageMode === 'replit-managed') protectManagedRecords(sql);
       if (pool && operation === 'run' && context.getStore()?.actorId && !context.getStore()?.client) {
         return db.transaction(() => query(operation, values))();
       }
@@ -111,7 +107,7 @@ const db = {
       }
       return;
     }
-    if (production) {
+    if (production && storageMode === 'custom') {
       const { rows: privileges } = await pool.query(`SELECT rolsuper, rolcreatedb, rolcreaterole,
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
           WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
@@ -148,7 +144,7 @@ const db = {
       "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()");
     for (const [table, columns] of Object.entries({ ...REQUIRED_COLUMNS, ...OPERATIONAL_COLUMNS })) {
       if (columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))) {
-        throw new Error(`PostgreSQL schema missing required columns in ${table}. Install the reviewed preservation schema offline; startup never changes schema.`);
+        throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
       }
     }
     await pool.query('SELECT 1');

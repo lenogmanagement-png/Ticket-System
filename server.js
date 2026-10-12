@@ -124,13 +124,16 @@ app.use((error, _req, res, next) => {
 });
 
 try { await db.ready(); } catch (error) {
-  console.error('Database startup failed:', error.code || error.name, 'Check the preserved-data launch configuration and schema. No migrations were attempted.');
+  console.error('Database startup failed:', error.code || error.name,
+    db.storageMode === 'replit-managed'
+      ? 'Check the managed production database and Publish schema synchronization. No migrations were attempted.'
+      : 'Check the preserved-data launch configuration and schema. No migrations were attempted.');
   await db.close();
   process.exit(1);
 }
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Ticketing system running on http://localhost:${PORT}`);
-  console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind}`);
+  console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind} storage ${db.storageMode}`);
 });
 
 let stopping = false;

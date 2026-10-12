@@ -36,8 +36,8 @@ waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
-# Production uses the preserved-data LENOG_DATABASE_URL and LENOG_LAUNCH_ID.
-# No SQLite files or startup migrations are used. See PERSISTENCE_RUNBOOK.txt.
+# Production defaults to Replit-managed DATABASE_URL; no custom launch marker is required.
+# Publishing synchronizes schema. No SQLite files or startup migrations are used.
 run = "env NODE_ENV=production DATABASE_BACKEND=postgres node server.js"
 
 [nix]

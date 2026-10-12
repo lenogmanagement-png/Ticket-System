@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 
 if (process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT)) {
-  throw new Error('Schema changes are development-only. Use the guarded fresh initializer for a new production database; existing production requires separate approval.');
+  throw new Error('Schema changes are development-only. Replit Publishing synchronizes managed production schema; never run this in production.');
 }
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {

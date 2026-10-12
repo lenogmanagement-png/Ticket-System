@@ -1,3 +1,4 @@
 - [Managed workflow state](managed-workflow-state.md) — Distinguish an app crash from a workflow marked failed while its server process remains reachable.
 - [Publish readiness and SSO](publish-readiness-sso.md) — Publishing follows HTTP redirects; keep its readiness response independent of external sign-in.
 - [Published filesystem durability](published-filesystem-durability.md) — Reserved VM is not a durable SQLite fix; published files reset on republishing.
+- [Production-mode checks](production-mode-checks.md) — Runtime production flags in the workspace do not select or verify the published database.

@@ -10,11 +10,11 @@ The actual published database, deployed backend version, real external backup de
 
 ## Ticket retention
 
-Historical tickets remain in the live queue under their original owners and statuses. Tickets do not expire or disappear on completion or closure. Closing a ticket retains its database row, history, comments, image and dashboard entry. Permanent ticket deletion is disabled in the API and interface. PostgreSQL DELETE/TRUNCATE safeguards protect ticket records, and the web database role has no corresponding privileges. Database administrators still require appropriate operational controls and backups.
+Historical tickets remain in the live queue under their original owners and statuses. Tickets do not expire or disappear on completion or closure. Closing a ticket retains its database row, history, comments, image and dashboard entry. Permanent ticket deletion is disabled in the API and interface. The managed runtime also rejects destructive SQL against retained records. Custom databases additionally use database triggers and a restricted web role. Database administrators still require appropriate operational controls and backups.
 
 Submitting a ticket commits the ticket, initial event, optional image and submission receipt in one transaction. The frontend sends an `Idempotency-Key` and retains it for an unchanged retry, so a lost response does not create a second ticket. The same key with different details returns 409. Other API clients should also supply a unique key for each submission.
 
-Process restarts and replacement application filesystems use the same explicitly configured database. Startup never creates production tables, imports data, seeds accounts or clears tickets. It refuses a missing/wrong launch marker or incomplete schema rather than falling back to an empty local database.
+Process restarts and replacement application filesystems use the same persistent database. Startup never creates production tables, imports data, seeds accounts or clears tickets. It validates the required schema without falling back to a local database. Custom databases also require the matching launch marker; Replit-managed databases do not.
 
 ## Roles and workflow
 
@@ -53,9 +53,9 @@ The separate Portal must provide system grants and stable subject/profile claims
 | Variable | Purpose |
 |---|---|
 | `DATABASE_BACKEND=postgres` | Both Preview and published start commands select PostgreSQL |
-| `DATABASE_URL` | Development database only; never a production fallback |
-| `LENOG_DATABASE_URL` | Explicit production target; use a restricted non-owner web role and provider TLS |
-| `LENOG_LAUNCH_ID` | Stable identifier matching the database launch marker |
+| `DATABASE_URL` | Replit-supplied database connection for the current environment, including managed production |
+| `LENOG_DATABASE_URL` | Optional explicit custom database target; enables the custom launch/role/TLS safeguards |
+| `LENOG_LAUNCH_ID` | Required only with a custom production target; not needed for Replit-managed publishing |
 | `NODE_ENV=production` | Enables production launch, callback and credential checks |
 | `SESSION_SECRET` | Strong persistent session-signing/token-encryption secret |
 | `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` | LENOG OIDC configuration |
@@ -64,11 +64,31 @@ The separate Portal must provide system grants and stable subject/profile claims
 | `SSO_USER_ID_CLAIM`, `SSO_DEPARTMENT_CLAIM` | Optional profile claim overrides |
 | `PORT` | Hosting-provided port, default 5000 |
 
-Remote production PostgreSQL requires `sslmode=verify-full` and a trusted provider certificate. The web role must not be superuser, database/table owner, or able to create roles/databases. Use owner credentials only for explicit maintenance. [schema/runtime-grants.sql](schema/runtime-grants.sql) gives example app/backup grants.
+Replit-managed connections retain the platform-supplied connection/TLS configuration. Custom remote production PostgreSQL requires `sslmode=verify-full`, a trusted provider certificate and a restricted non-owner web role. Use owner credentials only for explicit custom maintenance. [schema/runtime-grants.sql](schema/runtime-grants.sql) gives example custom app/backup grants.
 
 `DATABASE_PATH` and `SQLITE_STORAGE_MODE` are legacy SQLite settings, not PostgreSQL durability controls. Changing a Replit deployment type or setting a mode string does not establish persistent SQLite storage.
 
 ## Startup and diagnostics
+
+### Replit-managed publishing (default)
+
+1. Enable/use the managed production database in Publishing. Replit supplies its
+   production `DATABASE_URL`; no custom connection or launch ID is needed.
+2. Apply schema changes to development with `npm run db:push`. Publishing
+   synchronizes the production schema. Never run schema changes at app startup
+   or in the production build command.
+3. Keep production `SESSION_SECRET` and the existing SSO settings stable.
+4. Publish and verify `/`, `/healthz` and Portal sign-in. `npm run check:launch`
+   checks the connected environment; running it in Preview does not certify live
+   production records.
+
+Publishing schema is not approval to overwrite production data. Do not choose
+the Publishing overwrite/copy-data option unless the source dataset has been
+verified and approved. The restored development dataset remains workspace-only;
+this release does not transfer it into production or replace live records.
+
+The custom database launch/backup/restore procedures below are optional. They
+are not prerequisites for the default managed publishing path.
 
 - `npm start`: PostgreSQL; development uses the development target.
 - `.replit` Preview: PostgreSQL on port 5000.
