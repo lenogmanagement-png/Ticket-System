@@ -12,6 +12,7 @@ import http from 'node:http';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { PUBLISHED_SSO_CALLBACK } from '../src/ssoDeployment.js';
+import { PROTECTED_PORTAL_IDENTITY } from '../src/protectedAdmin.js';
 
 const ONE_DAY_MS = 1000 * 60 * 60 * 24;
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
@@ -147,6 +148,10 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const clientId = 'ticketing-test';
   const clientSecret = 'test-client-secret';
   const lenog = await startMockLenog(root, { clientId, clientSecret });
+  // Redirect only the isolated fixture's pinned issuer to the mock provider.
+  const protectionFile = join(root, 'src/protectedAdmin.js');
+  writeFileSync(protectionFile, readFileSync(protectionFile, 'utf8').replace(
+    JSON.stringify(PROTECTED_PORTAL_IDENTITY.issuer).slice(1, -1), lenog.issuer));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
 
@@ -521,6 +526,36 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   })}`, recovered.cookie);
   assert.equal(recoveredCallback.location, '/?view=mine');
   assert.equal((await me(recoveredCallback.cookie)).body.user.id, expiredUserId);
+
+  // Bootstrap the designated owner when the database has no active Admin.
+  db.prepare("UPDATE users SET role='user' WHERE role='admin'").run();
+  const owner = await signIn({ sub: PROTECTED_PORTAL_IDENTITY.sub, email: 'owner@example.com',
+    email_verified: true, name: 'Adam Fabian Evaritus' });
+  const ownerUser = (await me(owner.cookie)).body.user;
+  assert.equal(ownerUser.role, 'admin');
+  assert.notEqual(ownerUser.id, 13, 'Portal identity protection works with different database IDs');
+  assert.equal((await request('/users', owner.cookie)).status, 200);
+  for (const role of ['user', 'personnel']) {
+    assert.equal((await request(`/users/${ownerUser.id}/role`, owner.cookie, 'PATCH', { role })).status, 409);
+  }
+  assert.equal((await request(`/users/${ownerUser.id}/status`, owner.cookie, 'PATCH', { status: 'rejected' })).status, 409);
+  assert.equal((await request(`/users/${ownerUser.id}`, owner.cookie, 'DELETE')).status, 409);
+  const impostor = await signIn({ sub: 'unrelated-owner-name', email: 'unrelated-owner@example.com',
+    email_verified: true, name: 'Adam Fabian Evaritus', role: 'admin' });
+  assert.equal((await me(impostor.cookie)).body.user.role, 'user');
+  assert.equal((await request('/users', impostor.cookie)).status, 403);
+  const ownerTicketResponse = await request('/tickets', impostor.cookie, 'POST', { ...inquiry, department: 'HR' });
+  assert.equal(ownerTicketResponse.status, 201);
+  const ownerTicket = (await ownerTicketResponse.json()).ticket;
+  for (const action of ['acknowledge', 'start', 'complete']) {
+    assert.equal((await request(`/tickets/${ownerTicket.id}/${action}`, owner.cookie, 'POST', {})).status, 200);
+  }
+  db.prepare("UPDATE users SET role='user',status='rejected',deleted_at=datetime('now') WHERE id=?").run(ownerUser.id);
+  const ownerRecovery = await signIn({ sub: PROTECTED_PORTAL_IDENTITY.sub, email: 'owner@example.com', email_verified: true });
+  assert.equal((await me(ownerRecovery.cookie)).body.user.role, 'admin');
+  assert.deepEqual(db.prepare('SELECT role,status,deleted_at FROM users WHERE id=?').get(ownerUser.id),
+    { role: 'admin', status: 'active', deleted_at: null });
+  db.prepare("UPDATE users SET role='admin' WHERE id=?").run((await me(admin.cookie)).body.user.id);
   // Tickets and comments remain available after an attempted deletion.
   assert.equal((await request(`/tickets/${ticket.id}`, admin.cookie, 'DELETE')).status, 409);
   assert.ok(db.prepare('SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = ?').get(ticket.id).n > 0);

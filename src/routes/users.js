@@ -2,7 +2,7 @@ import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireRole } from '../middleware.js';
 import { ticketId, objectBody } from '../requestValidation.js';
-import { isProtectedAdmin, PROTECTED_ADMIN_MESSAGE } from '../protectedAdmin.js';
+import { isProtectedAdmin, PROTECTED_ADMIN_MESSAGE, PROTECTED_PORTAL_IDENTITY } from '../protectedAdmin.js';
 
 const router = Router();
 router.use(requireRole('admin'));
@@ -23,6 +23,11 @@ const activeAdmins = async () =>
   (await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active' AND deleted_at IS NULL").get()).n;
 
 const denied = (status, error) => ({ status, body: { error } });
+async function protectedAccount(user) {
+  if (isProtectedAdmin(user)) return true;
+  return Boolean(await db.prepare('SELECT 1 FROM sso_identities WHERE issuer = ? AND sub = ? AND user_id = ?')
+    .get(PROTECTED_PORTAL_IDENTITY.issuer, PROTECTED_PORTAL_IDENTITY.sub, user.id));
+}
 const mutation = handler => async (req, res) => {
   const result = await db.transaction(async () => {
     // Serialize admin changes so concurrent requests cannot remove the last admin.
@@ -36,7 +41,7 @@ const mutation = handler => async (req, res) => {
 
 router.get('/', async (req, res) => {
   const users = await db.prepare(`${SELECT_USER} WHERE u.deleted_at IS NULL ORDER BY u.created_at`).all();
-  res.json({ users: users.map(user => ({ ...user, protected_admin: isProtectedAdmin(user) })) });
+  res.json({ users: await Promise.all(users.map(async user => ({ ...user, protected_admin: await protectedAccount(user) }))) });
 });
 
 // Approve (status: 'active') or reject (status: 'rejected') an account.
@@ -49,7 +54,7 @@ router.patch('/:id/status', objectBody, mutation(async (req) => {
 
   const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!target) return denied(404, 'User not found.');
-  if (isProtectedAdmin(target) && status !== 'active') return denied(409, PROTECTED_ADMIN_MESSAGE);
+  if (status !== 'active' && await protectedAccount(target)) return denied(409, PROTECTED_ADMIN_MESSAGE);
   if (target.id === req.user.id) {
     return denied(409, 'You cannot change the status of your own account.');
   }
@@ -71,7 +76,7 @@ router.patch('/:id/role', objectBody, mutation(async (req) => {
 
   const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!target) return denied(404, 'User not found.');
-  if (isProtectedAdmin(target) && role !== 'admin') return denied(409, PROTECTED_ADMIN_MESSAGE);
+  if (role !== 'admin' && await protectedAccount(target)) return denied(409, PROTECTED_ADMIN_MESSAGE);
 
   // Guard against removing the last admin.
   if (target.role === 'admin' && role !== 'admin' && target.status === 'active') {
@@ -89,7 +94,7 @@ router.patch('/:id/role', objectBody, mutation(async (req) => {
 router.delete('/:id', mutation(async (req) => {
   const target = await db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!target) return denied(404, 'User not found.');
-  if (isProtectedAdmin(target)) return denied(409, PROTECTED_ADMIN_MESSAGE);
+  if (await protectedAccount(target)) return denied(409, PROTECTED_ADMIN_MESSAGE);
   if (target.id === req.user.id) {
     return denied(409, 'You cannot delete your own account.');
   }

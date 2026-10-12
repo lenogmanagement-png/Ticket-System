@@ -7,10 +7,17 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { PROTECTED_ADMIN, assertProtectedAdminAccess } from '../src/protectedAdmin.js';
+import { PROTECTED_ADMIN, assertProtectedAdminAccess, PROTECTED_PORTAL_IDENTITY, isProtectedPortalIdentity } from '../src/protectedAdmin.js';
 import { issueFixtureSession } from './fixtureSession.js';
 
-test('startup and import validation refuse a stale snapshot that downgrades the permanent Admin', () => {
+test('permanent Portal administrator requires the exact trusted issuer and subject', () => {
+  const { issuer, sub } = PROTECTED_PORTAL_IDENTITY;
+  assert.equal(isProtectedPortalIdentity(issuer, sub), true);
+  assert.equal(isProtectedPortalIdentity('https://another-provider.example/api', sub), false);
+  assert.equal(isProtectedPortalIdentity(issuer, 'someone-else'), false);
+});
+
+test('import validation refuses a stale snapshot that downgrades the permanent Admin', () => {
   const account = { ...PROTECTED_ADMIN, role: 'admin', status: 'active', deleted_at: null };
   assert.doesNotThrow(() => assertProtectedAdminAccess([account]));
   for (const changes of [{ role: 'user' }, { role: 'personnel' }, { status: 'rejected' }, { deleted_at: '2026-10-12' }]) {
@@ -33,7 +40,9 @@ test('permanent Admin survives profile changes and restart; other accounts remai
   t.after(async () => { await stop(); db.close(); rmSync(root, { recursive: true, force: true }); });
   const insert = db.prepare('INSERT INTO users(id, name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)');
   insert.run(1, 'Other Admin', 'other@example.com', '!fixture', 'admin', '2026-10-01 00:00:00');
-  insert.run(PROTECTED_ADMIN.id, 'Adam Fabian Evaritus', 'adam@example.com', '!fixture', 'admin', PROTECTED_ADMIN.created_at);
+  insert.run(PROTECTED_ADMIN.id, 'Adam Fabian Evaritus', 'adam@example.com', '!fixture', 'user', PROTECTED_ADMIN.created_at);
+  db.prepare('INSERT INTO sso_identities(issuer,sub,user_id) VALUES (?,?,?)')
+    .run(PROTECTED_PORTAL_IDENTITY.issuer, PROTECTED_PORTAL_IDENTITY.sub, PROTECTED_ADMIN.id);
   insert.run(14, 'Adam Fabian Evaritus', 'same-name@example.com', '!fixture', 'admin', '2026-10-12 00:00:00');
   const secret = 'isolated-permanent-admin-test';
   const cookie = issueFixtureSession(db, 1, secret);
@@ -67,7 +76,11 @@ test('permanent Admin survives profile changes and restart; other accounts remai
     assert.deepEqual(db.prepare('SELECT role,status,deleted_at FROM users WHERE id=13').get(),
       { role: 'admin', status: 'active', deleted_at: null });
   };
-  await start(); await verify();
+  await start();
+  assert.equal(db.prepare('SELECT role FROM users WHERE id=13').get().role, 'user',
+    'startup permits owner recovery but never silently grants privileges');
+  assert.equal((await request('/13/role', 'PATCH', { role: 'admin' })).status, 200);
+  await verify();
   assert.equal((await request('/14/role', 'PATCH', { role: 'user' })).status, 200);
   assert.equal((await request('/14', 'DELETE')).status, 200);
   db.prepare('UPDATE users SET name=?,email=? WHERE id=13').run('Updated Portal Name', 'updated@example.com');

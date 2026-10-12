@@ -172,11 +172,36 @@ function sendTab(tab, url, message, linkLabel) {
 // Any change made in one tab tells the other open tabs to refresh; open
 // dashboards and ticket lists also re-poll the server so changes made by other people appear.
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('ticketing') : null;
+let roleRefreshInFlight = null;
+function refreshSessionRole() {
+  if (!currentUser) return Promise.resolve(false);
+  if (roleRefreshInFlight) return roleRefreshInFlight;
+  const previous = currentUser;
+  roleRefreshInFlight = (async () => {
+    try {
+      const { user } = await api('/auth/me');
+      // A late response must not undo a logout or a newer sign-in.
+      if (currentUser !== previous) return false;
+      if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
+      return true;
+    } catch (error) {
+      if (currentUser !== previous) return false;
+      if (error.status === 401) {
+        if (error.loginUrl) resumePortalLogin(error.loginUrl);
+        else showLoginView();
+      }
+      return false;
+    } finally {
+      roleRefreshInFlight = null;
+    }
+  })();
+  return roleRefreshInFlight;
+}
 function announceChange() {
   if (channel) channel.postMessage('changed');
 }
-function refreshCurrentView() {
-  if (!currentUser) return;
+async function refreshCurrentView() {
+  if (!currentUser || !await refreshSessionRole()) return;
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'mine' || currentView === 'tickets') {
     const threads = document.querySelectorAll('.comments-panel:not(.hidden)');
@@ -186,8 +211,9 @@ function refreshCurrentView() {
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
 }
 if (channel) channel.onmessage = refreshCurrentView;
-setInterval(() => {
+setInterval(async () => {
   if (!currentUser || document.hidden) return;
+  if (!await refreshSessionRole()) return;
   refreshPendingBadge();
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();

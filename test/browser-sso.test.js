@@ -67,6 +67,54 @@ test('legacy login remains available when SSO is not configured', async () => {
   assert.equal(redirects.length, 0);
 });
 
+const roleRefresh = app.slice(app.indexOf('let roleRefreshInFlight'), app.indexOf('function announceChange()'));
+test('open pages refresh Admin navigation after promotion without a new login', async () => {
+  const { context } = browser('/?view=dashboard');
+  context.currentUser = { id: 13, role: 'user' };
+  let enters = 0;
+  context.enterApp = async user => { context.currentUser = user; enters++; };
+  context.api = async path => {
+    assert.equal(path, '/auth/me');
+    return { user: { id: 13, role: 'admin' } };
+  };
+  vm.runInContext(roleRefresh, context);
+  assert.equal(await context.refreshSessionRole(), true);
+  assert.equal(context.currentUser.role, 'admin');
+  assert.equal(enters, 1);
+  assert.equal(await context.refreshSessionRole(), true);
+  assert.equal(enters, 1, 'unchanged roles leave the current form and view intact');
+});
+
+test('role refresh shares concurrent requests and cannot restore a logged-out account', async () => {
+  const { context } = browser('/');
+  context.currentUser = { id: 13, role: 'user' };
+  let resolve;
+  let calls = 0;
+  context.api = () => { calls++; return new Promise(done => { resolve = done; }); };
+  context.enterApp = () => assert.fail('a late role response must not restore a logged-out account');
+  vm.runInContext(roleRefresh, context);
+  const first = context.refreshSessionRole();
+  const second = context.refreshSessionRole();
+  assert.equal(calls, 1);
+  context.currentUser = null;
+  resolve({ user: { id: 13, role: 'admin' } });
+  assert.equal(await first, false);
+  assert.equal(await second, false);
+});
+
+test('role refresh handles expired authentication and Portal outages', async () => {
+  for (const status of [401, 503]) {
+    const { context } = browser('/');
+    context.currentUser = { id: 13, role: 'user' };
+    let resumes = 0;
+    context.resumePortalLogin = () => { resumes++; };
+    context.api = async () => { throw Object.assign(new Error('Unavailable'), { status, loginUrl }); };
+    vm.runInContext(roleRefresh, context);
+    assert.equal(await context.refreshSessionRole(), false);
+    assert.equal(resumes, status === 401 ? 1 : 0);
+  }
+});
+
 test('ordinary users land on their own Dashboard while retaining submission and tracking tabs', () => {
   const start = app.indexOf('function navFor(role)');
   const end = app.indexOf('const VIEW_PANELS', start);

@@ -19,10 +19,16 @@ Process restarts and replacement application filesystems use the same persistent
 ## Roles and workflow
 
 Adam Fabian Evaritus's preserved account (ID 13, created `2026-10-06 06:27:43`)
-is a permanent active Admin by user instruction. Account-management APIs reject
+is a permanent active Admin by user instruction. His exact verified LOS issuer
+and subject are pinned in `src/protectedAdmin.js`: successful LOS sign-in restores
+his active Admin access even when production uses another local account ID or has
+no active administrators. Display names, email alone and Portal role claims do
+not grant this exception. Account-management APIs reject
 demotion, rejection and removal, even by another Admin; the interface labels the
 account Permanent Admin and disables role/removal controls. Protection follows
 the preserved account identity through Portal name/email changes and restarts.
+Open pages recheck their signed-in role every 20 seconds and when returning to the
+tab, so an existing User interface updates after an account promotion.
 `schema/protected-admin.sql` installs additional PostgreSQL update/delete/truncate
 guards explicitly, after verifying that identity; it is not a startup migration.
 Keep this policy during future maintenance and preserve its triggers in database
@@ -41,7 +47,7 @@ New → Acknowledged → In Progress → Done → Closed. Acknowledgment assigns
 
 ## Authentication and Portal integration
 
-LENOG OIDC is the primary entrance. Authorization code exchange uses PKCE, state, nonce and ID-token validation. First-time matching to an existing account requires a verified email; subsequent identity is issuer + subject. New Portal users become ordinary Users; Portal roles do not elevate local roles. Rejected/deleted accounts remain blocked.
+LENOG OIDC is the primary entrance. Authorization code exchange uses PKCE, state, nonce and ID-token validation. First-time matching to an existing account requires a verified email; subsequent identity is issuer + subject. New Portal users become ordinary Users; Portal roles do not elevate local roles. Adam's pinned LOS identity is the explicit permanent-Admin recovery exception. Other rejected/deleted accounts remain blocked.
 
 Portal access tokens are encrypted in server-side sessions. UserInfo revalidation occurs approximately every five minutes during API use. Portal sessions expire with the access token or after 24 hours, followed by fresh SSO. Transient Portal outages deny the affected request with 503. Local logout does not log out the Portal.
 

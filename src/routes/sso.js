@@ -12,6 +12,7 @@ import db from '../runtimeDb.js';
 import { sealPortalToken, openPortalToken } from '../portalToken.js';
 import { clearSessionCookie } from '../sessionStore.js';
 import { ssoRedirectUri, publishedRuntime, deploymentUrl } from '../ssoDeployment.js';
+import { isProtectedPortalIdentity } from '../protectedAdmin.js';
 
 const router = Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -149,8 +150,10 @@ router.get('/login', async (req, res) => {
 
 // Find or create the local account for a verified Lenog identity. Returns
 // { user } or { error } for accounts this app has rejected or deleted.
-// Lenog's access grant counts as approval, but never raises a role.
+// Normal Portal roles never elevate access. The explicitly designated permanent
+// Admin recovers access through his verified issuer/subject, even in a new database.
 export const linkAccount = db.transaction(async (issuer, claims) => {
+  const permanentAdmin = isProtectedPortalIdentity(issuer, claims.sub);
   const email = profileText(claims.email).toLowerCase();
   if (db.kind === 'postgres') {
     await db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))')
@@ -183,8 +186,8 @@ export const linkAccount = db.transaction(async (issuer, claims) => {
     user = await db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid);
   }
 
-  if (user.deleted_at) return { error: 'deleted' };
-  if (user.status === 'rejected') return { error: 'rejected' };
+  if (user.deleted_at && !permanentAdmin) return { error: 'deleted' };
+  if (user.status === 'rejected' && !permanentAdmin) return { error: 'rejected' };
   // An account already tied to a different Lenog identity is not re-linked by email.
   if (!linked && await db.prepare('SELECT 1 FROM sso_identities WHERE issuer = ? AND user_id = ?').get(issuer, user.id)) {
     return { error: 'identity_mismatch' };
@@ -195,7 +198,9 @@ export const linkAccount = db.transaction(async (issuer, claims) => {
   if (updateEmail && await db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id != ?').get(email, user.id)) {
     return { error: 'identity_mismatch' };
   }
-  if (user.status === 'pending') {
+  if (permanentAdmin) {
+    await db.prepare("UPDATE users SET role = 'admin', status = 'active', deleted_at = NULL WHERE id = ?").run(user.id);
+  } else if (user.status === 'pending') {
     await db.prepare("UPDATE users SET status = 'active', reviewed_by = NULL, reviewed_at = datetime('now') WHERE id = ?")
       .run(user.id);
   }

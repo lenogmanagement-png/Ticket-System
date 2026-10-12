@@ -3,7 +3,7 @@ import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS } from './databaseSchema.js';
 import { postgresSql } from './postgresSql.js';
 import { targetId } from './launchTarget.js';
 import { postgresTarget, protectManagedRecords } from './postgresTarget.js';
-import { PROTECTED_ADMIN, assertProtectedAdminAccess } from './protectedAdmin.js';
+import { PROTECTED_ADMIN, PROTECTED_PORTAL_IDENTITY, assertProtectedAdminAccess } from './protectedAdmin.js';
 
 const production = process.env.NODE_ENV === 'production'
   || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT);
@@ -38,6 +38,15 @@ function sqliteExclusive(operation) {
   const work = queue.then(operation);
   queue = work.catch(() => {});
   return work;
+}
+
+async function validateProtectedAdminState() {
+  const users = await db.prepare('SELECT id, created_at, role, status, deleted_at FROM users WHERE id = ?').all(PROTECTED_ADMIN.id);
+  const owner = await db.prepare('SELECT user_id FROM sso_identities WHERE issuer = ? AND sub = ?')
+    .get(PROTECTED_PORTAL_IDENTITY.issuer, PROTECTED_PORTAL_IDENTITY.sub);
+  // Permit the linked owner to reach verified SSO recovery instead of locking
+  // the application out at startup. Startup itself never changes any roles.
+  assertProtectedAdminAccess(users.filter(user => user.id !== owner?.user_id));
 }
 
 const db = {
@@ -106,7 +115,7 @@ const db = {
         const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
         if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention schema upgrade required. Startup did not change records.');
       }
-      assertProtectedAdminAccess(await db.prepare('SELECT id, created_at, role, status, deleted_at FROM users WHERE id = ?').all(PROTECTED_ADMIN.id));
+      await validateProtectedAdminState();
       return;
     }
     if (production && storageMode === 'custom') {
@@ -149,7 +158,7 @@ const db = {
         throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
       }
     }
-    assertProtectedAdminAccess(await db.prepare('SELECT id, created_at, role, status, deleted_at FROM users WHERE id = ?').all(PROTECTED_ADMIN.id));
+    await validateProtectedAdminState();
     await pool.query('SELECT 1');
   },
   async close() {
