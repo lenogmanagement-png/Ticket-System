@@ -49,9 +49,9 @@ Everything users and staff enter is stored in SQLite and surfaced on the **Dashb
 
 Users see dashboard numbers for their own tickets only; personnel and admins see everything.
 
-Existing databases are upgraded automatically on startup: new columns are added and
-older tickets get a backfilled "submitted" event. Tickets that were already Done/Closed
-get their last-updated time as the completion time.
+Existing databases are inspected on startup without migrations or historical-data
+backfills. An incompatible schema refuses startup; upgrades require a separate,
+reviewed migration. Only a new development database is initialized automatically.
 
 ## Roles and login
 
@@ -341,7 +341,7 @@ remain intact.
 ## Tech
 
 - **Backend:** Node.js + Express
-- **Database:** SQLite (via `better-sqlite3`) — file at `data/ticketing.db`
+- **Database:** SQLite (via `better-sqlite3`) — development defaults to `data/ticketing.db`; production requires `DATABASE_PATH` on verified durable storage
 - **Auth:** session cookies (`express-session`) with a SQLite-backed session store; passwords hashed with `bcryptjs`
 - **Frontend:** vanilla HTML/CSS/JS in `public/`
 
@@ -354,6 +354,26 @@ npm start        # http://localhost:5000
 ```
 
 Set `PORT` and `SESSION_SECRET` via environment variables in production.
+
+Production also requires these settings in the **production** environment:
+
+- `DATABASE_PATH`: the absolute path to the existing production SQLite database
+  on a persistent volume. A missing file refuses startup; it is never created.
+- `SQLITE_STORAGE_MODE=durable-single-instance`: set this only after verifying
+  the volume persists and the app runs as a single instance. This setting declares
+  the storage arrangement; it does not provision a volume.
+
+Run `npm run check:storage` in that environment before publishing. The command
+checks production configuration, schema, integrity, foreign keys and ticket count
+using a read-only connection. It does not create a database or apply migrations.
+The workspace result does not verify the production volume or database.
+
+If a build succeeds but the app exits with `Production requires DATABASE_PATH`,
+the required production storage configuration is missing. Changing `NODE_ENV`
+or pointing to a container-local copy does not make ticket data durable. If the
+hosting arrangement cannot provide a persistent volume and one app instance,
+migrate to shared durable database storage before publishing. `DATABASE_URL`
+alone is insufficient: the current app uses SQLite and does not use PostgreSQL.
 
 ### Replit publishing
 

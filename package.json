@@ -8,6 +8,7 @@
     "start": "exec node server.js",
     "test": "node --test test/*.test.js",
     "check:deployment": "node scripts/check-sso-deployment.js",
+    "check:storage": "node scripts/check-storage.js",
     "seed": "node src/seed.js"
   },
   "license": "MIT",

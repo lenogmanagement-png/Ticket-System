@@ -36,6 +36,8 @@ waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
+# Configure DATABASE_PATH and SQLITE_STORAGE_MODE for verified durable storage
+# in the production environment before publishing; see README.md.
 # Enable published-URL validation even if Replit omits deployment runtime flags.
 # env replaces itself with Node; server.js honors the deployment's PORT.
 run = "env NODE_ENV=production node server.js"

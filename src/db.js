@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { existsSync, mkdirSync } from 'fs';
 import { storageConfig } from './storageConfig.js';
+import { validateDatabaseSchema } from './databaseSchema.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const { production, databasePath } = storageConfig(process.env, join(__dirname, '..', 'data', 'ticketing.db'));
@@ -143,21 +144,11 @@ db.transaction(() => {
 
 // Fail clearly on a wrong or old database instead of serving an empty dashboard
 // or silently changing its schema. These checks only inspect schema metadata.
-const requiredColumns = {
-  users: ['id', 'name', 'email', 'password_hash', 'role', 'status', 'reviewed_by', 'reviewed_at', 'deleted_at', 'created_at', 'department', 'portal_user_id', 'portal_synced_at'],
-  tickets: ['id', 'title', 'description', 'status', 'created_by', 'assigned_to', 'created_at', 'updated_at', 'location', 'department', 'category', 'priority', 'completed_at', 'completed_by', 'resolution_note'],
-  ticket_events: ['id', 'ticket_id', 'action', 'from_status', 'to_status', 'actor_id', 'note', 'created_at'],
-  ticket_comments: ['id', 'ticket_id', 'author_id', 'body', 'created_at'],
-  ticket_attachments: ['ticket_id', 'name', 'mime_type', 'size', 'data'],
-  sso_identities: ['issuer', 'sub', 'user_id', 'created_at'],
-  sessions: ['sid', 'expires', 'data'],
-};
-for (const [table, columns] of Object.entries(requiredColumns)) {
-  const present = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
-  if (columns.some(column => !present.has(column))) {
-    db.close();
-    throw new Error(`Database schema is incompatible: ${table}. Startup refused without changing records or applying migrations.`);
-  }
+try {
+  validateDatabaseSchema(db);
+} catch (error) {
+  db.close();
+  throw error;
 }
 db.pragma('journal_mode = WAL');
 db.pragma('synchronous = FULL');
