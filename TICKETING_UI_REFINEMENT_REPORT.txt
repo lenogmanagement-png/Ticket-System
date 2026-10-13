@@ -1,0 +1,84 @@
+Ticketing UI/UX refinement report — 2026-10-13
+Status: Changes are saved in the workspace. Not deployed by this task.
+
+Reference and limits
+The existing Ticketing shell, LOS colors, official LENOG logo, navigation,
+forms, tables, charts, and role-aware views were reused. The live LOS Portal
+loads Inter, so this refinement bundles that font locally, with its SIL Open
+Font License. No runtime external font service is required.
+HSE MS source files are absent from the workspace, and the Portal module
+directory requires sign-in. Its URL/source location was requested; the user
+instructed proceeding without supplying a reference. Exact HSE MS font metrics,
+sidebar header styling, and visual parity therefore remain unverified. This
+implementation follows the supplied design requirements and confirmed LOS
+font choice, rather than claiming an exact HSE MS reproduction.
+
+Branding and layout
+- The text next to the official logo now reads "LENOG Ticketing System".
+- Consolidated module branding in a compact sidebar header with a 44px logo
+  tile, 15px/600 title, LOS Portal subtitle, and divider. Removed the separate
+  duplicate module-brand block above the menu.
+- Sidebar width: 240px expanded, 80px collapsed. Existing collapse preference,
+  mobile drawer, keyboard controls, role visibility, and Home URL are preserved.
+- Header target height reduced from 80px to 64px; profile display is preserved.
+- Removed the centered 1180px container cap and the 900px submission cap.
+  Main pages fill the available width and begin 20px beside the desktop
+  sidebar; mobile content uses 16px padding. Confirmation uses an aligned
+  readable 800px maximum detail card.
+- Standardized card padding and vertical spacing at 16px, dashboard column
+  spacing at 16px, and KPI spacing at 12px.
+- Grouped filters in a consistent bordered surface beneath section actions.
+- Retained table scrolling on narrow screens and long-text wrapping.
+
+Typography
+- Locally hosted Inter variable font is used across pages and controls.
+- Base content: 14px. Dashboard title: 24px/600. Section headings: 16px/600.
+  Navigation: 14px/500. Supporting text: 12–13px. Buttons inherit Inter.
+- Muted light-theme text was darkened after a contrast check identified a
+  ratio below 4.5:1 on one surface.
+
+Themes
+- Added a header button to switch between Light Theme and Dark Theme.
+  A matching control is available on the existing recovery sign-in screen;
+  its authentication behavior is unchanged.
+- Selection is stored in browser localStorage under "ticketing-theme".
+  It applies to all Ticketing pages and persists across reloads. Changes
+  synchronize between open Ticketing tabs. No account or database changes
+  are needed; this is a browser-wide preference for Ticketing's origin.
+- A small script applies the saved theme before the stylesheet loads.
+- Shared theme tokens cover page/sidebar/header surfaces, cards, forms,
+  filters, buttons, ticket listings, badges, tables, charts, and text.
+- Controls expose accessible labels and pressed state; they work by keyboard.
+  Theme switching continues working when browser storage is unavailable.
+- Printed confirmation pages and job records use light paper surfaces even
+  when the user selected Dark Theme.
+
+Scope
+Changes are limited to Ticketing HTML/CSS, shell/theme presentation scripts,
+font assets/license, browser tests, and review artifacts. public/js/app.js and
+public/js/submitted.js workflow code are unchanged. No server files, schema,
+authentication flow, permissions, ticket data, or other LOS modules changed.
+All test data and sessions are created in isolated temporary test databases.
+
+Validation
+- Full npm test suite: 50 passed, 0 failed, 0 skipped.
+- Syntax checks for shell.js and theme.js passed; git diff whitespace check
+  passed.
+- All permitted views tested for Admin, Management, and User at widths
+  320, 390, 760, 768, 900, 1440, 1920, 2560. Verified 20px desktop sidebar
+  gap, branding/logo, active states, collapse/reload, mobile keyboard/focus,
+  confirmation links, and printing.
+- Both themes tested on every view at 320, 390, 900, and 1440px with populated
+  tickets covering all statuses. Checked selected text contrast at >=4.5:1,
+  forms, tables, controls, theme persistence, cross-tab synchronization,
+  unsent draft preservation, blocked storage, and light print output.
+- Theme checks generated no API mutations and preserved the fixture tickets.
+- Existing end-to-end browser test passed for LOS SSO, submission,
+  attachments, comments, lifecycle, permissions, dashboards, restart
+  persistence, and retained removal.
+
+Review artifacts: generated-artifacts/ticketing-ui-refinement/
+- desktop-light.png / desktop-dark.png
+- mobile.png / mobile-dark.png
+- mobile-navigation.png / mobile-navigation-dark.png
+- layout-tests.tap / theme-tests.tap / full-tests.tap

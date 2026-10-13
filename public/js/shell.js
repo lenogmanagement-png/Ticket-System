@@ -8,6 +8,7 @@
     users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/>',
     home: '<path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    theme: '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
     collapse: '<path d="m14 6-6 6 6 6"/>',
   };
   const icon = key => `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
@@ -18,9 +19,8 @@
     <aside id="module-sidebar" class="module-sidebar" aria-label="Ticketing System sidebar">
       <a class="sidebar-brand" href="/" aria-label="LENOG Ticketing System">
         <span class="logo-tile"><img src="/images/lenog-logo.png" alt="LENOG logo" width="51" height="40" /></span>
-        <span class="brand-copy"><strong>LENOG</strong><small>Operating System</small></span>
+        <span class="brand-copy"><strong>LENOG Ticketing System</strong><small>LOS Portal</small></span>
       </a>
-      <div class="module-brand"><strong>Ticketing System</strong><span>LOS Portal</span></div>
       <nav id="nav" class="nav" aria-label="Ticketing navigation"></nav>
       <div class="sidebar-footer">
         <a id="home-btn" class="nav-link" href="/api/auth/lenog/home" title="Home — LOS Portal">${icon('home')}<span class="nav-text">Home <small>LOS Portal</small></span></a>
@@ -31,8 +31,12 @@
     <header class="module-header">
       <button id="sidebar-toggle" class="btn sidebar-toggle" type="button" aria-controls="module-sidebar" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button>
       <div class="header-context"><span>Ticketing System</span><strong id="page-heading">Dashboard</strong></div>
+      <div class="header-actions">
+      <button id="theme-toggle" class="btn ghost theme-toggle" type="button" data-theme-toggle aria-label="Switch to Dark Theme" aria-pressed="false">${icon('theme')}<span class="theme-label">Dark Theme</span></button>
       <div class="user-box"><span id="user-avatar" class="user-avatar" aria-hidden="true">L</span><span class="profile-copy"><strong id="user-label">LENOG Portal</strong><small id="user-role"></small></span></div>
+      </div>
     </header>`;
+  TicketingTheme.bind(root);
   const sidebar = document.querySelector('#module-sidebar');
   const toggle = document.querySelector('#sidebar-toggle');
   const collapse = document.querySelector('#sidebar-collapse');

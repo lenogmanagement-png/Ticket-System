@@ -33,10 +33,11 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.goto(app.origin);
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
+    assert.equal(await page.locator('.brand-copy strong').textContent(), 'LENOG Ticketing System');
     assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
     assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
     assert.equal(await page.locator('.logo-tile img').evaluate(img => img.complete && img.naturalWidth > 0), true);
-    for (const width of [1440, 900, 768, 760, 390, 320]) {
+    for (const width of [2560, 1920, 1440, 900, 768, 760, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       for (const view of expected[role]) {
         if (width <= 760) {
@@ -52,6 +53,10 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
         const bounds = await page.locator(`#${panel}-view`).boundingBox();
         assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1, `${role}/${view} bounds at ${width}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${role}/${view} overflow at ${width}`);
+        if (width > 760) {
+          const sidebar = await page.locator('#module-sidebar').boundingBox();
+          assert.ok(Math.abs(bounds.x - (sidebar.x + sidebar.width) - 20) < 1, `${view} sidebar gap at ${width}`);
+        }
         if (width <= 760) assert.equal(await page.locator('#module-sidebar').evaluate(node => node.inert), true);
       }
     }
@@ -71,7 +76,7 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
     await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
-    assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 252);
+    assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 240);
     // Confirmation page uses the same role-aware shell, deep links and print layout.
     await page.goto(`${app.origin}/submitted.html?id=${ticketId}`);
     await page.locator('#nav .nav-link').first().waitFor();
@@ -88,13 +93,13 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     if (role === 'admin') {
       await page.goto(`${app.origin}/?view=dashboard`);
       await page.locator('#dashboard-view:not(.hidden)').waitFor();
-      mkdirSync('generated-artifacts/ticketing-ui', { recursive: true });
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/mobile.png', fullPage: true });
+      mkdirSync('generated-artifacts/ticketing-ui-refinement', { recursive: true });
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile.png', fullPage: true });
       await page.locator('#sidebar-toggle').click();
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/mobile-navigation.png', fullPage: true });
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile-navigation.png', fullPage: true });
       await page.keyboard.press('Escape');
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/desktop.png', fullPage: true });
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/desktop.png', fullPage: true });
     }
   }
   assert.deepEqual(errors, []);
