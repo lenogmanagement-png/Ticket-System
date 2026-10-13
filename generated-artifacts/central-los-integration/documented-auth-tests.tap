@@ -1,0 +1,96 @@
+TAP version 13
+# Subtest: expired API sessions automatically reuse Portal sign-in and preserve the current view
+ok 1 - expired API sessions automatically reuse Portal sign-in and preserve the current view
+  ---
+  duration_ms: 18.709786
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.956206
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 3 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.946832
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 4 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.735225
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 5 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.392402
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 6 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.097924
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 7 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.497903
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 8 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.670739
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 9 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 13.55861
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 10 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.539437
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 11 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.189303
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 12 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 2.498726
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 13 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.294811
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 14 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 2200.344504
+  ...
+# (node:29074) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 15 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 745.591204
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 16 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 856.64796
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 17 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 762.236937
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4657.647785

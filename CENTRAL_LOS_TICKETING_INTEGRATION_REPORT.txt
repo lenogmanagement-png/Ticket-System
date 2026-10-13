@@ -1,0 +1,213 @@
+Ticketing / central LOS Switch System integration — 2026-10-13
+Status: Ticketing implementation and verified Portal URL launch configuration
+prepared and tested locally. Live deployment readiness remains blocked.
+Live central integration remains blocked. Nothing was published. No running production
+settings, registry/grant records, ticket records, or database configuration changed.
+The authorized nonsecret URL is saved in the prepared Replit launch commands.
+
+Package inspection
+Located ticketing-switch-system-handover (1).zip: 13,676 bytes; valid ZIP;
+archive integrity check passed. All three extracted files were compared byte for
+byte with the archive and reviewed in full:
+  integration/portal-handover/handoff-ticketing-switch-system.md
+  integration/portal-handover/ticketing-switch-system-config.json
+  integration/portal-handover/ticketing-switch-system-preflight.mjs
+ZIP SHA256: d051cea81b13ed15119cf972c00c3e384d51e8d7dbc33efea98ec49523fad54f
+The original handover files remain unchanged. The package explicitly leaves
+production values unresolved and does not claim its new Portal feature is deployed.
+Its development ODOS registry entry is not a Ticketing registration and was not
+reused. No example IDs or development URLs were used as runtime defaults.
+
+Root integration correction
+The earlier prepared adapter tried to read /api/account/systems with a Ticketing
+OIDC access token and launch a cached destination URL directly. The handover
+confirms Portal navigation requires its own Clerk browser session. An OIDC token
+cannot authenticate those APIs. The documented backend catalog is instead
+UserInfo with los:systems; checked frontend routes revalidate grants at selection.
+
+Implemented changes
+- Reused /api/navigation/systems as the authenticated Ticketing catalog endpoint;
+  no unnecessary parallel /api/los/systems route was added.
+- Uses the existing discovered OIDC UserInfo endpoint and library subject checks,
+  encrypted server-side access token, exact issuer, existing local identity link,
+  and existing active-user/session guards. No manual JWT decoding or forwarded
+  Portal browser cookies. No tokens/client secrets returned to the browser.
+- A per-request OIDC configuration bounds UserInfo responses to 1 MiB and five
+  seconds, refuses redirects and unexpected URLs, and leaves the cached login
+  configuration unchanged. Catalog responses have Cache-Control: no-store.
+- Validates authorized_systems and current_system_id from the documented wire
+  schema; registry IDs must be positive integers <= 2147483647. Rejects duplicate,
+  malformed, unsafe, or oversized catalogs. Official names come only from LOS.
+- Each menu destination is a top-level link to configured LOS_PORTAL_URL followed
+  by /switch-system/<numeric-id>. Cached launchUrl values are validated but never
+  used for browser navigation. The Portal must recheck the grant and safe launch
+  URL and initiate the destination's own OIDC flow.
+- Current system is shown disabled. The existing collapsible sidebar, branding,
+  Home / Your Systems link, themes and responsive layout are preserved.
+- Fetches a fresh list every opening, hides old data during loading/failure,
+  refreshes on visibility/BFcache return, and clears an open list on token expiry.
+- Missing tokens/scopes, source denial, expiry, catalog errors and service outages
+  offer the central /switch-system selector when a trusted root URL is configured.
+  Missing URL configuration fails closed with a clear message; no URL is guessed.
+  No automatic reauthorization loop or stale direct-launch link is retained.
+- Requests openid email profile los:systems only when LOS_PORTAL_URL is valid AND
+  existing discovery advertises los:systems. Otherwise original scopes remain.
+  Existing old tokens can use the central selector; they need a fresh login to
+  obtain the scoped catalog after the Portal update.
+- With configured navigation, an already authenticated LOS user's Ticketing
+  login-start URL performs fresh OIDC. Transactions retain state, nonce, S256
+  PKCE and callback validation, and are bound to the initiating issuer/subject/
+  local user. A different LOS identity is rejected before account linking.
+  Session rotation preserves original ssoLoginAt and the one-day maximum.
+  Catalog tokens are limited to the returned lifetime and at most 600 seconds,
+  measured from token exchange; there is no invented refresh-token flow.
+- Local staff password recovery retains its existing login behavior and does not
+  receive LOS grants. A recovery-only session still short-circuits its existing
+  login route; live destination testing must include this case. Switching to a
+  different identity requires the existing explicit logout/sign-in flow.
+- Navigation performs its own fresh UserInfo check rather than the general
+  five-minute profile synchronization, so catalog failure can offer the selector.
+  Other Ticketing API authorization/profile synchronization remains unchanged.
+- Retained the old local /systems/:id/open endpoint for numeric bookmarks, with
+  fresh catalog validation and redirect only to the checked Portal page. Query
+  URLs and client-ID strings cannot substitute a destination.
+- Updated read-only diagnostics to the actual navigation API and top-level
+  UserInfo schema. They never recommend publication from fixture/public evidence.
+- Added LOS_* settings to test isolation so real navigation configuration and
+  verification tokens cannot leak into fixtures.
+
+Configuration reconciliation
+The guide's development issuer differs from this application's configured issuer;
+Ticketing keeps its existing issuer and credentials. The authorized URL was added to Replit launch configuration for the next Start
+App execution and future deployment. Existing running-process environment and
+remote production settings were not changed. A separate nonsecret observed-settings manifest
+was created at integration/ticketing-observed-config.json; this is evidence, not
+runtime configuration or proof of published registry membership.
+Observed:
+  Existing Portal origin: https://lenog-operating-system.replit.app
+  Existing SSO_ISSUER: https://lenog-operating-system.replit.app/api
+  Ticketing launch route: https://lenogticketingsys.replit.app/api/auth/lenog/login
+  Default callback: https://lenogticketingsys.replit.app/api/auth/lenog/callback
+SSO_CLIENT_ID, SSO_CLIENT_SECRET and SESSION_SECRET are present. Only the nonsecret
+client ID is copied to the observed-settings manifest. Secrets remain in place.
+SSO_REDIRECT_URI, LENOG_HOME_URL and LENOG_SYSTEMS_PATH are unset; existing callback
+and Home defaults are preserved. LENOG_SYSTEMS_PATH is no longer used by the
+switcher. LOS_PORTAL_URL is now configured as https://lenog-operating-system.replit.app
+in .replit workflow task args and deployment.run, using their existing environment
+assignment pattern. TOML and both launch-environment checks passed. The current
+shell/process still has its original environment; no server restart or publication
+was performed. Remote Replit dashboard settings are inaccessible (the Replit
+connector is not installed), so the next deployment environment must be checked
+through Replit before publication. No fallback to the development host is provided.
+Ticketing's production numeric registry ID, client registration, registered launch
+URL and callback allowlist still need read-only Portal verification. Runtime menu
+IDs will come from UserInfo; they do not require a static destination map.
+
+Live preflight findings
+- Existing OIDC discovery matches the pinned issuer, but does not advertise
+  los:systems. Portal backend feature deployment is not verified.
+- Portal /api/navigation/systems returns 404, rather than the documented
+  unauthenticated JSON 401/no-store boundary.
+- /switch-system returns the generic Portal HTML shell. Its public main bundle
+  has no observed switch route marker. HTML 200 does not verify the signed-in UI.
+- Published Ticketing /api/navigation/systems still returns 404; local prepared
+  implementation is not deployed there.
+- The supplied helper passes development selector configuration shape checks.
+  Its original production manifest correctly stops because all values are null.
+  With the observed existing settings, its selector-only remote check correctly
+  stops on the missing los:systems discovery scope. Full native verification also
+  remains blocked by the unresolved Ticketing registry ID.
+- No authorized real test account/token/browser session was supplied or extracted.
+  Real cross-system grants, destination callbacks, expired Portal login return
+  routes, and authenticated frontend/API routing have not been demonstrated.
+
+Validation
+Release check npm run test:release: 61 passed, 0 failed, 0 skipped. Includes required
+Chromium/PostgreSQL fixtures, ticket workflows, attachments, retention, ownership,
+permissions, persistence, and existing auth/UI regression coverage.
+Final focused integration/isolation check: 9 passed, 0 failed, 0 skipped.
+Final existing SSO/browser-auth regression check: 17 passed, 0 failed, 0 skipped.
+Syntax and whitespace checks passed.
+The integration browser test covers five selectable fixture systems plus disabled
+current system; fresh catalog, denial/revocation, invalid subjects and oversized
+UserInfo, missing catalog, disabled local account, local recovery/anonymous access,
+no token leakage, arbitrary destination query rejection, no Home hop, browser
+Back, responsive light/dark layouts, on-screen expiry, expired Portal browser
+session, and fresh OIDC with identity/deadline binding. These are fixtures, not
+verification of real HRMS/HSE MS/PH/OPS/TMS deployments. Existing ticket rows and
+local roles are compared to fixture snapshots. Regenerated unrelated tracked UI
+screenshots were restored; dedicated switcher evidence remains available.
+
+Remaining requirements before publication can be recommended
+1. Portal owner deploys the reviewed backend (scope, UserInfo claims, navigation
+   APIs) and frontend (selector and checked routes), preserving its existing
+   issuer, keys, credentials, registry and grants. Verify frontend deep links and
+   /api routing against that same published deployment. This work is external
+   to the available Ticketing source and has not been performed here.
+2. The verified root is saved in Ticketing's Replit launch environment. Verify
+   the final Publishing environment and updated process after an authorized
+   deployment. Keep the existing issuer/client secret/callback unchanged.
+3. Confirm Ticketing's numeric registry ID, existing client ID, launch URL and
+   exact callback membership from the published registry/Connection Details or
+   an authorized scoped UserInfo response. Do not create registrations or grants.
+4. Use authorized live users with known allowed/denied systems to verify all
+   reachable destinations and return navigation, current identity, source denial,
+   active/expired Portal sessions, refresh/deep links and browser Back. Existing
+   sessions need fresh OIDC after opt-in. Other module source access is needed
+   only if a destination/return integration fails and requires changes there.
+5. Explicit publishing approval remains required. This report is not approval
+   or a recommendation to publish before those live blockers are resolved.
+
+Evidence
+  generated-artifacts/central-los-integration/documented-release-tests.tap
+  generated-artifacts/central-los-integration/documented-focused-tests.tap
+  generated-artifacts/central-los-integration/documented-auth-tests.tap
+  generated-artifacts/central-los-integration/documented-live-preflight.json
+  generated-artifacts/central-los-integration/handover-helper-preflight.txt
+  generated-artifacts/system-switcher/ (responsive/theme browser screenshots)
+  integration/ticketing-observed-config.json
+
+Final configuration follow-up — 2026-10-13 10:29 UTC
+Authorized change: .replit Start App and prepared deployment command now set only
+LOS_PORTAL_URL=https://lenog-operating-system.replit.app in addition to their
+existing environment values. No database/backend/port/credential settings changed.
+Replit supports environment assignment in launch commands; configuration reference:
+https://docs.replit.com/features/project-setup/configuration
+This is a persisted local Replit startup configuration, not a claim to have edited
+the disconnected account's remote Secrets/Publishing UI or restarted the live app.
+
+Fresh public registration check:
+- Published Ticketing login returns 302 to the discovered Portal authorization
+  endpoint. Its client ID and callback match existing Ticketing settings.
+- State and nonce are present, and PKCE uses S256.
+- Portal authorization entry accepts that request with 303 to /authorize.
+- No credentials, cookies, full authorization URL, or private query values were
+  logged. No approval POST, code exchange or user impersonation was performed.
+- This verifies public request compatibility, not the secret, actual authorized
+  account grant, exact database allowlist contents, numeric registry ID or full
+  authenticated callback round trip. Those remain unavailable without authorized
+  live access or a read-only published registry inspection.
+
+Current Portal preflight remains blocked: los:systems is not advertised;
+/api/navigation/systems returns 404; /switch-system returns the generic SPA shell
+without observed updated route evidence. Published Ticketing's navigation endpoint
+also returns 404. The new Portal feature must be made available by its owner before
+successful live switching is possible. No authorized browser/test access was
+available here; no existing stored user sessions were extracted.
+
+Final targeted integration/authentication/isolation regression tests: 26 passed,
+0 failed, 0 skipped. Earlier full release suite: 61 passed, 0 failed, 0 skipped;
+not repeated for this environment-only follow-up. Whitespace and launch-environment
+checks passed. The automatic helper correctly stops at the missing deployed scope.
+
+Readiness: NOT ready to recommend deployment or claim live switching verified.
+Remaining blockers: deployed central Portal frontend/API/scope, published
+registration/registry confirmation, remote Publishing environment verification,
+and authorized real browser testing between Portal and Ticketing. Nothing published.
+
+Current evidence:
+  generated-artifacts/central-los-integration/final-environment-configuration.json
+  generated-artifacts/central-los-integration/final-registration-check.json
+  generated-artifacts/central-los-integration/final-live-preflight.json
+  generated-artifacts/central-los-integration/final-configuration-tests.tap
+  generated-artifacts/central-los-integration/final-handover-helper.txt

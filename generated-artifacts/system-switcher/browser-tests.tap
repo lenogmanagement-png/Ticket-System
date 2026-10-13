@@ -1,0 +1,15 @@
+TAP version 13
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 1 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 8472.767774
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8944.559172

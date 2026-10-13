@@ -1,0 +1,127 @@
+{
+  "purpose": "Access and non-secret configuration needed to finish the LOS-wide switcher. Null values are unverified, not suggested defaults.",
+  "portal": {
+    "projectUrl": null,
+    "sourceRepositoryOrAuthorizedCheckout": null,
+    "branch": null,
+    "publishedOrigin": "https://lenog-operating-system.replit.app",
+    "issuer": "https://lenog-operating-system.replit.app/api",
+    "observedBrowserRegistryPath": "/api/account/systems",
+    "verifiedOIDCTokenRegistryPath": null,
+    "registryAccessQuerySource": null,
+    "accessTokenVerificationSource": null,
+    "clientRegistrationSource": null,
+    "centralNavigationIntegration": {
+      "guideSourceLocation": "docs/switch-system-integration.md (not found in this workspace)",
+      "confirmedDeployedPortalUrl": null,
+      "documentedSharedSelectorUrl": null,
+      "documentedSystemSwitchRouteFormat": null,
+      "documentedLosUserInfoCatalogSchema": null,
+      "documentedRequiredScopes": null,
+      "documentedClientRegistrationChanges": null
+    }
+  },
+  "modules": [
+    {
+      "reference": "Ticketing",
+      "sourceAccess": "current workspace",
+      "projectUrl": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": "https://lenogticketingsys.replit.app",
+      "launchUrl": "https://lenogticketingsys.replit.app/api/auth/lenog/login",
+      "registeredClientId": null,
+      "registeredRedirectUris": [
+        "https://lenogticketingsys.replit.app/api/auth/lenog/callback"
+      ],
+      "requestedScopes": [
+        "openid",
+        "email",
+        "profile"
+      ],
+      "secretStorage": "Existing Replit Secrets; do not include secret values in this file"
+    },
+    {
+      "reference": "HRMS",
+      "projectUrl": null,
+      "sourceRepositoryOrAuthorizedCheckout": null,
+      "branch": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": null,
+      "launchUrl": null,
+      "registeredClientId": null,
+      "registeredRedirectUris": [],
+      "requestedScopes": [],
+      "sessionAndSSORouteSource": null,
+      "sidebarSource": null
+    },
+    {
+      "reference": "HSE MS",
+      "projectUrl": null,
+      "sourceRepositoryOrAuthorizedCheckout": null,
+      "branch": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": null,
+      "launchUrl": null,
+      "registeredClientId": null,
+      "registeredRedirectUris": [],
+      "requestedScopes": [],
+      "sessionAndSSORouteSource": null,
+      "sidebarSource": null
+    },
+    {
+      "reference": "PH",
+      "projectUrl": null,
+      "sourceRepositoryOrAuthorizedCheckout": null,
+      "branch": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": null,
+      "launchUrl": null,
+      "registeredClientId": null,
+      "registeredRedirectUris": [],
+      "requestedScopes": [],
+      "sessionAndSSORouteSource": null,
+      "sidebarSource": null
+    },
+    {
+      "reference": "OPS",
+      "projectUrl": null,
+      "sourceRepositoryOrAuthorizedCheckout": null,
+      "branch": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": null,
+      "launchUrl": null,
+      "registeredClientId": null,
+      "registeredRedirectUris": [],
+      "requestedScopes": [],
+      "sessionAndSSORouteSource": null,
+      "sidebarSource": null
+    },
+    {
+      "reference": "TMS",
+      "projectUrl": null,
+      "sourceRepositoryOrAuthorizedCheckout": null,
+      "branch": null,
+      "officialRegistryName": null,
+      "registrySystemId": null,
+      "publishedOrigin": null,
+      "launchUrl": null,
+      "registeredClientId": null,
+      "registeredRedirectUris": [],
+      "requestedScopes": [],
+      "sessionAndSSORouteSource": null,
+      "sidebarSource": null
+    }
+  ],
+  "authorizedVerificationAccess": {
+    "normalTestAccountAccessMatrix": null,
+    "restrictedTestAccountAccessMatrix": null,
+    "secureSignInMethod": null,
+    "authorizedVerificationEnvironment": null,
+    "noSecretsOrPasswordsInThisFile": true
+  }
+}

@@ -1,0 +1,141 @@
+TAP version 13
+# Subtest: expired API sessions automatically reuse Portal sign-in and preserve the current view
+ok 1 - expired API sessions automatically reuse Portal sign-in and preserve the current view
+  ---
+  duration_ms: 22.683032
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 1.03264
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 3 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.779567
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 4 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.667387
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 5 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.273146
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 6 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.148072
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 7 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.327905
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 8 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.841474
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 9 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 13.445198
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 10 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.359088
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 11 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.168404
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 12 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 1.556504
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 13 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.457153
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 14 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 4172.428938
+  ...
+# (node:29604) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 15 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 1025.977017
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 16 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 1777.189089
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 17 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1074.281767
+  ...
+# Subtest: live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+ok 18 - live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+  ---
+  duration_ms: 27.256184
+  ...
+# Subtest: preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+ok 19 - preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+  ---
+  duration_ms: 2.38376
+  ...
+# Subtest: preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+ok 20 - preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+  ---
+  duration_ms: 1.765536
+  ...
+# Subtest: central navigation preflight rejects SPA-shell false positives for guide and selector routes
+ok 21 - central navigation preflight rejects SPA-shell false positives for guide and selector routes
+  ---
+  duration_ms: 1.673361
+  ...
+# Subtest: guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+ok 22 - guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+  ---
+  duration_ms: 2.081623
+  ...
+# Subtest: documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+ok 23 - documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+  ---
+  duration_ms: 1.954403
+  ...
+# Subtest: catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+ok 24 - catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+  ---
+  duration_ms: 2.453887
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 25 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 10590.090001
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 26 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 1.885033
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11277.792016

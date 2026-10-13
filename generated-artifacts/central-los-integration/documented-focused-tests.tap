@@ -1,0 +1,55 @@
+TAP version 13
+# Subtest: live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+ok 1 - live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+  ---
+  duration_ms: 30.638359
+  ...
+# Subtest: preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+ok 2 - preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+  ---
+  duration_ms: 2.656323
+  ...
+# Subtest: preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+ok 3 - preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+  ---
+  duration_ms: 2.414821
+  ...
+# Subtest: central navigation preflight rejects SPA-shell false positives for guide and selector routes
+ok 4 - central navigation preflight rejects SPA-shell false positives for guide and selector routes
+  ---
+  duration_ms: 1.727765
+  ...
+# Subtest: guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+ok 5 - guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+  ---
+  duration_ms: 2.555112
+  ...
+# Subtest: documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+ok 6 - documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+  ---
+  duration_ms: 1.825768
+  ...
+# Subtest: catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+ok 7 - catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+  ---
+  duration_ms: 3.444345
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 8 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 10227.567499
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 9 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 2.251242
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11015.654026

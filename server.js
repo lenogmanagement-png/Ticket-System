@@ -11,6 +11,7 @@ import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo, refreshPort
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
+import navigationRoutes from './src/routes/navigation.js';
 import { sameOriginMutations } from './src/requestSecurity.js';
 import { appVersion } from './src/appVersion.js';
 
@@ -91,6 +92,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/navigation', navigationRoutes);
 
 // Keep the publishing probe's GET / a fast 200 without contacting Lenog.
 // Browsers still reuse the portal login; HTTP health checks do not execute JS.

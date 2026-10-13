@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+ok 1 - live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+  ---
+  duration_ms: 56.425834
+  ...
+# Subtest: preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+ok 2 - preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+  ---
+  duration_ms: 4.1607
+  ...
+# Subtest: preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+ok 3 - preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+  ---
+  duration_ms: 3.594804
+  ...
+# Subtest: central navigation preflight rejects SPA-shell false positives for guide and selector routes
+ok 4 - central navigation preflight rejects SPA-shell false positives for guide and selector routes
+  ---
+  duration_ms: 4.384491
+  ...
+# Subtest: guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+ok 5 - guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+  ---
+  duration_ms: 8.365484
+  ...
+# Subtest: LOS registry adapter uses official names and explicit grants, validates destinations and keeps tokens private
+ok 6 - LOS registry adapter uses official names and explicit grants, validates destinations and keeps tokens private
+  ---
+  duration_ms: 50.625706
+  ...
+# Subtest: LOS navigation closes on missing/expired/mismatched sessions, untrusted registry paths, outage and unsupported integration
+ok 7 - LOS navigation closes on missing/expired/mismatched sessions, untrusted registry paths, outage and unsupported integration
+  ---
+  duration_ms: 54.944019
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 8 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 10733.40095
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11811.710889

@@ -31,14 +31,14 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "PORT=5000 DATABASE_BACKEND=postgres exec node server.js"
+args = "PORT=5000 DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app exec node server.js"
 waitForPort = 5000
 
 [deployment]
 deploymentTarget = "cloudrun"
 # Production defaults to Replit-managed DATABASE_URL; no custom launch marker is required.
 # Publishing synchronizes schema. No SQLite files or startup migrations are used.
-run = "env NODE_ENV=production DATABASE_BACKEND=postgres node server.js"
+run = "env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js"
 
 [nix]
 channel = "stable-25_05"

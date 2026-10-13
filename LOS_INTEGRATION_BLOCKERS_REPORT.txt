@@ -1,0 +1,127 @@
+LOS-wide Switch System integration follow-up — 2026-10-13
+Status: unresolved access/integration dependencies. Publication is not recommended.
+No production deployment, migration, record update or permission change performed.
+
+Live read-only findings (2026-10-13 08:47 UTC)
+- LOS OIDC discovery returned 200 and the issuer matched:
+  https://lenog-operating-system.replit.app/api
+- Authorization endpoints use the Portal's published origin; authorization-code,
+  S256 PKCE, openid/email/profile scopes and ES256 ID tokens are advertised.
+- /api/account/systems returned 401 with x-clerk-auth-status: signed-out.
+  This confirms Clerk signed-out handling, not incompatibility with all OIDC
+  tokens. No authorized test token/browser session was available, so acceptance
+  of module access tokens, actual grants, names and URLs remains unverified.
+- Published Ticketing /api/navigation/systems returned 404. The prepared switcher
+  routes are not present in the currently published application. /versionz's
+  source fingerprint also differs from the workspace. These are direct live
+  endpoint checks; they do not establish the production database's identity.
+- Ticketing's configured issuer matches the Portal. Client ID/secret and session
+  secret are present; values were not printed/exported. Published callback defaults
+  to https://lenogticketingsys.replit.app/api/auth/lenog/callback.
+  LENOG_SYSTEMS_PATH is unset, so the adapter uses /api/account/systems.
+- Only Ticketing source exists locally. Its sole Git remote is a backup service.
+  No editable Portal or other module project/repository is connected. Replit and
+  GitHub connectors were found in the plugin directory but are not connected.
+  Replit had already been suggested recently; no repeat installation suggestion
+  or external project write was made.
+
+Work completed with available source
+- Kept the existing Ticketing switcher and security checks intact.
+- Added scripts/check-los-navigation-integration.js and its read-only helper.
+  It checks live discovery, anonymous registry handling, Ticketing route exposure
+  and deployed/source fingerprints. An explicitly supplied authorized test token
+  can additionally test UserInfo and registry permissions; it never extracts
+  tokens from existing application sessions.
+- Credentials are confined to same-issuer HTTPS requests. Responses/logs omit
+  tokens, identity/profile values and launch URL query values. Only GET requests
+  are used, without following redirects or opening authentication/launch pages.
+- The preflight always reports publicationRecommended=false. It cannot replace
+  real authorized browser verification and exits 2 to signal an incomplete gate.
+- Added tests for unauthenticated versus authenticated evidence, private reporting,
+  credential origin binding, and preventing a false publication recommendation.
+- Prepared integration/los-project-access.example.json for the project owners to
+  supply source locations and non-secret registry/OIDC settings.
+
+Required access — six additional editable projects
+1. LOS Portal: the project publishing lenog-operating-system.replit.app.
+   Provide its exact Replit editor/project link and collaborator access, or an
+   authorized repository/checkout and branch. Needed source: Clerk middleware,
+   OIDC access-token verification/UserInfo, client registrations, system registry,
+   per-user system grants, and launch/authorization routing.
+2. HRMS: exact Replit project/repository, published URL, and authorized source access.
+3. HSE MS: same, plus sidebar/theme source for the primary design reference.
+4. PH: exact project/repository and published URL; do not infer its official name.
+5. OPS: exact project/repository and published URL.
+6. TMS: exact project/repository and published URL.
+Ticketing source is already available. Its Replit project link may still be
+needed for deployment/configuration verification. Published website URLs alone
+are not source/editor access; connector connection alone does not prove a
+particular project's source is accessible.
+
+Non-secret configuration required for each of the six modules
+- Official registry full name, stable system ID, enabled state, and launch URL.
+- Registered OIDC client ID, exact allowed callback/redirect URIs, scopes,
+  and client/token authentication method.
+- Existing issuer variable and SSO login/start, callback, session, expiry/logout
+  and sidebar source files (or equivalent names used by that project).
+- Existing per-user grant query/guard and expected access matrix for test users.
+- Keep client secrets, session-signing keys and Clerk keys in Replit Secrets.
+  Do not paste secret values, passwords, cookies or production tokens in chat
+  or in the example JSON. Secret setting names/presence and client IDs suffice
+  for the source/configuration review; matching must be checked inside the project.
+
+Secure integration required in LOS Portal
+First check whether its existing registry endpoint accepts verified module OIDC
+access tokens and runs the existing access-control query for that token's subject.
+If so, use it directly. Otherwise add a narrowly scoped, read-only token-aware
+registry endpoint using the Portal's existing token verifier and system ACL query.
+It must resolve the subject server-side, deny expired/revoked/incorrect tokens,
+return official registered names and launch URLs with current hasAccess flags,
+and never trust a supplied user ID, module role or client-chosen destination.
+Do not substitute a client-secret grant, another user's session, public hardcoded
+lists or shared cookies as a way to bypass missing authenticated source access.
+Set LENOG_SYSTEMS_PATH only after a real endpoint/path is verified. No speculative
+path or authentication setting was applied during this follow-up.
+
+Secure integration required in HRMS/HSE MS/PH/OPS/TMS
+Inspect each existing session and LOS launch flow before adapting the shared
+switcher. Bind its local navigation endpoint to the existing verified session,
+keep the access token server-side, obtain current registry grants, re-check on
+selection, and redirect only to that registered system's HTTPS launch address.
+Reuse the Portal authorization session through the module's existing OIDC start
+flow. This may pass through authorization/callback endpoints, but must not pass
+through /app (Your Systems) or request new credentials for an active Portal session.
+A destination with standalone authentication needs explicit source integration;
+that condition cannot be classified without its source/registration.
+Each module keeps its Home link and workflows. No local role-to-system permission
+mapping, cookie sharing, schema migration or record rewrite is required.
+
+Real verification required before any publication recommendation
+Arrange authorized test access through the normal secure sign-in process for:
+- One existing test user with grants to all six systems.
+- One existing restricted test user with a known allowed/denied matrix.
+Specify the environment where read-only verification is allowed. Use normal login,
+logout and expiry behavior; do not alter production session rows or access grants
+merely to simulate test conditions. Additional grant-change tests need separate
+authorization or an appropriate existing staging fixture.
+
+For each user's actual authorized source/destination pair, verify official names,
+direct registered launches, retained LOS sign-in, destination access checks, Home,
+Back/no redirect loops, and revoked/expired/unauthorized denial. Inspect the redirect
+chain for /app visits and unexpected credential prompts. Cover all six module
+sidebars in both themes and on mobile. No ticket/business record submission or
+editing is needed. Existing data and permission grants must remain intact.
+
+Validation
+Final full suite: 59 passed, 0 failed, 0 skipped (the existing 56 tests plus
+3 read-only preflight tests). Syntax and whitespace checks passed.
+The live diagnostic returned exit 2 intentionally because real authenticated
+cross-system verification was not performed; it is not a publication approval.
+
+Evidence
+  generated-artifacts/system-switcher-blockers/live-preflight.json
+  generated-artifacts/system-switcher-blockers/tests.tap
+  integration/los-project-access.example.json
+The prior 56 tests cover controlled fixture integration; neither those tests nor
+this unauthenticated preflight establish real cross-system navigation. Missing
+source access and authorized live verification remain the blockers.

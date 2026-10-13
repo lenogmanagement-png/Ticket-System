@@ -1,0 +1,140 @@
+LOS Switch System implementation and integration report — 2026-10-13
+Status: Ticketing component and adapter prepared; not deployed.
+Full LOS rollout is incomplete pending Portal API verification/source access
+and integration into the other modules. Do not publish this as a completed
+Portal-wide switcher.
+
+Inspection
+This workspace contains the Ticketing app only. No source repository for LOS
+Portal, HRMS, HSE MS, PH, OPS or TMS was available. Source locations were
+requested during the task but were not supplied.
+
+Inspected the current public Portal frontend and OIDC discovery at:
+  https://lenog-operating-system.replit.app
+  https://lenog-operating-system.replit.app/api/.well-known/openid-configuration
+Its Your Systems page fetches /api/account/systems. Entries contain name,
+hasAccess and launchUrl; Open System links go directly to launchUrl.
+The Portal's own frontend uses its browser/Clerk authentication session.
+Unauthenticated registry requests require sign-in. Discovery advertises the
+existing openid/email/profile scopes and normal authorization-code/PKCE flow.
+No live registry response containing actual system names or destinations was
+accessible, so no names, URL mappings or authorization grants were invented.
+
+Ticketing has a separate signed module session. Verified Portal access tokens
+are encrypted in its server-side session storage, with an issuer/subject,
+token expiry and one-day sign-in cap. Existing middleware revalidates Portal
+identity periodically. Its local Admin/Management recovery login does not
+establish a LOS Portal session. Existing Home redirects to issuer /app.
+None of those authentication functions, access grants or expiry rules changed.
+
+Implemented in Ticketing
+- Added a native collapsible Switch System disclosure above Home in the shared
+  sidebar, covering the main application and ticket confirmation page.
+- Preserved Home for deliberate navigation back to Your Systems.
+- Shows full registry name values verbatim, wrapped for readability; no
+  abbreviations are expanded or used as permission/URL mappings.
+- Uses existing light/dark sidebar tokens, icons, active layout, keyboard
+  navigation and mobile drawer. Opening from a collapsed desktop sidebar
+  expands it so full names are readable; collapsing closes the disclosure.
+- Loads fresh entries on expansion, account/role rendering, visibility return,
+  and browser back/forward-cache restoration. Stale requests are discarded.
+- GET /api/navigation/systems returns only authorized names, IDs and local
+  navigation links, without external launch URLs or credentials.
+- GET /api/navigation/systems/:id/open re-fetches registry access at click time
+  and issues a 303 directly to the approved registered launchUrl. Client URL
+  parameters cannot select or override destinations.
+- Invalid, missing or revoked systems are denied. Recovery-only and expired
+  module sessions do not receive a fabricated system list.
+- An expired module session can use the existing LOS SSO flow and resume an
+  internal system ID after rechecking access. The pending parameter is removed
+  from browser history to prevent a repeated switch on Back.
+- An expired Portal browser session still requires valid Portal authentication
+  at the destination. The switcher does not bypass that requirement.
+
+Reusable pieces
+  public/js/system-switcher.js — framework-independent disclosure/list renderer.
+    Mount once into an existing sidebar container using LOSSystemSwitcher.mount.
+    It expects a same-origin authenticated adapter and the sidebar CSS classes.
+  src/losNavigation.js — read-only registry adapter; verifies session issuer and
+    expiry, reads its encrypted token, and obtains fresh authorized entries.
+    Other modules may supply readToken for their existing token storage format
+    after passing a verified, normalized session. Never pass browser-supplied
+    identity, role claims, destination URLs, or another user's token.
+  src/routes/navigation.js — Ticketing's authenticated Express adapter/routes.
+    Other modules must bind the shared helper to their own existing auth guards.
+
+Registry integration contract — required before live enablement
+The adapter defaults to the observed /api/account/systems path on the verified
+LOS issuer origin. Its request is server-to-server with the current user's
+OIDC access token, not a copied Clerk browser cookie or client secret.
+The live Portal's acceptance of module OIDC tokens at this path could not be
+verified from public source. A browser-cookie-only endpoint will reject the
+request; the switcher then shows an unavailable message and exposes no systems.
+This is a dependency, not a proven working live integration.
+
+Portal maintainers must confirm the existing endpoint accepts that token type
+and applies the existing account access query. If it does not, expose a
+read-only token-aware endpoint using the Portal's existing access-token
+verification and system ACL query. Set LENOG_SYSTEMS_PATH, for example to
+/api/oidc/systems, after confirming the actual endpoint. This example path is
+an integration proposal, not a claim that it already exists.
+
+Expected response: a JSON array of registry entries, each with:
+  id        — stable string/integer system identifier
+  name      — official full registry name
+  hasAccess — explicit boolean true for current authorized access
+  launchUrl — registered HTTPS login/start address for the system
+The adapter accepts only explicit grants and valid HTTPS destinations, omits
+unsafe/incomplete entries, and limits response size/time. It never follows
+registry redirects, forwards module/browser cookies, sends tokens to module
+launch URLs, or exposes bearer tokens to client code. Registry path overrides
+are restricted to the verified issuer origin. Names are rendered as text.
+
+Module readiness / work needed
+LOS Portal: Public routing/registry/OIDC inspected. Server source unavailable.
+  Confirm/add token-aware per-user registry endpoint; reuse existing ACLs.
+  Actual full registry names and all destination launch URLs remain unverified.
+Ticketing: Shared sidebar + secure adapter implemented and fixture-tested.
+  Needs the live registry contract above verified before claiming operation.
+HRMS: Source and registered launch handler unavailable. Sidebar integration,
+  existing-session adapter and live SSO/back/expiry tests remain required.
+HSE MS: Same limitation. Its exact sidebar design could not be inspected.
+PH: Same limitation; official full registry name must come from LOS.
+OPS: Same limitation; official full registry name must come from LOS.
+TMS: Same limitation; official full registry name must come from LOS.
+
+For every destination, confirm launchUrl points to its current LOS SSO entry
+and reuses the Portal browser session without visiting /app. A module with
+separate authentication or no LOS launch integration needs additional work;
+source absence prevents classifying any of these five modules as ready.
+The prepared component can be reused; no absent module was edited or deployed.
+
+Validation and limits
+Final full suite: 56 passed, 0 failed, 0 skipped. JavaScript syntax and git diff
+whitespace checks passed.
+Test logs and fixture previews: generated-artifacts/system-switcher/
+- Unit tests: explicit grants, official label propagation, missing/expired/
+  mismatched sessions, path/URL safety, credentials/redirect rejection, outages,
+  unsupported registry integration, malformed/oversized payloads, private tokens.
+- Browser tests: six authorized fixture destinations representing registry
+  entries for HRMS/HSE MS/PH/OPS/TMS/Ticketing; direct launch using an existing
+  fixture Portal browser session, no Your Systems visit, and no token forwarding.
+- Browser Back and renewed-session Back, revocation between render and click,
+  unauthorized selection and client URL manipulation, expired module/Portal
+  browser authentication, recovery-only and anonymous access.
+- Light/dark themes, 320/390/1440px widths, collapsed sidebar and Home preserved.
+- Existing workflow, attachments, SSO, permissions, persistence and theme tests.
+The fixture names/URLs in screenshots are test data, not official production
+names. These tests do not establish live navigation between the real modules.
+
+Scope and deployment
+No business database/schema/records, ticket history, module permissions or
+existing authentication/workflow code was modified. New navigation routes
+perform read-only registry operations; normal existing authentication may
+renew sessions/profile metadata as it already does. No real sessions or
+credentials were extracted for probing the registry. No deployment occurred.
+
+To finish the requested LOS-wide rollout, provide the Portal and five module
+source repositories/access, verify the registry contract, integrate the shared
+component/adapter in each sidebar, and perform authorized live cross-module
+checks before deployment approval.

@@ -1,0 +1,74 @@
+{
+  "centralNavigation": {
+    "guide": {
+      "localAvailable": false,
+      "publicUrl": "https://lenog-operating-system.replit.app/docs/switch-system-integration.md",
+      "publicStatus": 200,
+      "publicMarkdownAvailable": false,
+      "publicResponseIsPortalShell": true
+    },
+    "selector": {
+      "probedUrl": "https://lenog-operating-system.replit.app/switch-system/",
+      "status": 200,
+      "responseIsPortalShell": true,
+      "routeMarkerObservedInPublicBundle": false,
+      "authenticatedRouteContractVerified": false
+    },
+    "losUserInfoCatalog": {
+      "status": "not-tested",
+      "schemaVerified": false
+    }
+  },
+  "checkedAt": "2026-10-13T09:50:03.780Z",
+  "scope": "read-only-integration-preflight",
+  "publicationRecommended": false,
+  "issuer": "https://lenog-operating-system.replit.app/api",
+  "registryUrl": "https://lenog-operating-system.replit.app/api/account/systems",
+  "discovery": {
+    "status": 200,
+    "issuerVerified": true,
+    "scopes": [
+      "openid",
+      "email",
+      "profile"
+    ],
+    "endpoints": {
+      "authorization_endpoint": "https://lenog-operating-system.replit.app/api/oidc/authorize",
+      "token_endpoint": "https://lenog-operating-system.replit.app/api/oidc/token",
+      "userinfo_endpoint": "https://lenog-operating-system.replit.app/api/oidc/userinfo",
+      "jwks_uri": "https://lenog-operating-system.replit.app/api/sso/jwks.json"
+    }
+  },
+  "unauthenticatedRegistry": {
+    "status": 401,
+    "clerkAuthStatus": "signed-out"
+  },
+  "authenticatedRegistry": {
+    "status": "not-tested",
+    "systems": []
+  },
+  "publishedTicketing": {
+    "origin": "https://lenogticketingsys.replit.app",
+    "navigationStatus": 404,
+    "sourceSha256": "e537a8fab67f4c9a37753b1714134c422962eae2d01a15473ab70083cd691539",
+    "matchesWorkspace": false
+  },
+  "realCrossSystemBrowserVerification": "not-performed",
+  "findings": [
+    "The central Switch System integration guide is unavailable; the public guide path is not verified Markdown.",
+    "The selector path returns the Portal SPA shell; HTTP 200 alone does not verify an authenticated Switch System route.",
+    "The central selector/ID routes and optional los UserInfo catalog contract require documentation and authorized live verification.",
+    "The published Ticketing deployment does not expose the prepared navigation endpoint.",
+    "The registry probe reached Clerk signed-out handling; OIDC bearer-token compatibility still needs verification.",
+    "No authorized live test token was supplied; registry grants and full names are unverified."
+  ],
+  "requiredProjects": [
+    "LOS Portal"
+  ],
+  "requiredContract": [
+    "Integration guide/source",
+    "Confirmed central navigation deployment URL and route formats",
+    "Optional los UserInfo catalog schema and any documented scopes/client-registration changes",
+    "Authorized live test access"
+  ]
+}

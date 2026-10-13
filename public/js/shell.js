@@ -23,6 +23,7 @@
       </a>
       <nav id="nav" class="nav" aria-label="Ticketing navigation"></nav>
       <div class="sidebar-footer">
+        <div id="system-switcher"></div>
         <a id="home-btn" class="nav-link" href="/api/auth/lenog/home" title="Home — LOS Portal">${icon('home')}<span class="nav-text">Home <small>LOS Portal</small></span></a>
         <button id="sidebar-collapse" class="nav-link" type="button" aria-controls="module-sidebar" aria-expanded="true" aria-label="Collapse sidebar">${icon('collapse')}<span class="nav-text">Collapse sidebar</span></button>
       </div>
@@ -68,11 +69,12 @@
     backdrop.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', 'Close navigation');
-    sidebar.querySelector('a, button').focus();
+    sidebar.querySelector('a, button, summary').focus();
   });
   collapse.addEventListener('click', () => {
     collapsed = !collapsed;
     document.body.classList.toggle('sidebar-collapsed', collapsed);
+    if (collapsed) switcher.close();
     try { localStorage.setItem('ticketing-sidebar-collapsed', String(collapsed)); } catch { /* Storage is optional. */ }
     syncCollapse();
   });
@@ -82,11 +84,14 @@
     if (!mobile.matches || !document.body.classList.contains('sidebar-open')) return;
     if (event.key === 'Escape') closeMobile(true);
     if (event.key === 'Tab') {
-      const targets = [...sidebar.querySelectorAll('a, button')].filter(node => node.getClientRects().length);
+      const targets = [...sidebar.querySelectorAll('a, button, summary')].filter(node => node.getClientRects().length);
       const first = targets[0], last = targets[targets.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
+  });
+  const switcher = LOSSystemSwitcher.mount(document.querySelector('#system-switcher'), {
+    onOpen: () => { if (collapsed && !mobile.matches) collapse.click(); },
   });
   function setActive(view, heading) {
     document.querySelectorAll('#nav .nav-link').forEach(link => {
@@ -99,6 +104,8 @@
     closeMobile();
   }
   function renderNavigation(user, onNavigate) {
+    switcher.reset();
+    window.dispatchEvent(new Event('los-switcher-ready'));
     document.querySelector('#user-label').textContent = user.name;
     document.querySelector('#user-role').textContent = roles[user.role] || user.role;
     document.querySelector('#user-avatar').textContent = user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();

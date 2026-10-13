@@ -1,0 +1,310 @@
+
+> improvement-ticketing-system@1.0.0 test
+> node scripts/run-isolated-tests.js
+
+TAP version 13
+# Subtest: attachments: PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+ok 1 - attachments: PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+  ---
+  duration_ms: 3564.267315
+  ...
+# Subtest: legacy image-only storage reports missing PDF upgrade and retains existing bytes on rejection/restart
+ok 2 - legacy image-only storage reports missing PDF upgrade and retains existing bytes on rejection/restart
+  ---
+  duration_ms: 1498.776976
+  ...
+# Subtest: browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+ok 3 - browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+  ---
+  duration_ms: 28396.020825
+  ...
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 4 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 20000.556218
+  ...
+# Subtest: expired API sessions automatically reuse Portal sign-in and preserve the current view
+ok 5 - expired API sessions automatically reuse Portal sign-in and preserve the current view
+  ---
+  duration_ms: 20.915547
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 6 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.870086
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 7 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 1.10846
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 8 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.935557
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 9 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.428871
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 10 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.139131
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 11 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.883731
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 12 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.9654
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 13 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 9.437672
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 14 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.608068
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 15 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.378195
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 16 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 2.223164
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 17 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.535864
+  ...
+# Subtest: recovering historical tickets fixes dashboard totals and retains ownership scopes
+ok 18 - recovering historical tickets fixes dashboard totals and retains ownership scopes
+  ---
+  duration_ms: 2626.018881
+  ...
+# Subtest: production startup passes publishing probes even when LENOG is unavailable
+ok 19 - production startup passes publishing probes even when LENOG is unavailable
+  ---
+  duration_ms: 1712.290176
+  ...
+# Subtest: preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+ok 20 - preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+  ---
+  duration_ms: 29527.068353
+  ...
+# Subtest: staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+ok 21 - staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+  ---
+  duration_ms: 2943.613774
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 22 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 5208.252033
+  ...
+# (node:20349) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 23 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 1573.655324
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 24 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 1137.512206
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 25 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1176.953544
+  ...
+# Subtest: live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+ok 26 - live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+  ---
+  duration_ms: 25.950299
+  ...
+# Subtest: preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+ok 27 - preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+  ---
+  duration_ms: 2.571044
+  ...
+# Subtest: preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+ok 28 - preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+  ---
+  duration_ms: 1.472308
+  ...
+# Subtest: LOS registry adapter uses official names and explicit grants, validates destinations and keeps tokens private
+ok 29 - LOS registry adapter uses official names and explicit grants, validates destinations and keeps tokens private
+  ---
+  duration_ms: 21.737397
+  ...
+# Subtest: LOS navigation closes on missing/expired/mismatched sessions, untrusted registry paths, outage and unsupported integration
+ok 30 - LOS navigation closes on missing/expired/mismatched sessions, untrusted registry paths, outage and unsupported integration
+  ---
+  duration_ms: 12.465443
+  ...
+# Subtest: backup planning is offline and never reveals the credential
+ok 31 - backup planning is offline and never reveals the credential
+  ---
+  duration_ms: 207.089474
+  ...
+# Subtest: backup execution refuses an unconfirmed target before attempting a connection
+ok 32 - backup execution refuses an unconfirmed target before attempting a connection
+  ---
+  duration_ms: 119.520794
+  ...
+# Subtest: recovery comparison identifies missing, conflicting and target-only records without merging
+ok 33 - recovery comparison identifies missing, conflicting and target-only records without merging
+  ---
+  duration_ms: 10.32759
+  ...
+# Subtest: binary attachments compare by content, and record digests ignore row order
+ok 34 - binary attachments compare by content, and record digests ignore row order
+  ---
+  duration_ms: 0.463503
+  ...
+# Subtest: session and external identity keys are hashed in reports
+ok 35 - session and external identity keys are hashed in reports
+  ---
+  duration_ms: 0.378122
+  ...
+# Subtest: PostgreSQL compatibility binds values without touching literal question marks
+ok 36 - PostgreSQL compatibility binds values without touching literal question marks
+  ---
+  duration_ms: 2.014778
+  ...
+# Subtest: managed production accepts the platform connection without custom markers, roles or TLS overrides
+ok 37 - managed production accepts the platform connection without custom markers, roles or TLS overrides
+  ---
+  duration_ms: 3.266443
+  ...
+# Subtest: explicit custom connections retain their identity and certificate requirements
+ok 38 - explicit custom connections retain their identity and certificate requirements
+  ---
+  duration_ms: 1.679815
+  ...
+# Subtest: managed requests cannot destroy retained records, but session and throttle cleanup still work
+ok 39 - managed requests cannot destroy retained records, but session and throttle cleanup still work
+  ---
+  duration_ms: 1.223258
+  ...
+# Subtest: permanent Portal administrator requires the exact trusted issuer and subject
+ok 40 - permanent Portal administrator requires the exact trusted issuer and subject
+  ---
+  duration_ms: 0.94299
+  ...
+# Subtest: import validation refuses a stale snapshot that downgrades the permanent Admin
+ok 41 - import validation refuses a stale snapshot that downgrades the permanent Admin
+  ---
+  duration_ms: 0.532682
+  ...
+# Subtest: permanent Admin survives profile changes and restart; other accounts remain manageable
+ok 42 - permanent Admin survives profile changes and restart; other accounts remain manageable
+  ---
+  duration_ms: 2504.907003
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 43 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2612.607902
+  ...
+# Subtest: production uses the confirmed published callback and never trusts the request Host as its callback
+ok 44 - production uses the confirmed published callback and never trusts the request Host as its callback
+  ---
+  duration_ms: 40.480581
+  ...
+# Subtest: deployment diagnostic identifies the Replit hosting gate before checking app authentication
+ok 45 - deployment diagnostic identifies the Replit hosting gate before checking app authentication
+  ---
+  duration_ms: 40.173315
+  ...
+# Subtest: deployment diagnostic verifies hosting and authentication without claiming a real-user login
+ok 46 - deployment diagnostic verifies hosting and authentication without claiming a real-user login
+  ---
+  duration_ms: 6.794206
+  ...
+# Subtest: production preflight identifies startup configuration errors without creating or changing records
+ok 47 - production preflight identifies startup configuration errors without creating or changing records
+  ---
+  duration_ms: 1220.016934
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 48 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 1101.47168
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 49 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 1990.405073
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 50 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 14732.341859
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 51 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 1.949692
+  ...
+# Subtest: ticket images enforce format, size, submission role and viewing permissions
+ok 52 - ticket images enforce format, size, submission role and viewing permissions
+  ---
+  duration_ms: 2496.87924
+  ...
+# Subtest: tickets, history and images are retained even when admins request deletion
+ok 53 - tickets, history and images are retained even when admins request deletion
+  ---
+  duration_ms: 2789.027914
+  ...
+# Subtest: production refuses unconfigured, relative or ephemeral-default database storage
+ok 54 - production refuses unconfigured, relative or ephemeral-default database storage
+  ---
+  duration_ms: 10.81886
+  ...
+# Subtest: insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+ok 55 - insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+  ---
+  duration_ms: 3015.57042
+  ...
+# Subtest: existing databases restart without schema migration or completion/history backfill
+ok 56 - existing databases restart without schema migration or completion/history backfill
+  ---
+  duration_ms: 1704.941807
+  ...
+# Subtest: Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+ok 57 - Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+  ---
+  duration_ms: 20013.592697
+  ...
+# Subtest: Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+ok 58 - Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+  ---
+  duration_ms: 19545.944636
+  ...
+# Subtest: all admins can delete accounts while preserving history and enforcing access
+ok 59 - all admins can delete accounts while preserving history and enforcing access
+  ---
+  duration_ms: 1464.988474
+  ...
+1..59
+# tests 59
+# suites 0
+# pass 59
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64836.165714

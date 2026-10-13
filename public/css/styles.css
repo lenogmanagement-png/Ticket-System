@@ -460,7 +460,6 @@ body.sidebar-collapsed { --sidebar-width: 80px; }
 .nav-text { white-space: nowrap; }
 .nav-text small { display: block; color: #bfe9d8; font-size: 10px; }
 .sidebar-footer { margin-top: auto; padding-top: 24px; }
-.sidebar-footer > :first-child { border-top: 1px solid var(--sidebar-divider); border-radius: 0; padding-top: 18px; }
 .module-sidebar .nav-badge { margin-left: auto; }
 .module-header { position: sticky; top: 0; z-index: 25; min-height: var(--header-height); margin-left: var(--sidebar-width); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--card); border-bottom: 1px solid var(--border); }
 .header-context { display: flex; flex-direction: column; min-width: 0; }
@@ -570,3 +569,19 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .ticket-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 12px 0; overflow-wrap: anywhere; }
 .attachment-thumbnail { display: block; width: auto; height: auto; max-width: 100%; max-height: 180px; border: 1px solid var(--border); border-radius: 6px; object-fit: contain; }
 @media print { #attachment-preview, .attachment-preview { display: none !important; } }
+
+/* Shared LOS Switch System disclosure, above the preserved Home link. */
+.sidebar-footer { border-top: 1px solid var(--sidebar-divider); padding-top: 12px; }
+.sidebar-footer > #home-btn { border-top: 0; border-radius: 8px; padding-top: 9px; }
+.system-switcher > summary { list-style: none; }
+.system-switcher > summary:focus-visible { outline: 3px solid #8fd5b9; outline-offset: 3px; }
+.system-switcher > summary::-webkit-details-marker { display: none; }
+.switcher-chevron { margin-left: auto; font-size: 20px; line-height: 1; }
+.system-switcher[open] .switcher-chevron { transform: rotate(90deg); }
+.system-switcher-list { margin: 4px 4px 8px 20px; padding-left: 10px; border-left: 1px solid var(--sidebar-divider); max-height: 300px; overflow-y: auto; }
+.system-link { display: block; width: 100%; text-align: left; color: var(--sidebar-text); background: transparent; border: none; border-radius: 6px; padding: 9px 8px; text-decoration: none; font: inherit; font-size: 12px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.system-link:hover { background: var(--sidebar-hover); color: #fff; }
+.switcher-message { margin: 8px; color: var(--sidebar-text); font-size: 12px; overflow-wrap: anywhere; }
+body.sidebar-collapsed .switcher-chevron { display: none; }
+@media (max-width: 760px) { body.sidebar-collapsed .switcher-chevron { display: inline; } }
+@media print { .system-switcher { display: none; } }

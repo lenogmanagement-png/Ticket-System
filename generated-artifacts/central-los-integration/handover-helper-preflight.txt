@@ -1,0 +1,5 @@
+Configuration shape checked for production; values still require registry/operator verification.
+LOS_PORTAL_URL=https://lenog-operating-system.replit.app
+Selector: https://lenog-operating-system.replit.app/switch-system
+Discovery: https://lenog-operating-system.replit.app/api/.well-known/openid-configuration
+Preflight stopped: Discovery does not advertise los:systems; the new Portal backend is not verified deployed.

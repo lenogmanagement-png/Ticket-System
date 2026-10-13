@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "verifiedDate": "2026-10-13",
+  "note": "Nonsecret handover configuration only. Null means unavailable and must be verified in the named environment. Never put client secrets or tokens in this file.",
+  "development": {
+    "portalUrl": "https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev",
+    "oidcIssuer": "https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api",
+    "ticketingRegistryId": null,
+    "ticketingOidcClientId": null,
+    "ticketingLoginStartUrl": null,
+    "ticketingRedirectUri": null,
+    "runtimeAvailability": "Not verified; development URL derived from the workspace REPLIT_DOMAINS, with no OIDC_ISSUER override.",
+    "registrySnapshot": [
+      {
+        "id": 3,
+        "name": "ODOS",
+        "clientId": "sys_tdZS1JGOLGBLfKjy",
+        "launchUrl": "https://1b1b3e4c-0da7-476d-99c0-d0d3d7f4f213-00-2ctt32ydy4mqt.sisko.replit.dev/api/auth/sso/start",
+        "redirectUris": [
+          "https://1b1b3e4c-0da7-476d-99c0-d0d3d7f4f213-00-2ctt32ydy4mqt.sisko.replit.dev/api/auth/sso/callback"
+        ]
+      }
+    ]
+  },
+  "production": {
+    "portalUrl": "https://lenog-operating-system.replit.app",
+    "oidcIssuer": "https://lenog-operating-system.replit.app/api",
+    "ticketingRegistryId": null,
+    "ticketingOidcClientId": "sys_mUacQLKEZ_-WfXLl",
+    "ticketingLoginStartUrl": "https://lenogticketingsys.replit.app/api/auth/lenog/login",
+    "ticketingRedirectUri": "https://lenogticketingsys.replit.app/api/auth/lenog/callback",
+    "runtimeAvailability": "Existing published origins and Ticketing source/settings observed; central feature deployment, registry membership and callback registration remain unverified.",
+    "registrySnapshot": null
+  },
+  "portalFrontendBasePath": "/",
+  "catalogRequestScope": "openid email profile los:systems",
+  "paths": {
+    "selector": "/switch-system",
+    "checkedSwitch": "/switch-system/{id}",
+    "portalCatalogApi": "/api/navigation/systems",
+    "portalLaunchApi": "/api/navigation/systems/{id}/launch",
+    "discoverySuffix": "/.well-known/openid-configuration",
+    "ticketingCatalogProxyProposed": "/api/los/systems"
+  },
+  "verification": {
+    "source": "Receiving Ticketing application settings, existing confirmed published origins, and source routes. No Portal registry records or production settings were edited.",
+    "ticketingRegistryId": "Unresolved; obtain from the published registry by the existing client ID or scoped UserInfo.",
+    "callbackRegistryMembership": "Not verified",
+    "centralFeatureDeployed": false,
+    "LOS_PORTAL_URL": "Configured in .replit Start App and prepared deployment launch environment. Current process and remote dashboard/deployment environment store not changed or verified.",
+    "clientSecret": "Present in existing environment; value not copied",
+    "publicOidcRegistrationEntry": "Existing published Ticketing client/callback parameters accepted by Portal authorization entry; real authorized code exchange and numeric registry ID unverified."
+  }
+}

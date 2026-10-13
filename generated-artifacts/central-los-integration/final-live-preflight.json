@@ -1,0 +1,75 @@
+{
+  "centralNavigation": {
+    "guide": {
+      "localAvailable": true,
+      "publicUrl": "https://lenog-operating-system.replit.app/docs/switch-system-integration.md",
+      "publicStatus": 200,
+      "publicMarkdownAvailable": false,
+      "publicResponseIsPortalShell": true,
+      "localSha256": "b37bbfb7af1eec0791556c783b93d1ad9ebbc226c38dbf5fcfa54e6df6e2c31a"
+    },
+    "selector": {
+      "probedUrl": "https://lenog-operating-system.replit.app/switch-system",
+      "status": 200,
+      "responseIsPortalShell": true,
+      "routeMarkerObservedInPublicBundle": false,
+      "authenticatedRouteContractVerified": false
+    },
+    "losUserInfoCatalog": {
+      "status": "not-tested",
+      "schemaVerified": false
+    }
+  },
+  "checkedAt": "2026-10-13T10:27:19.235Z",
+  "scope": "read-only-integration-preflight",
+  "publicationRecommended": false,
+  "issuer": "https://lenog-operating-system.replit.app/api",
+  "registryUrl": "https://lenog-operating-system.replit.app/api/navigation/systems",
+  "discovery": {
+    "status": 200,
+    "issuerVerified": true,
+    "scopes": [
+      "openid",
+      "email",
+      "profile"
+    ],
+    "endpoints": {
+      "authorization_endpoint": "https://lenog-operating-system.replit.app/api/oidc/authorize",
+      "token_endpoint": "https://lenog-operating-system.replit.app/api/oidc/token",
+      "userinfo_endpoint": "https://lenog-operating-system.replit.app/api/oidc/userinfo",
+      "jwks_uri": "https://lenog-operating-system.replit.app/api/sso/jwks.json"
+    }
+  },
+  "unauthenticatedRegistry": {
+    "status": 404,
+    "clerkAuthStatus": "signed-out"
+  },
+  "authenticatedRegistry": {
+    "status": "not-tested",
+    "systems": []
+  },
+  "publishedTicketing": {
+    "origin": "https://lenogticketingsys.replit.app",
+    "navigationStatus": 404,
+    "sourceSha256": "e537a8fab67f4c9a37753b1714134c422962eae2d01a15473ab70083cd691539",
+    "matchesWorkspace": false
+  },
+  "realCrossSystemBrowserVerification": "not-performed",
+  "findings": [
+    "The selector path returns the Portal SPA shell; HTTP 200 alone does not verify an authenticated Switch System route.",
+    "The documented central routes and UserInfo catalog still require authorized live verification.",
+    "Discovery does not advertise los:systems; the new Portal backend is not verified deployed.",
+    "The published Ticketing deployment does not expose the prepared navigation endpoint.",
+    "The registry probe reached Clerk signed-out handling; Portal navigation requires its browser session, not a Ticketing bearer token.",
+    "No authorized live test token was supplied; registry grants and full names are unverified."
+  ],
+  "requiredProjects": [
+    "LOS Portal"
+  ],
+  "requiredContract": [
+    "Integration guide/source",
+    "Confirmed central navigation deployment URL and route formats",
+    "Published registry/client/callback verification and los:systems deployment",
+    "Authorized live test access"
+  ]
+}

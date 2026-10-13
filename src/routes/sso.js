@@ -13,6 +13,7 @@ import { sealPortalToken, openPortalToken } from '../portalToken.js';
 import { clearSessionCookie } from '../sessionStore.js';
 import { ssoRedirectUri, publishedRuntime, deploymentUrl } from '../ssoDeployment.js';
 import { isProtectedPortalIdentity } from '../protectedAdmin.js';
+import { centralUrls } from '../losNavigation.js';
 
 const router = Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -89,6 +90,37 @@ function getConfig() {
   return configPromise;
 }
 
+// Catalog calls use the existing OIDC client and its verified subject check.
+export async function navigationProfile(portal, userId) {
+  const config = await getConfig();
+  if (config.serverMetadata().issuer !== portal.issuer) throw new Error('Issuer mismatch');
+  const endpoint = new URL(config.serverMetadata().userinfo_endpoint);
+  const source = new URL(portal.issuer);
+  if (endpoint.origin !== source.origin || endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) throw new Error('Unsafe UserInfo endpoint');
+  const identity = await db.prepare('SELECT user_id FROM sso_identities WHERE issuer = ? AND sub = ?').get(portal.issuer, portal.sub);
+  if (!identity || identity.user_id !== userId) throw new Error('Missing local identity binding');
+  // A per-request configuration bounds catalog responses without altering the
+  // cached login client or concurrent authentication requests.
+  const catalogConfig = new client.Configuration(config.serverMetadata(), config.clientMetadata().client_id, config.clientMetadata());
+  catalogConfig[client.customFetch] = async (url, options) => {
+    if (String(url) !== endpoint.href) throw new Error('Unexpected UserInfo URL');
+    const response = await fetch(url, { ...options, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('Missing UserInfo response');
+    const chunks = []; let bytes = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      bytes += part.value.byteLength;
+      if (bytes > 1024 * 1024) { await reader.cancel(); throw new Error('Oversized UserInfo response'); }
+      chunks.push(part.value);
+    }
+    return new Response(Buffer.concat(chunks), { status: response.status, headers: response.headers });
+  };
+  return client.fetchUserInfo(catalogConfig, openPortalToken(portal.token), portal.sub);
+}
+const navigationConfigured = () => { try { centralUrls(); return true; } catch { return false; } };
+
 // Back to the login page with a short error code the frontend turns into a message.
 const fail = (res, code, returnTo = '/') => {
   const url = new URL(appReturnTo(returnTo), 'http://ticketing.local');
@@ -117,7 +149,10 @@ router.get('/login', async (req, res) => {
     url.searchParams.set('returnTo', returnTo);
     return res.redirect(url.href);
   }
-  if (req.user) return res.redirect(returnTo);
+  // Preserve staff recovery login. Configured LOS destination launches must
+  // start fresh OIDC even when this same LOS user already has a module session.
+  const renew = req.user && req.session.portal && navigationConfigured();
+  if (req.user && !renew) return res.redirect(returnTo);
   let config;
   try {
     config = await getConfig();
@@ -130,9 +165,10 @@ router.get('/login', async (req, res) => {
   const state = client.randomState();
   const nonce = client.randomNonce();
   const silent = req.query.silent !== '0';
+  const catalogScope = navigationConfigured() && config.serverMetadata().scopes_supported?.includes('los:systems');
   const url = client.buildAuthorizationUrl(config, {
     redirect_uri: redirectUri,
-    scope: 'openid email profile',
+    scope: catalogScope ? 'openid email profile los:systems' : 'openid email profile',
     response_type: 'code',
     code_challenge: await client.calculatePKCECodeChallenge(codeVerifier),
     code_challenge_method: 'S256',
@@ -141,8 +177,10 @@ router.get('/login', async (req, res) => {
     ...(silent ? { prompt: 'none' } : {}),
   });
 
-  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, startedAt: Date.now() };
-  req.session.cookie.maxAge = LOGIN_MAX_AGE;
+  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, catalogScope: Boolean(catalogScope), startedAt: Date.now(),
+    ...(renew ? { binding: { userId: req.session.userId, issuer: req.session.portal.issuer,
+      sub: req.session.portal.sub, ssoLoginAt: req.session.ssoLoginAt } } : {}) };
+  if (!renew) req.session.cookie.maxAge = LOGIN_MAX_AGE;
   req.session.save((err) => {
     if (err) return fail(res, 'session', returnTo);
     res.redirect(url.href);
@@ -222,7 +260,8 @@ export const linkAccount = db.transaction(async (issuer, claims) => {
 // Revalidate active API sessions against the Portal every five minutes.
 export async function refreshPortalSession(req, res, next) {
   const portal = req.session.portal;
-  if (!portal || !req.path.startsWith('/api/') || req.path.startsWith('/api/auth/lenog/') || req.path === '/api/auth/logout') return next();
+  if (!portal || !req.path.startsWith('/api/') || req.path.startsWith('/api/auth/lenog/')
+      || req.path.startsWith('/api/navigation/') || req.path === '/api/auth/logout') return next();
   const endSession = () => {
     clearSessionCookie(req, res);
     return req.session.regenerate((error) => error ? next(error) : next());
@@ -259,6 +298,7 @@ router.get('/callback', async (req, res) => {
 
   let claims;
   let tokens;
+  let tokenIssuedAt;
   let config;
   try {
     config = await getConfig();
@@ -272,6 +312,7 @@ router.get('/callback', async (req, res) => {
       expectedNonce: pending.nonce,
       idTokenExpected: true,
     });
+    tokenIssuedAt = Date.now();
     claims = tokens.claims();
     // Some LOS providers put profile claims in UserInfo rather than the ID token.
     // The SDK checks that UserInfo belongs to the verified ID token's subject.
@@ -292,6 +333,12 @@ router.get('/callback', async (req, res) => {
     return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed', pending.returnTo);
   }
   if (!claims?.sub) return fail(res, 'failed', pending.returnTo);
+  if (pending.binding && (req.session.userId !== pending.binding.userId
+      || req.session.portal?.issuer !== pending.binding.issuer || req.session.portal?.sub !== pending.binding.sub
+      || config.serverMetadata().issuer !== pending.binding.issuer || claims.sub !== pending.binding.sub
+      || Date.now() - pending.binding.ssoLoginAt >= SSO_SESSION_MAX_AGE)) {
+    return fail(res, 'identity_mismatch', pending.returnTo);
+  }
 
   let result;
   try {
@@ -302,18 +349,20 @@ router.get('/callback', async (req, res) => {
   }
   const { user, error } = result;
   if (error) return fail(res, error, pending.returnTo);
+  if (pending.binding && user.id !== pending.binding.userId) return fail(res, 'identity_mismatch', pending.returnTo);
 
   // Fresh session id (prevents fixation), capped at one day from sign-in.
   req.session.regenerate((err) => {
     if (err) return fail(res, 'session', pending.returnTo);
     req.session.userId = user.id;
-    req.session.ssoLoginAt = Date.now();
+    req.session.ssoLoginAt = pending.binding?.ssoLoginAt || Date.now();
     req.session.portal = {
       issuer: config.serverMetadata().issuer, sub: claims.sub,
       token: sealPortalToken(tokens.access_token), checkedAt: Date.now(),
-      expiresAt: Date.now() + Math.min(Number(tokens.expires_in) || 3600, SSO_SESSION_MAX_AGE / 1000) * 1000,
+      expiresAt: tokenIssuedAt + Math.min(Number(tokens.expires_in) || (pending.catalogScope ? 600 : 3600),
+        pending.catalogScope ? 600 : SSO_SESSION_MAX_AGE / 1000) * 1000,
     };
-    req.session.cookie.maxAge = SSO_SESSION_MAX_AGE;
+    req.session.cookie.maxAge = SSO_SESSION_MAX_AGE - (Date.now() - req.session.ssoLoginAt);
     req.session.save((err) => {
       if (err) return fail(res, 'session', pending.returnTo);
       // The app opens on the right home tab for the user's role.

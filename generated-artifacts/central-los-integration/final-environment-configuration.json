@@ -1,0 +1,12 @@
+{
+  "configurationFile": ".replit",
+  "portalUrl": "https://lenog-operating-system.replit.app",
+  "startAppEnvironmentConfigured": true,
+  "preparedDeploymentEnvironmentConfigured": true,
+  "launchEnvironmentAndSelectorChecks": "passed",
+  "existingDatabaseBackend": "postgres; unchanged",
+  "restartedRunningProcess": false,
+  "published": false,
+  "remoteReplitSettingsAccess": "unavailable; connector not installed",
+  "productionEnvironmentStoreVerified": false
+}
