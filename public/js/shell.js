@@ -1,0 +1,126 @@
+// Shared presentation for Ticketing views and the submission confirmation page.
+(() => {
+  const icons = {
+    dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    tickets: '<path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4Z"/><path d="M15 5v3m0 3v2m0 3v3"/>',
+    submit: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v10m-5-5h10"/>',
+    mine: '<path d="M9 4H5v17h14V4h-4M9 3h6v4H9Z"/><path d="M8 12h8m-8 4h5"/>',
+    users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/>',
+    home: '<path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    collapse: '<path d="m14 6-6 6 6 6"/>',
+  };
+  const icon = key => `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
+  const items = [ ['dashboard', 'Dashboard'], ['tickets', 'Tickets'], ['submit', 'Submit a Ticket'], ['mine', 'My Requests'], ['users', 'Manage Users'] ];
+  const roles = { user: 'User', personnel: 'Management', admin: 'Admin' };
+  const root = document.querySelector('#module-shell');
+  root.innerHTML = `
+    <aside id="module-sidebar" class="module-sidebar" aria-label="Ticketing System sidebar">
+      <a class="sidebar-brand" href="/" aria-label="LENOG Ticketing System">
+        <span class="logo-tile"><img src="/images/lenog-logo.png" alt="LENOG logo" width="51" height="40" /></span>
+        <span class="brand-copy"><strong>LENOG</strong><small>Operating System</small></span>
+      </a>
+      <div class="module-brand"><strong>Ticketing System</strong><span>LOS Portal</span></div>
+      <nav id="nav" class="nav" aria-label="Ticketing navigation"></nav>
+      <div class="sidebar-footer">
+        <a id="home-btn" class="nav-link" href="/api/auth/lenog/home" title="Home — LOS Portal">${icon('home')}<span class="nav-text">Home <small>LOS Portal</small></span></a>
+        <button id="sidebar-collapse" class="nav-link" type="button" aria-controls="module-sidebar" aria-expanded="true" aria-label="Collapse sidebar">${icon('collapse')}<span class="nav-text">Collapse sidebar</span></button>
+      </div>
+    </aside>
+    <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
+    <header class="module-header">
+      <button id="sidebar-toggle" class="btn sidebar-toggle" type="button" aria-controls="module-sidebar" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button>
+      <div class="header-context"><span>Ticketing System</span><strong id="page-heading">Dashboard</strong></div>
+      <div class="user-box"><span id="user-avatar" class="user-avatar" aria-hidden="true">L</span><span class="profile-copy"><strong id="user-label">LENOG Portal</strong><small id="user-role"></small></span></div>
+    </header>`;
+  const sidebar = document.querySelector('#module-sidebar');
+  const toggle = document.querySelector('#sidebar-toggle');
+  const collapse = document.querySelector('#sidebar-collapse');
+  const backdrop = document.querySelector('#sidebar-backdrop');
+  const mobile = matchMedia('(max-width: 760px)');
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('ticketing-sidebar-collapsed') === 'true'; } catch { /* Storage is optional. */ }
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  function closeMobile(returnFocus = false) {
+    document.body.classList.remove('sidebar-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open navigation');
+    backdrop.hidden = true;
+    sidebar.inert = mobile.matches;
+    if (returnFocus) toggle.focus();
+  }
+  function syncCollapse() {
+    collapse.setAttribute('aria-expanded', String(!collapsed));
+    collapse.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    collapse.querySelector('.nav-text').textContent = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    collapse.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  }
+  syncCollapse();
+  closeMobile();
+  toggle.addEventListener('click', () => {
+    if (document.body.classList.contains('sidebar-open')) return closeMobile(true);
+    document.body.classList.add('sidebar-open');
+    sidebar.inert = false;
+    backdrop.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', 'Close navigation');
+    sidebar.querySelector('a, button').focus();
+  });
+  collapse.addEventListener('click', () => {
+    collapsed = !collapsed;
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    try { localStorage.setItem('ticketing-sidebar-collapsed', String(collapsed)); } catch { /* Storage is optional. */ }
+    syncCollapse();
+  });
+  backdrop.addEventListener('click', () => closeMobile(true));
+  mobile.addEventListener('change', () => closeMobile());
+  document.addEventListener('keydown', event => {
+    if (!mobile.matches || !document.body.classList.contains('sidebar-open')) return;
+    if (event.key === 'Escape') closeMobile(true);
+    if (event.key === 'Tab') {
+      const targets = [...sidebar.querySelectorAll('a, button')].filter(node => node.getClientRects().length);
+      const first = targets[0], last = targets[targets.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+  function setActive(view, heading) {
+    document.querySelectorAll('#nav .nav-link').forEach(link => {
+      const active = link.dataset.view === view;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    document.querySelector('#page-heading').textContent = heading || items.find(([key]) => key === view)?.[1] || 'Ticketing System';
+    closeMobile();
+  }
+  function renderNavigation(user, onNavigate) {
+    document.querySelector('#user-label').textContent = user.name;
+    document.querySelector('#user-role').textContent = roles[user.role] || user.role;
+    document.querySelector('#user-avatar').textContent = user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+    const nav = document.querySelector('#nav');
+    nav.replaceChildren();
+    items.filter(([key]) => (key !== 'users' || user.role === 'admin') && (key !== 'tickets' || user.role !== 'user')).forEach(([view, label]) => {
+      const link = document.createElement(onNavigate ? 'button' : 'a');
+      link.className = 'nav-link';
+      link.dataset.view = view;
+      link.title = label;
+      link.innerHTML = `${icon(view)}<span class="nav-text">${label}</span>${view === 'users' ? '<span id="pending-badge" class="nav-badge hidden"></span>' : ''}`;
+      if (onNavigate) { link.type = 'button'; link.addEventListener('click', () => { onNavigate(view); if (mobile.matches) toggle.focus(); }); }
+      else link.href = `/?view=${view}`;
+      nav.appendChild(link);
+    });
+  }
+  window.TicketingShell = { renderNavigation, setActive };
+  if (document.querySelector('#confirm')) {
+    setActive('mine', 'Ticket confirmation');
+    // Read the existing session for presentation only; confirmation owns its SSO flow.
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data?.user) renderNavigation(data.user);
+        setActive('mine', 'Ticket confirmation');
+      })
+      .catch(() => { /* Keep confirmation usable if the profile is unavailable. */ });
+  }
+})();

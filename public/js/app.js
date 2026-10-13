@@ -252,14 +252,7 @@ const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#lis
 let currentView = null;
 
 function renderNav() {
-  const nav = $('#nav');
-  nav.innerHTML = '';
-  navFor(currentUser.role).forEach(([view, label]) => {
-    const badge = view === 'users' ? ' <span id="pending-badge" class="nav-badge hidden"></span>' : '';
-    const b = el(`<button class="nav-link" data-view="${view}">${esc(label)}${badge}</button>`);
-    b.addEventListener('click', () => showView(view));
-    nav.appendChild(b);
-  });
+  TicketingShell.renderNavigation(currentUser, showView);
 }
 
 // Deep links: /?view=dashboard&job=8 opens the dashboard with job #8's record on top.
@@ -275,9 +268,7 @@ function showView(view) {
     history.replaceState(null, '', '/');
     focusJob = null;
   }
-  document.querySelectorAll('.nav-link').forEach((l) =>
-    l.classList.toggle('active', l.dataset.view === view)
-  );
+  TicketingShell.setActive(view);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
   $(VIEW_PANELS[view]).classList.remove('hidden');
 
@@ -326,7 +317,6 @@ async function enterApp(user) {
   if (user.role !== 'admin') $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
-  $('#user-label').textContent = `${user.name} · ${roleLabel(user.role)}`;
   $('#ticket-attachment-field').classList.toggle('hidden', user.role !== 'user');
   const attachmentInput = $('#ticket-form [name="attachment"]');
   attachmentInput.disabled = user.role !== 'user';

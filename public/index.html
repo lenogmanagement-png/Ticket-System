@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Improvement Ticketing System</title>
-  <link rel="stylesheet" href="/css/styles.css?v=20261008-profile-comments" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261013-los-sidebar" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -30,15 +30,8 @@
 
   <!-- ========== APP VIEW ========== -->
   <div id="app-view" class="hidden">
-    <header class="topbar">
-      <div class="brand">🎫 Ticketing System</div>
-      <nav id="nav" class="nav"></nav>
-      <div class="user-box">
-        <span id="user-label"></span>
-        <a id="home-btn" class="btn ghost" href="/api/auth/lenog/home">Home</a>
-      </div>
-    </header>
-
+    <div id="module-shell"></div>
+    <div class="module-content">
     <!-- ----- Submit a ticket (users) ----- -->
     <main id="submit-view" class="container hidden">
       <section class="card">
@@ -197,11 +190,13 @@
         <div id="register-pages" class="pagination" aria-label="Register pages"></div>
       </section>
     </main>
+    </div>
   </div>
 
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/app.js?v=20261009-published-sso"></script>
+  <script src="/js/shell.js?v=20261013-los-sidebar"></script>
+  <script src="/js/app.js?v=20261013-los-sidebar"></script>
 </body>
 </html>

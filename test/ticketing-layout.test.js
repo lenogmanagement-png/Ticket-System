@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import { isolatedApp } from './isolatedApp.js';
+import { issueFixtureSession } from './fixtureSession.js';
+
+const executable = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout?.trim();
+test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages',
+  { timeout: 60000, skip: executable && existsSync(executable) ? false : 'Chromium is required' }, async t => {
+  const app = await isolatedApp(t);
+  await app.start();
+  const browser = await chromium.launch({ executablePath: executable, headless: true, args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const errors = [];
+  const expected = {
+    user: ['dashboard', 'submit', 'mine'],
+    personnel: ['dashboard', 'tickets', 'submit', 'mine'],
+    admin: ['dashboard', 'tickets', 'submit', 'mine', 'users'],
+  };
+  for (const role of ['admin', 'personnel', 'user']) {
+    const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)')
+      .run(`Layout ${role}`, `${role}@layout.test`, 'unused', role).lastInsertRowid;
+    const ticketId = app.db.prepare('INSERT INTO tickets(title,description,category,priority,department,created_by) VALUES (?,?,?,?,?,?)')
+      .run('Responsive request ' + 'LongReference'.repeat(18), 'Detailed request ' + 'LongDescription'.repeat(20), 'System Failure', 'Medium', 'HR', id).lastInsertRowid;
+    const cookie = issueFixtureSession(app.db, id, app.secret);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    t.after(() => context.close());
+    await context.addCookies([{ name: 'connect.sid', value: cookie.slice('connect.sid='.length), url: app.origin }]);
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(app.origin);
+    await page.locator('#app-view:not(.hidden)').waitFor();
+    assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
+    assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
+    assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
+    assert.equal(await page.locator('.logo-tile img').evaluate(img => img.complete && img.naturalWidth > 0), true);
+    for (const width of [1440, 900, 768, 760, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const view of expected[role]) {
+        if (width <= 760) {
+          await page.locator('#sidebar-toggle').click();
+          assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'true');
+        }
+        await page.locator(`#nav [data-view="${view}"]`).click();
+        assert.equal(await page.locator(`#nav [data-view="${view}"]`).getAttribute('aria-current'), 'page');
+        if (view === 'tickets' || view === 'mine') await page.locator('.ticket').first().waitFor();
+        if (view === 'dashboard') await page.locator('#completed-log tbody tr').first().waitFor();
+        const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users' }[view];
+        assert.equal(await page.locator(`#${panel}-view`).isVisible(), true);
+        const bounds = await page.locator(`#${panel}-view`).boundingBox();
+        assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1, `${role}/${view} bounds at ${width}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${role}/${view} overflow at ${width}`);
+        if (width <= 760) assert.equal(await page.locator('#module-sidebar').evaluate(node => node.inert), true);
+      }
+    }
+    await page.locator('#sidebar-toggle').click();
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'home-btn');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.className), 'sidebar-brand');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'sidebar-toggle');
+    assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'false');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+    assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 80);
+    await page.locator('#nav [data-view="dashboard"]').click();
+    await page.reload();
+    await page.locator('#app-view:not(.hidden)').waitFor();
+    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
+    await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+    assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 252);
+    // Confirmation page uses the same role-aware shell, deep links and print layout.
+    await page.goto(`${app.origin}/submitted.html?id=${ticketId}`);
+    await page.locator('#nav .nav-link').first().waitFor();
+    await page.locator('.confirm-ref').waitFor();
+    assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
+    assert.equal(await page.locator('#page-heading').textContent(), 'Ticket confirmation');
+    assert.equal(await page.locator('#nav [data-view="mine"]').getAttribute('href'), '/?view=mine');
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.locator('#module-sidebar').isVisible(), false);
+    assert.equal(await page.locator('.module-content').evaluate(node => getComputedStyle(node).marginLeft), '0px');
+    await page.emulateMedia({ media: 'screen' });
+    if (role === 'admin') {
+      await page.goto(`${app.origin}/?view=dashboard`);
+      await page.locator('#dashboard-view:not(.hidden)').waitFor();
+      mkdirSync('generated-artifacts/ticketing-ui', { recursive: true });
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/mobile.png', fullPage: true });
+      await page.locator('#sidebar-toggle').click();
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/mobile-navigation.png', fullPage: true });
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: 'generated-artifacts/ticketing-ui/desktop.png', fullPage: true });
+    }
+  }
+  assert.deepEqual(errors, []);
+});

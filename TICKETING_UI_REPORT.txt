@@ -1,0 +1,54 @@
+Ticketing UI change report — 2026-10-13
+Deployment status: not deployed.
+
+Inspection and design references
+- The existing frontend is vanilla HTML/CSS/JavaScript with role-aware views
+  in public/index.html and a separate public/submitted.html confirmation page.
+- Reused Ticketing's existing LOS green/teal palette, cards, forms, charts,
+  view handlers, role menu access, and /api/auth/lenog/home navigation.
+- Downloaded the official LENOG logo from the current LOS Portal:
+  https://lenog-operating-system.replit.app/logo.png
+  Saved locally as public/images/lenog-logo.png (no runtime external dependency).
+- HRMS/HSEMS sources are absent from this workspace. Their URLs/source paths
+  were requested. Exact visual parity with those modules remains unverified;
+  the implementation follows the design requirements supplied by the user.
+
+Changes
+- Replaced horizontal navigation with a fixed dark green left sidebar.
+- Ordered visible menus as Dashboard, Tickets, Submit a Ticket, My Requests,
+  Manage Users; retained each role's existing menu access. Tickets remains
+  staff-only, and Manage Users remains admin-only.
+- Preserved existing role-specific landing pages and all view handlers.
+- Added LENOG/module branding, SVG icons, active highlighting, a white top
+  header, user initials/name/role display, and Home navigation to LOS.
+- Added desktop collapse/expand with a local Ticketing-specific preference.
+- Added a mobile drawer with backdrop dismissal, Escape, focus trapping,
+  and inactive hidden navigation. Desktop collapse does not hide mobile labels.
+- Shared shell.js between the main application and ticket confirmation page.
+- Kept printed records free of the sidebar and header.
+- Added responsive spacing, wrapping, and table scrolling for narrow screens.
+- Updated static asset version parameters to avoid stale cached layouts.
+
+Scope
+Only Ticketing frontend files, the local logo, UI tests, and review artifacts
+changed. No server routes, authentication, permissions, schema, production
+records, or other LOS modules were modified. Confirmation's original workflow
+script is unchanged. Tests use isolated temporary databases/session fixtures.
+
+Validation
+- JavaScript syntax checks and git diff whitespace checks passed.
+- Focused browser/regression suite: 15 passed, 0 failed, 0 skipped.
+- Browser coverage includes all permitted views for Admin, Management, User;
+  widths 320, 390, 760, 768, 900, 1440; populated tickets with long text;
+  active states, collapse persistence, role visibility, logo loading, Home
+  link, confirmation links, printing, mobile keyboard/focus, and overflow.
+- Existing browser workflow checks passed: LOS SSO, submissions, attachments,
+  comments, lifecycle actions, dashboard, permissions, restart persistence,
+  and retained removal.
+- Full suite: 49 passed, 0 failed, 0 skipped. Output is recorded in
+  generated-artifacts/ticketing-ui/tests.tap.
+
+Review artifacts
+- generated-artifacts/ticketing-ui/desktop.png
+- generated-artifacts/ticketing-ui/mobile.png
+- generated-artifacts/ticketing-ui/mobile-navigation.png

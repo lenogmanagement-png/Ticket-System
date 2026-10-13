@@ -371,3 +371,88 @@ input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 3px rgba(15, 118, 
 }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.85rem; }
+
+/* LOS module shell — shared by all Ticketing pages. */
+:root { --sidebar-width: 252px; --header-height: 80px; --bg: #f5f7f8; }
+body.sidebar-collapsed { --sidebar-width: 80px; }
+.module-sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width); z-index: 40;
+  display: flex; flex-direction: column; background: var(--green-900); color: #fff;
+  padding: 24px 16px 16px; overflow-y: auto; overflow-x: hidden;
+}
+.sidebar-brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; padding-bottom: 24px; }
+.logo-tile { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; background: #fff; border-radius: 10px; }
+.logo-tile img { width: 42px; height: auto; object-fit: contain; }
+.brand-copy { display: flex; flex-direction: column; white-space: nowrap; }
+.brand-copy strong { font-size: 20px; letter-spacing: 0.08em; }
+.brand-copy small { font-size: 11px; color: var(--mint-200); }
+.module-brand { border-top: 1px solid #ffffff20; padding: 22px 10px; display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
+.module-brand strong { font-size: 15px; }
+.module-brand span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mint-200); }
+.module-sidebar .nav { flex-direction: column; gap: 6px; }
+.module-sidebar .nav-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; text-align: left; padding: 11px 12px; color: #d2e4dc; font-size: 14px; font-weight: 500; text-decoration: none; border-radius: 8px; }
+.module-sidebar .nav-link:hover { background: #ffffff12; color: #fff; }
+.module-sidebar .nav-link.active { background: #ffffff18; color: #fff; box-shadow: inset 3px 0 0 #8fd5b9; font-weight: 600; }
+.nav-icon { width: 20px; height: 20px; flex: none; }
+.nav-text { white-space: nowrap; }
+.nav-text small { display: block; color: #bfe9d8; font-size: 10px; }
+.sidebar-footer { margin-top: auto; padding-top: 24px; }
+.sidebar-footer > :first-child { border-top: 1px solid #ffffff20; border-radius: 0; padding-top: 18px; }
+.module-sidebar .nav-badge { margin-left: auto; }
+.module-header { position: sticky; top: 0; z-index: 25; min-height: var(--header-height); margin-left: var(--sidebar-width); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid var(--border); }
+.header-context { display: flex; flex-direction: column; min-width: 0; }
+.header-context > span { font-size: 11px; color: var(--muted); }
+.header-context strong { font-size: 18px; color: var(--green-900); }
+.user-box { min-width: 0; }
+.user-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--mint-100); color: var(--green-900); font-size: 13px; font-weight: 700; }
+.profile-copy { display: flex; flex-direction: column; min-width: 0; }
+.profile-copy strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.profile-copy small { font-size: 11px; color: var(--muted); }
+.module-content { margin-left: var(--sidebar-width); min-width: 0; padding: 28px 32px; }
+.module-content .container { max-width: 1180px; padding: 0; margin: 0 auto; }
+.module-content #submit-view { max-width: 900px; }
+.sidebar-toggle { display: none; }
+.sidebar-backdrop { display: none; }
+body.sidebar-collapsed .brand-copy, body.sidebar-collapsed .module-brand, body.sidebar-collapsed .nav-text, body.sidebar-collapsed .module-sidebar .nav-badge { display: none; }
+body.sidebar-collapsed .module-sidebar .nav-link { justify-content: center; padding: 12px; }
+body.sidebar-collapsed #sidebar-collapse .nav-icon { transform: rotate(180deg); }
+body.sidebar-collapsed .sidebar-brand { padding-bottom: 24px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #8fd5b9; outline-offset: 3px; }
+.ticket-title, .ticket-desc, .rec-field dd, .tl-note { overflow-wrap: anywhere; }
+.dash-grid > *, .card, .kpi, .filters > * { min-width: 0; }
+#category-table, #workload-table { overflow-x: auto; }
+.confirm-actions, .list-header, .dash-header, .rec-head, .rec-buttons { flex-wrap: wrap; gap: 12px; }
+@media (max-width: 1000px) {
+  .module-content { padding: 24px; }
+  .module-header { padding: 16px 24px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  body, body.sidebar-collapsed { --sidebar-width: 252px; --header-height: 72px; }
+  .module-sidebar { transform: translateX(-100%); visibility: hidden; }
+  body.sidebar-open { overflow: hidden; }
+  body.sidebar-open .module-sidebar { transform: translateX(0); visibility: visible; }
+  .module-header { margin-left: 0; padding: 12px 16px; gap: 12px; }
+  .module-content { margin-left: 0; padding: 20px 16px; }
+  .sidebar-toggle { display: flex; justify-content: center; align-items: center; padding: 10px; }
+  .header-context { margin-right: auto; }
+  .header-context strong { font-size: 15px; }
+  .profile-copy strong { max-width: 120px; }
+  .user-box { gap: 8px; }
+  .sidebar-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 35; background: #001c1880; border: 0; }
+  #sidebar-collapse { display: none; }
+  body.sidebar-collapsed .brand-copy, body.sidebar-collapsed .module-brand { display: flex; }
+  body.sidebar-collapsed .nav-text, body.sidebar-collapsed .module-sidebar .nav-badge { display: initial; }
+  body.sidebar-collapsed .module-sidebar .nav-link { justify-content: flex-start; }
+  .rec-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .profile-copy { display: none; }
+  .card { padding: 16px; }
+  .ticket-top { flex-wrap: wrap; gap: 8px; }
+  .pagination { flex-wrap: wrap; gap: 8px; }
+}
+@media print {
+  .module-sidebar, .module-header, .sidebar-backdrop { display: none !important; }
+  .module-content { margin-left: 0 !important; padding: 0; }
+}
