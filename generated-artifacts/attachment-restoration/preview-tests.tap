@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: attachments: PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+ok 1 - attachments: PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+  ---
+  duration_ms: 1545.720427
+  ...
+# Subtest: browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+ok 2 - browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+  ---
+  duration_ms: 9424.308096
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11430.793646

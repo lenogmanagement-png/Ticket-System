@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Improvement Ticketing System</title>
-  <script src="/js/theme.js?v=20261013-ui-themes"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20261013-ui-themes" />
+  <script src="/js/theme.js?v=20261013-attachments"></script>
+  <link rel="stylesheet" href="/css/styles.css?v=20261013-attachments" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -82,10 +82,13 @@
               </select>
             </label>
           </div>
-          <label id="ticket-attachment-field" class="hidden">Image attachment (optional)
-            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="ticket-attachment-help" disabled />
-            <span id="ticket-attachment-help" class="muted">One JPEG or PNG image, maximum 5 MB.</span>
-          </label>
+          <div id="ticket-attachment-field">
+            <label for="ticket-attachment-input">Attachment (optional)</label>
+            <input id="ticket-attachment-input" type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" aria-describedby="ticket-attachment-help attachment-error" disabled />
+            <span id="ticket-attachment-help" class="muted">One JPEG, PNG, or PDF file, maximum 5 MB. Images preview below; PDFs open in your browser viewer.</span>
+            <p id="attachment-error" class="error hidden" role="alert"></p>
+            <div id="attachment-preview" class="attachment-preview hidden" aria-live="polite"></div>
+          </div>
           <button type="submit" class="btn primary">Submit ticket</button>
         </form>
         <p id="ticket-error" class="error hidden"></p>
@@ -198,7 +201,8 @@
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
-  <script src="/js/shell.js?v=20261013-ui-themes"></script>
-  <script src="/js/app.js?v=20261013-ui-themes"></script>
+  <script src="/js/shell.js?v=20261013-attachments"></script>
+  <script src="/js/attachments.js?v=20261013-attachments"></script>
+  <script src="/js/app.js?v=20261013-attachments"></script>
 </body>
 </html>

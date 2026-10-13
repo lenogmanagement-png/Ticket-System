@@ -93,7 +93,7 @@ function render(t) {
     <dl class="rec-grid">
       <div class="rec-field"><dt>Request</dt><dd>${esc(t.title)}</dd></div>
       <div class="rec-field"><dt>Details</dt><dd>${esc(t.description)}</dd></div>
-      ${t.attachment ? `<div class="rec-field"><dt>Image attachment</dt><dd><a href="${esc(t.attachment.url)}" target="_blank" rel="noopener">${esc(t.attachment.name)}</a></dd></div>` : ''}
+      ${t.attachment ? `<div class="rec-field"><dt>Attachment</dt><dd>${AttachmentUI.html(t.attachment)}</dd></div>` : ''}
       <div class="rec-field"><dt>Department</dt><dd>${esc(t.department || '—')}</dd></div>
       ${t.location ? `<div class="rec-field"><dt>Location</dt><dd>${esc(t.location)}</dd></div>` : ''}
       <div class="rec-field"><dt>Category</dt><dd>${esc(t.category)}</dd></div>

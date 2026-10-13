@@ -169,12 +169,14 @@ router.get('/:id', async (req, res) => {
 router.get('/:id/attachment', async (req, res) => {
   const ticket = await loadVisibleTicket(req, res);
   if (!ticket) return;
-  const attachment = await db.prepare('SELECT mime_type, data FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
+  const attachment = await db.prepare('SELECT name, mime_type, data FROM ticket_attachments WHERE ticket_id = ?').get(ticket.id);
   if (!attachment) return res.status(404).json({ error: 'Attachment not found.' });
   res.set({
     'Content-Type': attachment.mime_type,
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-store',
+    'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(attachment.name).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`,
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'",
   });
   res.send(attachment.data);
 });
@@ -256,31 +258,41 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
       sha256: createHash('sha256').update(req.file.buffer).digest('hex') } : null })).digest('hex');
   let replay = false;
 
-  const id = await db.transaction(async () => {
-    if (submissionKey) {
-      if (db.kind === 'postgres') await db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`submit:${req.user.id}:${submissionKey}`);
-      const receipt = await db.prepare('SELECT ticket_id, payload_hash FROM submission_receipts WHERE user_id = ? AND submission_key = ?').get(req.user.id, submissionKey);
-      if (receipt) {
-        if (receipt.payload_hash !== payloadHash) throw Object.assign(new Error('Submission key was already used for different ticket details.'), { code: 'TICKET_CONFLICT' });
-        replay = true;
-        await lockActiveTicket(db, receipt.ticket_id);
-        return receipt.ticket_id;
+  let id;
+  try {
+    id = await db.transaction(async () => {
+      if (submissionKey) {
+        if (db.kind === 'postgres') await db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`submit:${req.user.id}:${submissionKey}`);
+        const receipt = await db.prepare('SELECT ticket_id, payload_hash FROM submission_receipts WHERE user_id = ? AND submission_key = ?').get(req.user.id, submissionKey);
+        if (receipt) {
+          if (receipt.payload_hash !== payloadHash) throw Object.assign(new Error('Submission key was already used for different ticket details.'), { code: 'TICKET_CONFLICT' });
+          replay = true;
+          await lockActiveTicket(db, receipt.ticket_id);
+          return receipt.ticket_id;
+        }
       }
+      const info = await db
+        .prepare(
+          `INSERT INTO tickets (title, description, department, category, priority, created_by)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .run(title, description, department, category, priority, req.user.id);
+      await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
+      if (req.file) {
+        await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
+          .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
+      }
+      if (submissionKey) await db.prepare('INSERT INTO submission_receipts(user_id, submission_key, payload_hash, ticket_id) VALUES (?, ?, ?, ?)').run(req.user.id, submissionKey, payloadHash, info.lastInsertRowid);
+      return info.lastInsertRowid;
+    })();
+
+  } catch (error) {
+    if (req.file?.mimetype === 'application/pdf'
+        && (error.constraint === 'ticket_attachments_mime_type_check' || error.code === 'SQLITE_CONSTRAINT_CHECK')) {
+      return res.status(503).json({ error: 'PDF storage is not enabled yet. Your ticket was not submitted. Contact an admin or attach a JPEG/PNG image.' });
     }
-    const info = await db
-      .prepare(
-        `INSERT INTO tickets (title, description, department, category, priority, created_by)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(title, description, department, category, priority, req.user.id);
-    await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
-    if (req.file) {
-      await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
-        .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
-    }
-    if (submissionKey) await db.prepare('INSERT INTO submission_receipts(user_id, submission_key, payload_hash, ticket_id) VALUES (?, ?, ?, ?)').run(req.user.id, submissionKey, payloadHash, info.lastInsertRowid);
-    return info.lastInsertRowid;
-  })();
+    throw error;
+  }
 
   const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
   res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay });

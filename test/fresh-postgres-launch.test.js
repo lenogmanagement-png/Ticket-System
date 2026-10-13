@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { createHash, createDecipheriv } from 'node:crypto';
 import pg from 'pg';
+import { pdfFixture } from './attachmentFixtures.js';
 import { sessionFixture } from './fixtureSession.js';
 import { targetId } from '../src/launchTarget.js';
 import { restoreDrill } from '../scripts/restore-drill.js';
@@ -61,6 +62,18 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   managedPool = new pg.Pool({ connectionString: managedUrl });
   await managedPool.query(readFileSync(join(cwd, 'schema/postgres.sql'), 'utf8'));
   await managedPool.query("INSERT INTO users(id,name,email,password_hash,role) VALUES (1,'Managed Admin','managed@example.test','!sso','admin'); INSERT INTO tickets(id,title,description,created_by) VALUES (42,'Keep managed history','Preserve fields',1)");
+  // Reproduce the legacy image-only constraint and widen it without touching rows.
+  await managedPool.query("ALTER TABLE ticket_attachments DROP CONSTRAINT ticket_attachments_mime_type_check, ADD CONSTRAINT ticket_attachments_mime_type_check CHECK (mime_type IN ('image/jpeg', 'image/png'))");
+  const retainedImage = Buffer.from('ffd8ffe000112233ffd9', 'hex');
+  await managedPool.query("INSERT INTO ticket_attachments VALUES (42,'retained.jpg','image/jpeg',$1,$2)", [retainedImage.length, retainedImage]);
+  const retainedAttachment = (await managedPool.query('SELECT * FROM ticket_attachments')).rows;
+  const upgradeEnv = { ...process.env, NODE_ENV: 'test', REPLIT_DEPLOYMENT: '0', DATABASE_URL: managedUrl, LENOG_DATABASE_URL: '' };
+  const plan = run(process.execPath, ['scripts/upgrade-attachment-types.js'], upgradeEnv);
+  assert.equal(JSON.parse(plan.stdout).connected, false);
+  const invalidTarget = spawnSync(process.execPath, ['scripts/upgrade-attachment-types.js', '--execute', '--scope', 'development', '--target-id', 'wrong'], { env: upgradeEnv, encoding: 'utf8' });
+  assert.equal(invalidTarget.status, 1);
+  run(process.execPath, ['scripts/upgrade-attachment-types.js', '--execute', '--scope', 'development', '--target-id', targetId(managedUrl)], upgradeEnv);
+  assert.deepEqual((await managedPool.query('SELECT * FROM ticket_attachments')).rows, retainedAttachment);
   const managedRows = (await managedPool.query('SELECT * FROM tickets')).rows;
   const managedSchema = (await managedPool.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name")).rows;
   const managedCookie = sessionFixture(1, 'managed-test-session-secret');
@@ -229,6 +242,15 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   assert.equal(uploaded.status, 201);
   const imageId = (await uploaded.json()).ticket.id;
   assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${imageId}/attachment`, { cookie })).arrayBuffer()), image);
+  const pdf = pdfFixture();
+  const documentForm = new FormData();
+  for (const [key, value] of Object.entries({ title: 'Persistent PDF ticket', description: 'Document must survive',
+    department: 'HR', category: 'System Failure', priority: 'Medium' })) documentForm.set(key, value);
+  documentForm.set('attachment', new Blob([pdf], { type: 'application/pdf' }), 'document.pdf');
+  const pdfUpload = await fetch(`http://127.0.0.1:${appPort}/api/tickets`, { method: 'POST', headers: { Cookie: cookie }, body: documentForm });
+  assert.equal(pdfUpload.status, 201, await pdfUpload.clone().text());
+  const pdfId = (await pdfUpload.json()).ticket.id;
+  assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${pdfId}/attachment`, { cookie })).arrayBuffer()), pdf);
   const actor = await pool.query("SELECT actor_id FROM audit_history WHERE table_name='tickets' AND operation='INSERT' AND record_id = $1", [String(ticket.id)]);
   assert.equal(actor.rows[0].actor_id, 2);
   assert.equal((await pool.query("SELECT count(*) FROM audit_history WHERE table_name='ticket_attachments' AND new_record ? 'data'")).rows[0].count, '0');
@@ -236,6 +258,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   await assert.rejects(pool.query('TRUNCATE tickets CASCADE'), /append-only/);
   // Web restart, including the same signed session cookie.
   await stop(); await start(cwd);
+  assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${pdfId}/attachment`, { cookie })).arrayBuffer()), pdf);
   assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie })).json()).ticket.status, 'Done');
   assert.equal((await request('/api/auth/me', { cookie })).status, 200);
   assert.ok((await adminQueue()).some(row => row.id === ticket.id && row.status === 'Done'), 'admin queue survives app restart');
@@ -263,6 +286,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   assert.equal((await (await request(`/api/tickets/${ticket.id}/comments`, { cookie })).json()).comments[0].body, 'Persistent comment');
   assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${imageId}/attachment`, { cookie })).arrayBuffer()), image);
   assert.ok((await adminQueue()).some(row => row.id === ticket.id && row.status === 'Done'), 'admin queue survives replacement deployment');
+  assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${pdfId}/attachment`, { cookie })).arrayBuffer()), pdf);
   // Real pg_dump + encryption + remote API contract + restore into another DB.
   const objects = new Map();
   const remote = { send: async command => {

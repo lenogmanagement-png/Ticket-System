@@ -1,0 +1,93 @@
+Ticketing attachment investigation and restoration — 2026-10-13
+Deployment status: not deployed. Development PDF storage upgrade applied;
+production changes and production uploads were not performed.
+
+Root cause and evidence
+The attachment field was not removed by the recent UI/theme refinements.
+The published public/js/app.js still contains:
+  classList.toggle('hidden', user.role !== 'user')
+  attachmentInput.disabled = user.role !== 'user'
+The server also rejects uploads from Admin and Management roles. These rules
+were already present when attachment support was introduced in commit 05aae90.
+Thus an Admin/Management session sees no attachment field, although the User
+role has an enabled JPEG/PNG uploader. The reported person's live session was
+not inspected; this is the reproduced code-level cause of hidden controls.
+
+The original allowlist supports images only: .jpg, .jpeg and .png. PDF/Office
+documents were not supported by the client, server or database constraint.
+Attachment links already existed in ticket lists and confirmations, but there
+was no selected-file preview or attachment section in dashboard job details.
+
+Changes
+- Attachment section now stays visible for all existing submitter roles.
+  User accounts can upload. Admin/Management see a disabled control with a
+  clear explanation of the existing permission. Upload permissions are intact.
+- Supported files: one JPEG, PNG, or PDF per ticket, up to 5,242,880 bytes.
+  This retains the existing one-file workflow and adds PDF document support.
+  Office documents, SVG, HTML and other formats are rejected with a clear error.
+- Added selected-image previews, filename/size display, removal before submit,
+  and a PDF preview link opening the browser's document viewer. Object URLs
+  are revoked when the selection is cleared/replaced or the page leaves.
+- Added immediate client errors for oversized, unsupported and empty files.
+  The submit handler rechecks validation. Server validation independently
+  checks extension, MIME, signatures and size, including requests bypassing UI.
+  Generic binary uploads are normalized only after format/signature validation.
+- Authorized ticket lists, confirmations and dashboard job details now show
+  attachment thumbnails/preview links. Names are escaped before HTML output.
+- Retrieval retains ticket authorization, private/no-store caching and
+  nosniff, and adds an encoded inline filename and restrictive content policy.
+- Preserved the current sidebar, layout, themes and all ticket workflow actions.
+  Changes to CSS are confined to attachment controls/previews.
+
+Storage and preservation
+Attachment bytes remain in the existing ticket_attachments table, linked by
+its ticket_id foreign key. The ticket, event, attachment and submission receipt
+still commit in one transaction; upload/storage failures roll everything back.
+No container-local upload folders or public attachment files were introduced.
+
+PDFs require widening the existing MIME constraint. The base schema/new test
+SQLite initialization now permits application/pdf alongside JPEG/PNG.
+schema/attachment-types.sql performs the existing PostgreSQL constraint update.
+scripts/upgrade-attachment-types.js provides an offline target plan and a
+strictly development-only execution path with target/scope checks, table locks,
+a transaction, and before/after hashes of retained application rows.
+
+The targeted upgrade was applied to the configured Replit-managed DEVELOPMENT
+database. Before/after hashes matched for users, tickets, events, comments,
+attachments and submission receipts. All 9 tickets, 14 users and 29 events
+were preserved. No record values or bytes were updated/deleted. No production
+migration or production data operation was performed.
+
+Publishing must synchronize the PDF MIME constraint to managed production.
+An unsynchronized legacy database returns a clear PDF-storage-not-enabled
+error and rolls back submission; existing images remain available. The app
+never alters schema on startup. Existing SQLite databases also retain their
+old constraint until an explicit separate upgrade; PostgreSQL is the configured
+Preview/published backend. Custom production databases need the reviewed SQL
+constraint update through their owner; the development script refuses production.
+
+Verification
+Final full suite: 53 passed, 0 failed, 0 skipped. The focused browser check
+also opened the selected PDF in the browser viewer successfully. JavaScript
+syntax and git diff whitespace checks passed.
+Full test suite and focused preview results are saved in:
+  generated-artifacts/attachment-restoration/
+Automated coverage includes:
+- Attachment section visibility for User/Admin/Management and preserved roles.
+- Selected image preview, PDF viewer opening, clear/remove, invalid client
+  selections and server rejection without orphan tickets/events/attachments.
+- JPEG/PNG/PDF formats, mismatched MIME/signatures, empty files, unsupported
+  documents, multiple-file rejection, exactly 5 MB acceptance and overflow.
+- Atomic storage-failure rollback and idempotent submission replay.
+- Owner/staff retrieval, unrelated requester and unauthenticated denial.
+- Attachment details after submission, reload and application restart.
+- Persistent PostgreSQL bytes after restart, database crash recovery and a
+  replacement application filesystem/deployment, plus backup/restore coverage.
+- Legacy image-only constraint preservation and actionable PDF rejection.
+- Development constraint upgrade target guards and existing-byte preservation.
+- Existing UI themes, responsiveness, SSO, ticket lifecycle and retention tests.
+
+These checks use isolated fixture databases. They establish application/storage
+behavior under tested restart/replacement conditions; they do not claim a live
+production upload/redeploy or prove which database production is connected to.
+The configured development storage check passed in read-only mode.

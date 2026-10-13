@@ -106,13 +106,11 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   errEl.classList.add('hidden');
   $('#ticket-success').classList.add('hidden');
   const file = f.elements.attachment.files[0];
-  if (file && currentUser.role === 'user') {
-    if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)
-      || !/\.(jpe?g|png)$/i.test(file.name)) {
-      errEl.textContent = 'Choose a JPEG or PNG image, maximum 5 MB.';
-      errEl.classList.remove('hidden');
-      return;
-    }
+  const attachmentError = currentUser.role === 'user' ? AttachmentUI.errorFor(file) : null;
+  if (attachmentError) {
+    errEl.textContent = attachmentError;
+    errEl.classList.remove('hidden');
+    return;
   }
   const body = new FormData(f);
   pendingSubmissionKey ||= crypto.randomUUID();
@@ -317,10 +315,14 @@ async function enterApp(user) {
   if (user.role !== 'admin') $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
-  $('#ticket-attachment-field').classList.toggle('hidden', user.role !== 'user');
+  $('#ticket-attachment-field').classList.remove('hidden');
+  $('#ticket-attachment-help').textContent = user.role === 'user'
+    ? 'One JPEG, PNG, or PDF file, maximum 5 MB. Images preview below; PDFs open in your browser viewer.'
+    : 'Attachments are available for requester (User) accounts. Your current role can view attachments on tickets.';
   const attachmentInput = $('#ticket-form [name="attachment"]');
   attachmentInput.disabled = user.role !== 'user';
   attachmentInput.value = '';
+  attachmentInput.dispatchEvent(new Event('change', { bubbles: true }));
   $('#ticket-success').classList.add('hidden');
   renderNav();
   try {
@@ -412,7 +414,7 @@ function renderTicket(t) {
         <span class="badge ${badgeClass}">${esc(t.status)}</span>
       </div>
       <p class="ticket-desc">${esc(t.description)}</p>
-      ${t.attachment ? `<p class="ticket-attachment"><a href="${esc(t.attachment.url)}" target="_blank" rel="noopener">View image: ${esc(t.attachment.name)}</a></p>` : ''}
+      ${t.attachment ? AttachmentUI.html(t.attachment) : ''}
       ${completion}
       <div class="ticket-meta">
         <span>By ${esc(t.created_by_name)}</span>
@@ -916,6 +918,7 @@ async function renderJobRecord() {
     </div>
     <dl class="rec-grid">
       ${field('Description', t.description)}
+      ${t.attachment ? `<div class="rec-field"><dt>Attachment</dt><dd>${AttachmentUI.html(t.attachment)}</dd></div>` : ''}
       ${field('Department', t.department)}
       ${t.location ? field('Location', t.location) : ''}
       ${field('Category', t.category)}

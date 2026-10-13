@@ -79,7 +79,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS ticket_attachments (
     ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
-    mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png')),
+    mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'application/pdf')),
     size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
     data BLOB NOT NULL
   );

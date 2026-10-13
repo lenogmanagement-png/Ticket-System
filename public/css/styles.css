@@ -561,3 +561,12 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   }
   .auth-theme-toggle { display: none; }
 }
+
+/* Attachment controls reuse the current form and theme surfaces. */
+#ticket-attachment-field { display: flex; flex-direction: column; gap: 8px; }
+#ticket-attachment-field label { font-size: 14px; font-weight: 500; }
+#ticket-attachment-field input:disabled { opacity: .65; cursor: not-allowed; }
+.attachment-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
+.ticket-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 12px 0; overflow-wrap: anywhere; }
+.attachment-thumbnail { display: block; width: auto; height: auto; max-width: 100%; max-height: 180px; border: 1px solid var(--border); border-radius: 6px; object-fit: contain; }
+@media print { #attachment-preview, .attachment-preview { display: none !important; } }
