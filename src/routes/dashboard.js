@@ -2,7 +2,8 @@ import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
 import { STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
-import { pagination, queryText } from '../requestValidation.js';
+import { ACTIVE_TICKETS } from '../ticketRetention.js';
+import { pagination, resultPagination, queryText } from '../requestValidation.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -15,12 +16,12 @@ router.get('/options', (req, res) => {
 // Aggregated numbers for the dashboard. Plain users get stats for their own
 // tickets only; personnel/admin see everything.
 router.get('/', async (req, res) => {
-  const { page, limit, offset } = pagination(req.query, 'register_page');
+  const requested = pagination(req.query, 'register_page');
   const registerFilter = queryText(req.query.register_filter, 'register_filter', 20) || 'all';
   const registerQuery = queryText(req.query.register_q, 'register_q');
   if (!['all', 'open', 'completed'].includes(registerFilter)) throw Object.assign(new Error('Invalid register filter.'), { status: 400 });
   const own = req.user.role === 'user';
-  const scope = own ? 'WHERE t.created_by = ?' : 'WHERE 1 = 1';
+  const scope = `WHERE ${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
   const p = own ? [req.user.id] : [];
   const all = (sql) => db.prepare(sql).all(...p);
   const one = (sql) => db.prepare(sql).get(...p);
@@ -86,8 +87,8 @@ router.get('/', async (req, res) => {
         .prepare(`
           SELECT u.id, u.name,
                  (SELECT COUNT(*) FROM tickets t
-                   WHERE t.assigned_to = u.id AND t.status IN ('Acknowledged', 'In Progress')) AS open,
-                 (SELECT COUNT(*) FROM tickets t WHERE t.completed_by = u.id) AS completed
+                   WHERE ${ACTIVE_TICKETS} AND t.assigned_to = u.id AND t.status IN ('Acknowledged', 'In Progress')) AS open,
+                 (SELECT COUNT(*) FROM tickets t WHERE ${ACTIVE_TICKETS} AND t.completed_by = u.id) AS completed
           FROM users u
           -- Admins handle jobs; anyone else appears only if they have handled one.
           WHERE u.role = 'admin'
@@ -111,6 +112,7 @@ router.get('/', async (req, res) => {
   const registerJoins = `FROM tickets t JOIN users c ON c.id = t.created_by
     LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by`;
   const { total: registerTotal } = await db.prepare(`SELECT count(*) AS total ${registerJoins} ${registerScope}`).get(...registerParams);
+  const { page, limit, offset, pages } = resultPagination(requested, registerTotal);
   const register = await db.prepare(`
     SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status,
            t.created_at, t.updated_at, t.completed_at, t.resolution_note,
@@ -125,7 +127,7 @@ router.get('/', async (req, res) => {
   `).all(...registerParams, limit, offset);
 
   res.json({ scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, register,
-    pagination: { page, limit, total: registerTotal, pages: Math.max(1, Math.ceil(registerTotal / limit)) } });
+    pagination: { page, limit, total: registerTotal, pages } });
 });
 
 export default router;

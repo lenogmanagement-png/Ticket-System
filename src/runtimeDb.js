@@ -153,9 +153,19 @@ const db = {
     }
     const { rows } = await pool.query(
       "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()");
+    // Column compatibility alone does not imply durability. Unlogged tables
+    // lose their contents after a PostgreSQL crash; temporary tables disappear
+    // with their session. Inspect only; never rewrite existing tables on startup.
+    const { rows: relations } = await pool.query(`SELECT c.relname, c.relpersistence, c.relkind
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = current_schema()`);
     for (const [table, columns] of Object.entries({ ...REQUIRED_COLUMNS, ...OPERATIONAL_COLUMNS })) {
       if (columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))) {
         throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
+      }
+      const relation = relations.find(row => row.relname === table);
+      if (relation?.relpersistence !== 'p' || !['r', 'p'].includes(relation?.relkind)) {
+        throw new Error(`PostgreSQL ${table} must be a permanent logged table. Startup refused without changing records.`);
       }
     }
     await validateProtectedAdminState();

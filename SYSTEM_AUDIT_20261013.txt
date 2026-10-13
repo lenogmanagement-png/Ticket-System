@@ -1,0 +1,182 @@
+LENOG / LOS Ticketing System — comprehensive audit
+Verified 2026-10-13 UTC
+
+Result
+
+48 automated tests passed; 0 failed; 0 skipped. The required release check ran
+Chromium browser tests and a real temporary PostgreSQL cluster. The npm advisory
+audit reported 0 known vulnerabilities across production and development
+dependencies. This is evidence for the tested cases, not proof that the system
+is error-free or that the published deployment has received these fixes.
+
+Commands:
+  npm run test:release
+  npm run test:browser
+  npm audit --json
+
+Test results and advisory output:
+  generated-artifacts/system-audit-20261013/release-tests.tap
+  generated-artifacts/system-audit-20261013/dependency-audit.json
+  generated-artifacts/system-audit-20261013/summary.json
+
+Scope and data preservation
+
+Reviewed server/session middleware, LOS OIDC integration, account management,
+ticket submission and lifecycle, comments, attachments, CSV exports, dashboard
+queries and pagination, PostgreSQL/SQLite adapters, retention safeguards,
+deployment commands, startup checks, recovery/import tools, backups and restores.
+All write tests used temporary SQLite databases or an isolated PostgreSQL
+cluster. Browser tests used separate contexts and a local HTTPS mock LOS issuer.
+The mock validates PKCE/client authentication and issues signed ES256 ID tokens.
+Existing unfinished persistence changes were retained. No live ticket/account
+was created, edited or removed; no production migration/reset/import was run.
+
+Read-only workspace SQLite inspection found 14 users, 9 tickets, 29 ticket
+events, 2 SSO identities, and 0 comments/attachments. Integrity check: ok;
+foreign-key violations: 0. These match the preserved historical dataset and
+must not be treated as production counts. Business-record SHA-256:
+22e1fcfbb5ac0e4ba66b36adfd74d8704d862a4a79f5c007af0c1cded63f1bc1
+
+Issues reproduced and fixes
+
+1. Revoked Admin request could still grant privileges after waiting for a lock.
+   A deterministic PostgreSQL test queued an account-role mutation, revoked the
+   acting Admin while its request waited, then released the lock. Before the fix,
+   the request returned 200 and promoted the target. Account mutations now reload
+   the actor's role/status/deletion state after the lock. The same case returns
+   403 and preserves the target's User role. Existing last-Admin and permanent
+   Admin protections remain in force.
+
+2. Invalid workflow names caused internal errors.
+   constructor, toString and __proto__ resolved inherited object properties and
+   threw TypeError. Only own transition definitions are now accepted. HTTP
+   regression tests require 400 for these names without changing tickets.
+
+3. Logout ignored session-store deletion errors.
+   It could return success although the server-side session remained stored.
+   Errors now reach the error handler; the cookie is cleared, and the API reports
+   500 rather than claiming successful revocation. Fault-injection tests verify
+   failure reporting and a successful deletion retry. Session regeneration and
+   inactive-account session deletion errors are also forwarded correctly.
+
+4. Late browser responses could restore data from an older account/role or view.
+   Views previously compared account IDs, allowing an older response to land
+   after a new sign-in or role change using the same ID. They now check the
+   current user object and request sequence. Account lists and focused job
+   records also ignore obsolete responses; hiding a record cannot be undone by
+   a late response. VM regression tests exercise these races.
+
+5. Confirmation-page network failures were unhandled.
+   The page now displays a temporary-unreachable message and keeps retrying.
+   Older polls cannot overwrite a newer result. Existing ticket references and
+   sign-in return URLs are preserved.
+
+6. Script policy permitted inline script execution.
+   Removed unsafe-inline from script-src and added same-origin form-action.
+   Automatic LOS entry now uses portal-redirect.js; printing uses an event
+   listener. Real browser tests verify navigation, printing and escaped script
+   and image-handler payloads in ticket titles/comments without execution.
+   Inline styles remain allowed for the existing presentation.
+
+7. Tests could inherit live storage/SSO/backup configuration.
+   The npm test launcher now removes these settings and starts in test mode.
+   Each integration fixture supplies its temporary target. A regression test
+   checks that live-looking settings are discarded without modifying the parent
+   environment. New isolated-app fixtures also explicitly pin their SQLite path.
+
+8. Additional preventive hardening.
+   Pending OIDC login state now expires after ten minutes, matching the callback
+   window rather than persisting for the staff session's thirty-day duration.
+   OIDC failures log codes/names rather than complete provider error objects.
+   Release checks require browser and PostgreSQL coverage instead of silently
+   accepting skipped integration tests. Playwright is a development dependency;
+   test browsers are not part of the production runtime.
+
+Persistence verification
+
+The previously prepared preservation fixes remain in place: PostgreSQL is
+explicitly selected for deployment, permanent logged tables are required,
+startup does not reset/import/seed records, ticket data is transactionally
+committed, client retries are deduplicated, and physical ticket deletion is
+blocked. Dashboard/list/CSV records come from the database. Stale page numbers
+are clamped to the filtered result set, and old filter responses are ignored.
+Completion/closure never expires or removes tickets. Explicit Admin removal
+requires confirmation and a reason, records an audit event, and preserves
+details, status, comments, attachments and history for Admin inspection.
+
+The expanded PostgreSQL test now shuts down the isolated database in immediate
+mode to simulate an abrupt crash. After WAL recovery it compares every row of
+users, tickets, events, comments, attachments, identity links and submission
+receipts against the pre-crash snapshot, including exact binary attachment bytes.
+It also checks failed readiness during the outage, recovery without restarting
+the web process, application restart, and a replacement application filesystem.
+Failed submission/history/comment/status writes are tested for rollback.
+
+The real browser test ages a fixture ticket and sets its Portal session sign-in
+time to 25 hours earlier, then reauthenticates through mock LOS. The same local
+owner and ticket remain accessible in the dashboard. Its image/comment survive
+an application restart. This simulates the time boundary; it is not a literal
+24-hour live soak test. No automatic ticket TTL/deletion job was found in current
+source. Hourly cleanup affects sessions and sign-in throttle buckets only.
+
+Coverage by feature
+
+Authentication / LOS:
+  Staff recovery restriction, throttling, secure-cookie behavior, session
+  fixation prevention, expiration/logout, silent/interactive LOS navigation,
+  exact callback/issuer, PKCE, state, nonce, audience and expired ID-token denial,
+  account linking, verified-email conflicts, role-claim denial, permanent owner
+  recovery, profile updates, revoked tokens and provider outages.
+Tickets / permissions:
+  All submission roles, required-field validation, image signature/type/size,
+  unrelated-user denial, forged ownership/comment-author fields, SQL-bound
+  search input, comments/history, lifecycle ordering, concurrent transitions,
+  removal authorization/confirmation, preserved supporting records and retries.
+Dashboard / browser:
+  User/staff scopes, totals, open/completed/all filters, search, pagination,
+  historical tickets, CSV, comments, printing, confirmation views, retained
+  records and stale-response races. Actual Chromium UI plus separate VM tests.
+Storage / deployment:
+  Managed and restricted custom PostgreSQL targets, wrong-target refusal,
+  incompatible/unlogged schema refusal, startup without business-data changes,
+  insert-only recovery conflicts, crash/restart/redeployment persistence,
+  backup encryption/checksums and separate-database restore.
+
+Read-only published checks and remaining risks
+
+At 2026-10-13 00:29 UTC, unauthenticated checks of
+https://lenogticketingsys.replit.app returned:
+  /              200 HTML
+  /versionz      200 JSON
+  /livez         200 JSON
+  /api/tickets   401 JSON (anonymous access denied)
+  /healthz       404 HTML (production database readiness could not be verified)
+
+The published source fingerprint differs from the audited checkout:
+  Published: 9221d4ac4cdea1130be710e8b481bc6ed6fd85ecb20bda9963dfdf7480e27fe3
+  Prepared:  a5539909f25572434a44b31844034a2d1d250a9a084880fd0abf9982d3d17b31
+No deployment was performed. The differing fingerprint and missing health route
+are confirmed production verification gaps; they do not establish why tickets
+previously disappeared or prove that the production database is missing today.
+Earlier repository evidence recorded missing managed production provisioning,
+but the current live database/host settings were not accessible in this session.
+
+Still required through the hosting/provider accounts:
+  Identify and consistently back up the actual production database; verify its
+  persistence, schema/permissions, triggers, scheduled cleanup/reset/copy jobs
+  and external backup schedule/retention. Deploy the reviewed source against the
+  same preserved target. Repeat the normal-user LOS/module workflow with real
+  authorized accounts, compare historical records and a new ticket's bytes/IDs
+  after restart/republication, and perform a literal >24-hour production soak.
+  Verify real LOS grants, discovery/TLS, callback allowlists and outage behavior.
+
+Tests use a local mock provider and mocked S3 storage contracts. They do not
+verify Clerk/real LOS grants, actual bucket durability or installed schedulers.
+The self-signed mock bypass is confined to fixture processes/browser contexts;
+production TLS was not bypassed. Browser coverage is Chromium only. Exhaustive
+penetration testing, production load/DoS testing and all provider failure modes
+are outside the evidence gathered here. Image checks do not constitute full
+decoding or malware scanning. Advisory scans can miss unknown vulnerabilities.
+During a real logout storage failure, the old server-side session may remain
+until storage recovers/revocation is retried or it expires; an error is now
+reported explicitly instead of concealing that condition.

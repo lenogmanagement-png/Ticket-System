@@ -4,7 +4,8 @@ import { requireAuth } from '../middleware.js';
 import { parseTicketUpload } from '../ticketUpload.js';
 import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 import { createHash } from 'node:crypto';
-import { objectBody, ticketId, pagination, queryText, dateFilter } from '../requestValidation.js';
+import { ACTIVE_TICKETS, lockActiveTicket } from '../ticketRetention.js';
+import { objectBody, ticketId, pagination, resultPagination, queryText, dateFilter } from '../requestValidation.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -18,6 +19,7 @@ const SELECT_TICKET = `
          d.name AS completed_by_name,
          att.name AS attachment_name, att.mime_type AS attachment_mime_type,
          att.size AS attachment_size,
+         EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed,
          (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count
   FROM tickets t
   JOIN users c ON c.id = t.created_by
@@ -31,9 +33,10 @@ async function decorate(ticket, user) {
     ? { name: ticket.attachment_name, mime_type: ticket.attachment_mime_type, size: ticket.attachment_size } : null;
   return {
     ...ticket,
-    actions: availableActions(ticket, user),
+    actions: ticket.removed ? [] : availableActions(ticket, user),
     attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
     comment_count: ticket.comment_count || 0,
+    removed: Boolean(ticket.removed),
   };
 }
 
@@ -52,7 +55,9 @@ function buildFilters(req) {
   const from = dateFilter(req.query.from, 'from');
   const to = dateFilter(req.query.to, 'to');
   if (status && !STATUSES.includes(status)) throw Object.assign(new Error('Invalid ticket status.'), { status: 400 });
-  const clauses = [];
+  const includeRemoved = req.query.include_removed === '1';
+  if (includeRemoved && req.user.role !== 'admin') throw Object.assign(new Error('Administrator access required.'), { status: 403 });
+  const clauses = includeRemoved ? [] : [ACTIVE_TICKETS];
   const params = [];
 
   // ?mine=1 limits staff to their own tickets (the "My requests" tab).
@@ -90,13 +95,14 @@ function buildFilters(req) {
 
 router.get('/', async (req, res) => {
   const { where, params } = buildFilters(req);
-  const { page, limit, offset } = pagination(req.query);
+  const requested = pagination(req.query);
   const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
+  const { page, limit, offset, pages } = resultPagination(requested, total);
   const rows = await db
     .prepare(`${SELECT_TICKET} ${where} ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?`)
     .all(...params, limit, offset);
 
-  res.json({ tickets: await Promise.all(rows.map((t) => decorate(t, req.user))), pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
+  res.json({ tickets: await Promise.all(rows.map((t) => decorate(t, req.user))), pagination: { page, limit, total, pages } });
 });
 
 // Download the (filtered) ticket list as a spreadsheet-friendly CSV.
@@ -141,10 +147,12 @@ router.get('/export.csv', async (req, res) => {
 
 async function loadVisibleTicket(req, res) {
   const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id);
-  if (!ticket) {
+  const removed = ticket?.removed;
+  if (!ticket || (removed && req.user.role !== 'admin')) {
     res.status(404).json({ error: 'Ticket not found.' });
     return null;
   }
+  ticket.removed = Boolean(removed);
   if (req.user.role === 'user' && ticket.created_by !== req.user.id) {
     res.status(403).json({ error: 'You can only view your own tickets.' });
     return null;
@@ -206,9 +214,10 @@ router.post('/:id/comments', objectBody, async (req, res) => {
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
   if (!body || body.length > 5000) return res.status(400).json({ error: 'Comments must contain 1 to 5000 characters.' });
   const id = await db.transaction(async () => {
+    const current = await lockActiveTicket(db, ticket.id);
     const { lastInsertRowid } = await db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
       .run(ticket.id, req.user.id, body);
-    await logEvent.run(ticket.id, 'comment', ticket.status, ticket.status, req.user.id, body);
+    await logEvent.run(ticket.id, 'comment', current.status, current.status, req.user.id, body);
     await db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(ticket.id);
     return lastInsertRowid;
   })();
@@ -254,6 +263,7 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
       if (receipt) {
         if (receipt.payload_hash !== payloadHash) throw Object.assign(new Error('Submission key was already used for different ticket details.'), { code: 'TICKET_CONFLICT' });
         replay = true;
+        await lockActiveTicket(db, receipt.ticket_id);
         return receipt.ticket_id;
       }
     }
@@ -276,10 +286,18 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
   res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay });
 });
 
-// Retention is deliberate: tickets and supporting records must remain available.
+// Explicit confirmed administrator removal hides a ticket; physical data and
+// history remain retained, and administrators can still inspect it by ID.
 router.delete('/:id', async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Tickets are retained; you cannot delete them.' });
-  res.status(409).json({ error: 'Tickets are retained permanently. Close the ticket instead; it will remain in the dashboard and database.' });
+  if (req.body?.confirm !== true) return res.status(409).json({ error: 'Tickets are retained permanently. Explicitly confirm administrator removal to hide this ticket; its records will be preserved.' });
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (!reason || reason.length > 5000) return res.status(400).json({ error: 'Provide a removal reason of 1 to 5000 characters.' });
+  await db.transaction(async () => {
+    const ticket = await lockActiveTicket(db, req.params.id);
+    await logEvent.run(ticket.id, 'admin_delete', ticket.status, ticket.status, req.user.id, reason);
+  })();
+  res.json({ removed: true, retained: true });
 });
 
 // Apply a lifecycle action: acknowledge | start | complete | close | reopen.
@@ -303,7 +321,7 @@ router.post('/:id/:action', objectBody, async (req, res) => {
     action === 'acknowledge' && !ticket.assigned_to && req.user.role !== 'user';
 
   await db.transaction(async () => {
-    const current = await db.prepare(`SELECT status FROM tickets WHERE id = ?${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);
+    const current = await lockActiveTicket(db, id);
     if (!current || current.status !== ticket.status) {
       const error = new Error('Ticket changed during update. Please refresh and try again.');
       error.code = 'TICKET_CONFLICT';

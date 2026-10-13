@@ -1,0 +1,88 @@
+LENOG ticket persistence audit — 2026-10-13
+
+Status: repository fixes implemented; production rollout and live verification
+remain pending. No existing workspace or production business rows were changed.
+
+Findings and root cause
+
+1. Current deployment and npm start explicitly select PostgreSQL. The runtime
+uses LENOG_DATABASE_URL for a custom target, otherwise platform DATABASE_URL.
+It does not silently fall back to SQLite. Production startup performs schema
+checks, with no seeds, imports, resets or automatic schema changes.
+
+2. Repository evidence (.agents/memory/managed-production-provisioning.md) records
+that a previous publishing schema-diff request reported no managed production
+database despite an active published URL and DATABASE_URL metadata. This is a
+documented deployment configuration failure, not a live observation in this audit.
+The earlier recovery report also established that the workspace ticket table was
+actually empty and restored 9 historical tickets from a verified workspace backup.
+Neither report proves that all lost production tickets were recovered.
+
+3. Container-local SQLite was the earlier storage path and is unsuitable for
+published filesystem replacement. Official production provisioning instructions:
+https://docs.replit.com/references/data-and-storage/create-production-database-when-publishing
+Production database availability must be checked separately from website health.
+The exact cause and timing of the reported 24-hour production loss cannot be
+conclusively established without the actual deployment database and logs.
+
+4. No automatic ticket expiration or deletion was found in current application
+or maintenance code. Portal authorization has a 24-hour maximum; hourly cleanup
+deletes only expired sessions and login-throttle buckets. Session expiration
+requires sign-in again and never deletes ticket records. External provider jobs,
+database triggers and schedules in live production remain uninspected.
+
+5. Dashboard totals, lists, CSV, ticket details, comments, images and histories
+come from the database. Browser memory is only display state. Ticket submission
+already commits details, initial history, image and retry receipt atomically.
+Comment/status writes already use transactions. Database errors are surfaced;
+failed commits are not reported as successful submissions.
+
+Changes in this audit
+
+- PostgreSQL startup now requires permanent logged tables, rejecting unlogged
+or temporary/non-table storage without modifying schema or records.
+- Ticket lists and dashboard registers clamp saved page numbers to the filtered
+result set. Browser state follows the returned page. Late filter/poll responses
+and errors cannot replace a newer successful result or a different user's view.
+- An Admin can explicitly remove a ticket using a confirmed DELETE request and
+reason. The operation appends an admin_delete history event with actor/time/reason;
+it never deletes ticket rows, images, comments, history or submission receipts.
+The active dashboard/list/CSV excludes only tickets with this removal event.
+Completion/closure and ticket age never remove a ticket.
+- Non-admin removal is rejected server-side. Admins can inspect removed records
+by ID and through Include removed tickets; other roles cannot access them.
+Removed tickets reject further comments/workflow writes, duplicate removal and
+submission-key replay. PostgreSQL row locks and SQLite transactions serialize
+removal with updates. Existing direct SQL retention safeguards remain in place.
+- No schema migration is required; removal uses the existing history table.
+
+Verification
+
+Final full-suite run: 42 tests passed, 0 failed, 0 skipped (2026-10-13).
+
+The test suite uses isolated SQLite fixtures and a real temporary PostgreSQL
+cluster, never the workspace ticket database or a live production dataset.
+Coverage includes historical records older than 24 hours, ticket details/status,
+comments/history/attachment bytes, atomic rollback, retry deduplication, user
+scope, all/completed/open filters, complete pagination and stale page numbers.
+It exercises application restart, database restart/outage recovery, and a clean
+replacement deployment filesystem, plus encrypted backup and separate restore.
+New checks reject unlogged PostgreSQL tables, enforce confirmed Admin removal,
+retain every supporting record, and preserve removal after application restart.
+Backup storage in these tests is mocked; this does not verify a real bucket or
+live independent scheduler. Browser logic is tested in a VM with DOM boundaries
+stubbed; no live Portal browser acceptance was performed.
+
+Required production completion
+
+Use the connected Replit/provider project to identify and consistently back up
+the actual live database before changes. Verify managed production provisioning
+or the custom database target and its retention safeguards. Inspect provider
+cleanup jobs, database triggers and reset/copy options. Preserve every live row;
+do not replace production with the workspace dataset or initialize over it.
+Deploy this release against the same verified durable database. Verify a new
+ticket, comment, lifecycle event and attachment by the same IDs after application
+restart, redeployment and Portal reauthentication. Compare historical counts and
+bytes, verify explicit Admin removal, and confirm backup/restore scheduling.
+This session has no connected Replit deployment/database tools, so these steps
+cannot be executed here. Workspace DATABASE_URL is not proof of live access.

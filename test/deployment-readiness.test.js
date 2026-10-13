@@ -67,7 +67,12 @@ test('production startup passes publishing probes even when LENOG is unavailable
     assert.equal(response.url, url, 'readiness must not redirect to the Portal');
     assert.equal(response.headers.get('set-cookie'), null);
     if (path === '/healthz') assert.deepEqual(await response.json(), { status: 'ok' });
-    else assert.ok((await response.text()).includes('window.location.replace('));
+    else {
+      const html = await response.text();
+      assert.ok(html.includes('/js/portal-redirect.js'));
+      assert.ok(!html.includes('<script>'));
+      assert.ok(!response.headers.get('content-security-policy').includes("script-src 'self' 'unsafe-inline'"));
+    }
   }
   assert.equal(server.exitCode, null, 'deployment process remains running');
   assert.equal(errors, '', 'no runtime or OIDC discovery errors during readiness');

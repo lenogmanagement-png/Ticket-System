@@ -7,8 +7,9 @@ Apply schema to DEVELOPMENT with npm run db:push; Publishing synchronizes the
 managed production schema. Do not run initialization/upgrade DDL against a
 managed production database or add migrations to the production start/build.
 Keep SESSION_SECRET and SSO settings stable. Verify /, /healthz and Portal login
-after publishing. Ticket deletion remains disabled in the API and managed
-runtime; custom SQL triggers/roles remain optional additional controls.
+after publishing. Physical ticket deletion remains blocked. Confirmed Admin
+removal records an audit event and hides the ticket while preserving every row;
+custom SQL triggers/roles remain optional additional controls.
 No live dataset was replaced. Copy/overwrite-data options require explicit
 approval of the source dataset; workspace backups are not live backups.
 The custom-target instructions below apply only when LENOG_DATABASE_URL is set.
@@ -19,8 +20,9 @@ backend version, real storage/schedule and live Portal browser login are pending
 
 DECISION: Retain historical tickets in the live queue, including Done/Closed
 records, with original ownership/status/history/images. Never start empty merely
-to resolve a publishing failure. Ticket deletion is disabled. Completion/closure
-keeps the database record and dashboard entry.
+to resolve a publishing failure. Physical deletion is disabled. Completion/closure
+keeps the database record and dashboard entry. Only explicit confirmed Admin
+removal hides it; Admins can inspect retained records with Include removed tickets.
 
 1. IDENTIFY AND PRESERVE ACTUAL PRODUCTION
 Use Publishing settings/logs to record the deployed version, exact database

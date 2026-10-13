@@ -122,7 +122,7 @@ router.get('/login', async (req, res) => {
   try {
     config = await getConfig();
   } catch (err) {
-    console.error('Lenog discovery failed:', err);
+    console.error('Lenog discovery failed:', err.code || err.name);
     return fail(res, 'unavailable', returnTo);
   }
 
@@ -142,6 +142,7 @@ router.get('/login', async (req, res) => {
   });
 
   req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, startedAt: Date.now() };
+  req.session.cookie.maxAge = LOGIN_MAX_AGE;
   req.session.save((err) => {
     if (err) return fail(res, 'session', returnTo);
     res.redirect(url.href);
@@ -287,7 +288,7 @@ router.get('/callback', async (req, res) => {
       }
       return fail(res, 'portal_login_required', pending.returnTo);
     }
-    console.error('Lenog sign-in failed:', err);
+    console.error('Lenog sign-in failed:', err.code || err.name);
     return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed', pending.returnTo);
   }
   if (!claims?.sub) return fail(res, 'failed', pending.returnTo);

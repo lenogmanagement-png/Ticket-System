@@ -94,4 +94,29 @@ test('tickets, history and images are retained even when admins request deletion
   const dashboard = await request('/dashboard', adminCookie);
   assert.equal(dashboard.body.totals.total, 2);
   assert.ok(dashboard.body.register.some(row => row.id === unwanted));
+
+  // Removal requires a confirmed, reasoned admin request, and retains every row.
+  assert.equal((await request(`/tickets/${unwanted}`, await login(user), 'DELETE', { confirm: true, reason: 'Unauthorized' })).status, 403);
+  assert.equal((await request(`/tickets/${unwanted}`, adminCookie, 'DELETE', { confirm: true })).status, 400);
+  db.prepare("INSERT INTO ticket_comments(ticket_id,author_id,body) VALUES (?,?,'Keep this comment')").run(unwanted, user.id);
+  const before = db.prepare('SELECT * FROM tickets WHERE id = ?').get(unwanted);
+  const removal = await request(`/tickets/${unwanted}`, adminCookie, 'DELETE', { confirm: true, reason: 'Duplicate inquiry' });
+  assert.equal(removal.status, 200);
+  assert.equal(removal.body.retained, true);
+  assert.deepEqual(db.prepare('SELECT * FROM tickets WHERE id = ?').get(unwanted), before);
+  assert.equal(count('ticket_attachments', 'ticket_id', unwanted), 1);
+  assert.equal(count('ticket_comments', 'ticket_id', unwanted), 1);
+  const event = db.prepare("SELECT * FROM ticket_events WHERE ticket_id = ? AND action = 'admin_delete'").get(unwanted);
+  assert.equal(event.actor_id, admin.id);
+  assert.equal(event.note, 'Duplicate inquiry');
+  assert.equal((await request('/tickets', adminCookie)).body.tickets.length, 1);
+  assert.equal((await request('/dashboard', adminCookie)).body.totals.total, 1);
+  assert.equal((await request(`/tickets/${unwanted}`, adminCookie)).body.ticket.removed, true);
+  assert.equal((await request(`/tickets/${unwanted}`, await login(user))).status, 404);
+  assert.equal((await request('/tickets?include_removed=1', await login(user))).status, 403);
+  assert.equal((await request('/tickets?include_removed=1', adminCookie)).body.tickets.length, 2);
+  assert.equal((await request(`/tickets/${unwanted}/comments`, adminCookie, 'POST', { body: 'Late comment' })).status, 404);
+  assert.equal((await request(`/tickets/${unwanted}/acknowledge`, adminCookie, 'POST')).status, 404);
+  assert.equal((await request(`/tickets/${unwanted}`, adminCookie, 'DELETE', { confirm: true, reason: 'Repeat' })).status, 404);
+  assert.equal(count('ticket_events', 'ticket_id', unwanted), 2);
 });

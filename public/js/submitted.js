@@ -40,13 +40,23 @@ if (ssoError) {
     <p><a href="${esc(retry)}">Continue with LENOG Portal</a></p>`;
 }
 
+let loadSequence = 0;
 async function load() {
+  const sequence = ++loadSequence;
   if (!id) {
     box.innerHTML = '<p class="error">No ticket specified.</p>';
     return;
   }
-  const res = await fetch(`/api/tickets/${id}`, { cache: 'no-store' });
+  let res;
+  try {
+    res = await fetch(`/api/tickets/${id}`, { cache: 'no-store' });
+  } catch {
+    if (sequence !== loadSequence) return;
+    box.innerHTML = '<p class="error">Ticketing is temporarily unreachable. Your saved ticket is retained; this page will retry automatically.</p>';
+    return;
+  }
   const data = await res.json().catch(() => ({}));
+  if (sequence !== loadSequence) return;
   if (res.status === 401) {
     const returnTo = location.pathname + location.search;
     const url = new URL(data.loginUrl || '/', location.origin);
@@ -98,10 +108,11 @@ function render(t) {
     <div class="confirm-actions">
       <a class="btn primary" href="/?view=mine">View my requests</a>
       <a class="btn ghost" href="/?view=submit">Submit another</a>
-      <button class="btn ghost" onclick="window.print()">Print</button>
+      <button class="btn ghost" id="print-confirmation">Print</button>
     </div>
     <p class="muted confirm-foot">This page updates automatically as the team works on your request.</p>
   `;
+  document.getElementById('print-confirmation').addEventListener('click', () => window.print());
 }
 
 if (!ssoError) {

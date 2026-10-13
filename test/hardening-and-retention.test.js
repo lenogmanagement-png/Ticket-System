@@ -55,6 +55,9 @@ test('staff recovery, shared throttling, browser origin, validation, pagination 
   assert.equal(db.prepare('SELECT count(*) AS n FROM ticket_events WHERE ticket_id = ?').get(ticketId).n, 1);
   assert.equal((await submit({ headers, body: { ...fields, title: 'Different' } })).status, 409);
   assert.equal((await request(`/api/tickets/${ticketId}/acknowledge`, { method: 'POST', cookie: admin.cookie, body: { note: [] } })).status, 400);
+  for (const action of ['constructor', 'toString', '__proto__', 'invalid-action']) {
+    assert.equal((await request(`/api/tickets/${ticketId}/${action}`, { method: 'POST', cookie: admin.cookie, body: {} })).status, 400);
+  }
   assert.equal((await request('/api/tickets/not-an-id')).status, 400);
   for (const query of ['q[x]=bad', 'from=2026-02-30', 'page=0', 'limit=101']) assert.equal((await request(`/api/tickets?${query}`)).status, 400);
   const first = await request('/api/tickets'); const second = await request('/api/tickets?page=2');
@@ -68,6 +71,15 @@ test('staff recovery, shared throttling, browser origin, validation, pagination 
   assert.equal((await request('/api/dashboard?register_filter=completed')).data.pagination.total, 75);
   const historical = await request('/api/dashboard?register_q=Historical&register_page=2');
   assert.equal(historical.data.pagination.total, 75); assert.equal(historical.data.register.length, 25);
+  const staleList = await request('/api/tickets?status=New&page=999');
+  assert.equal(staleList.data.pagination.page, 1);
+  assert.equal(staleList.data.tickets[0].id, ticketId);
+  const staleRegister = await request('/api/dashboard?register_filter=open&register_page=999');
+  assert.equal(staleRegister.data.pagination.page, 1);
+  assert.equal(staleRegister.data.register[0].id, ticketId);
+  const empty = await request('/api/tickets?q=does-not-exist&page=999');
+  assert.equal(empty.data.pagination.page, 1);
+  assert.equal(empty.data.pagination.total, 0);
   assert.equal((await request(`/api/tickets/${ticketId}`, { method: 'DELETE', cookie: admin.cookie })).status, 409);
   for (let i = 0; i < 10; i++) assert.equal((await request('/api/auth/login', { method: 'POST', cookie: null, body: { email: 'attack@example.test', password: 'bad-password' } })).status, 401);
   await stop(); await start();

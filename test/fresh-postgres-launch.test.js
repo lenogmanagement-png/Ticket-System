@@ -14,6 +14,9 @@ import { restoreDrill } from '../scripts/restore-drill.js';
 import { backupOnce } from '../scripts/backup-worker.js';
 
 const available = spawnSync('initdb', ['--version']).status === 0;
+if (process.env.REQUIRE_POSTGRES_TESTS === '1' && !available) {
+  throw new Error('Release checks require the PostgreSQL client/server binaries on PATH.');
+}
 async function freePort() {
   const server = createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const port = server.address().port; await new Promise(r => server.close(r)); return port;
@@ -35,7 +38,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   let running = false;
   let pool;
   const pgStart = () => { run('pg_ctl', ['-D', pgData, '-l', join(root, 'postgres.log'), '-o', `-p ${pgPort} -h 127.0.0.1 -k ${root}`, '-w', 'start']); running = true; };
-  const pgStop = () => { run('pg_ctl', ['-D', pgData, '-m', 'fast', '-w', 'stop']); running = false; };
+  const pgStop = (mode = 'fast') => { run('pg_ctl', ['-D', pgData, '-m', mode, '-w', 'stop']); running = false; };
   t.after(async () => {
     if (managedServer && managedServer.exitCode === null) {
       const exited = once(managedServer, 'exit'); managedServer.kill(); await exited;
@@ -69,6 +72,12 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
     PORT: String(managedPort), SESSION_SECRET: 'managed-test-session-secret',
     SSO_ISSUER: 'https://unavailable-portal.invalid', SSO_CLIENT_ID: 'test', SSO_CLIENT_SECRET: 'test' };
   const managedRun = readFileSync(join(cwd, '.replit'), 'utf8').split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1].split(' ');
+  // A compatible schema must still refuse crash-unsafe unlogged business tables.
+  await managedPool.query('ALTER TABLE ticket_comments SET UNLOGGED');
+  const unsafe = spawnSync(managedRun[0], managedRun.slice(1), { cwd, env: managedEnv, encoding: 'utf8', timeout: 15000 });
+  assert.equal(unsafe.status, 1);
+  assert.match(unsafe.stderr, /Database startup failed/);
+  await managedPool.query('ALTER TABLE ticket_comments SET LOGGED');
   managedServer = spawn(managedRun[0], managedRun.slice(1), { cwd, env: managedEnv, stdio: ['ignore', 'pipe', 'pipe'] });
   let managedErrors = '';
   managedServer.stderr.on('data', chunk => { managedErrors += chunk; });
@@ -91,6 +100,12 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
     await db.close();`], managedEnv);
   assert.deepEqual((await managedPool.query('SELECT * FROM tickets')).rows, managedRows);
   assert.deepEqual((await managedPool.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name")).rows, managedSchema);
+  const managedRemoval = await fetch(`http://127.0.0.1:${managedPort}/api/tickets/42`, {
+    method: 'DELETE', headers: { Cookie: managedCookie.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: true, reason: 'Managed retention verification' }), signal: AbortSignal.timeout(5000) });
+  assert.equal(managedRemoval.status, 200);
+  assert.deepEqual((await managedPool.query('SELECT * FROM tickets')).rows, managedRows);
+  assert.equal((await managedPool.query("SELECT actor_id FROM ticket_events WHERE ticket_id=42 AND action='admin_delete'")).rows[0].actor_id, 1);
   const managedExited = once(managedServer, 'exit'); managedServer.kill(); await managedExited;
   managedServer = undefined;
   await managedPool.end(); managedPool = undefined;
@@ -193,6 +208,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   } finally { await pool.query('DROP TRIGGER test_reject_submission ON ticket_events; DROP FUNCTION test_reject_submission()'); }
 
   assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie })).json()).ticket.title, 'Fresh ticket');
+  await pool.query("UPDATE tickets SET created_at='2020-01-01 00:00:00' WHERE id=$1", [ticket.id]);
   const transitions = await Promise.all([1, 2].map(() => request(`/api/tickets/${ticket.id}/acknowledge`, { method: 'POST', cookie: adminCookie })));
   assert.deepEqual(transitions.map(r => r.status).sort(), [200, 409]);
   for (const action of ['start', 'complete']) assert.equal((await request(`/api/tickets/${ticket.id}/${action}`, {
@@ -223,13 +239,19 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie })).json()).ticket.status, 'Done');
   assert.equal((await request('/api/auth/me', { cookie })).status, 200);
   assert.ok((await adminQueue()).some(row => row.id === ticket.id && row.status === 'Done'), 'admin queue survives app restart');
-  // Database outage is visible as 503, followed by recovery without app restart.
-  pgStop();
+  // Abrupt database crash is visible as 503. Committed business rows and bytes
+  // must survive WAL recovery, without an application restart or reset.
+  const retainedTables = ['users', 'tickets', 'ticket_events', 'ticket_comments', 'ticket_attachments', 'sso_identities', 'submission_receipts'];
+  const beforeCrash = await Promise.all(retainedTables.map(async table => (await pool.query(`SELECT * FROM ${table} ORDER BY 1`)).rows));
+  pgStop('immediate');
   assert.equal((await request('/healthz')).status, 503);
   assert.equal((await request('/livez')).status, 200);
   assert.equal((await request('/')).status, 200);
   pgStart();
   assert.equal((await request('/healthz')).status, 200);
+  for (let index = 0; index < retainedTables.length; index++) {
+    assert.deepEqual((await pool.query(`SELECT * FROM ${retainedTables[index]} ORDER BY 1`)).rows, beforeCrash[index], `${retainedTables[index]} survives database crash recovery`);
+  }
   assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie })).json()).ticket.status, 'Done');
   // Fresh filesystem simulates replacement of the published container.
   await stop(); const deployment = join(root, 'clean-deployment');
@@ -281,4 +303,45 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   assert.ok((await adminQueue()).some(row => row.id === ticket.id));
   assert.equal((await pool.query("SELECT count(*) FROM audit_history WHERE table_name='tickets' AND operation='DELETE'")).rows[0].count, '0');
   assert.equal(createHash('sha256').update(readFileSync(source)).digest('hex'), sourceHash);
+  const confirmed = await request(`/api/tickets/${ticket.id}`, { method: 'DELETE', cookie: adminCookie, body: { confirm: true, reason: 'Isolated verification removal' } });
+  assert.equal(confirmed.status, 200);
+  assert.equal((await confirmed.json()).retained, true);
+  assert.ok(!(await adminQueue()).some(row => row.id === ticket.id));
+  const retained = (await pool.query('SELECT * FROM tickets WHERE id=$1', [ticket.id])).rows[0];
+  assert.equal(retained.created_at, '2020-01-01 00:00:00');
+  const removedEvents = (await (await request(`/api/tickets/${ticket.id}/history`, { cookie: adminCookie })).json()).events;
+  assert.equal(removedEvents.at(-1).action, 'admin_delete');
+  await stop(); await start(deployment);
+  assert.ok(!(await adminQueue()).some(row => row.id === ticket.id));
+  assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie: adminCookie })).json()).ticket.removed, true);
+  assert.equal((await request(`/api/tickets/${ticket.id}`, { cookie })).status, 404);
+  assert.equal((await (await request(`/api/tickets/${ticket.id}/comments`, { cookie: adminCookie })).json()).comments[0].body, 'Persistent comment');
+  // A queued account mutation must recheck Admin authorization after its lock
+  // is acquired. Revocation while waiting must not grant an attacker privileges.
+  const revokedAdmin = (await pool.query("INSERT INTO users(name,email,password_hash,role) VALUES ('Queued Admin','queued-admin@example.test','!sso','admin') RETURNING id")).rows[0].id;
+  const ordinary = (await pool.query("INSERT INTO users(name,email,password_hash,role) VALUES ('Queued Target','queued-target@example.test','!sso','user') RETURNING id")).rows[0].id;
+  const queuedFixture = sessionFixture(revokedAdmin, env.SESSION_SECRET);
+  await pool.query('INSERT INTO sessions(sid,expires,data) VALUES ($1,$2,$3)', [queuedFixture.sid, queuedFixture.expires, queuedFixture.data]);
+  const blocker = await pool.connect();
+  await blocker.query('BEGIN');
+  await blocker.query("SELECT id FROM users WHERE role='admin' ORDER BY id FOR UPDATE");
+  let mutation;
+  try {
+    mutation = request(`/api/users/${ordinary}/role`, { method: 'PATCH', cookie: queuedFixture.cookie, body: { role: 'admin' } });
+    let waiting = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const locks = await pool.query("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%ORDER BY id FOR UPDATE%'");
+      if (Number(locks.rows[0].count) > 0) { waiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.ok(waiting, 'account request is queued behind the Admin lock');
+    await blocker.query("UPDATE users SET role='user' WHERE id=$1", [revokedAdmin]);
+    await blocker.query('COMMIT');
+    assert.equal((await mutation).status, 403);
+    assert.equal((await pool.query('SELECT role FROM users WHERE id=$1', [ordinary])).rows[0].role, 'user');
+  } finally {
+    await blocker.query('ROLLBACK');
+    blocker.release();
+    if (mutation) await mutation;
+  }
 });

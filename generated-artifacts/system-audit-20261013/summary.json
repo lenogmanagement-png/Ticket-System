@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-10-13T00:33:01.255Z",
+  "command": "npm run test:release",
+  "tests": 48,
+  "pass": 48,
+  "fail": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "knownDependencyVulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "source": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "a5539909f25572434a44b31844034a2d1d250a9a084880fd0abf9982d3d17b31"
+  },
+  "productionDeployed": false,
+  "scope": "Isolated Chromium, mock LOS, SQLite and real temporary PostgreSQL; time boundary simulated"
+}

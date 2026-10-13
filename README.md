@@ -10,11 +10,11 @@ The actual published database, deployed backend version, real external backup de
 
 ## Ticket retention
 
-Historical tickets remain in the live queue under their original owners and statuses. Tickets do not expire or disappear on completion or closure. Closing a ticket retains its database row, history, comments, image and dashboard entry. Permanent ticket deletion is disabled in the API and interface. The managed runtime also rejects destructive SQL against retained records. Custom databases additionally use database triggers and a restricted web role. Database administrators still require appropriate operational controls and backups.
+Historical tickets remain in the live queue under their original owners and statuses. Tickets do not expire or disappear on completion or closure. Closing a ticket retains its database row, history, comments, image and dashboard entry. An administrator can explicitly remove a ticket after confirming and giving a reason. Removal records an `admin_delete` event and hides the ticket from the active dashboard; all original database rows remain intact. Administrators can use “Include removed tickets” or a direct ticket URL to inspect retained records and history. Other roles cannot remove tickets or access removed records. The managed runtime rejects destructive SQL against retained records. Custom databases additionally use database triggers and a restricted web role. Database administrators still require appropriate operational controls and backups.
 
 Submitting a ticket commits the ticket, initial event, optional image and submission receipt in one transaction. The frontend sends an `Idempotency-Key` and retains it for an unchanged retry, so a lost response does not create a second ticket. The same key with different details returns 409. Other API clients should also supply a unique key for each submission.
 
-Process restarts and replacement application filesystems use the same persistent database. Startup never creates production tables, imports data, seeds accounts or clears tickets. It validates the required schema without falling back to a local database. Custom databases also require the matching launch marker; Replit-managed databases do not.
+Process restarts and replacement application filesystems use the same persistent database. Startup never creates production tables, imports data, seeds accounts or clears tickets. It validates the required schema and requires permanent logged PostgreSQL tables without falling back to a local database. Unlogged tables fail startup because they can lose records after a database crash. Custom databases also require the matching launch marker; Replit-managed databases do not.
 
 ## Roles and workflow
 
@@ -42,6 +42,7 @@ backups/restores. Workspace protection does not establish production deployment.
 | Close | Own Done ticket | Done tickets | Any non-closed ticket |
 | Manage account access and roles | No | No | Yes |
 | Permanently delete tickets | No | No | No |
+| Remove from active dashboard, retaining records | No | No | Confirmed action with reason |
 
 New → Acknowledged → In Progress → Done → Closed. Acknowledgment assigns an unassigned ticket to the acting staff member. Completion records the handler, date and resolution note. Reopening clears current completion fields and retains previous history. User removal soft-deletes access while preserving ownership references. Last-admin safeguards remain enforced.
 
@@ -54,6 +55,10 @@ Portal access tokens are encrypted in server-side sessions. UserInfo revalidatio
 Password recovery is restricted to active Admin and Management accounts regardless of the caller's `portal` field. Shared database throttle buckets limit attempts per IP and per IP/account for 15 minutes, including across server restarts/instances. Recovery sessions last up to 30 days.
 
 Browser POST/PATCH/PUT/DELETE requests reject cross-site Fetch Metadata and mismatched Origin headers. Server clients without browser headers remain supported. APIs enforce roles and ownership independently of the interface.
+
+Account changes recheck active Admin authorization after acquiring the database lock, so a queued request cannot use access that was revoked while waiting. Logout reports a storage failure rather than claiming the session was revoked. Pending OIDC login state expires after ten minutes; completed Portal sessions retain their one-day cap. OIDC failure logs contain error codes/names rather than complete provider responses.
+
+The Content Security Policy blocks inline scripts and event handlers. Automatic Portal navigation uses an external script, and confirmation printing uses an event listener. Ticket, account and job-record views ignore responses from previous sign-in/role objects. Confirmation pages report network outages and retry through their existing polling loop.
 
 Portal settings must register these exact values:
 
@@ -143,17 +148,21 @@ Run `ops/backup-monitor.sh` from a separate monitor every 15 minutes. A missing/
 
 `/api/auth`: register returns 410; login is staff recovery; logout and me manage local sessions.
 `/api/auth/lenog`: login, callback and Portal Home.
-`/api/tickets`: submit/list, CSV export, detail, history, comments, image and lifecycle actions. DELETE returns a retention error.
+`/api/tickets`: submit/list, CSV export, detail, history, comments, image and lifecycle actions. `DELETE /api/tickets/:id` requires an Admin, JSON `{ "confirm": true, "reason": "Duplicate inquiry" }`, and a currently active ticket. Unconfirmed deletion returns 409. Confirmed removal retains all rows and records the actor/reason/time in history. Subsequent comments and lifecycle updates are rejected. Admin list/CSV requests can include `include_removed=1`; other roles receive 403 for that option. Admin detail/history/comment/image reads remain available after removal. A retry of a removed ticket's submission key cannot recreate it.
 `/api/users`: admin list, status/role changes and removal of account access.
 `/api/dashboard`: scoped totals, charts, workload and request register; `/options` supplies classification options.
 
-Ticket list pagination: `page`, `limit` (default 50, maximum 100), with stable update-time/ID ordering and total/page metadata. Dashboard register: `register_page`, `register_filter=all|open|completed`, `register_q`, and `limit`. Totals/charts cover all scoped records, not just the current page. CSV exports all matching tickets without pagination.
+Ticket list pagination: `page`, `limit` (default 50, maximum 100), with stable update-time/ID ordering and total/page metadata. Dashboard register: `register_page`, `register_filter=all|open|completed`, `register_q`, and `limit`. Pages beyond the filtered result set are clamped to its last page; an empty result returns page 1. The browser follows the returned page and ignores outdated concurrent filter responses. Totals/charts cover all scoped active records, not just the current page. CSV exports all matching tickets without pagination.
 
 Titles: 1–200 characters. Descriptions: 1–20000. Comments/resolution notes: maximum 5000. IDs, dates, query values and body types are validated. One optional JPEG/PNG up to 5 MB is available to User submissions; extension, MIME type and signatures are checked. Files are private database records; this does not constitute full image decoding or antivirus scanning.
 
 ## Validation
 
-`npm test` uses isolated SQLite fixtures, mock OIDC providers and a temporary PostgreSQL cluster. It verifies ownership, staff recovery restrictions/throttling, validation, origin checks, pagination, concurrent retry deduplication, rollback, historical-data preservation, retention, application/database restarts, replacement filesystems, encrypted backups and separate-database restoration. PostgreSQL coverage is skipped if local binaries are unavailable, so inspect test results.
+`npm test` strips inherited database, identity, session, backup and restore configuration before launching tests. Integration fixtures supply temporary databases and mock OIDC providers. Coverage includes ownership, staff recovery restrictions/throttling, validation, origin checks, pagination, concurrent retry deduplication, failed-write rollback, historical records, retention, application restarts, abrupt PostgreSQL crash recovery, replacement filesystems, encrypted backups and separate-database restoration.
+
+`npm run test:browser` uses Playwright with an already installed Chromium executable (`TEST_CHROMIUM_PATH`, or `chromium` on PATH). It drives mock LOS sign-in, image submission, printing, comments, status updates, dashboards, simulated 25-hour session expiry and reauthentication, restart persistence, and Admin removal through the shipped interface. It does not download a browser. Install dev dependencies for this test.
+
+`npm run test:release` requires both Chromium and PostgreSQL tools; it fails if either is unavailable instead of accepting skipped coverage. Ordinary `npm test` may skip those tests when tools are absent. Run the release check before publishing. The 24-hour boundary tests use fixture timestamps and session age; they do not claim to have waited a literal day. See [SYSTEM_AUDIT_20261013.txt](SYSTEM_AUDIT_20261013.txt) for the current results and remaining live verification.
 
 Real Replit publishing, real external storage/scheduling and normal-user Portal login require separate live verification. Local passing tests do not establish that the published application uses this release.
 

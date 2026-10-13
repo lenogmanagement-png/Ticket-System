@@ -27,6 +27,14 @@ export function pagination(query, pageKey = 'page') {
   return { page, limit, offset: (page - 1) * limit };
 }
 
+// A saved page number can exceed the new result set after a filter or scope
+// change. Return a real page instead of making retained tickets look missing.
+export function resultPagination(requested, total) {
+  const pages = Math.max(1, Math.ceil(total / requested.limit));
+  const page = Math.min(requested.page, pages);
+  return { page, limit: requested.limit, total, pages, offset: (page - 1) * requested.limit };
+}
+
 export function queryText(value, name, max = 200) {
   if (value === undefined) return '';
   if (typeof value !== 'string' || value.length > max) {

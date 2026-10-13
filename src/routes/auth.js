@@ -81,9 +81,10 @@ router.post('/login', objectBody, async (req, res) => {
 });
 
 // Remove the server-side session row and expire the browser cookie.
-router.post('/logout', (req, res) => {
-  req.session.destroy(() => {
+router.post('/logout', (req, res, next) => {
+  req.session.destroy((error) => {
     clearSessionCookie(req, res);
+    if (error) return next(error);
     res.json({ ok: true });
   });
 });

@@ -170,3 +170,98 @@ test('ticket confirmation expiry preserves the ticket URL, and access failures s
   assert.match(denied.node('#confirm').innerHTML, /silent=0/);
   assert.match(denied.node('#confirm').innerHTML, /%2Fsubmitted.html%3Fid%3D7/);
 });
+
+test('late ticket results and failures cannot overwrite a newer filter result', async () => {
+  const { context, node } = browser('/?view=mine');
+  context.currentUser = { id: 1, role: 'user' };
+  context.currentView = 'mine';
+  context.ticketPage = 999;
+  for (const selector of ['#status-filter', '#category-filter', '#ticket-search']) node(selector).value = '';
+  const rendered = [];
+  node('#tickets').appendChild = item => rendered.push(item);
+  context.renderTicket = ticket => ticket.id;
+  context.renderPagination = (_selector, paging) => { context.paging = paging; };
+  context.el = value => value;
+  const pending = [];
+  context.api = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  vm.runInContext(app.slice(app.indexOf('function ticketQuery('), app.indexOf('// Actions that open a note box')), context);
+  const old = context.loadTickets();
+  const fresh = context.loadTickets();
+  pending[1].resolve({ tickets: [{ id: 7 }], pagination: { page: 1 } });
+  await fresh;
+  pending[0].resolve({ tickets: [], pagination: { page: 999 } });
+  await old;
+  assert.deepEqual(rendered, [7]);
+  assert.equal(context.ticketPage, 1);
+  const failing = context.loadTickets();
+  const newer = context.loadTickets();
+  pending[3].resolve({ tickets: [{ id: 8 }], pagination: { page: 1 } });
+  await newer;
+  pending[2].reject(new Error('Old network failure'));
+  await failing;
+  assert.deepEqual(rendered, [7, 8]);
+  assert.equal(node('#tickets').innerHTML, '');
+  const privileged = context.loadTickets();
+  context.currentUser = { id: 1, role: 'user' };
+  pending[4].resolve({ tickets: [{ id: 99 }], pagination: { page: 1 } });
+  await privileged;
+  assert.deepEqual(rendered, [7, 8], 'a new session/role with the same ID cannot receive an old response');
+});
+
+test('late dashboard results cannot overwrite current filters or pagination', async () => {
+  const { context, node } = browser('/?view=dashboard');
+  context.currentUser = { id: 1, role: 'admin' };
+  context.registerPage = 999;
+  context.logFilter = 'all';
+  node('#log-search').value = '';
+  context.esc = value => String(value);
+  context.fmtDuration = () => '';
+  for (const name of ['renderWeeklyChart', 'renderHBars', 'renderCategoryTable', 'renderWorkload', 'renderCompletedLog', 'renderPagination', 'renderJobRecord']) context[name] = () => {};
+  const pending = [];
+  context.api = () => new Promise(resolve => pending.push(resolve));
+  vm.runInContext(app.slice(app.indexOf('let dashboardLoadSequence'), app.indexOf('// Full record of one job')), context);
+  const older = context.loadDashboard();
+  const fresh = context.loadDashboard();
+  pending[1]({ scope: 'all', totals: { total: 8 }, byStatus: [], pagination: { page: 1 } });
+  await fresh;
+  pending[0]({ scope: 'all', totals: { total: 0 }, byStatus: [], pagination: { page: 999 } });
+  await older;
+  assert.equal(context.dashData.totals.total, 8);
+  assert.equal(context.registerPage, 1);
+  const privileged = context.loadDashboard();
+  context.currentUser = { id: 1, role: 'user' };
+  pending[2]({ scope: 'all', totals: { total: 99 }, byStatus: [], pagination: { page: 1 } });
+  await privileged;
+  assert.equal(context.dashData.totals.total, 8);
+});
+
+test('confirmation page reports a network outage without an unhandled rejection and keeps polling', async () => {
+  const { context, node } = browser('/submitted.html?id=7');
+  context.fetch = async () => { throw new Error('Simulated network failure'); };
+  vm.runInContext(submitted, context);
+  await new Promise(setImmediate);
+  assert.match(node('#confirm').innerHTML, /temporarily unreachable/);
+  assert.equal(context.pollingStarted, true);
+});
+
+test('late account and focused-job results cannot restore a previous account or hidden record', async () => {
+  const { context, node } = browser('/?view=dashboard');
+  context.currentUser = { id: 1, role: 'admin' };
+  const pending = [];
+  context.api = () => new Promise(resolve => pending.push(resolve));
+  vm.runInContext(app.slice(app.indexOf('let usersLoadSequence'), app.indexOf('async function setUserStatus')), context);
+  const accounts = context.loadUsers();
+  context.currentUser = { id: 1, role: 'user' };
+  pending[0]({ users: [{ id: 99, role: 'admin' }] });
+  await accounts;
+  assert.equal(node('#users').innerHTML, '');
+  context.focusJob = 7;
+  vm.runInContext(app.slice(app.indexOf('let jobRecordSequence'), app.indexOf('// Column chart of completions')), context);
+  const oldJob = context.renderJobRecord();
+  context.focusJob = null;
+  await context.renderJobRecord();
+  pending[1]({ ticket: { id: 7 } });
+  pending[2]({ events: [] });
+  await oldJob;
+  assert.equal(node('#job-record').innerHTML, '');
+});

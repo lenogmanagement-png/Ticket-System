@@ -29,7 +29,7 @@ app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'same-origin');
-  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
   next();
 });
 
@@ -63,13 +63,13 @@ app.use(
 );
 
 // Load the current user onto req.user for every request (if logged in).
-app.use(refreshPortalSession);
+app.use(asyncHandler(refreshPortalSession));
 app.use(asyncHandler(async (req, res, next) => {
   // Lenog sessions end one day after sign-in, however active the user has been.
   // Swapped for a fresh empty session so this request can still start a new login.
   if ((req.session.ssoLoginAt && Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE)
       || (req.session.portal && Date.now() >= req.session.portal.expiresAt)) {
-    return req.session.regenerate(() => next());
+    return req.session.regenerate(next);
   }
   if (req.session.userId) {
     req.user = await db
@@ -78,7 +78,7 @@ app.use(asyncHandler(async (req, res, next) => {
     // Session points at a deleted or no-longer-active user — end it entirely.
     if (!req.user) {
       clearSessionCookie(req, res);
-      return req.session.destroy(() => next());
+      return req.session.destroy(next);
     }
   }
   next();
@@ -104,8 +104,8 @@ app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LENOG Ticketing System</title></head>
 <body>
   <p>Opening LENOG Portal sign-in.</p>
-  <a href="${loginUrl.replaceAll('&', '&amp;')}">Continue with LENOG Portal</a>
-  <script>window.location.replace(${JSON.stringify(loginUrl)});</script>
+  <a id="portal-redirect" href="${loginUrl.replaceAll('&', '&amp;')}">Continue with LENOG Portal</a>
+  <script src="/js/portal-redirect.js" defer></script>
 </body>
 </html>`);
 });
@@ -119,6 +119,7 @@ app.use((error, _req, res, next) => {
   console.error('Request failed:', error.code || error.name);
   if (res.headersSent) return next(error);
   if (error.code === 'TICKET_CONFLICT') return res.status(409).json({ error: error.message });
+  if ([403, 404].includes(error.status)) return res.status(error.status).json({ error: error.message });
   if ([400, 413].includes(error.status)) return res.status(error.status).json({ error: error.status === 413 ? 'Request is too large.' : error.message });
   res.status(500).json({ error: 'The request could not be completed. Please try again.' });
 });

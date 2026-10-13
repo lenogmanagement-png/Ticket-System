@@ -31,7 +31,7 @@ export const TRANSITIONS = {
  * Returns { ok: true } or { ok: false, status, message }.
  */
 export function canTransition(action, ticket, user) {
-  const t = TRANSITIONS[action];
+  const t = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null;
   if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
 
   if (!t.roles.includes(user.role)) {

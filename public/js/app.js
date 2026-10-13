@@ -234,6 +234,7 @@ $('#ticket-search').addEventListener('input', () => {
 });
 $('#status-filter').addEventListener('change', () => { ticketPage = 1; loadTickets(); });
 $('#category-filter').addEventListener('change', () => { ticketPage = 1; loadTickets(); });
+$('#include-removed').addEventListener('change', () => { ticketPage = 1; loadTickets(); });
 
 // ---------- navigation ----------
 // Users get their own dashboard, submission, and requests; personnel/admin get the ticket
@@ -321,6 +322,8 @@ async function loadOptions() {
 
 async function enterApp(user) {
   currentUser = user;
+  $('#retained-records-control').classList.toggle('hidden', user.role !== 'admin');
+  if (user.role !== 'admin') $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#user-label').textContent = `${user.name} · ${roleLabel(user.role)}`;
@@ -347,6 +350,7 @@ async function enterApp(user) {
 
 function ticketQuery(paged = true) {
   const params = new URLSearchParams();
+  if (currentUser.role === 'admin' && $('#include-removed').checked) params.set('include_removed', '1');
   if (currentView === 'mine' && currentUser.role !== 'user') params.set('mine', '1');
   const status = $('#status-filter').value;
   const category = $('#category-filter').value;
@@ -359,12 +363,17 @@ function ticketQuery(paged = true) {
   return qs ? `?${qs}` : '';
 }
 
+let ticketLoadSequence = 0;
 async function loadTickets() {
+  const sequence = ++ticketLoadSequence;
+  const user = currentUser;
   const q = ticketQuery();
   $('#export-tickets').href = `/api/tickets/export.csv${ticketQuery(false)}`;
   const container = $('#tickets');
   try {
     const { tickets, pagination } = await api(`/tickets${q}`);
+    if (sequence !== ticketLoadSequence || currentUser !== user) return;
+    ticketPage = pagination.page;
     renderPagination('#ticket-pages', pagination, (page) => { ticketPage = page; loadTickets(); });
     container.innerHTML = '';
     if (!tickets.length) {
@@ -373,6 +382,7 @@ async function loadTickets() {
     }
     tickets.forEach((t) => container.appendChild(renderTicket(t)));
   } catch (err) {
+    if (sequence !== ticketLoadSequence || currentUser !== user) return;
     container.innerHTML = '';
     container.appendChild(el(`<p class="error">${esc(err.message)}</p>`));
   }
@@ -401,7 +411,7 @@ function renderTicket(t) {
     <div class="ticket">
       <div class="ticket-top">
         <div>
-          <p class="ticket-title">#${t.id} · ${esc(t.title)}</p>
+          <p class="ticket-title">#${t.id} · ${esc(t.title)}${t.removed ? ' · Removed by an administrator' : ''}</p>
           <div class="chips">
             ${t.department ? `<span class="chip">🏢 ${esc(t.department)}</span>` : ''}
             ${t.location ? `<span class="chip">📍 ${esc(t.location)}</span>` : ''}
@@ -523,6 +533,7 @@ function renderTicket(t) {
   actionsEl.appendChild(histBtn);
 
   const panel = node.querySelector('.comments-panel');
+  if (t.removed) panel.querySelector('.comment-form').classList.add('hidden');
   const commentsButton = el(`<button class="btn small ghost" aria-expanded="false">Comments (${t.comment_count || 0})</button>`);
   const commentError = panel.querySelector('.comment-error');
   let commentsRequest = null;
@@ -572,7 +583,23 @@ function renderTicket(t) {
   });
   actionsEl.appendChild(commentsButton);
 
-  // Closed tickets remain visible; permanent deletion is disabled.
+  if (currentUser.role === 'admin' && !t.removed) {
+    const removeButton = el('<button class="btn small ghost danger">Remove ticket</button>');
+    removeButton.addEventListener('click', async () => {
+      const reason = prompt(`Reason for removing ticket #${t.id}? Its record and history will be retained.`);
+      if (!reason?.trim() || !confirm(`Remove ticket #${t.id} from the dashboard?`)) return;
+      removeButton.disabled = true;
+      try {
+        await api(`/tickets/${t.id}`, { method: 'DELETE', body: { confirm: true, reason } });
+        await loadTickets();
+        announceChange();
+      } catch (error) {
+        alert(error.message);
+        removeButton.disabled = false;
+      }
+    });
+    actionsEl.appendChild(removeButton);
+  }
 
   return node;
 }
@@ -599,6 +626,7 @@ const EVENT_VERBS = {
   close: 'closed it',
   reopen: 'reopened it',
   comment: 'added a comment',
+  admin_delete: 'removed the ticket from the dashboard',
 };
 
 // SQLite stores "YYYY-MM-DD HH:MM:SS" in UTC; show it in the viewer's local time.
@@ -641,9 +669,13 @@ async function refreshPendingBadge() {
   }
 }
 
+let usersLoadSequence = 0;
 async function loadUsers() {
+  const sequence = ++usersLoadSequence;
+  const user = currentUser;
   try {
     const { users } = await api('/users');
+    if (sequence !== usersLoadSequence || currentUser !== user) return;
     const groups = { pending: [], active: [], rejected: [] };
     users.forEach((u) => groups[u.status]?.push(u));
     setPendingCount(groups.pending.length);
@@ -659,6 +691,7 @@ async function loadUsers() {
     fill('#rejected-users', groups.rejected, renderPendingUser, '');
     $('#rejected-card').classList.toggle('hidden', !groups.rejected.length);
   } catch (err) {
+    if (sequence !== usersLoadSequence || currentUser !== user) return;
     $('#users').innerHTML = `<p class="error">${esc(err.message)}</p>`;
   }
 }
@@ -802,11 +835,18 @@ $('#log-search').addEventListener('input', () => {
   registerSearchTimer = setTimeout(() => { registerPage = 1; loadDashboard(); }, 250);
 });
 
+let dashboardLoadSequence = 0;
 async function loadDashboard() {
+  const sequence = ++dashboardLoadSequence;
+  const user = currentUser;
   try {
     const query = new URLSearchParams({ register_page: registerPage, register_filter: logFilter, register_q: $('#log-search').value.trim() });
-    dashData = await api(`/dashboard?${query}`);
+    const data = await api(`/dashboard?${query}`);
+    if (sequence !== dashboardLoadSequence || currentUser !== user) return;
+    dashData = data;
+    registerPage = data.pagination.page;
   } catch (err) {
+    if (sequence !== dashboardLoadSequence || currentUser !== user) return;
     $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
     return;
   }
@@ -844,7 +884,11 @@ async function loadDashboard() {
 
 // Full record of one job (every field entered + its activity log), shown at the
 // top of the dashboard when opened via /?view=dashboard&job=ID.
+let jobRecordSequence = 0;
 async function renderJobRecord() {
+  const sequence = ++jobRecordSequence;
+  const user = currentUser;
+  const job = focusJob;
   const box = $('#job-record');
   if (!focusJob) {
     box.classList.add('hidden');
@@ -853,14 +897,16 @@ async function renderJobRecord() {
   let t, events;
   try {
     [{ ticket: t }, { events }] = await Promise.all([
-      api(`/tickets/${focusJob}`),
-      api(`/tickets/${focusJob}/history`),
+      api(`/tickets/${job}`),
+      api(`/tickets/${job}/history`),
     ]);
   } catch (err) {
+    if (sequence !== jobRecordSequence || currentUser !== user || focusJob !== job) return;
     box.innerHTML = `<p class="error">Job #${focusJob}: ${esc(err.message)}</p>`;
     box.classList.remove('hidden');
     return;
   }
+  if (sequence !== jobRecordSequence || currentUser !== user || focusJob !== job) return;
   const hours = t.completed_at
     ? (new Date(t.completed_at.replace(' ', 'T') + 'Z') - new Date(t.created_at.replace(' ', 'T') + 'Z')) / 36e5
     : null;
@@ -870,7 +916,7 @@ async function renderJobRecord() {
   box.innerHTML = `
     <div class="rec-head">
       <div>
-        <p class="rec-banner">${t.completed_at ? '✓ Job recorded on the dashboard' : 'Job record'}</p>
+        <p class="rec-banner">${t.removed ? 'Removed by an administrator — retained record' : t.completed_at ? '✓ Job recorded on the dashboard' : 'Job record'}</p>
         <h2>#${t.id} · ${esc(t.title)} <span class="badge ${t.status.replace(/\s+/g, '')}">${esc(t.status)}</span></h2>
       </div>
       <div class="rec-buttons">

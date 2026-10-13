@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "exec env DATABASE_BACKEND=postgres node server.js",
-    "test": "node --test test/*.test.js",
+    "test": "node scripts/run-isolated-tests.js",
     "check:deployment": "node scripts/check-sso-deployment.js",
     "check:storage": "node scripts/check-storage.js",
     "db:push": "node scripts/apply-dev-schema.js",
@@ -19,7 +19,9 @@
     "db:init:preserved": "node scripts/initialize-fresh-postgres.js",
     "check:backups": "node scripts/check-backups.js",
     "backup:restore-drill": "node scripts/restore-drill.js",
-    "db:upgrade:preserved": "node scripts/upgrade-preserved-postgres.js"
+    "db:upgrade:preserved": "node scripts/upgrade-preserved-postgres.js",
+    "test:browser": "node scripts/run-isolated-tests.js test/browser-e2e.test.js",
+    "test:release": "env REQUIRE_POSTGRES_TESTS=1 REQUIRE_BROWSER_TESTS=1 node scripts/run-isolated-tests.js"
   },
   "license": "MIT",
   "dependencies": {
@@ -31,5 +33,8 @@
     "multer": "^2.4.0",
     "openid-client": "^6.8.8",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.64.0"
   }
 }

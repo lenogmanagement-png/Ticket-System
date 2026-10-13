@@ -34,6 +34,12 @@ const mutation = handler => async (req, res) => {
     if (db.kind === 'postgres') {
       await db.prepare("SELECT id FROM users WHERE role = 'admin' AND status = 'active' AND deleted_at IS NULL ORDER BY id FOR UPDATE").all();
     }
+    // Authorization loaded before a lock wait can be stale. The request must
+    // still belong to an active Admin once the serialized mutation starts.
+    const actor = await db.prepare("SELECT role, status, deleted_at FROM users WHERE id = ?").get(req.user.id);
+    if (!actor || actor.role !== 'admin' || actor.status !== 'active' || actor.deleted_at) {
+      return denied(403, 'Administrator access has changed. Sign in again before managing accounts.');
+    }
     return handler(req);
   })();
   res.status(result.status || 200).json(result.body);
