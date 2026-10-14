@@ -248,8 +248,15 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
     department: 'HR', category: 'System Failure', priority: 'Medium' })) documentForm.set(key, value);
   documentForm.set('attachment', new Blob([pdf], { type: 'application/pdf' }), 'document.pdf');
   const pdfUpload = await fetch(`http://127.0.0.1:${appPort}/api/tickets`, { method: 'POST', headers: { Cookie: cookie }, body: documentForm });
-  assert.equal(pdfUpload.status, 201, await pdfUpload.clone().text());
-  const pdfId = (await pdfUpload.json()).ticket.id;
+  assert.equal(pdfUpload.status, 400, await pdfUpload.clone().text());
+  assert.match((await pdfUpload.json()).error, /Unsupported attachment format.*JPEG or PNG/);
+  // A historical PDF remains readable through restarts and backup/restore.
+  const legacyPdf = await pool.query(`INSERT INTO tickets(title,description,department,category,priority,created_by)
+    SELECT 'Historical PDF ticket','Document must survive','HR','System Failure','Medium',created_by
+    FROM tickets WHERE id=$1 RETURNING id`, [ticket.id]);
+  const pdfId = legacyPdf.rows[0].id;
+  await pool.query('INSERT INTO ticket_attachments(ticket_id,name,mime_type,size,data) VALUES ($1,$2,$3,$4,$5)',
+    [pdfId, 'document.pdf', 'application/pdf', pdf.length, pdf]);
   assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${pdfId}/attachment`, { cookie })).arrayBuffer()), pdf);
   const actor = await pool.query("SELECT actor_id FROM audit_history WHERE table_name='tickets' AND operation='INSERT' AND record_id = $1", [String(ticket.id)]);
   assert.equal(actor.rows[0].actor_id, 2);

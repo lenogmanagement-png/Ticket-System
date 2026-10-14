@@ -106,7 +106,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   errEl.classList.add('hidden');
   $('#ticket-success').classList.add('hidden');
   const file = f.elements.attachment.files[0];
-  const attachmentError = currentUser.role === 'user' ? AttachmentUI.errorFor(file) : null;
+  const attachmentError = AttachmentUI.errorFor(file);
   if (attachmentError) {
     errEl.textContent = attachmentError;
     errEl.classList.remove('hidden');
@@ -114,7 +114,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   }
   const body = new FormData(f);
   pendingSubmissionKey ||= crypto.randomUUID();
-  if (!file || currentUser.role !== 'user') body.delete('attachment');
+  if (!file) body.delete('attachment');
   const submitButton = f.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   const tab = openPendingTab('Submitting your inquiry…');
@@ -316,11 +316,9 @@ async function enterApp(user) {
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#ticket-attachment-field').classList.remove('hidden');
-  $('#ticket-attachment-help').textContent = user.role === 'user'
-    ? 'One JPEG, PNG, or PDF file, maximum 5 MB. Images preview below; PDFs open in your browser viewer.'
-    : 'Attachments are available for requester (User) accounts. Your current role can view attachments on tickets.';
+  $('#ticket-attachment-help').textContent = 'One JPEG or PNG image only, maximum 5 MB. Image preview available below.';
   const attachmentInput = $('#ticket-form [name="attachment"]');
-  attachmentInput.disabled = user.role !== 'user';
+  attachmentInput.disabled = false;
   attachmentInput.value = '';
   attachmentInput.dispatchEvent(new Event('change', { bubbles: true }));
   $('#ticket-success').classList.add('hidden');

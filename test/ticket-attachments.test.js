@@ -13,7 +13,7 @@ import { issueFixtureSession } from './fixtureSession.js';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
 const maximum = 5 * 1024 * 1024;
 
-test('ticket images enforce format, size, submission role and viewing permissions', async (t) => {
+test('ticket images enforce format, size, all submission roles and viewing permissions', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'ticketing-images-'));
   cpSync(new URL('../src', import.meta.url), join(root, 'src'), { recursive: true });
   for (const file of ['server.js', 'package.json']) cpSync(new URL(`../${file}`, import.meta.url), join(root, file));
@@ -77,7 +77,10 @@ test('ticket images enforce format, size, submission role and viewing permission
   const listed = await (await request('/tickets', owner)).json();
   assert.equal(listed.tickets[0].attachment.url, `/api/tickets/${ticket.id}/attachment`);
   for (const cookie of [admin, manager]) {
-    assert.equal((await request('/tickets', cookie, 'POST', form())).status, 403);
+    assert.equal((await request('/tickets', cookie, 'POST', form())).status, 201);
+    const rejected = await request('/tickets', cookie, 'POST', form(png, 'document.pdf', 'application/pdf'));
+    assert.equal(rejected.status, 400);
+    assert.match((await rejected.json()).error, /Choose a JPEG or PNG image/);
     assert.equal((await request('/tickets', cookie, 'POST', form(null))).status, 201);
   }
   assert.equal((await request('/tickets', owner, 'POST', fields)).status, 201);
@@ -96,7 +99,7 @@ test('ticket images enforce format, size, submission role and viewing permission
   two.append('attachment', new Blob([png], { type: 'image/png' }), 'second.png');
   assert.equal((await request('/tickets', owner, 'POST', two)).status, 400);
   assert.equal(count(), before, 'Rejected uploads must not create tickets');
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_attachments').get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ticket_attachments').get().n, 3);
   // Boundary: exactly 5 MB is accepted, and the persisted length agrees.
   const boundary = Buffer.concat([png.subarray(0, -12), Buffer.alloc(maximum - png.length), png.subarray(-12)]);
   const exact = await request('/tickets', owner, 'POST', form(boundary));

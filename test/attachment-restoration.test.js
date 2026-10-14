@@ -5,12 +5,12 @@ import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { isolatedApp } from './isolatedApp.js';
 import { issueFixtureSession } from './fixtureSession.js';
-import { png, pdfFixture } from './attachmentFixtures.js';
+import { png, jpeg, pdfFixture } from './attachmentFixtures.js';
 
 const maximum = 5 * 1024 * 1024;
 const fields = { title: 'Attachment regression', description: 'Keep attachments linked and persistent.', department: 'HR', category: 'System Failure', priority: 'Medium' };
 const pdf = pdfFixture();
-const form = (data = pdf, name = 'request.pdf', type = 'application/pdf') => {
+const form = (data = png, name = 'request.png', type = 'image/png') => {
   const body = new FormData();
   for (const [key, value] of Object.entries(fields)) body.set(key, value);
   if (data) body.set('attachment', new Blob([data], { type }), name);
@@ -24,7 +24,7 @@ async function accounts(app) {
   }));
 }
 
-test('attachments: PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history', async t => {
+test('attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history', async t => {
   const app = await isolatedApp(t);
   const cookies = await accounts(app);
   await app.start();
@@ -35,17 +35,22 @@ test('attachments: PDFs, signatures, size boundaries, permissions, atomic rollba
   assert.equal(original.status, 201);
   const originalId = (await original.json()).ticket.id;
   const originalRow = app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(originalId);
-  const key = 'attachment-pdf-retry-0001';
+  // Seed a previously uploaded PDF directly into the isolated fixture.
+  const legacyId = app.db.prepare('INSERT INTO tickets(title,description,department,category,priority,created_by) VALUES (?,?,?,?,?,?)')
+    .run(...Object.values(fields), 1).lastInsertRowid;
+  app.db.prepare('INSERT INTO ticket_attachments VALUES (?,?,?,?,?)').run(legacyId, 'request.pdf', 'application/pdf', pdf.length, pdf);
+  const legacyRow = app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(legacyId);
+  const key = 'attachment-image-retry-0001';
   const created = await request('/tickets', 'user', form(), { 'Idempotency-Key': key });
   assert.equal(created.status, 201);
   const { ticket } = await created.json();
-  assert.equal(ticket.attachment.mime_type, 'application/pdf');
-  assert.equal(ticket.attachment.size, pdf.length);
+  assert.equal(ticket.attachment.mime_type, 'image/png');
+  assert.equal(ticket.attachment.size, png.length);
   const replay = await request('/tickets', 'user', form(), { 'Idempotency-Key': key });
   assert.equal(replay.status, 200);
   assert.equal((await replay.json()).ticket.id, ticket.id);
   for (const role of ['user', 'admin', 'personnel']) {
-    const result = await request(`/tickets/${ticket.id}/attachment`, role);
+    const result = await request(`/tickets/${legacyId}/attachment`, role);
     assert.equal(result.status, 200);
     assert.equal(result.headers.get('content-type'), 'application/pdf');
     assert.match(result.headers.get('content-disposition'), /^inline; filename\*=UTF-8''request.pdf$/);
@@ -55,10 +60,13 @@ test('attachments: PDFs, signatures, size boundaries, permissions, atomic rollba
   }
   assert.equal((await request(`/tickets/${ticket.id}/attachment`, 'other')).status, 403);
   assert.equal((await request(`/tickets/${ticket.id}/attachment`, null)).status, 401);
-  assert.equal((await request('/tickets', 'admin', form())).status, 403);
-  assert.equal((await request('/tickets', 'personnel', form())).status, 403);
+  assert.equal((await request('/tickets', 'admin', form())).status, 201);
+  assert.equal((await request('/tickets', 'personnel', form())).status, 201);
   const before = app.db.prepare('SELECT count(*) n FROM tickets').get().n;
   for (const [data, name, type, status] of [
+    [pdf, 'request.pdf', 'application/pdf', 400],
+    [pdf, 'request.PDF', 'application/octet-stream', 400],
+    [pdf, 'request.jpg', 'image/jpeg', 400],
     [pdf, 'request.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 400],
     [pdf, 'request.svg', 'image/svg+xml', 400],
     [pdf, 'request.png', 'image/png', 400],
@@ -66,7 +74,7 @@ test('attachments: PDFs, signatures, size boundaries, permissions, atomic rollba
     [pdf, 'request.pdf', 'image/png', 400],
     [Buffer.from('<html>unsafe</html>'), 'request.pdf', 'application/pdf', 400],
     [Buffer.alloc(0), 'empty.pdf', 'application/pdf', 400],
-    [Buffer.alloc(maximum + 1), 'big.pdf', 'application/pdf', 413],
+    [Buffer.alloc(maximum + 1), 'big.png', 'image/png', 413],
     [Buffer.alloc(maximum + 100), 'big.png', 'image/png', 413],
   ]) {
     const result = await request('/tickets', 'user', form(data, name, type));
@@ -82,24 +90,25 @@ test('attachments: PDFs, signatures, size boundaries, permissions, atomic rollba
     assert.equal((await request('/tickets', 'user', form())).status, 500);
     assert.equal(app.db.prepare('SELECT count(*) n FROM tickets').get().n, before);
   } finally { app.db.exec('DROP TRIGGER test_fail_attachment'); }
-  const exact = Buffer.concat([pdf.subarray(0, -6), Buffer.alloc(maximum - pdf.length, 32), pdf.subarray(-6)]);
+  const exact = Buffer.concat([png.subarray(0, -12), Buffer.alloc(maximum - png.length), png.subarray(-12)]);
   const boundary = await request('/tickets', 'user', form(exact));
   assert.equal(boundary.status, 201, await boundary.clone().text());
   assert.equal((await boundary.json()).ticket.attachment.size, maximum);
-  const untyped = await request('/tickets', 'user', form(pdf, 'untyped.PDF', 'application/octet-stream'));
+  const untyped = await request('/tickets', 'user', form(jpeg, 'untyped.JPEG', 'application/octet-stream'));
   assert.equal(untyped.status, 201);
-  assert.equal((await untyped.json()).ticket.attachment.mime_type, 'application/pdf');
+  assert.equal((await untyped.json()).ticket.attachment.mime_type, 'image/jpeg');
   const without = await request('/tickets', 'user', form(null));
   assert.equal(without.status, 201);
   assert.equal((await without.json()).ticket.attachment, null);
   await app.stop(); await app.start();
-  assert.deepEqual(Buffer.from(await (await request(`/tickets/${ticket.id}/attachment`)).arrayBuffer()), pdf);
-  assert.equal((await (await request(`/tickets/${ticket.id}`)).json()).ticket.attachment.name, 'request.pdf');
+  assert.deepEqual(Buffer.from(await (await request(`/tickets/${legacyId}/attachment`)).arrayBuffer()), pdf);
+  assert.equal((await (await request(`/tickets/${legacyId}`)).json()).ticket.attachment.name, 'request.pdf');
   assert.deepEqual(app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(originalId), originalRow);
+  assert.deepEqual(app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(legacyId), legacyRow);
   assert.deepEqual(app.db.pragma('foreign_key_check'), []);
 });
 
-test('legacy image-only storage reports missing PDF upgrade and retains existing bytes on rejection/restart', async t => {
+test('legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart', async t => {
   const app = await isolatedApp(t);
   // Empty, temporary fixture only; production tables are never rebuilt by the app.
   app.db.exec(`DROP TABLE ticket_attachments;
@@ -115,9 +124,9 @@ test('legacy image-only storage reports missing PDF upgrade and retains existing
   assert.equal(image.status, 201);
   const id = (await image.json()).ticket.id;
   const before = app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(id);
-  const rejected = await submit(form());
-  assert.equal(rejected.status, 503);
-  assert.match((await rejected.json()).error, /PDF storage is not enabled yet.*not submitted/);
+  const rejected = await submit(form(pdf, 'request.pdf', 'application/pdf'));
+  assert.equal(rejected.status, 400);
+  assert.match((await rejected.json()).error, /Unsupported attachment format.*JPEG or PNG/);
   assert.equal(app.db.prepare('SELECT count(*) n FROM tickets').get().n, 1);
   assert.equal(app.db.prepare('SELECT count(*) n FROM ticket_events').get().n, 1);
   assert.deepEqual(app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(id), before);
@@ -148,8 +157,13 @@ test('browser: attachment field cannot disappear, preview/validation/submission/
     await page.goto(app.origin + '/?view=submit');
     await page.locator('#submit-view:not(.hidden)').waitFor();
     assert.equal(await page.locator('#ticket-attachment-field').isVisible(), true, `${role}: attachment section must be visible`);
-    assert.equal(await page.locator('[name="attachment"]').isEnabled(), role === 'user' || role === 'other');
-    if (role !== 'user' && role !== 'other') assert.match(await page.locator('#ticket-attachment-help').textContent(), /requester/);
+    assert.equal(await page.locator('[name="attachment"]').isEnabled(), true);
+    assert.equal(await page.locator('[name="attachment"]').getAttribute('accept'), '.jpg,.jpeg,.png,image/jpeg,image/png');
+    assert.equal(await page.locator('#ticket-attachment-help').textContent(), 'One JPEG or PNG image only, maximum 5 MB. Image preview available below.');
+    await page.locator('[name="attachment"]').setInputFiles({ name: 'unsupported.pdf', mimeType: 'application/pdf', buffer: pdf });
+    assert.match(await page.locator('#attachment-error').textContent(), /Unsupported attachment format.*JPEG or PNG/);
+    assert.equal(await page.locator('#attachment-preview').isVisible(), false);
+    await page.locator('[name="attachment"]').setInputFiles([]);
   }
   const page = contexts.user.pages()[0];
   for (const [key, value] of Object.entries(fields)) {
@@ -176,22 +190,15 @@ test('browser: attachment field cannot disappear, preview/validation/submission/
   assert.equal(await file.evaluate(input => input.files.length), 0);
   assert.equal(await page.locator('#attachment-preview').isVisible(), false);
   const ids = [];
-  for (const attachment of [{ name: 'evidence.png', mimeType: 'image/png', buffer: png }, { name: 'document.pdf', mimeType: 'application/pdf', buffer: pdf }]) {
+  for (const attachment of [{ name: 'evidence.png', mimeType: 'image/png', buffer: png }, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpeg }]) {
     await page.locator('#ticket-form [name="title"]').fill(fields.title + attachment.name);
     await page.locator('#ticket-form [name="description"]').fill(fields.description);
     await page.locator('#ticket-form [name="department"]').selectOption('HR');
     await page.locator('#ticket-form [name="category"]').selectOption('System Failure');
     await file.setInputFiles(attachment);
     assert.equal(await page.locator('#attachment-preview').isVisible(), true);
-    if (attachment.mimeType === 'application/pdf') {
-      assert.match(await page.locator('#attachment-preview a').getAttribute('href'), /^blob:/);
-      const previewPromise = page.waitForEvent('popup');
-      await page.locator('#attachment-preview a').click();
-      const viewer = await previewPromise;
-      await viewer.waitForLoadState('domcontentloaded');
-      assert.match(viewer.url(), /^blob:/);
-      await viewer.close();
-    }
+    await page.locator('#attachment-preview img').waitFor();
+    assert.equal(await page.locator('#attachment-preview img').evaluate(img => img.complete && img.naturalWidth > 0), true);
     const popupPromise = page.waitForEvent('popup');
     const savedPromise = page.waitForResponse(r => r.url() === app.origin + '/api/tickets' && r.request().method() === 'POST');
     await page.locator('#ticket-form button[type="submit"]').click();
@@ -215,14 +222,14 @@ test('browser: attachment field cannot disappear, preview/validation/submission/
     await p.locator('.ticket-attachment').first().waitFor();
     await p.goto(`${app.origin}/?view=dashboard&job=${ids[1]}`);
     await p.locator('#job-record .ticket-attachment').waitFor();
-    assert.match(await p.locator('#job-record .ticket-attachment').textContent(), /Preview PDF/);
+    assert.match(await p.locator('#job-record .ticket-attachment').textContent(), /View image/);
   }
   const denied = await contexts.other.request.get(`${app.origin}/api/tickets/${ids[1]}/attachment`);
   assert.equal(denied.status(), 403);
   await app.stop(); await app.start();
   await page.goto(app.origin + '/?view=mine');
   await page.locator('.ticket-attachment').first().waitFor();
-  assert.deepEqual(await (await contexts.user.request.get(`${app.origin}/api/tickets/${ids[1]}/attachment`)).body(), pdf);
+  assert.deepEqual(await (await contexts.user.request.get(`${app.origin}/api/tickets/${ids[1]}/attachment`)).body(), jpeg);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ['dark', 'light']) {
