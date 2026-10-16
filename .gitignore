@@ -4,3 +4,6 @@ data/*.db-shm
 data/*.db-wal
 .env
 backups/
+
+# Dedicated Preview database and generated session key.
+data/development/

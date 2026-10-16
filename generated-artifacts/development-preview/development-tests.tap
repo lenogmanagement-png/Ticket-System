@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 1 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 1.663504
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 2 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 0.428739
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 3 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 4929.191128
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 4 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 1.743509
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5340.076843

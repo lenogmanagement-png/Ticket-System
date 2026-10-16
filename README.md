@@ -187,3 +187,11 @@ See [SESSION_CONTINUITY_REPORT.md](SESSION_CONTINUITY_REPORT.md) for investigati
 security boundaries, verification and the separate Portal acceptance requirements.
 Run the extended isolated browser check with
 `TICKETING_SOAK_SECONDS=900 node scripts/run-isolated-tests.js test/session-continuity-browser.test.js`.
+
+Development Preview uses **Start App** or `npm run dev`, with a separate registered
+LOS development client supplied through `DEV_SSO_ISSUER`, `DEV_SSO_CLIENT_ID` and
+`DEV_SSO_CLIENT_SECRET`. It uses an isolated database and session key under
+`data/development/`. Missing credentials show registration instructions and do not
+grant ticket access. See [DEVELOPMENT_PREVIEW_REPORT.md](DEVELOPMENT_PREVIEW_REPORT.md)
+for exact registration URLs, isolation, restart verification and test results.
+The production publishing command and existing production Secrets remain unchanged.

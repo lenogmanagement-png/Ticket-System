@@ -1,0 +1,26 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync, writeFileSync, lstatSync, existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { developmentPreviewConfig } from '../src/developmentPreview.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const config = developmentPreviewConfig(process.env, root);
+const directory = resolve(root, 'data/development');
+mkdirSync(directory, { recursive: true, mode: 0o700 });
+if (lstatSync(directory).isSymbolicLink()) throw new Error('Development storage must not be a symlink.');
+for (const name of ['ticketing.db', 'ticketing.db-wal', 'ticketing.db-shm']) {
+  const file = resolve(directory, name);
+  if (existsSync(file) && lstatSync(file).isSymbolicLink()) throw new Error('Development database files must not be symlinks.');
+}
+const keyFile = resolve(directory, '.session-secret');
+try { writeFileSync(keyFile, randomBytes(48).toString('base64url'), { flag: 'wx', mode: 0o600 }); }
+catch (error) { if (error.code !== 'EEXIST') throw error; }
+if (lstatSync(keyFile).isSymbolicLink()) throw new Error('Development session key must not be a symlink.');
+config.environment.SESSION_SECRET = readFileSync(keyFile, 'utf8').trim();
+if (config.environment.SESSION_SECRET.length < 32) throw new Error('The development session key is invalid.');
+for (const key of Object.keys(process.env)) if (!(key in config.environment)) delete process.env[key];
+Object.assign(process.env, config.environment);
+console.log(`Development Preview: ${config.origin}; isolated development database; OIDC ${config.configured ? 'configured' : 'registration required'}.`);
+console.log(`Development callback: ${config.callback}`);
+await import('../server.js');

@@ -14,6 +14,7 @@ import dashboardRoutes from './src/routes/dashboard.js';
 import navigationRoutes from './src/routes/navigation.js';
 import { sameOriginMutations } from './src/requestSecurity.js';
 import { appVersion } from './src/appVersion.js';
+import { publishedRuntime } from './src/ssoDeployment.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -49,6 +50,20 @@ app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   next();
 });
+
+// Preview setup is public configuration only. It grants no user or ticket access.
+if (process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()) {
+  app.get('/api/development/config', (_req, res) => {
+    const origin = process.env.TICKETING_DEV_ORIGIN;
+    res.json({ origin, launchUrl: `${origin}/api/auth/lenog/login`,
+      callback: `${origin}/api/auth/lenog/callback`, configured: ssoConfigured(),
+      storage: 'isolated development SQLite', issues: JSON.parse(process.env.TICKETING_DEV_ISSUES || '[]') });
+  });
+  app.get(['/', '/index.html', '/submitted.html'], (_req, res, next) => {
+    if (ssoConfigured()) return next();
+    res.set('Cache-Control', 'no-store').sendFile(join(__dirname, 'public/development-setup.html'));
+  });
+}
 
 app.use('/api', sameOriginMutations);
 app.use(express.json({ limit: '128kb' }));

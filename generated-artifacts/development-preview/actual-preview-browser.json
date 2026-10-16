@@ -1,0 +1,80 @@
+{
+  "checkedAt": "2026-10-16T16:23:11.226Z",
+  "origin": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev",
+  "rootCause": {
+    "requestedClientId": "sys_mUacQLKEZ_-WfXLl",
+    "requestedCallback": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback",
+    "losStatus": 400,
+    "losError": "This sign-in request did not come from a system registered with Lenog."
+  },
+  "preview": {
+    "status": 200,
+    "heading": "Ticketing Development Preview",
+    "config": {
+      "origin": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev",
+      "launchUrl": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/login",
+      "callback": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback",
+      "configured": false,
+      "storage": "isolated development SQLite",
+      "issues": [
+        "Set DEV_SSO_ISSUER from the separate LOS development registration.",
+        "Set DEV_SSO_CLIENT_ID from the separate LOS development registration.",
+        "Set DEV_SSO_CLIENT_SECRET from the separate LOS development registration."
+      ]
+    },
+    "ticketApiStatus": 401,
+    "overflow": false,
+    "automaticRequestOrigins": [
+      "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev"
+    ]
+  },
+  "pageErrors": [],
+  "assets": [
+    {
+      "path": "/css/styles.css",
+      "developmentStatus": 200,
+      "liveStatus": 200,
+      "sameBytes": true,
+      "developmentSha256": "23cd8a5c4d2f85099ecfbd53f376e65723e8066abf97f30d1f259dc68ab58f5f",
+      "liveSha256": "23cd8a5c4d2f85099ecfbd53f376e65723e8066abf97f30d1f259dc68ab58f5f"
+    },
+    {
+      "path": "/js/shell.js",
+      "developmentStatus": 200,
+      "liveStatus": 200,
+      "sameBytes": true,
+      "developmentSha256": "419a90241e232b638c4822a4e5cd0835f34575392bce3b3b214d2047fc9bbe5e",
+      "liveSha256": "419a90241e232b638c4822a4e5cd0835f34575392bce3b3b214d2047fc9bbe5e"
+    },
+    {
+      "path": "/js/theme.js",
+      "developmentStatus": 200,
+      "liveStatus": 200,
+      "sameBytes": true,
+      "developmentSha256": "f840a03aa49ad81be459c08ded0e5054f126d8967e8f96e6b11e71ceed87956e",
+      "liveSha256": "f840a03aa49ad81be459c08ded0e5054f126d8967e8f96e6b11e71ceed87956e"
+    },
+    {
+      "path": "/fonts/InterVariable.woff2",
+      "developmentStatus": 200,
+      "liveStatus": 200,
+      "sameBytes": true,
+      "developmentSha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+      "liveSha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+    },
+    {
+      "path": "/js/app.js",
+      "developmentStatus": 200,
+      "liveStatus": 200,
+      "sameBytes": true,
+      "developmentSha256": "044e44c843f5f4908991584064cf74bf29346ea58f5e5cb35fa3bdd408d84047",
+      "liveSha256": "044e44c843f5f4908991584064cf74bf29346ea58f5e5cb35fa3bdd408d84047"
+    }
+  ],
+  "restart": {
+    "verifiedAt": "2026-10-16T16:25:35.505Z",
+    "sameSessionKey": true,
+    "healthStatus": 200,
+    "ticketApiStatus": 401
+  }
+}

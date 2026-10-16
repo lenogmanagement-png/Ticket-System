@@ -31,7 +31,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "PORT=5000 DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app exec node server.js"
+args = "exec node scripts/start-development.js"
 waitForPort = 5000
 
 [deployment]

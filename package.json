@@ -5,6 +5,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
+    "dev": "node scripts/start-development.js",
     "start": "exec env DATABASE_BACKEND=postgres node server.js",
     "test": "node scripts/run-isolated-tests.js",
     "check:deployment": "node scripts/check-sso-deployment.js",

@@ -1,0 +1,19 @@
+{
+  "rootCauseConfirmed": true,
+  "actualPreviewAfterRestart": {
+    "verifiedAt": "2026-10-16T16:25:35.505Z",
+    "sameSessionKey": true,
+    "healthStatus": 200,
+    "ticketApiStatus": 401
+  },
+  "allComparedLiveAssetsIdentical": true,
+  "mobileOverflow": false,
+  "pageErrors": [],
+  "releaseTests": {
+    "passed": 68,
+    "failed": 0,
+    "skipped": 0
+  },
+  "productionDeploymentUnchanged": true,
+  "remaining": "Separate LOS development registration and DEV_SSO_* Secrets required before real authenticated Preview acceptance"
+}

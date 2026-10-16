@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-16T16:26:38.458Z",
+  "method": "Public authorization-entry validation only; no code exchange, credentials, registry writes or user sign-in",
+  "results": [
+    {
+      "clientId": "sys_mUacQLKEZ_-WfXLl",
+      "callback": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback",
+      "status": 400,
+      "error": "This sign-in request did not come from a system registered with Lenog.",
+      "acceptedForAuthorization": false
+    },
+    {
+      "clientId": "sys_mUacQLKEZ_-WfXLl",
+      "callback": "https://lenogticketingsys.replit.app/api/auth/lenog/callback",
+      "status": 303,
+      "error": null,
+      "acceptedForAuthorization": true
+    }
+  ]
+}
