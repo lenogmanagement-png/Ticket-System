@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-10-16T14:51:58.773Z",
+  "method": "Unauthenticated read-only GET; no credentials, configuration writes, login attempts or publishing",
+  "sources": [
+    {
+      "url": "https://lenogticketingsys.replit.app/versionz",
+      "status": 200,
+      "sha256": "dfde2035446a2ea8ad94ff5fa0fc470c59a1d69eeaad081f985d8b6da1688202",
+      "version": {
+        "release": "durable-ticket-retention-v1",
+        "sourceSha256": "c61e9714d53ceeac946197541aa1cc6df39a8c1228d201e9382a7a48e0e90b27"
+      }
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/js/app.js",
+      "status": 200,
+      "sha256": "48faf344fc4511cb40db74e512a027764b203b2848558585bd1561939507f445",
+      "findings": {
+        "automaticLocationReplace": true,
+        "poll20seconds": true,
+        "viewStateCleared": true
+      }
+    },
+    {
+      "url": "https://lenog-operating-system.replit.app/api/.well-known/openid-configuration",
+      "status": 200,
+      "sha256": "57c0f24d2e0f2e89064f1a4755ba120ef6da218bb7100be9ec3a347130963305",
+      "discovery": {
+        "issuer": "https://lenog-operating-system.replit.app/api",
+        "grant_types_supported": [
+          "authorization_code"
+        ]
+      }
+    },
+    {
+      "url": "https://lenog-operating-system.replit.app/assets/index-DPlC7e4i.js",
+      "status": 200,
+      "sha256": "737c7ac3e427655e66c94dc71057cdd46b448c79f88d09a346fee66b164697b0",
+      "findings": {
+        "literalLocationReloadCount": 0,
+        "literalLocationReplaceCount": 2,
+        "limitation": "Public minified bundle only; not authenticated runtime, Portal backend source, Clerk configuration or deployment logs."
+      }
+    }
+  ]
+}

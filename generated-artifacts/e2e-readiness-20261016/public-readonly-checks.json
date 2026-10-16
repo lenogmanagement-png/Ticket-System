@@ -1,0 +1,92 @@
+{
+  "checkedAt": "2026-10-16T15:17:17.664Z",
+  "scope": "Credential-free read-only public checks; no login flow, ticket mutations, settings writes or publishing",
+  "results": [
+    {
+      "url": "https://lenogticketingsys.replit.app/livez",
+      "status": 200,
+      "ms": 281.941161,
+      "cacheControl": "no-store",
+      "sha256": "bc24b0b5a305d5afc198c725890c8fb91053be2dbd8672779de73cac19a008fa"
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/healthz",
+      "status": 404,
+      "ms": 188.99711900000003,
+      "cacheControl": null,
+      "sha256": "c2076d92bf1fa30a8ac80cd72fea16056c06f545fd856660c8c34556d10478b0"
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/versionz",
+      "status": 200,
+      "ms": 197.838119,
+      "cacheControl": "no-store",
+      "sha256": "dfde2035446a2ea8ad94ff5fa0fc470c59a1d69eeaad081f985d8b6da1688202",
+      "version": {
+        "release": "durable-ticket-retention-v1",
+        "sourceSha256": "c61e9714d53ceeac946197541aa1cc6df39a8c1228d201e9382a7a48e0e90b27"
+      }
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/api/auth/me",
+      "status": 401,
+      "ms": 233.17717100000002,
+      "cacheControl": "no-store",
+      "sha256": "b6019c346328989b8a8ab1544c7cbfb52b49ec9435a1ad67ce774ead6f34ef86",
+      "unauthenticatedAccessDenied": true
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/api/tickets",
+      "status": 401,
+      "ms": 195.14653600000003,
+      "cacheControl": "private, no-store",
+      "sha256": "b6019c346328989b8a8ab1544c7cbfb52b49ec9435a1ad67ce774ead6f34ef86",
+      "unauthenticatedAccessDenied": true
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/api/users",
+      "status": 401,
+      "ms": 194.953621,
+      "cacheControl": "private, no-store",
+      "sha256": "b6019c346328989b8a8ab1544c7cbfb52b49ec9435a1ad67ce774ead6f34ef86",
+      "unauthenticatedAccessDenied": true
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/api/dashboard",
+      "status": 401,
+      "ms": 190.09473099999997,
+      "cacheControl": "private, no-store",
+      "sha256": "b6019c346328989b8a8ab1544c7cbfb52b49ec9435a1ad67ce774ead6f34ef86",
+      "unauthenticatedAccessDenied": true
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/api/navigation/systems",
+      "status": 401,
+      "ms": 194.06152300000002,
+      "cacheControl": "no-store",
+      "sha256": "22938d7bb8c7e88bf6533dc1063dfc8224db4512bd6fb0b6d7a7215ce919c1ef",
+      "unauthenticatedAccessDenied": true
+    },
+    {
+      "url": "https://lenog-operating-system.replit.app/api/.well-known/openid-configuration",
+      "status": 200,
+      "ms": 213.044395,
+      "cacheControl": "private, max-age=300",
+      "sha256": "57c0f24d2e0f2e89064f1a4755ba120ef6da218bb7100be9ec3a347130963305",
+      "discovery": {
+        "issuer": "https://lenog-operating-system.replit.app/api",
+        "grant_types_supported": [
+          "authorization_code"
+        ]
+      }
+    },
+    {
+      "url": "https://lenogticketingsys.replit.app/js/app.js",
+      "status": 200,
+      "ms": 193.09429900000003,
+      "cacheControl": "private, max-age=0",
+      "sha256": "48faf344fc4511cb40db74e512a027764b203b2848558585bd1561939507f445",
+      "previousResetPathStillPublished": true
+    }
+  ]
+}

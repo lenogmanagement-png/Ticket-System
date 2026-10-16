@@ -39,10 +39,14 @@ function browser(path) {
     enterApp: (user) => { context.enteredUser = user; },
     setInterval: () => { context.pollingStarted = true; },
   });
+  context.window = { TicketContinuity: {
+    paused: false, validate: () => true, stable: update => update(), setDraftCheck() {},
+    expire: url => { context.expiredLoginUrl = url; context.expiryCount = (context.expiryCount || 0) + 1; },
+  } };
   return { context, redirects, node };
 }
 
-test('expired API sessions automatically reuse Portal sign-in and preserve the current view', async () => {
+test('expired API sessions retain the working document without automatic navigation', async () => {
   const { context, redirects } = browser('/?view=dashboard&job=7');
   context.currentUser = { id: 1 };
   context.currentView = 'dashboard';
@@ -50,11 +54,10 @@ test('expired API sessions automatically reuse Portal sign-in and preserve the c
   vm.runInContext(helpers, context);
   await assert.rejects(context.api('/tickets/7'), /Not authenticated/);
   await assert.rejects(context.api('/dashboard'), /Not authenticated/);
-  assert.equal(redirects.length, 1, 'concurrent polling failures start only one browser navigation');
-  const target = new URL(redirects[0], context.location.origin);
-  assert.equal(target.pathname, '/api/auth/lenog/login');
-  assert.equal(target.searchParams.get('silent'), '1');
-  assert.equal(target.searchParams.get('returnTo'), '/?view=dashboard&job=7');
+  assert.equal(redirects.length, 0);
+  assert.equal(context.expiredLoginUrl, loginUrl);
+  assert.equal(context.currentUser.id, 1);
+  assert.equal(context.currentView, 'dashboard');
 });
 
 test('legacy login remains available when SSO is not configured', async () => {
@@ -63,7 +66,7 @@ test('legacy login remains available when SSO is not configured', async () => {
   context.fetch = async () => ({ status: 401, ok: false, json: async () => ({ error: 'Not authenticated.' }) });
   vm.runInContext(helpers, context);
   await assert.rejects(context.api('/tickets'), /Not authenticated/);
-  assert.equal(context.localLoginShown, true);
+  assert.equal(context.expiryCount, 1);
   assert.equal(redirects.length, 0);
 });
 
@@ -107,7 +110,7 @@ test('role refresh handles expired authentication and Portal outages', async () 
     const { context } = browser('/');
     context.currentUser = { id: 13, role: 'user' };
     let resumes = 0;
-    context.resumePortalLogin = () => { resumes++; };
+    context.window.TicketContinuity.expire = () => { resumes++; };
     context.api = async () => { throw Object.assign(new Error('Unavailable'), { status, loginUrl }); };
     vm.runInContext(roleRefresh, context);
     assert.equal(await context.refreshSessionRole(), false);
@@ -157,9 +160,8 @@ test('ticket confirmation expiry preserves the ticket URL, and access failures s
   expired.context.fetch = async () => ({ status: 401, json: async () => ({ loginUrl }) });
   vm.runInContext(submitted, expired.context);
   await new Promise(setImmediate);
-  assert.equal(expired.redirects.length, 1);
-  const redirect = new URL(expired.redirects[0], expired.context.location.origin);
-  assert.equal(redirect.searchParams.get('returnTo'), '/submitted.html?id=7');
+  assert.equal(expired.redirects.length, 0);
+  assert.equal(expired.context.expiredLoginUrl, loginUrl);
 
   const denied = browser('/submitted.html?id=7&sso_error=deleted');
   denied.context.fetch = () => assert.fail('a denied callback must not restart polling or SSO');

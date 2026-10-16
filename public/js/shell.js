@@ -129,7 +129,7 @@
     fetch('/api/auth/me', { cache: 'no-store' })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
-        if (data?.user) renderNavigation(data.user);
+        if (data?.user) { window.TicketContinuity.remember(data.user); renderNavigation(data.user); }
         setActive('mine', 'Ticket confirmation');
       })
       .catch(() => { /* Keep confirmation usable if the profile is unavailable. */ });

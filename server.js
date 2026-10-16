@@ -7,7 +7,7 @@ import db from './src/runtimeDb.js';
 import { asyncHandler } from './src/asyncRouter.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
-import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo, refreshPortalSession } from './src/routes/sso.js';
+import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo, refreshPortalSession, expirePortalSession } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
@@ -70,7 +70,7 @@ app.use(asyncHandler(async (req, res, next) => {
   // Swapped for a fresh empty session so this request can still start a new login.
   if ((req.session.ssoLoginAt && Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE)
       || (req.session.portal && Date.now() >= req.session.portal.expiresAt)) {
-    return req.session.regenerate(next);
+    return expirePortalSession(req, res, next);
   }
   if (req.session.userId) {
     req.user = await db

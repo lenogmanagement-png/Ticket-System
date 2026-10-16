@@ -1,0 +1,61 @@
+TAP version 13
+# Continuity browser elapsed 22s; documents=0
+# Continuity browser elapsed 42s; documents=0
+# Continuity browser elapsed 62s; documents=0
+# Continuity browser elapsed 82s; documents=0
+# Continuity browser elapsed 102s; documents=0
+# Continuity browser elapsed 122s; documents=0
+# Continuity browser elapsed 142s; documents=0
+# Continuity browser elapsed 162s; documents=0
+# Continuity browser elapsed 182s; documents=0
+# Continuity browser elapsed 203s; documents=0
+# Continuity browser elapsed 223s; documents=0
+# Continuity browser elapsed 243s; documents=0
+# Continuity browser elapsed 263s; documents=0
+# Continuity browser elapsed 283s; documents=0
+# Continuity browser elapsed 303s; documents=0
+# Continuity browser elapsed 323s; documents=0
+# Continuity browser elapsed 343s; documents=0
+# Continuity browser elapsed 363s; documents=0
+# Continuity browser elapsed 383s; documents=0
+# Continuity browser elapsed 403s; documents=0
+# Continuity browser elapsed 423s; documents=0
+# Continuity browser elapsed 443s; documents=0
+# Continuity browser elapsed 464s; documents=0
+# Continuity browser elapsed 484s; documents=0
+# Continuity browser elapsed 504s; documents=0
+# Continuity browser elapsed 524s; documents=0
+# Continuity browser elapsed 544s; documents=0
+# Continuity browser elapsed 564s; documents=0
+# Continuity browser elapsed 584s; documents=0
+# Continuity browser elapsed 604s; documents=0
+# Continuity browser elapsed 624s; documents=0
+# Continuity browser elapsed 644s; documents=0
+# Continuity browser elapsed 664s; documents=0
+# Continuity browser elapsed 684s; documents=0
+# Continuity browser elapsed 704s; documents=0
+# Continuity browser elapsed 724s; documents=0
+# Continuity browser elapsed 744s; documents=0
+# Continuity browser elapsed 764s; documents=0
+# Continuity browser elapsed 784s; documents=0
+# Continuity browser elapsed 804s; documents=0
+# Continuity browser elapsed 824s; documents=0
+# Continuity browser elapsed 845s; documents=0
+# Continuity browser elapsed 865s; documents=0
+# Continuity browser elapsed 885s; documents=0
+# Continuity browser elapsed 905s; documents=0
+# {"elapsedSeconds":905.619,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 1 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 915607.027412
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 916986.022629

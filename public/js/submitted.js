@@ -41,6 +41,7 @@ if (ssoError) {
 }
 
 let loadSequence = 0;
+let lastTicket = null;
 async function load() {
   const sequence = ++loadSequence;
   if (!id) {
@@ -48,27 +49,37 @@ async function load() {
     return;
   }
   let res;
+  if (window.TicketContinuity.paused) {
+    try {
+      const session = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!session.ok || !window.TicketContinuity.validate((await session.json()).user)) return;
+    } catch { return; }
+  }
   try {
     res = await fetch(`/api/tickets/${id}`, { cache: 'no-store' });
   } catch {
     if (sequence !== loadSequence) return;
-    box.innerHTML = '<p class="error">Ticketing is temporarily unreachable. Your saved ticket is retained; this page will retry automatically.</p>';
+    if (!lastTicket) box.innerHTML = '<p class="error">Ticketing is temporarily unreachable. Your saved ticket is retained; this page will retry automatically.</p>';
     return;
   }
   const data = await res.json().catch(() => ({}));
   if (sequence !== loadSequence) return;
   if (res.status === 401) {
-    const returnTo = location.pathname + location.search;
-    const url = new URL(data.loginUrl || '/', location.origin);
-    if (data.loginUrl) url.searchParams.set('returnTo', returnTo);
-    return location.replace(url.pathname + url.search);
+    window.TicketContinuity.expire(data.loginUrl);
+    return;
   }
   if (!res.ok) {
+    if (res.status >= 500 && lastTicket) return;
+    lastTicket = null;
     box.innerHTML = `<p class="error">${esc(data.error || 'Could not load ticket.')}</p>
       <p><a href="/">Go to the ticketing system</a></p>`;
     return;
   }
-  render(data.ticket);
+  const snapshot = JSON.stringify(data.ticket);
+  if (snapshot !== lastTicket) {
+    window.TicketContinuity.stable(() => render(data.ticket));
+    lastTicket = snapshot;
+  }
 }
 
 function render(t) {

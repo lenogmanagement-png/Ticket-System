@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+not ok 1 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 4272.895647
+  location: '/home/runner/workspace/test/production-readiness-browser.test.js:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    DELETE /tickets/1: {"error":"Tickets are retained permanently. Explicitly confirm administrator removal to hide this ticket; its records will be preserved."}
+    
+    409 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    api (file:///home/runner/workspace/test/production-readiness-browser.test.js:67:12)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/production-readiness-browser.test.js:119:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4709.472748

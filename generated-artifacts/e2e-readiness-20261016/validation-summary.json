@@ -1,0 +1,82 @@
+{
+  "distinctAutomatedCases": 65,
+  "finalAutomatedExecutions": 66,
+  "automatedPassed": 66,
+  "automatedFailed": 0,
+  "automatedSkipped": 0,
+  "publicProbes": {
+    "executed": 10,
+    "passed": 9,
+    "failed": 1,
+    "skipped": 0,
+    "checks": [
+      {
+        "url": "https://lenogticketingsys.replit.app/livez",
+        "expectedStatus": 200,
+        "actualStatus": 200,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/healthz",
+        "expectedStatus": 200,
+        "actualStatus": 404,
+        "passed": false
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/versionz",
+        "expectedStatus": 200,
+        "actualStatus": 200,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/api/auth/me",
+        "expectedStatus": 401,
+        "actualStatus": 401,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/api/tickets",
+        "expectedStatus": 401,
+        "actualStatus": 401,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/api/users",
+        "expectedStatus": 401,
+        "actualStatus": 401,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/api/dashboard",
+        "expectedStatus": 401,
+        "actualStatus": 401,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/api/navigation/systems",
+        "expectedStatus": 401,
+        "actualStatus": 401,
+        "passed": true
+      },
+      {
+        "url": "https://lenog-operating-system.replit.app/api/.well-known/openid-configuration",
+        "expectedStatus": 200,
+        "actualStatus": 200,
+        "passed": true
+      },
+      {
+        "url": "https://lenogticketingsys.replit.app/js/app.js",
+        "expectedStatus": 200,
+        "actualStatus": 200,
+        "passed": true
+      }
+    ]
+  },
+  "combinedFinalChecks": 76,
+  "combinedPassed": 75,
+  "combinedFailed": 1,
+  "combinedSkipped": 0,
+  "resolvedDiagnosticAssertionFailures": 5,
+  "liveAuthenticatedPortalAcceptance": "not executed; requires isolated live test accounts and environment",
+  "recommendation": "CONDITIONAL GO"
+}

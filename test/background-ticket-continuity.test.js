@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import { isolatedApp } from './isolatedApp.js';
+import { issueFixtureSession } from './fixtureSession.js';
+
+const executablePath = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout.trim();
+test('browser: an open ticket leaving a status filter still updates without discarding its comment draft',
+ { timeout: 30000, skip: executablePath ? false : 'Chromium required' }, async t => {
+  const app = await isolatedApp(t);
+  const ownerId = app.db.prepare("INSERT INTO users(name,email,password_hash,role) VALUES ('Reader','reader@filter.test','!sso','user')").run().lastInsertRowid;
+  const adminId = app.db.prepare("INSERT INTO users(name,email,password_hash,role) VALUES ('Admin','admin@filter.test','!sso','admin')").run().lastInsertRowid;
+  const ownerCookie = issueFixtureSession(app.db, ownerId, app.secret);
+  const adminCookie = issueFixtureSession(app.db, adminId, app.secret);
+  await app.start();
+  const created = await fetch(app.origin + '/api/tickets', { method: 'POST', headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({title:'Keep reading',description:'Keep this record open',department:'HR',category:'System Failure',priority:'Medium'}) });
+  assert.equal(created.status, 201);
+  const id = (await created.json()).ticket.id;
+  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  await context.addCookies([{name:'connect.sid',value:ownerCookie.slice('connect.sid='.length),url:app.origin}]);
+  const page = await context.newPage();
+  await page.goto(app.origin + '/?view=mine');
+  await page.locator('.ticket').waitFor();
+  await page.locator('#status-filter').selectOption('New');
+  await page.waitForResponse(response => response.url().includes('/api/tickets?') && new URL(response.url()).searchParams.get('status') === 'New');
+  await page.getByRole('button',{name:'Comments (0)',exact:true}).click();
+  await page.locator('.comment-form textarea').fill('Retain this comment');
+  const marker = await page.evaluate(() => window.filterMarker = crypto.randomUUID());
+  const result = await fetch(app.origin + `/api/tickets/${id}/acknowledge`, {method:'POST',headers:{Cookie:adminCookie,'Content-Type':'application/json'},body:'{}'});
+  assert.equal(result.status,200);
+  await page.evaluate(() => loadTickets(true));
+  assert.equal(await page.locator('.ticket-top > .badge').innerText(), 'Acknowledged');
+  assert.equal(await page.locator('#status-filter').inputValue(), 'New');
+  assert.equal(await page.locator('.comment-form textarea').inputValue(), 'Retain this comment');
+  assert.equal(await page.evaluate(() => window.filterMarker), marker);
+  assert.equal(await page.locator('.ticket').count(),1);
+ });

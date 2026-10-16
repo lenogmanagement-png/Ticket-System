@@ -1,0 +1,60 @@
+TAP version 13
+# Readiness elapsed=21s users=4 navigation=0 repeatedSubmissions=2
+# Readiness elapsed=42s users=4 navigation=0 repeatedSubmissions=4
+# Readiness elapsed=62s users=4 navigation=0 repeatedSubmissions=6
+# Readiness elapsed=83s users=4 navigation=0 repeatedSubmissions=8
+# Readiness elapsed=103s users=4 navigation=0 repeatedSubmissions=10
+# Readiness elapsed=123s users=4 navigation=0 repeatedSubmissions=12
+# Readiness elapsed=144s users=4 navigation=0 repeatedSubmissions=14
+# Readiness elapsed=164s users=4 navigation=0 repeatedSubmissions=16
+# Readiness elapsed=184s users=4 navigation=0 repeatedSubmissions=18
+# Readiness elapsed=205s users=4 navigation=0 repeatedSubmissions=20
+# Readiness elapsed=225s users=4 navigation=0 repeatedSubmissions=22
+# Readiness elapsed=246s users=4 navigation=0 repeatedSubmissions=24
+# Readiness elapsed=267s users=4 navigation=0 repeatedSubmissions=26
+# Readiness elapsed=287s users=4 navigation=0 repeatedSubmissions=28
+# Readiness elapsed=307s users=4 navigation=0 repeatedSubmissions=30
+# Readiness elapsed=328s users=4 navigation=0 repeatedSubmissions=32
+# Readiness elapsed=348s users=4 navigation=0 repeatedSubmissions=34
+# Readiness elapsed=369s users=4 navigation=0 repeatedSubmissions=36
+# Readiness elapsed=389s users=4 navigation=0 repeatedSubmissions=38
+# Readiness elapsed=410s users=4 navigation=0 repeatedSubmissions=40
+# Readiness elapsed=430s users=4 navigation=0 repeatedSubmissions=42
+# Readiness elapsed=450s users=4 navigation=0 repeatedSubmissions=44
+# Readiness elapsed=471s users=4 navigation=0 repeatedSubmissions=46
+# Readiness elapsed=491s users=4 navigation=0 repeatedSubmissions=48
+# Readiness elapsed=511s users=4 navigation=0 repeatedSubmissions=50
+# Readiness elapsed=532s users=4 navigation=0 repeatedSubmissions=52
+# Readiness elapsed=552s users=4 navigation=0 repeatedSubmissions=54
+# Readiness elapsed=573s users=4 navigation=0 repeatedSubmissions=56
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+not ok 1 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 607974.738668
+  location: '/home/runner/workspace/test/production-readiness-browser.test.js:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    POST /tickets/129/acknowledge: {"error":"Not authenticated.","loginUrl":"/api/auth/lenog/login?silent=1"}
+    
+    401 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    api (file:///home/runner/workspace/test/production-readiness-browser.test.js:67:12)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/production-readiness-browser.test.js:218:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 608447.334027

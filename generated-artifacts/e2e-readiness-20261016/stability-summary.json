@@ -1,0 +1,113 @@
+{
+  "status": "passed",
+  "observationSeconds": 1800.551,
+  "users": 4,
+  "navigationRequests": 0,
+  "reauthorizations": 9,
+  "forcedExpiryScenarios": 1,
+  "naturalReauthorizations": 8,
+  "plannedRestarts": 1,
+  "unexpectedRestarts": 0,
+  "newRepeatedSubmissions": 176,
+  "deduplicatedRetries": 176,
+  "finalRecords": {
+    "tickets": 248,
+    "comments": 89,
+    "events": 431,
+    "attachments": 2
+  },
+  "jsErrors": 0,
+  "consoleErrors": 0,
+  "failedRequests": 0,
+  "apiStatuses": {
+    "200": 378,
+    "201": 336,
+    "400": 2,
+    "401": 1,
+    "403": 22,
+    "404": 1,
+    "409": 1,
+    "413": 1
+  },
+  "helperApiLatency": {
+    "count": 742,
+    "p50ms": 10.7,
+    "p95ms": 164.64,
+    "p99ms": 435.05,
+    "maxMs": 623.3
+  },
+  "browserApiLatency": {
+    "count": 1332,
+    "p50ms": 7.9,
+    "p95ms": 21.92,
+    "p99ms": 74.2,
+    "maxMs": 159.86
+  },
+  "memorySamples": 32,
+  "browserMemory": [
+    {
+      "actor": "reader",
+      "initialHeapMiB": 2.61,
+      "finalHeapMiB": 3.18,
+      "maximumHeapMiB": 3.18,
+      "initialNodes": 2942,
+      "finalNodes": 2960,
+      "initialDocuments": 2,
+      "finalDocuments": 3,
+      "initialListeners": 238,
+      "finalListeners": 238
+    },
+    {
+      "actor": "author",
+      "initialHeapMiB": 1.9,
+      "finalHeapMiB": 2.4,
+      "maximumHeapMiB": 2.4,
+      "initialNodes": 1019,
+      "finalNodes": 1037,
+      "initialDocuments": 2,
+      "finalDocuments": 3,
+      "initialListeners": 101,
+      "finalListeners": 101
+    },
+    {
+      "actor": "other",
+      "initialHeapMiB": 1.74,
+      "finalHeapMiB": 2.39,
+      "maximumHeapMiB": 2.42,
+      "initialNodes": 992,
+      "finalNodes": 3121,
+      "initialDocuments": 2,
+      "finalDocuments": 3,
+      "initialListeners": 101,
+      "finalListeners": 101
+    },
+    {
+      "actor": "admin",
+      "initialHeapMiB": 1.65,
+      "finalHeapMiB": 2.82,
+      "maximumHeapMiB": 2.82,
+      "initialNodes": 849,
+      "finalNodes": 3324,
+      "initialDocuments": 2,
+      "finalDocuments": 3,
+      "initialListeners": 52,
+      "finalListeners": 114
+    }
+  ],
+  "serverMemoryPhases": [
+    {
+      "phase": "before restart",
+      "samples": 16,
+      "firstRssMiB": 96.72,
+      "lastRssMiB": 92.79,
+      "maximumRssMiB": 96.72
+    },
+    {
+      "phase": "after restart",
+      "samples": 16,
+      "firstRssMiB": 64.39,
+      "lastRssMiB": 86.01,
+      "maximumRssMiB": 86.61
+    }
+  ]
+}

@@ -1,0 +1,4298 @@
+{
+  "environment": "isolated SQLite, Chromium and mock OIDC issuer; not production LOS",
+  "startedAt": "2026-10-16T15:19:17.154Z",
+  "status": "failed",
+  "api": [
+    {
+      "path": "/tickets/1/attachment",
+      "method": "GET",
+      "status": 200,
+      "ms": 35.382675999999265
+    },
+    {
+      "path": "/tickets/1",
+      "method": "GET",
+      "status": 403,
+      "ms": 17.47995499999888
+    },
+    {
+      "path": "/tickets/1/comments",
+      "method": "GET",
+      "status": 403,
+      "ms": 27.04557300000124
+    },
+    {
+      "path": "/tickets/1/history",
+      "method": "GET",
+      "status": 403,
+      "ms": 11.072704000000158
+    },
+    {
+      "path": "/tickets/1/attachment",
+      "method": "GET",
+      "status": 403,
+      "ms": 12.884842999999819
+    },
+    {
+      "path": "/users",
+      "method": "GET",
+      "status": 403,
+      "ms": 10.527109000000564
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "method": "POST",
+      "status": 403,
+      "ms": 47.035938999999416
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 403,
+      "ms": 39.125834999998915
+    },
+    {
+      "path": "/tickets/1/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 13.964412999999695
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 14.208768999998938
+    },
+    {
+      "path": "/tickets/1/start",
+      "method": "POST",
+      "status": 200,
+      "ms": 25.010903000000326
+    },
+    {
+      "path": "/tickets/1/complete",
+      "method": "POST",
+      "status": 200,
+      "ms": 56.637313000001086
+    },
+    {
+      "path": "/tickets/1/close",
+      "method": "POST",
+      "status": 200,
+      "ms": 57.112239000000045
+    },
+    {
+      "path": "/tickets/1/reopen",
+      "method": "POST",
+      "status": 200,
+      "ms": 14.488445999999385
+    },
+    {
+      "path": "/tickets/1/history",
+      "method": "GET",
+      "status": 200,
+      "ms": 23.616557999999714
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 400,
+      "ms": 16.71000599999934
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 400,
+      "ms": 10.92352000000028
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 413,
+      "ms": 57.355805999999575
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 39.346519000000626
+    },
+    {
+      "path": "/tickets/2/attachment",
+      "method": "GET",
+      "status": 200,
+      "ms": 29.723347000001013
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 409,
+      "ms": 13.257407999999486
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 17.968140000000858
+    },
+    {
+      "path": "/tickets/1",
+      "method": "GET",
+      "status": 404,
+      "ms": 6.523101000000679
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 59.901669000000766
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 59.99225099999967
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 70.31976100000065
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 77.33286200000111
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 90.52821399999993
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 100.06165999999939
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 116.15340800000013
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 126.25110399999903
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 143.33824300000015
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 157.11399899999924
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 26.045271999999386
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 38.959609999999884
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 44.0324410000012
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 52.13614599999892
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 67.01987000000008
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 89.45011499999964
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 126.47533599999952
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 168.81706699999995
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 209.9442510000008
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 270.59020600000076
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 35.8150229999992
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 60.76823299999887
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 81.01110399999925
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 111.57062500000029
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 120.41805399999976
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 170.6376220000002
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 226.01884999999857
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 276.70377200000075
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 331.639099
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 380.11113699999987
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 46.06452100000024
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 92.88845299999957
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 134.46144300000014
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 173.99757900000077
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 195.9933170000004
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 232.46469099999922
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 268.61431599999923
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 308.64173499999924
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 352.5854729999992
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 388.6510020000005
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 36.321115999999165
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 78.64931399999841
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 122.92447999999968
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 156.58254500000112
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 190.3741119999995
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 235.30426799999987
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 265.9987999999994
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 301.7665419999994
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 342.7512379999989
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 378.1481279999989
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 43.211772999999084
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 74.86584000000039
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 123.30879699999969
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 159.345295000001
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 195.72690599999987
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 230.79065199999968
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 267.57691200000045
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 303.55995000000075
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 342.78028899999845
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 378.61981600000036
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 37.35869599999933
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 71.2714390000001
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 97.16637400000036
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 139.68204700000024
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 179.9259149999998
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 231.17263099999946
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 272.2956630000008
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 307.8013579999988
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 342.953042000001
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 349.790860000001
+    },
+    {
+      "path": "/tickets",
+      "method": "GET",
+      "status": 200,
+      "ms": 20.834893999999622
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 24.245326999996905
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 59.94442600000184
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 43.4656959999993
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 23.46545299999707
+    },
+    {
+      "path": "/tickets/73/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 35.35590700000466
+    },
+    {
+      "path": "/tickets/73/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 39.74855399999797
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 19.433530000002065
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 29.199439000003622
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 27.4753339999952
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.917396000004373
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.657538999999815
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 13.367927999999665
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.447141999997257
+    },
+    {
+      "path": "/tickets/75/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 15.303963999998814
+    },
+    {
+      "path": "/tickets/75/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.76358999999502
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 13.129650999995647
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.694716000012704
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.777536000008695
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.961853000000701
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 6.160954000006313
+    },
+    {
+      "path": "/tickets/77/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.039663000003202
+    },
+    {
+      "path": "/tickets/77/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.007996000000276
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.218162000004668
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 11.478767000007792
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 18.114033000005293
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.66085299999395
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.319303999989643
+    },
+    {
+      "path": "/tickets/79/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.30254399999103
+    },
+    {
+      "path": "/tickets/79/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 6.8346959999907995
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.385415999990073
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.007235999990371
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 16.4454459999979
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.202789000002667
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 5.0466359999991255
+    },
+    {
+      "path": "/tickets/81/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.978812000001199
+    },
+    {
+      "path": "/tickets/81/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.596142000009422
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.323881999996956
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.515065999992657
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.34769399999641
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 14.707544000004418
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.089043000014499
+    },
+    {
+      "path": "/tickets/83/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.424209000018891
+    },
+    {
+      "path": "/tickets/83/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.138283000007505
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.0665100000042
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 11.72052299999632
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 7.587933000002522
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.15650299997651
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 18.03045099999872
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.269251999998232
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.815919000015128
+    },
+    {
+      "path": "/tickets/85/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.57787599999574
+    },
+    {
+      "path": "/tickets/85/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.346211999974912
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.436118000012357
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.697802999988198
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 20.49720499999239
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 13.859515999996802
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.180518000008306
+    },
+    {
+      "path": "/tickets/87/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.3788619999832
+    },
+    {
+      "path": "/tickets/87/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.37443299998995
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.342720999993617
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 22.440949000010733
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 35.26438199999393
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 18.013815999991493
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.212004000000888
+    },
+    {
+      "path": "/tickets/89/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 13.26455399999395
+    },
+    {
+      "path": "/tickets/89/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.58223500000895
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 11.49523900001077
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 20.736023999983445
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 32.992152000020724
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 15.54226399998879
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.766774000017904
+    },
+    {
+      "path": "/tickets/91/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.667053000011947
+    },
+    {
+      "path": "/tickets/91/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.104312999988906
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.194338000001153
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 17.515161999996053
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 29.883490999985952
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 16.24688300001435
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.194167999987258
+    },
+    {
+      "path": "/tickets/93/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 14.105497000011383
+    },
+    {
+      "path": "/tickets/93/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.339746000012383
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.3451139999961015
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 29.34887799998978
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 42.98655800000415
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 18.120695999998134
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.79037000000244
+    },
+    {
+      "path": "/tickets/95/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 12.574945000000298
+    },
+    {
+      "path": "/tickets/95/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.591413999994984
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.601313999999547
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 14.347133000002941
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 6.998301999992691
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 80.41946400003508
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 90.20531499997014
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 76.69772599998396
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 71.86205499997595
+    },
+    {
+      "path": "/tickets/97/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.539361000002827
+    },
+    {
+      "path": "/tickets/97/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 121.25798599998234
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 7.736407999997027
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.821750000002794
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 39.88000499998452
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 18.6909689999884
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 19.193367999978364
+    },
+    {
+      "path": "/tickets/99/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 22.16263599996455
+    },
+    {
+      "path": "/tickets/99/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.609969999990426
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.280406999983825
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 12.099275000044145
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.819943999988027
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 14.455139999976382
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.423758000019006
+    },
+    {
+      "path": "/tickets/101/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 13.861509000009391
+    },
+    {
+      "path": "/tickets/101/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.04513099999167
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.591732000000775
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 14.903632000030484
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.026039999967907
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 13.643082999973558
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.565535000001546
+    },
+    {
+      "path": "/tickets/103/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.37081599998055
+    },
+    {
+      "path": "/tickets/103/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 7.901304999948479
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.618580000009388
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.644525999960024
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.640986000013072
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 21.005778999999166
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.605347000004258
+    },
+    {
+      "path": "/tickets/105/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 12.81359799997881
+    },
+    {
+      "path": "/tickets/105/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.65569600003073
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.823113000020385
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 13.807284999988042
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.68839000002481
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 22.100922999961767
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.52978699997766
+    },
+    {
+      "path": "/tickets/107/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 12.419713000010233
+    },
+    {
+      "path": "/tickets/107/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.825720000022557
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.036120000004303
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 11.861716000013985
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 9.406711000017822
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 13.966899999999441
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 26.193162999989
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 15.381670999980997
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.994696000008844
+    },
+    {
+      "path": "/tickets/109/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.722455999988597
+    },
+    {
+      "path": "/tickets/109/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.99036299996078
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.204307000036351
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 14.672881999984384
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 43.79324899998028
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 35.00546999997459
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.027960999985225
+    },
+    {
+      "path": "/tickets/111/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 10.239440999983344
+    },
+    {
+      "path": "/tickets/111/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.813029999961145
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 7.441998999973293
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.006846999982372
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.195500000030734
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 18.93914999999106
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 15.979205999989063
+    },
+    {
+      "path": "/tickets/113/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.44901400001254
+    },
+    {
+      "path": "/tickets/113/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.918184000009205
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.250338000012562
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.594127000018489
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 23.214594000019133
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.860479999973904
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.829862999962643
+    },
+    {
+      "path": "/tickets/115/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.72994099999778
+    },
+    {
+      "path": "/tickets/115/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 7.8840670000063255
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.563378999999259
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.837059999990743
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.562139999994542
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.122947000025306
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.065098999999464
+    },
+    {
+      "path": "/tickets/117/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.471618000010494
+    },
+    {
+      "path": "/tickets/117/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.044323000009172
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 7.069368999975268
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.925959999964107
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 16.724812000000384
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.833295999967959
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.741320999979507
+    },
+    {
+      "path": "/tickets/119/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.373874999990221
+    },
+    {
+      "path": "/tickets/119/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 7.104845999972895
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 7.01267900003586
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 11.073939000023529
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 7.024053999979515
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.677436999976635
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.48507699999027
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.898466999991797
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 6.161064999992959
+    },
+    {
+      "path": "/tickets/121/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.320158999995328
+    },
+    {
+      "path": "/tickets/121/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 7.890998000046238
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 5.60609699995257
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 10.021004999987781
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 17.515204999945126
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 11.21012599999085
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.021539999986999
+    },
+    {
+      "path": "/tickets/123/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.395959999994375
+    },
+    {
+      "path": "/tickets/123/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 7.45038699998986
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.474023999995552
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 11.219424000009894
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 23.28853900008835
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 15.160024999990128
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 6.801090999972075
+    },
+    {
+      "path": "/tickets/125/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.937011000001803
+    },
+    {
+      "path": "/tickets/125/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.480572000029497
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.2000390000175685
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 11.800775000010617
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 18.420326000079513
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 12.52837900002487
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.5962030000519
+    },
+    {
+      "path": "/tickets/127/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.86449199996423
+    },
+    {
+      "path": "/tickets/127/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 8.529916999978013
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.5523510000202805
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 9.110610999981873
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 14.71524499997031
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 9.16415299999062
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.142545000067912
+    },
+    {
+      "path": "/tickets/129/acknowledge",
+      "method": "POST",
+      "status": 401,
+      "ms": 8.288523999974132
+    }
+  ],
+  "browserApi": [
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 111.7580000000089
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 147.74799999941024
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 20.435
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 21.266
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 103.216
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 105.85600000013073
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 177.58499999945343
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 93.387
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 49.176
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 112.693
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 39.19500000029075
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 178.85299999943527
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 14.705
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 32.779
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 23.142
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 16.477999999551685
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 95.1469999999972
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 15.161
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 12.974
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.84
+    },
+    {
+      "path": "/api/users",
+      "ms": 14.925
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 45.239
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 109.625
+    },
+    {
+      "path": "/api/tickets/1",
+      "ms": 216.171
+    },
+    {
+      "path": "/api/tickets/1/attachment",
+      "ms": 35.13
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 18.965
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 33.73
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 49.219
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 53.413
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 23.755
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 72.301
+    },
+    {
+      "path": "/api/tickets/21/history",
+      "ms": 374.289
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 13.989
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.77
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 17.759
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 22.202
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 37.768
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 65.064
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.196
+    },
+    {
+      "path": "/api/users",
+      "ms": 29.684
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 141.05
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 36.75
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 24.242
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 21.083
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 14.771
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 22.619
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 20.188
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 19.111
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 20.354
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 16.446
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 39.912
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 25.908
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 84.475
+    },
+    {
+      "path": "/api/users",
+      "ms": 21.018
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 40.372
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.761
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 14.574
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 12.152
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.383
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 15.999
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.587
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 14.619
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.517
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 15.921
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 19.434
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 15.177
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 5.548
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.146
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.61
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.332
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 12.358
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.982
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.907
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.982
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 9.385
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.714
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.632
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 12.689
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.297
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.516
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.697
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.682
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.618
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.741
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.269
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.351
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.705
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.094
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.059
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.598
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.526
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.11
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 10.744
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.673
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.144
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 5.557
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.699
+    },
+    {
+      "path": "/api/users",
+      "ms": 4.931
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.235
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.925
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.597
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.258
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.425
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 16.656
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.481
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.056
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 17.657
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.213
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.209
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.852
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.058
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.304
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 10.338
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.3
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.683
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.078
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.371
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.923
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.46
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.107
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.285
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.881
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.309
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.282
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.768
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.227
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.423
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.953
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.866
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 12.625
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.866
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.935
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 5.981
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.082
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.214
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 10.764
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.096
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.327
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.635
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.784
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.783
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.045
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.51
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.158
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.592
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.901
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 5.486
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.249
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.645
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.309
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.558
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.867
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.528
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.146
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.92
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.29
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 12.754
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 20.881
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.173
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.15
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.921
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.739
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.208
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.079
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 12.564
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.273
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.252
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.386
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.751
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.694
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.525
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.671
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.407
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.948
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.746
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.317
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.512
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.633
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 10.933
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 15.121
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.458
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.671
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.375
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.75
+    },
+    {
+      "path": "/api/users",
+      "ms": 7.79
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 14.342
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.734
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.131
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.035
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.428
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 9.283
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.128
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.61
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 15.93
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.093
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 68.07
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 14.631
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.597
+    },
+    {
+      "path": "/api/users",
+      "ms": 7.171
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.582
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 18.631
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.044
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.321
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.639
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.667
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.272
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.165
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.018
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 16.781
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.853
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.076
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.665
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.567
+    },
+    {
+      "path": "/api/users",
+      "ms": 7.504
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.12
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.71
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 87.273
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.781
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.503
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 84.071
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.97
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.238
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 13.062
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.928
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.961
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.891
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.755
+    },
+    {
+      "path": "/api/users",
+      "ms": 7.603
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.848
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.51
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.862
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 12.379
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.276
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.961
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.045
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 23.846
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.389
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 15.954
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 18.266
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 16.628
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.817
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 17.698
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.057
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.655
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.616
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.594
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.695
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.462
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.467
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.751
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.832
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 13.121
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.984
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.844
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.187
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.253
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.852
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 11.953
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.638
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.476
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.103
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.895
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.695
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.862
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.975
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.683
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 13.195
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.779
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.003
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.842
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.643
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.323
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 10.498
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.534
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.729
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.556
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.524
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.493
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.148
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.926
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 12.716
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.673
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.636
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.596
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.202
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.882
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 15.268
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.917
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.555
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.862
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.037
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.798
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.061
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.747
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.198
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.037
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.495
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.569
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.168
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.624
+    },
+    {
+      "path": "/api/users",
+      "ms": 7.419
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.213
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.347
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.28
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.574
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.301
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.249
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.221
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.774
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 12.751
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.528
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.534
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.842
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.562
+    },
+    {
+      "path": "/api/users",
+      "ms": 8.918
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.555
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.069
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.038
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.623
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.967
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.49
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.63
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.02
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.292
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.65
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.457
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.387
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.321
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.275
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.672
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 14.516
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.627
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.812
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 13.218
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.454
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.004
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.16
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.859
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.735
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.324
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.222
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 8.125
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.084
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.69
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 13.544
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.143
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.118
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.843
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.153
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.239
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 13.068
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.696
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.697
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.388
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.051
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.266
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.397
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.295
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.798
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 9.374
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.455
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.601
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 9.872
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.546
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.263
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.521
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.877
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.932
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.579
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.421
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.935
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.025
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.666
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 10.526
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.157
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.001
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.174
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.11
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.301
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.983
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.012
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.004
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.64
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.429
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.958
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.559
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.134
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.029
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 10.331
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.75
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 12.626
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 16.319
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.562
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.355
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.041
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.369
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.338
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.492
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.716
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.724
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.845
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.026
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 11.893
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 21.491
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.99
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 12.318
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.62
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.4
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.476
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.121
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.685
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 8.38
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 7.303
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.117
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.763
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.474
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.838
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.676
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.322
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.329
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 19.894
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.459
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.87
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.751
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.279
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.222
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.546
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.908
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.428
+    },
+    {
+      "path": "/api/users",
+      "ms": 6.088
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 11.317
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.609
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.146
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 16.448
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.7
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.482
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.2
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.753
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.124
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 6.739
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.075
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.911
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 6.947
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.868
+    },
+    {
+      "path": "/api/users",
+      "ms": 5.879
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.741
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 17.808
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.594
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.225
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.871
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 9.331
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.571
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.076
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.529
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.693
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.533
+    }
+  ],
+  "expectedDenials": [
+    {
+      "path": "/tickets/1",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/comments",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/history",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/attachment",
+      "status": 403
+    },
+    {
+      "path": "/users",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1",
+      "status": 403
+    },
+    {
+      "path": "/tickets",
+      "status": 400
+    },
+    {
+      "path": "/tickets",
+      "status": 400
+    },
+    {
+      "path": "/tickets",
+      "status": 413
+    },
+    {
+      "path": "/tickets/1",
+      "status": 409
+    },
+    {
+      "path": "/tickets/1",
+      "status": 404
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    }
+  ],
+  "failedRequests": [],
+  "jsErrors": [],
+  "consoleErrors": [],
+  "memory": [
+    {
+      "elapsedSeconds": 0,
+      "serverRssBytes": 100569088,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2736252,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 1993428,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1826228,
+          "nodes": 992,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 1731400,
+          "nodes": 849,
+          "documents": 2,
+          "listeners": 52
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 20.819,
+      "serverRssBytes": 87273472,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2782176,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2000076,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1836016,
+          "nodes": 992,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2352344,
+          "nodes": 8155,
+          "documents": 2,
+          "listeners": 555
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 61.961,
+      "serverRssBytes": 87969792,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2793424,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2002712,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1872704,
+          "nodes": 1135,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2241376,
+          "nodes": 3263,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 123.277,
+      "serverRssBytes": 90722304,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2805348,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003124,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1890620,
+          "nodes": 1258,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2297768,
+          "nodes": 3265,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 184.44,
+      "serverRssBytes": 93429760,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2812772,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1917396,
+          "nodes": 1381,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2366784,
+          "nodes": 3266,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 245.968,
+      "serverRssBytes": 94978048,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2817568,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1918200,
+          "nodes": 1504,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2376448,
+          "nodes": 3268,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 307.436,
+      "serverRssBytes": 94613504,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2842296,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1918872,
+          "nodes": 1627,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2397468,
+          "nodes": 3269,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 368.787,
+      "serverRssBytes": 94162944,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2842296,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1919544,
+          "nodes": 1750,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2385388,
+          "nodes": 3271,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 429.878,
+      "serverRssBytes": 95109120,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2844576,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1920216,
+          "nodes": 1873,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2415892,
+          "nodes": 3272,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 491.142,
+      "serverRssBytes": 95363072,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2844576,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1920888,
+          "nodes": 1996,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2420376,
+          "nodes": 3274,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 552.225,
+      "serverRssBytes": 95174656,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2849280,
+          "nodes": 2942,
+          "documents": 2,
+          "listeners": 238
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2003224,
+          "nodes": 1019,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "other",
+          "heapBytes": 1921560,
+          "nodes": 2119,
+          "documents": 2,
+          "listeners": 101
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2421952,
+          "nodes": 3275,
+          "documents": 2,
+          "listeners": 114
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "elapsedSeconds": 20.819,
+      "navigationRequests": 0,
+      "tickets": 73,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 41.687,
+      "navigationRequests": 0,
+      "tickets": 75,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 61.961,
+      "navigationRequests": 0,
+      "tickets": 77,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 82.51,
+      "navigationRequests": 0,
+      "tickets": 79,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 102.777,
+      "navigationRequests": 0,
+      "tickets": 81,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 123.277,
+      "navigationRequests": 0,
+      "tickets": 83,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 143.59,
+      "navigationRequests": 0,
+      "tickets": 85,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 164.088,
+      "navigationRequests": 0,
+      "tickets": 87,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 184.44,
+      "navigationRequests": 0,
+      "tickets": 89,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 205.022,
+      "navigationRequests": 0,
+      "tickets": 91,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 225.295,
+      "navigationRequests": 0,
+      "tickets": 93,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 245.968,
+      "navigationRequests": 0,
+      "tickets": 95,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 266.637,
+      "navigationRequests": 0,
+      "tickets": 97,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 287.189,
+      "navigationRequests": 0,
+      "tickets": 99,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 307.436,
+      "navigationRequests": 0,
+      "tickets": 101,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 327.999,
+      "navigationRequests": 0,
+      "tickets": 103,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 348.267,
+      "navigationRequests": 0,
+      "tickets": 105,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 368.787,
+      "navigationRequests": 0,
+      "tickets": 107,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 389.113,
+      "navigationRequests": 0,
+      "tickets": 109,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 409.61,
+      "navigationRequests": 0,
+      "tickets": 111,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 429.878,
+      "navigationRequests": 0,
+      "tickets": 113,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 450.43,
+      "navigationRequests": 0,
+      "tickets": 115,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 470.66,
+      "navigationRequests": 0,
+      "tickets": 117,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 491.142,
+      "navigationRequests": 0,
+      "tickets": 119,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 511.427,
+      "navigationRequests": 0,
+      "tickets": 121,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 531.947,
+      "navigationRequests": 0,
+      "tickets": 123,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 552.225,
+      "navigationRequests": 0,
+      "tickets": 125,
+      "pinnedTicket": 21
+    },
+    {
+      "elapsedSeconds": 572.79,
+      "navigationRequests": 0,
+      "tickets": 127,
+      "pinnedTicket": 21
+    }
+  ],
+  "plannedRestarts": 0,
+  "unexpectedRestarts": 0,
+  "reauthorizations": 3,
+  "repeatedSubmissions": 58,
+  "navigationRequests": 0,
+  "phases": [
+    {
+      "phase": "pinned idle reader and active simultaneous users",
+      "elapsedSeconds": 0
+    }
+  ],
+  "observationStartedAt": "2026-10-16T15:19:28.593Z"
+}

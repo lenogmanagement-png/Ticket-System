@@ -179,3 +179,11 @@ Real Replit publishing, real external storage/scheduling and normal-user Portal 
 `public/`: responsive frontend, confirmation page, polling and tab updates.
 `test/`: isolated verification; `backups/`: preserved local artifacts excluded from publication.
 `ticketing-migration-export/`: historical reference, excluded from publishing.
+
+Session continuity: active Ticketing pages retain their work when authorization
+expires and offer sign-in in a separate window. Protected API access remains
+blocked until LOS reauthentication succeeds; no refresh-token grant is assumed.
+See [SESSION_CONTINUITY_REPORT.md](SESSION_CONTINUITY_REPORT.md) for investigation,
+security boundaries, verification and the separate Portal acceptance requirements.
+Run the extended isolated browser check with
+`TICKETING_SOAK_SECONDS=900 node scripts/run-isolated-tests.js test/session-continuity-browser.test.js`.

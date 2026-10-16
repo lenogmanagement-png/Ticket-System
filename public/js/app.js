@@ -11,6 +11,7 @@ const esc = (s) =>
   );
 
 async function api(path, { method = 'GET', body, headers = {} } = {}) {
+  if (window.TicketContinuity?.paused && path !== '/auth/me') throw new Error('Sign in to continue. Your work is retained.');
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
@@ -21,8 +22,7 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const data = await res.json().catch(() => ({}));
   // Reuse Portal authorization when a Ticketing session expires mid-visit.
   if (res.status === 401 && currentUser && !path.startsWith('/auth/')) {
-    if (data.loginUrl) resumePortalLogin(data.loginUrl);
-    else showLoginView();
+    window.TicketContinuity.expire(data.loginUrl);
   }
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, loginUrl: data.loginUrl });
   return data;
@@ -180,13 +180,13 @@ function refreshSessionRole() {
       const { user } = await api('/auth/me');
       // A late response must not undo a logout or a newer sign-in.
       if (currentUser !== previous) return false;
+      if (!window.TicketContinuity.validate(user)) return false;
       if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
       return true;
     } catch (error) {
       if (currentUser !== previous) return false;
       if (error.status === 401) {
-        if (error.loginUrl) resumePortalLogin(error.loginUrl);
-        else showLoginView();
+        window.TicketContinuity.expire(error.loginUrl);
       }
       return false;
     } finally {
@@ -202,9 +202,8 @@ async function refreshCurrentView() {
   if (!currentUser || !await refreshSessionRole()) return;
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'mine' || currentView === 'tickets') {
-    const threads = document.querySelectorAll('.comments-panel:not(.hidden)');
-    if (threads.length) threads.forEach((panel) => panel.refreshComments());
-    else loadTickets();
+    loadTickets(true);
+    document.querySelectorAll('.comments-panel:not(.hidden)').forEach(panel => panel.refreshComments());
   }
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
 }
@@ -216,7 +215,7 @@ setInterval(async () => {
   if (currentView === 'dashboard') loadDashboard();
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
   // Don't redraw the list while someone is typing a note or reading a ticket's history.
-  else if ((currentView === 'tickets' || currentView === 'mine') && !document.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)')) loadTickets();
+  else if (currentView === 'tickets' || currentView === 'mine') loadTickets(true);
   document.querySelectorAll('.comments-panel:not(.hidden)').forEach((panel) => panel.refreshComments());
 }, 20000);
 document.addEventListener('visibilitychange', () => {
@@ -248,6 +247,9 @@ function navFor(role) {
 
 const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
 let currentView = null;
+let renderedListView = null;
+const commentDrafts = new Map();
+window.TicketContinuity.setDraftCheck(() => [...commentDrafts.values()].some(Boolean));
 
 function renderNav() {
   TicketingShell.renderNavigation(currentUser, showView);
@@ -260,12 +262,11 @@ let focusJob = Number(urlParams.get('job')) || null;
 function showView(view) {
   const allowed = navFor(currentUser.role).map(([v]) => v);
   if (!allowed.includes(view)) view = allowed[0];
-  if (currentView !== view) { ticketPage = 1; registerPage = 1; }
+
   currentView = view;
-  if (view !== 'dashboard' && location.search) {
-    history.replaceState(null, '', '/');
-    focusJob = null;
-  }
+  const target = new URL(location.href);
+  target.searchParams.set('view', view);
+  history.replaceState(null, '', target.pathname + target.search);
   TicketingShell.setActive(view);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
   $(VIEW_PANELS[view]).classList.remove('hidden');
@@ -276,7 +277,9 @@ function showView(view) {
     $('#list-title').textContent =
       view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
     $('#readonly-note').classList.add('hidden');
-    loadTickets();
+    const background = renderedListView === view && $('#tickets').children.length > 0;
+    renderedListView = view;
+    loadTickets(background);
   }
 }
 
@@ -310,6 +313,8 @@ async function loadOptions() {
 }
 
 async function enterApp(user) {
+  const previousView = currentView;
+  window.TicketContinuity.remember(user);
   currentUser = user;
   $('#retained-records-control').classList.toggle('hidden', user.role !== 'admin');
   if (user.role !== 'admin') $('#include-removed').checked = false;
@@ -319,8 +324,10 @@ async function enterApp(user) {
   $('#ticket-attachment-help').textContent = 'One JPEG or PNG image only, maximum 5 MB. Image preview available below.';
   const attachmentInput = $('#ticket-form [name="attachment"]');
   attachmentInput.disabled = false;
-  attachmentInput.value = '';
-  attachmentInput.dispatchEvent(new Event('change', { bubbles: true }));
+  if (!previousView) {
+    attachmentInput.value = '';
+    attachmentInput.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   $('#ticket-success').classList.add('hidden');
   renderNav();
   try {
@@ -330,11 +337,11 @@ async function enterApp(user) {
   }
   const departmentSelect = $('#ticket-form [name="department"]');
   const match = Array.from(departmentSelect.options).find((option) => option.value.toLowerCase() === (user.department || '').toLowerCase());
-  if (match) {
+  if (match && !previousView) {
     Array.from(departmentSelect.options).forEach((option) => { option.defaultSelected = option === match; });
     departmentSelect.value = match.value;
   }
-  showView(urlParams.get('view'));
+  showView(previousView || urlParams.get('view'));
   refreshPendingBadge();
 }
 
@@ -354,17 +361,56 @@ function ticketQuery(paged = true) {
 }
 
 let ticketLoadSequence = 0;
-async function loadTickets() {
+async function loadTickets(background = false) {
   const sequence = ++ticketLoadSequence;
   const user = currentUser;
   const q = ticketQuery();
+  const view = currentView;
   $('#export-tickets').href = `/api/tickets/export.csv${ticketQuery(false)}`;
   const container = $('#tickets');
   try {
     const { tickets, pagination } = await api(`/tickets${q}`);
-    if (sequence !== ticketLoadSequence || currentUser !== user) return;
+    if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+    if (background) {
+      const returnedIds = new Set(tickets.map(ticket => String(ticket.id)));
+      // An open/read ticket can leave the filter or page after a status update.
+      // Revalidate it individually through the same permission-checked API.
+      const retained = [...container.querySelectorAll('.ticket')].filter(node => {
+        if (returnedIds.has(node.dataset.ticketId)) return false;
+        const rect = node.getBoundingClientRect();
+        return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)')
+          || (rect.bottom > 0 && rect.top < innerHeight);
+      });
+      const updates = await Promise.allSettled(retained.map(node => api(`/tickets/${node.dataset.ticketId}`)));
+      if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+      for (const update of updates) if (update.status === 'fulfilled') tickets.push(update.value.ticket);
+    }
     ticketPage = pagination.page;
     renderPagination('#ticket-pages', pagination, (page) => { ticketPage = page; loadTickets(); });
+    if (background) {
+      window.TicketContinuity.stable(() => {
+      const incoming = new Map(tickets.map(ticket => [String(ticket.id), ticket]));
+      const present = new Set();
+      container.querySelectorAll('.ticket').forEach(node => {
+        present.add(node.dataset.ticketId);
+        const ticket = incoming.get(node.dataset.ticketId);
+        if (!ticket) return; // Keep the record being read even if it leaves this page.
+        // Preserve open editors/history, otherwise reconcile changed records in place.
+        if (!node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)') && node.ticketSnapshot !== JSON.stringify(ticket)) {
+          node.replaceWith(renderTicket(ticket));
+          return;
+        }
+        const badge = node.querySelector('.ticket-top > .badge');
+        badge.textContent = ticket.status;
+        badge.className = 'badge ' + ticket.status.replace(/\s+/g, '');
+      });
+      tickets.filter(ticket => !present.has(String(ticket.id))).forEach(ticket => {
+        container.querySelector('.empty')?.remove();
+        container.appendChild(renderTicket(ticket));
+      });
+      });
+      return;
+    }
     container.innerHTML = '';
     if (!tickets.length) {
       container.appendChild(el('<p class="empty">No tickets match.</p>'));
@@ -372,7 +418,8 @@ async function loadTickets() {
     }
     tickets.forEach((t) => container.appendChild(renderTicket(t)));
   } catch (err) {
-    if (sequence !== ticketLoadSequence || currentUser !== user) return;
+    if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+    if (background || err.status === 401 || window.TicketContinuity?.paused) return;
     container.innerHTML = '';
     container.appendChild(el(`<p class="error">${esc(err.message)}</p>`));
   }
@@ -441,6 +488,8 @@ function renderTicket(t) {
     </div>
   `);
 
+  node.dataset.ticketId = t.id;
+  node.ticketSnapshot = JSON.stringify(t);
   const actionsEl = node.querySelector('.ticket-actions');
   const noteBox = node.querySelector('.note-box');
   const noteInput = noteBox.querySelector('textarea');
@@ -523,6 +572,10 @@ function renderTicket(t) {
   actionsEl.appendChild(histBtn);
 
   const panel = node.querySelector('.comments-panel');
+  const draftKey = `${currentUser.id}:${t.id}`;
+  const draftInput = panel.querySelector('textarea');
+  draftInput.value = commentDrafts.get(draftKey) || '';
+  draftInput.addEventListener('input', () => commentDrafts.set(draftKey, draftInput.value));
   if (t.removed) panel.querySelector('.comment-form').classList.add('hidden');
   const commentsButton = el(`<button class="btn small ghost" aria-expanded="false">Comments (${t.comment_count || 0})</button>`);
   const commentError = panel.querySelector('.comment-error');
@@ -563,7 +616,7 @@ function renderTicket(t) {
     button.disabled = true;
     try {
       await api(`/tickets/${t.id}/comments`, { method: 'POST', body: { body: submitted } });
-      if (form.elements.body.value === submitted) form.reset();
+      if (form.elements.body.value === submitted) { form.reset(); commentDrafts.delete(draftKey); }
       await panel.refreshComments(true);
       announceChange();
     } catch (error) {
@@ -837,10 +890,11 @@ async function loadDashboard() {
     registerPage = data.pagination.page;
   } catch (err) {
     if (sequence !== dashboardLoadSequence || currentUser !== user) return;
-    $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    if (err.status !== 401 && !window.TicketContinuity?.paused) $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
     return;
   }
   const d = dashData;
+  window.TicketContinuity.stable(() => {
   $('#dash-scope').textContent =
     d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
 
@@ -870,6 +924,7 @@ async function loadDashboard() {
   renderCompletedLog();
   renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });
   renderJobRecord();
+  });
 }
 
 // Full record of one job (every field entered + its activity log), shown at the
@@ -903,6 +958,7 @@ async function renderJobRecord() {
   const field = (label, value) =>
     `<div class="rec-field"><dt>${esc(label)}</dt><dd>${value ? esc(value) : '<span class="muted">—</span>'}</dd></div>`;
 
+  window.TicketContinuity.stable(() => {
   box.innerHTML = `
     <div class="rec-head">
       <div>
@@ -933,6 +989,7 @@ async function renderJobRecord() {
     ${timelineHtml(events)}
   `;
   box.classList.remove('hidden');
+  });
   box.querySelector('#rec-print').addEventListener('click', () => {
     document.body.classList.add('print-record');
     window.print();

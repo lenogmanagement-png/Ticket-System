@@ -1,0 +1,87 @@
+TAP version 13
+# Subtest: browser: an open ticket leaving a status filter still updates without discarding its comment draft
+ok 1 - browser: an open ticket leaving a status filter still updates without discarding its comment draft
+  ---
+  duration_ms: 2854.991997
+  ...
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 2 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 17.455845
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 3 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.724844
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 4 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.807431
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 5 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.556804
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 6 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.144959
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 7 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.043481
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 8 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.981855
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 9 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.90199
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 10 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 8.618143
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 11 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 2.987823
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 12 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.686357
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 13 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 4.312727
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 14 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.236112
+  ...
+# Readiness elapsed=6s users=4 navigation=0 repeatedSubmissions=2
+# {"elapsedSeconds":5.659,"users":4,"navigationRequests":0,"reauthorizations":0,"plannedRestarts":1,"repeatedSubmissions":2}
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+ok 15 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 12438.964033
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12828.924414

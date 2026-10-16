@@ -1,0 +1,104 @@
+TAP version 13
+# Readiness elapsed=21s users=4 navigation=0 repeatedSubmissions=2
+# Readiness elapsed=42s users=4 navigation=0 repeatedSubmissions=4
+# Readiness elapsed=63s users=4 navigation=0 repeatedSubmissions=6
+# Readiness elapsed=83s users=4 navigation=0 repeatedSubmissions=8
+# Readiness elapsed=104s users=4 navigation=0 repeatedSubmissions=10
+# Readiness elapsed=124s users=4 navigation=0 repeatedSubmissions=12
+# Readiness elapsed=144s users=4 navigation=0 repeatedSubmissions=14
+# Readiness elapsed=165s users=4 navigation=0 repeatedSubmissions=16
+# Readiness elapsed=185s users=4 navigation=0 repeatedSubmissions=18
+# Readiness elapsed=206s users=4 navigation=0 repeatedSubmissions=20
+# Readiness elapsed=226s users=4 navigation=0 repeatedSubmissions=22
+# Readiness elapsed=247s users=4 navigation=0 repeatedSubmissions=24
+# Readiness elapsed=267s users=4 navigation=0 repeatedSubmissions=26
+# Readiness elapsed=287s users=4 navigation=0 repeatedSubmissions=28
+# Readiness elapsed=308s users=4 navigation=0 repeatedSubmissions=30
+# Readiness elapsed=328s users=4 navigation=0 repeatedSubmissions=32
+# Readiness elapsed=349s users=4 navigation=0 repeatedSubmissions=34
+# Readiness elapsed=369s users=4 navigation=0 repeatedSubmissions=36
+# Readiness elapsed=389s users=4 navigation=0 repeatedSubmissions=38
+# Readiness elapsed=410s users=4 navigation=0 repeatedSubmissions=40
+# Readiness elapsed=430s users=4 navigation=0 repeatedSubmissions=42
+# Readiness elapsed=451s users=4 navigation=0 repeatedSubmissions=44
+# Readiness elapsed=471s users=4 navigation=0 repeatedSubmissions=46
+# Readiness elapsed=491s users=4 navigation=0 repeatedSubmissions=48
+# Readiness elapsed=512s users=4 navigation=0 repeatedSubmissions=50
+# Readiness elapsed=532s users=4 navigation=0 repeatedSubmissions=52
+# Readiness elapsed=552s users=4 navigation=0 repeatedSubmissions=54
+# Readiness elapsed=573s users=4 navigation=0 repeatedSubmissions=56
+# Readiness elapsed=594s users=4 navigation=0 repeatedSubmissions=58
+# Readiness elapsed=614s users=4 navigation=0 repeatedSubmissions=60
+# Readiness elapsed=635s users=4 navigation=0 repeatedSubmissions=62
+# Readiness elapsed=656s users=4 navigation=0 repeatedSubmissions=64
+# Readiness elapsed=676s users=4 navigation=0 repeatedSubmissions=66
+# Readiness elapsed=697s users=4 navigation=0 repeatedSubmissions=68
+# Readiness elapsed=717s users=4 navigation=0 repeatedSubmissions=70
+# Readiness elapsed=737s users=4 navigation=0 repeatedSubmissions=72
+# Readiness elapsed=758s users=4 navigation=0 repeatedSubmissions=74
+# Readiness elapsed=778s users=4 navigation=0 repeatedSubmissions=76
+# Readiness elapsed=798s users=4 navigation=0 repeatedSubmissions=78
+# Readiness elapsed=819s users=4 navigation=0 repeatedSubmissions=80
+# Readiness elapsed=839s users=4 navigation=0 repeatedSubmissions=82
+# Readiness elapsed=860s users=4 navigation=0 repeatedSubmissions=84
+# Readiness elapsed=880s users=4 navigation=0 repeatedSubmissions=86
+# Readiness elapsed=902s users=4 navigation=0 repeatedSubmissions=88
+# Readiness elapsed=922s users=4 navigation=0 repeatedSubmissions=90
+# Readiness elapsed=943s users=4 navigation=0 repeatedSubmissions=92
+# Readiness elapsed=963s users=4 navigation=0 repeatedSubmissions=94
+# Readiness elapsed=983s users=4 navigation=0 repeatedSubmissions=96
+# Readiness elapsed=1004s users=4 navigation=0 repeatedSubmissions=98
+# Readiness elapsed=1024s users=4 navigation=0 repeatedSubmissions=100
+# Readiness elapsed=1044s users=4 navigation=0 repeatedSubmissions=102
+# Readiness elapsed=1065s users=4 navigation=0 repeatedSubmissions=104
+# Readiness elapsed=1085s users=4 navigation=0 repeatedSubmissions=106
+# Readiness elapsed=1106s users=4 navigation=0 repeatedSubmissions=108
+# Readiness elapsed=1126s users=4 navigation=0 repeatedSubmissions=110
+# Readiness elapsed=1146s users=4 navigation=0 repeatedSubmissions=112
+# Readiness elapsed=1167s users=4 navigation=0 repeatedSubmissions=114
+# Readiness elapsed=1187s users=4 navigation=0 repeatedSubmissions=116
+# Readiness elapsed=1208s users=4 navigation=0 repeatedSubmissions=118
+# Readiness elapsed=1229s users=4 navigation=0 repeatedSubmissions=120
+# Readiness elapsed=1249s users=4 navigation=0 repeatedSubmissions=122
+# Readiness elapsed=1270s users=4 navigation=0 repeatedSubmissions=124
+# Readiness elapsed=1290s users=4 navigation=0 repeatedSubmissions=126
+# Readiness elapsed=1311s users=4 navigation=0 repeatedSubmissions=128
+# Readiness elapsed=1331s users=4 navigation=0 repeatedSubmissions=130
+# Readiness elapsed=1352s users=4 navigation=0 repeatedSubmissions=132
+# Readiness elapsed=1372s users=4 navigation=0 repeatedSubmissions=134
+# Readiness elapsed=1392s users=4 navigation=0 repeatedSubmissions=136
+# Readiness elapsed=1413s users=4 navigation=0 repeatedSubmissions=138
+# Readiness elapsed=1433s users=4 navigation=0 repeatedSubmissions=140
+# Readiness elapsed=1453s users=4 navigation=0 repeatedSubmissions=142
+# Readiness elapsed=1474s users=4 navigation=0 repeatedSubmissions=144
+# Readiness elapsed=1494s users=4 navigation=0 repeatedSubmissions=146
+# Readiness elapsed=1515s users=4 navigation=0 repeatedSubmissions=148
+# Readiness elapsed=1535s users=4 navigation=0 repeatedSubmissions=150
+# Readiness elapsed=1556s users=4 navigation=0 repeatedSubmissions=152
+# Readiness elapsed=1576s users=4 navigation=0 repeatedSubmissions=154
+# Readiness elapsed=1596s users=4 navigation=0 repeatedSubmissions=156
+# Readiness elapsed=1617s users=4 navigation=0 repeatedSubmissions=158
+# Readiness elapsed=1637s users=4 navigation=0 repeatedSubmissions=160
+# Readiness elapsed=1658s users=4 navigation=0 repeatedSubmissions=162
+# Readiness elapsed=1678s users=4 navigation=0 repeatedSubmissions=164
+# Readiness elapsed=1698s users=4 navigation=0 repeatedSubmissions=166
+# Readiness elapsed=1719s users=4 navigation=0 repeatedSubmissions=168
+# Readiness elapsed=1739s users=4 navigation=0 repeatedSubmissions=170
+# Readiness elapsed=1760s users=4 navigation=0 repeatedSubmissions=172
+# Readiness elapsed=1780s users=4 navigation=0 repeatedSubmissions=174
+# Readiness elapsed=1800s users=4 navigation=0 repeatedSubmissions=176
+# {"elapsedSeconds":1800.551,"users":4,"navigationRequests":0,"reauthorizations":9,"plannedRestarts":1,"repeatedSubmissions":176}
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+ok 1 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 1813534.168723
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1814054.017361

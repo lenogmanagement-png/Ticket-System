@@ -93,7 +93,9 @@ router.post('/logout', (req, res, next) => {
 // An expired, unknown or tampered cookie is cleared so the browser stops sending it.
 router.get('/me', (req, res) => {
   if (!req.user) {
-    if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`)) clearSessionCookie(req, res);
+    // The original tab keeps checking /me while a separate sign-in window is
+    // open. Do not erase its short-lived OIDC transaction/binding cookie.
+    if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`) && !req.session?.lenog && !req.session?.reauthBinding) clearSessionCookie(req, res);
     return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl() });
   }
   res.json({ user: publicUser(req.user) });

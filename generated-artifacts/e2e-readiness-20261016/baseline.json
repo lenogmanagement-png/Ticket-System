@@ -1,0 +1,6 @@
+{
+  "recordedAt": "2026-10-16T15:13:48.140Z",
+  "release": "durable-ticket-retention-v1",
+  "sourceSha256": "3c387c859784667d08ef0e9e8c5400f6ffcfe44c5e751d312d209c6aba9de81e",
+  "gitStatus": " M README.md\n M public/css/styles.css\n M public/index.html\n M public/js/app.js\n M public/js/shell.js\n M public/js/submitted.js\n M public/submitted.html\n M server.js\n M src/routes/auth.js\n M src/routes/sso.js\n M test/browser-sso.test.js\n M test/deployment-readiness.test.js\n?? SESSION_CONTINUITY_REPORT.md\n?? generated-artifacts/session-continuity/\n?? public/auth-resumed.html\n?? public/js/auth-resumed.js\n?? public/js/continuity.js\n?? test/session-continuity-browser.test.js\n?? test/session-reauthorization.test.js\n"
+}

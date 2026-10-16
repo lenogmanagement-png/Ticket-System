@@ -63,7 +63,7 @@ export function appReturnTo(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/';
   let url;
   try { url = new URL(value, 'http://ticketing.local'); } catch { return '/'; }
-  if (url.origin !== 'http://ticketing.local' || !['/', '/index.html', '/submitted.html'].includes(url.pathname)) return '/';
+  if (url.origin !== 'http://ticketing.local' || !['/', '/index.html', '/submitted.html', '/auth-resumed.html'].includes(url.pathname)) return '/';
   url.searchParams.delete('sso_error');
   url.searchParams.delete('login');
   return url.pathname + url.search;
@@ -151,7 +151,10 @@ router.get('/login', async (req, res) => {
   }
   // Preserve staff recovery login. Configured LOS destination launches must
   // start fresh OIDC even when this same LOS user already has a module session.
-  const renew = req.user && req.session.portal && navigationConfigured();
+  const recovery = req.session.reauthBinding;
+  const recoveryValid = recovery && Date.now() - recovery.startedAt < LOGIN_MAX_AGE
+    && Date.now() - recovery.ssoLoginAt < SSO_SESSION_MAX_AGE;
+  const renew = (req.user && req.session.portal && navigationConfigured()) || recoveryValid;
   if (req.user && !renew) return res.redirect(returnTo);
   let config;
   try {
@@ -178,7 +181,7 @@ router.get('/login', async (req, res) => {
   });
 
   req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, catalogScope: Boolean(catalogScope), startedAt: Date.now(),
-    ...(renew ? { binding: { userId: req.session.userId, issuer: req.session.portal.issuer,
+    ...(renew ? { binding: recoveryValid ? recovery : { userId: req.session.userId, issuer: req.session.portal.issuer,
       sub: req.session.portal.sub, ssoLoginAt: req.session.ssoLoginAt } } : {}) };
   if (!renew) req.session.cookie.maxAge = LOGIN_MAX_AGE;
   req.session.save((err) => {
@@ -257,15 +260,29 @@ export const linkAccount = db.transaction(async (issuer, claims) => {
   return { user: await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) };
 });
 
+// An expired token grants no API access. Retain only an identity binding for a
+// short reauthorization transaction; never retain the expired bearer token.
+export function expirePortalSession(req, res, next) {
+  const portal = req.session.portal;
+  const binding = portal && req.session.userId ? { userId: req.session.userId,
+    issuer: portal.issuer, sub: portal.sub, ssoLoginAt: req.session.ssoLoginAt, startedAt: Date.now() } : null;
+  clearSessionCookie(req, res);
+  req.session.regenerate(error => {
+    if (error) return next(error);
+    if (binding && Date.now() - binding.ssoLoginAt < SSO_SESSION_MAX_AGE) {
+      req.session.reauthBinding = binding;
+      req.session.cookie.maxAge = LOGIN_MAX_AGE;
+    }
+    next();
+  });
+}
+
 // Revalidate active API sessions against the Portal every five minutes.
 export async function refreshPortalSession(req, res, next) {
   const portal = req.session.portal;
   if (!portal || !req.path.startsWith('/api/') || req.path.startsWith('/api/auth/lenog/')
       || req.path.startsWith('/api/navigation/') || req.path === '/api/auth/logout') return next();
-  const endSession = () => {
-    clearSessionCookie(req, res);
-    return req.session.regenerate((error) => error ? next(error) : next());
-  };
+  const endSession = () => expirePortalSession(req, res, next);
   if (Date.now() >= portal.expiresAt || Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE) return endSession();
   if (Date.now() - portal.checkedAt < PORTAL_SYNC_INTERVAL) return next();
   let token;
@@ -325,6 +342,7 @@ router.get('/callback', async (req, res) => {
       // A silent attempt may need the Portal's own interactive authorization.
       // Retry once there; an existing Clerk login is reused, never copied here.
       if (pending.silent) {
+        if (pending.binding) req.session.reauthBinding = { ...pending.binding, startedAt: pending.startedAt };
         return res.redirect(`/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(appReturnTo(pending.returnTo))}`);
       }
       return fail(res, 'portal_login_required', pending.returnTo);
@@ -333,8 +351,9 @@ router.get('/callback', async (req, res) => {
     return fail(res, req.query.error === 'access_denied' ? 'access_denied' : 'failed', pending.returnTo);
   }
   if (!claims?.sub) return fail(res, 'failed', pending.returnTo);
-  if (pending.binding && (req.session.userId !== pending.binding.userId
-      || req.session.portal?.issuer !== pending.binding.issuer || req.session.portal?.sub !== pending.binding.sub
+  const bound = req.session.reauthBinding || { userId: req.session.userId, ...req.session.portal };
+  if (pending.binding && (bound.userId !== pending.binding.userId
+      || bound.issuer !== pending.binding.issuer || bound.sub !== pending.binding.sub
       || config.serverMetadata().issuer !== pending.binding.issuer || claims.sub !== pending.binding.sub
       || Date.now() - pending.binding.ssoLoginAt >= SSO_SESSION_MAX_AGE)) {
     return fail(res, 'identity_mismatch', pending.returnTo);

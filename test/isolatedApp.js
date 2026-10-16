@@ -50,5 +50,5 @@ export async function isolatedApp(t) {
       server.once('exit', code => { clearTimeout(deadline); reject(new Error(`App exited ${code}: ${errors}`)); });
     });
   };
-  return { root, db, secret, port, origin: `http://127.0.0.1:${port}`, start, stop };
+  return { root, db, secret, port, origin: `http://127.0.0.1:${port}`, start, stop, get serverProcess() { return server; } };
 }

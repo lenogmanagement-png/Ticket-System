@@ -27,7 +27,7 @@ test('production startup passes publishing probes even when LENOG is unavailable
 
   const config = readFileSync(new URL('../.replit', import.meta.url), 'utf8');
   const run = config.split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
-  assert.equal(run, 'env NODE_ENV=production DATABASE_BACKEND=postgres node server.js');
+  assert.equal(run, 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js');
   // This test isolates HTTP/SSO behavior with SQLite; the fresh-launch test
   // exercises the actual production command with a separate PostgreSQL cluster.
   const [command, ...args] = run.replace('DATABASE_BACKEND=postgres', 'DATABASE_BACKEND=sqlite').split(' ');

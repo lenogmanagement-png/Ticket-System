@@ -1,0 +1,397 @@
+{
+  "baselineSource": "3c387c859784667d08ef0e9e8c5400f6ffcfe44c5e751d312d209c6aba9de81e",
+  "finalSource": "dc25a84146ee9caeaa2c08e641f0676ee8fcd0a141417ae48607d84ca1cd3dda",
+  "automatedCases": 65,
+  "cases": [
+    {
+      "number": 1,
+      "name": "attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 2,
+      "name": "legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 3,
+      "name": "browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 4,
+      "name": "browser: an open ticket leaving a status filter still updates without discarding its comment draft",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 5,
+      "name": "Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 6,
+      "name": "expired API sessions retain the working document without automatic navigation",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 7,
+      "name": "legacy login remains available when SSO is not configured",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 8,
+      "name": "open pages refresh Admin navigation after promotion without a new login",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 9,
+      "name": "role refresh shares concurrent requests and cannot restore a logged-out account",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 10,
+      "name": "role refresh handles expired authentication and Portal outages",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 11,
+      "name": "ordinary users land on their own Dashboard while retaining submission and tracking tabs",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 12,
+      "name": "bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 13,
+      "name": "bootstrap reports a Portal outage without triggering a fresh login",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 14,
+      "name": "ticket confirmation expiry preserves the ticket URL, and access failures stop polling",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 15,
+      "name": "late ticket results and failures cannot overwrite a newer filter result",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 16,
+      "name": "late dashboard results cannot overwrite current filters or pagination",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 17,
+      "name": "confirmation page reports a network outage without an unhandled rejection and keeps polling",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 18,
+      "name": "late account and focused-job results cannot restore a previous account or hidden record",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 19,
+      "name": "recovering historical tickets fixes dashboard totals and retains ownership scopes",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 20,
+      "name": "production startup passes publishing probes even when LENOG is unavailable",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 21,
+      "name": "preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 22,
+      "name": "staff recovery, shared throttling, browser origin, validation, pagination and retry retention",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 23,
+      "name": "Lenog SSO links, creates and approves accounts, and caps sessions at one day",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 24,
+      "name": "published callback canonicalizes and provisions an ordinary user in production",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 25,
+      "name": "published callback canonicalizes and provisions an ordinary user in development",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 26,
+      "name": "published callback canonicalizes and provisions an ordinary user in production with the default published callback",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 27,
+      "name": "live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 28,
+      "name": "preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 29,
+      "name": "preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 30,
+      "name": "central navigation preflight rejects SPA-shell false positives for guide and selector routes",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 31,
+      "name": "guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 32,
+      "name": "documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 33,
+      "name": "catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 34,
+      "name": "backup planning is offline and never reveals the credential",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 35,
+      "name": "backup execution refuses an unconfirmed target before attempting a connection",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 36,
+      "name": "recovery comparison identifies missing, conflicting and target-only records without merging",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 37,
+      "name": "binary attachments compare by content, and record digests ignore row order",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 38,
+      "name": "session and external identity keys are hashed in reports",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 39,
+      "name": "PostgreSQL compatibility binds values without touching literal question marks",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 40,
+      "name": "managed production accepts the platform connection without custom markers, roles or TLS overrides",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 41,
+      "name": "explicit custom connections retain their identity and certificate requirements",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 42,
+      "name": "managed requests cannot destroy retained records, but session and throttle cleanup still work",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 43,
+      "name": "Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 44,
+      "name": "permanent Portal administrator requires the exact trusted issuer and subject",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 45,
+      "name": "import validation refuses a stale snapshot that downgrades the permanent Admin",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 46,
+      "name": "permanent Admin survives profile changes and restart; other accounts remain manageable",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 47,
+      "name": "browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 48,
+      "name": "sessions persist for 30 days and logout/expiry/invalid cookies end them",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 49,
+      "name": "expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 50,
+      "name": "production uses the confirmed published callback and never trusts the request Host as its callback",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 51,
+      "name": "deployment diagnostic identifies the Replit hosting gate before checking app authentication",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 52,
+      "name": "deployment diagnostic verifies hosting and authentication without claiming a real-user login",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 53,
+      "name": "production preflight identifies startup configuration errors without creating or changing records",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 54,
+      "name": "logout storage failures return an error; successful retry revokes the session",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 55,
+      "name": "permission and input checks retain records; failed comment and status history writes roll back",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 56,
+      "name": "browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 57,
+      "name": "test launcher discards live database, identity and backup settings without changing the parent",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 58,
+      "name": "ticket images enforce format, size, all submission roles and viewing permissions",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 59,
+      "name": "tickets, history and images are retained even when admins request deletion",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 60,
+      "name": "production refuses unconfigured, relative or ephemeral-default database storage",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 61,
+      "name": "insert-only recovery preserves identities, current records, binary images and history; conflicts abort",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 62,
+      "name": "existing databases restart without schema migration or completion/history backfill",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 63,
+      "name": "Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 64,
+      "name": "Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light",
+      "status": "passed",
+      "skipped": false
+    },
+    {
+      "number": 65,
+      "name": "all admins can delete accounts while preserving history and enforcing access",
+      "status": "passed",
+      "skipped": false
+    }
+  ]
+}
