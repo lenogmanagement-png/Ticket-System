@@ -54,6 +54,14 @@ New → Acknowledged → In Progress → Done → Closed. Acknowledgment assigns
 
 Start App / `npm run dev` preserves `data/development/ticketing.db` and `.session-secret` in that directory. It never invokes account provisioning, password setup/reset, or seed commands. Passwords use bcrypt (cost 12 for this account). Password sessions and their HttpOnly cookies persist for up to 30 days, including across server restarts with the same database/key. Logout only destroys the session. After expiry, Continue sign-in opens a password login window for Preview password sessions; signing in with the same credentials resumes the original page and its unsaved work. A full reload of the bookmarked Admin URL keeps the selected view but does not preserve unsaved form inputs.
 
+Use Start App to manage Preview rather than running a second `npm run dev` or
+`npm run dev:capa` alongside it. The managed workflow uses `--managed`: if a
+duplicate development launcher from this exact workspace occupies the port, it
+gracefully replaces that process. It verifies both the listening socket and
+launcher path, never stops another application or workspace, and never force-kills
+a process. Manual launches refuse an occupied port with an actionable message.
+CAPA simulation remains enabled by the workflow's separate `--capa-simulator` flag.
+
 If you forget the password, run this from your **authenticated Replit Shell** in the project root:
 
 ```sh

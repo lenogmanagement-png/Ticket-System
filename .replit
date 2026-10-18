@@ -19,7 +19,7 @@ externalPort = 3002
 # Launch Node directly so Replit owns the server process and delivers stop signals.
 # Pin the Preview port to match waitForPort and the external port mapping.
 [workflows]
-runButton = "Start App"
+runButton = "Project"
 
 [[workflows.workflow]]
 name = "Start App"
@@ -31,8 +31,17 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "exec node scripts/start-development.js"
+args = "exec node scripts/start-development.js --managed --capa-simulator"
 waitForPort = 5000
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start App"
 
 [deployment]
 deploymentTarget = "cloudrun"

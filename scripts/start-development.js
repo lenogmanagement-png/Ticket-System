@@ -3,11 +3,16 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync, lstatSync, existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { developmentPreviewConfig } from '../src/developmentPreview.js';
+import { prepareDevelopmentPort } from '../src/developmentServerPort.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-if (args.some(arg => arg !== '--capa-simulator')) throw new Error('Unknown development option.');
+if (args.some(arg => !['--capa-simulator', '--managed'].includes(arg))) throw new Error('Unknown development option.');
 const config = developmentPreviewConfig(args.includes('--capa-simulator') ? { ...process.env, DEV_CAPA_SIMULATOR: '1' } : process.env, root);
+const previous = await prepareDevelopmentPort({
+  root, port: Number(config.environment.PORT), replaceExisting: args.includes('--managed'),
+});
+if (previous) console.log(`Start App: gracefully replaced duplicate development server ${previous}.`);
 const directory = resolve(root, 'data/development');
 mkdirSync(directory, { recursive: true, mode: 0o700 });
 if (lstatSync(directory).isSymbolicLink()) throw new Error('Development storage must not be a symlink.');
