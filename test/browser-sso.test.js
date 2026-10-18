@@ -32,7 +32,7 @@ function browser(path) {
       const next = new URL(path, location.origin);
       Object.assign(location, { href: next.href, pathname: next.pathname, search: next.search });
     } },
-    urlParams: new URLSearchParams(initial.search), currentUser: null, currentView: null,
+    urlParams: new URLSearchParams(initial.search), currentUser: null, currentView: null, recoveryLoginUrl: null,
     showLoginView: () => { context.localLoginShown = true; },
     showAuthError: (message) => { context.authError = message; },
     SSO_ERRORS: { deleted: 'Account removed' },
@@ -68,6 +68,17 @@ test('legacy login remains available when SSO is not configured', async () => {
   await assert.rejects(context.api('/tickets'), /Not authenticated/);
   assert.equal(context.expiryCount, 1);
   assert.equal(redirects.length, 0);
+});
+
+test('Preview password sessions recover through staff login even when SSO is configured', async () => {
+  const { context, redirects } = browser('/?login=admin&view=users');
+  context.currentUser = { id: 1 };
+  context.recoveryLoginUrl = '/?login=admin';
+  context.fetch = async () => ({ status: 401, ok: false, json: async () => ({ error: 'Not authenticated.', loginUrl }) });
+  vm.runInContext(helpers, context);
+  await assert.rejects(context.api('/users'), /Not authenticated/);
+  assert.equal(context.expiredLoginUrl, '/?login=admin');
+  assert.deepEqual(redirects, []);
 });
 
 const roleRefresh = app.slice(app.indexOf('let roleRefreshInFlight'), app.indexOf('function announceChange()'));
@@ -121,10 +132,13 @@ test('role refresh handles expired authentication and Portal outages', async () 
 test('ordinary users land on their own Dashboard while retaining submission and tracking tabs', () => {
   const start = app.indexOf('function navFor(role)');
   const end = app.indexOf('const VIEW_PANELS', start);
-  const context = vm.createContext({});
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(readFileSync(new URL('../public/js/modules.js', import.meta.url), 'utf8'), context);
   vm.runInContext(app.slice(start, end), context);
   assert.deepEqual(Array.from(context.navFor('user'), (item) => Array.from(item)),
-    [['dashboard', 'Dashboard'], ['submit', 'Submit a ticket'], ['mine', 'My requests']]);
+    [['dashboard', 'Ticket Dashboard'], ['main', 'Main Dashboard'], ['submit', 'Submit a Ticket'], ['mine', 'My Requests'],
+      ['capa-dashboard', 'CAPA Dashboard'], ['capa-register', 'CAPA Register'], ['capa-submit', 'Submit CAPA'], ['capa-actions', 'Action Tracking'],
+      ['uauc-dashboard', 'UAUC Dashboard'], ['uauc-register', 'UAUC Register'], ['uauc-submit', 'Submit Observation'], ['uauc-actions', 'Action Tracking']]);
   assert.ok(!context.navFor('user').some(([view]) => view === 'users'));
 });
 

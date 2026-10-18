@@ -4,7 +4,7 @@ Node.js 20 / Express 4 with a vanilla HTML/CSS/JavaScript frontend. Production u
 
 ## Current rollout status
 
-The repository contains a prepared preservation release, `durable-ticket-retention-v1`. It has not been deployed to production. Start App now selects PostgreSQL, populated with an exactly verified copy of the restored workspace dataset. This is not a verified production backup. Published JavaScript fingerprints match earlier published commits, including `4e3d8e2`; this does not establish the deployed backend commit or database identity.
+The repository contains a prepared preservation release, `durable-ticket-retention-v1`. It has not been deployed to production. Start App runs the isolated Development Preview using `scripts/start-development.js` and `data/development/ticketing.db`; publishing uses PostgreSQL. The restored workspace dataset is not a verified production backup. Published JavaScript fingerprints match earlier published commits, including `4e3d8e2`; this does not establish the deployed backend commit or database identity.
 
 The actual published database, deployed backend version, real external backup destination/schedule and real Portal browser login must be verified through the hosting/provider accounts. Workspace records are not proof of production recovery. See [PERSISTENCE_RUNBOOK.txt](PERSISTENCE_RUNBOOK.txt).
 
@@ -47,6 +47,26 @@ backups/restores. Workspace protection does not establish production deployment.
 New → Acknowledged → In Progress → Done → Closed. Acknowledgment assigns an unassigned ticket to the acting staff member. Completion records the handler, date and resolution note. Reopening clears current completion fields and retains previous history. User removal soft-deletes access while preserving ownership references. Last-admin safeguards remain enforced.
 
 ## Authentication and Portal integration
+
+### Development Admin password login
+
+`adam@lenog.com.my` is the existing active Development Admin (`admin` in the database) in the isolated Preview database. Its password is reusable, not a one-time login credential. Open the **Development Preview** at `/?login=admin` and enter that email and your existing password under **Existing staff recovery login**. Bookmark that Preview URL; `&view=users`, `&view=tickets`, or another permitted view can preserve your destination. This login does not depend on LOS availability or registration. LOS sign-in remains available through its existing button.
+
+Start App / `npm run dev` preserves `data/development/ticketing.db` and `.session-secret` in that directory. It never invokes account provisioning, password setup/reset, or seed commands. Passwords use bcrypt (cost 12 for this account). Password sessions and their HttpOnly cookies persist for up to 30 days, including across server restarts with the same database/key. Logout only destroys the session. After expiry, Continue sign-in opens a password login window for Preview password sessions; signing in with the same credentials resumes the original page and its unsaved work. A full reload of the bookmarked Admin URL keeps the selected view but does not preserve unsaved form inputs.
+
+If you forget the password, run this from your **authenticated Replit Shell** in the project root:
+
+```sh
+node scripts/development-account.js --reset-password
+```
+
+Enter and confirm a unique password of at least 8 characters and at most 72 UTF-8 bytes. This minimum applies only to the Development Preview account tools. Input is hidden; do not pass passwords as command arguments, environment variables, or chat messages. The tool changes only the password hash of the existing active Development Admin and revokes that account's sessions. It preserves its ID, role, status and records; it cannot recreate or reactivate an account. It refuses production runtimes and only opens the fixed, existing isolated development database, ignoring production connection settings. No public password-reset endpoint is added. Sign in again using the same email and your new password.
+
+`--set-password` remains strictly one-time initial setup. An unused setup marker matching the account's current hash means setup has not been consumed in that database copy; use setup to establish your password, or the owner reset command to recover it. Neither command runs automatically. Do not rerun account creation to recover access.
+
+Keep the entire ignored `data/development/` directory across code updates and workspace moves. Restart persistence is not protection against deleting this directory or replacing the workspace filesystem. Back up the development database using SQLite's backup facilities and retain the session key securely if existing sessions must survive a restore. Do not copy development data or its key into production; do not commit these files. Production retains its separate PostgreSQL connection, credentials, session secret and LOS OIDC configuration.
+
+### LOS authentication
 
 LENOG OIDC is the primary entrance. Authorization code exchange uses PKCE, state, nonce and ID-token validation. First-time matching to an existing account requires a verified email; subsequent identity is issuer + subject. New Portal users become ordinary Users; Portal roles do not elevate local roles. Adam's pinned LOS identity is the explicit permanent-Admin recovery exception. Other rejected/deleted accounts remain blocked.
 

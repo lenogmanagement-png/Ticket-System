@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Improvement Ticketing System</title>
+  <title>LENOG Management System</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20261013-system-switcher" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261017-capa-simulation" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
   <div id="auth-view" class="auth-wrap hidden">
     <div class="card auth-card">
-      <h1>🎫 LENOG Ticketing System</h1>
+      <h1>LENOG Management System</h1>
 
-      <p class="muted portal-hint">Access Ticketing with your LENOG Portal account. No separate registration or password is needed.</p>
+      <p class="muted portal-hint">Access LENOG Management System with your LENOG Portal account. No separate registration or password is needed.</p>
       <a id="lenog-login" class="btn primary" href="/api/auth/lenog/login">Continue with LENOG Portal</a>
       <details id="staff-login" class="staff-login">
         <summary>Existing staff recovery login</summary>
@@ -34,6 +34,7 @@
   <div id="app-view" class="hidden">
     <div id="module-shell"></div>
     <div class="module-content">
+    <main id="information-view" class="container hidden"></main>
     <!-- ----- Submit a ticket (users) ----- -->
     <main id="submit-view" class="container hidden">
       <section class="card">
@@ -147,7 +148,7 @@
     <main id="dashboard-view" class="container wide hidden">
       <div class="dash-header">
         <div>
-          <h1 class="dash-title">Dashboard</h1>
+          <h1 class="dash-title">Ticket Dashboard</h1>
           <p id="dash-scope" class="muted"></p>
         </div>
         <button id="dash-refresh" class="btn small ghost">↻ Refresh</button>
@@ -203,8 +204,10 @@
 
   <script src="/js/continuity.js?v=20261016"></script>
   <script src="/js/system-switcher.js?v=20261013-system-switcher"></script>
-  <script src="/js/shell.js?v=20261013-system-switcher"></script>
+  <script src="/js/modules.js?v=20261017-management"></script>
+  <script src="/js/shell.js?v=20261017-management"></script>
   <script src="/js/attachments.js?v=20261013-system-switcher"></script>
-  <script src="/js/app.js?v=20261013-system-switcher"></script>
+  <script src="/js/capa.js?v=20261017-capa-simulation"></script>
+  <script src="/js/app.js?v=20261017-capa-simulation"></script>
 </body>
 </html>

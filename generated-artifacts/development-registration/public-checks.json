@@ -1,0 +1,144 @@
+{
+  "checkedAt": "2026-10-16T16:35:03.918Z",
+  "checks": [
+    {
+      "name": "productionDiscovery",
+      "url": "https://lenog-operating-system.replit.app/api/.well-known/openid-configuration",
+      "method": "GET",
+      "credentialsSent": false,
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "publicConfiguration": {
+        "issuer": "https://lenog-operating-system.replit.app/api",
+        "authorization_endpoint": "https://lenog-operating-system.replit.app/api/oidc/authorize",
+        "token_endpoint": "https://lenog-operating-system.replit.app/api/oidc/token",
+        "userinfo_endpoint": "https://lenog-operating-system.replit.app/api/oidc/userinfo",
+        "jwks_uri": "https://lenog-operating-system.replit.app/api/sso/jwks.json",
+        "scopes_supported": [
+          "openid",
+          "email",
+          "profile",
+          "los:systems"
+        ],
+        "response_types_supported": [
+          "code"
+        ],
+        "response_modes_supported": [
+          "query"
+        ],
+        "authorization_response_iss_parameter_supported": true,
+        "grant_types_supported": [
+          "authorization_code"
+        ],
+        "subject_types_supported": [
+          "public"
+        ],
+        "id_token_signing_alg_values_supported": [
+          "ES256"
+        ],
+        "token_endpoint_auth_methods_supported": [
+          "client_secret_basic",
+          "client_secret_post"
+        ],
+        "code_challenge_methods_supported": [
+          "S256"
+        ],
+        "claims_supported": [
+          "iss",
+          "aud",
+          "sub",
+          "exp",
+          "iat",
+          "nonce",
+          "email",
+          "email_verified",
+          "name",
+          "authorized_systems",
+          "current_system_id"
+        ]
+      }
+    },
+    {
+      "name": "historicalDevelopmentDiscovery",
+      "url": "https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api/.well-known/openid-configuration",
+      "method": "GET",
+      "credentialsSent": false,
+      "status": 404,
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "name": "productionAdminRead",
+      "url": "https://lenog-operating-system.replit.app/api/admin/systems",
+      "method": "GET",
+      "credentialsSent": false,
+      "status": 401,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "name": "previewConfig",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/development/config",
+      "method": "GET",
+      "credentialsSent": false,
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "publicConfiguration": {
+        "origin": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev",
+        "launchUrl": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/login",
+        "callback": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback",
+        "configured": false,
+        "storage": "isolated development SQLite",
+        "issues": [
+          "Set DEV_SSO_ISSUER from the separate LOS development registration.",
+          "Set DEV_SSO_CLIENT_ID from the separate LOS development registration.",
+          "Set DEV_SSO_CLIENT_SECRET from the separate LOS development registration."
+        ]
+      }
+    },
+    {
+      "name": "previewProtectedTickets",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/tickets",
+      "method": "GET",
+      "credentialsSent": false,
+      "status": 401,
+      "contentType": "application/json; charset=utf-8"
+    }
+  ],
+  "registrationFrontend": {
+    "url": "https://lenog-operating-system.replit.app/assets/index-DPlC7e4i.js",
+    "sha256": "737c7ac3e427655e66c94dc71057cdd46b448c79f88d09a346fee66b164697b0",
+    "findings": {
+      "create": {
+        "method": "POST",
+        "path": "/api/admin/systems",
+        "requestFields": [
+          "name",
+          "description",
+          "details",
+          "launchUrl",
+          "redirectUris",
+          "modules"
+        ],
+        "responseFields": [
+          "name",
+          "clientId",
+          "clientSecret"
+        ]
+      },
+      "access": {
+        "method": "PUT",
+        "path": "/api/admin/systems/{new-system-id}/access",
+        "bodyFields": [
+          "accountIds"
+        ]
+      },
+      "connectionDetails": "Issuer comes from /api/.well-known/openid-configuration",
+      "allowedOriginFieldInCreateForm": false,
+      "developmentAndPublishedDatabasesSeparate": true,
+      "secretShownOnce": true
+    },
+    "limitation": "Public frontend contract only; no LOS backend source or authenticated admin access in this workspace."
+  },
+  "developmentIssuer": null,
+  "developmentClientCreated": false,
+  "productionMutations": 0
+}

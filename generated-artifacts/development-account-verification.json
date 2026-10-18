@@ -1,0 +1,24 @@
+{
+  "created": true,
+  "email": "adam@lenog.com.my",
+  "role": "admin",
+  "storage": "isolated development SQLite",
+  "actualPreview": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev",
+  "existingStaffLogin": 200,
+  "adminEndpoints": {
+    "/api/users": 200,
+    "/api/dashboard": 200,
+    "/api/tickets": 200
+  },
+  "views": [
+    "dashboard",
+    "tickets",
+    "submit",
+    "mine",
+    "users"
+  ],
+  "javaScriptErrors": 0,
+  "loggedOut": true,
+  "passwordSetup": "pending one-time terminal setup",
+  "productionRequests": 0
+}

@@ -7,11 +7,13 @@ import db from './src/runtimeDb.js';
 import { asyncHandler } from './src/asyncRouter.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
-import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, appReturnTo, refreshPortalSession, expirePortalSession } from './src/routes/sso.js';
+import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, ssoLoginUrl, appReturnTo, refreshPortalSession, expirePortalSession } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
 import navigationRoutes from './src/routes/navigation.js';
+import { createCapaRouter } from './src/routes/capa.js';
+import { createCapaRuntime } from './src/integrations/capa/runtime.js';
 import { sameOriginMutations } from './src/requestSecurity.js';
 import { appVersion } from './src/appVersion.js';
 import { publishedRuntime } from './src/ssoDeployment.js';
@@ -59,8 +61,8 @@ if (process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()) {
       callback: `${origin}/api/auth/lenog/callback`, configured: ssoConfigured(),
       storage: 'isolated development SQLite', issues: JSON.parse(process.env.TICKETING_DEV_ISSUES || '[]') });
   });
-  app.get(['/', '/index.html', '/submitted.html'], (_req, res, next) => {
-    if (ssoConfigured()) return next();
+  app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
+    if (ssoConfigured() || req.query.login === 'admin') return next();
     res.set('Cache-Control', 'no-store').sendFile(join(__dirname, 'public/development-setup.html'));
   });
 }
@@ -108,6 +110,10 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/navigation', navigationRoutes);
+// External credentials remain uninstalled. Only an explicitly opted-in, isolated
+// Development Preview may select the in-memory TEST DATA simulator.
+const capaRuntime = await createCapaRuntime({ env: process.env, root: __dirname, database: db });
+app.use('/api/capa', createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
 
 // Keep the publishing probe's GET / a fast 200 without contacting Lenog.
 // Browsers still reuse the portal login; HTTP health checks do not execute JS.
@@ -118,7 +124,7 @@ app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
   const loginUrl = `/api/auth/lenog/login?silent=1&returnTo=${encodeURIComponent(returnTo)}`;
   res.status(200).type('html').set('Cache-Control', 'no-store').send(`<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LENOG Ticketing System</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LENOG Management System</title></head>
 <body>
   <p>Opening LENOG Portal sign-in.</p>
   <a id="portal-redirect" href="${loginUrl.replaceAll('&', '&amp;')}">Continue with LENOG Portal</a>

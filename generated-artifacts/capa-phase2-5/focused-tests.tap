@@ -1,0 +1,115 @@
+TAP version 13
+# Subtest: CAPA default, production, unverified configuration and absent provider never send requests
+ok 1 - CAPA default, production, unverified configuration and absent provider never send requests
+  ---
+  duration_ms: 11.994718
+  ...
+# Subtest: CAPA configuration pins HTTPS origin/path and rejects credentials, private hosts and proxy destinations
+ok 2 - CAPA configuration pins HTTPS origin/path and rejects credentials, private hosts and proxy destinations
+  ---
+  duration_ms: 0.464648
+  ...
+# Subtest: CAPA GETs preserve official fields, IDs, reference zeros, action order, comments and nulls without forwarding browser credentials
+ok 3 - CAPA GETs preserve official fields, IDs, reference zeros, action order, comments and nulls without forwarding browser credentials
+  ---
+  duration_ms: 24.799793
+  ...
+# Subtest: CAPA requires trusted individually bound read credentials; local admin, asserted roles and mismatched tokens cannot elevate
+ok 4 - CAPA requires trusted individually bound read credentials; local admin, asserted roles and mismatched tokens cannot elevate
+  ---
+  duration_ms: 1.610302
+  ...
+# Subtest: CAPA OPS permission denial and revocation take effect on each read with no user pooling or admin fallback
+ok 5 - CAPA OPS permission denial and revocation take effect on each read with no user pooling or admin fallback
+  ---
+  duration_ms: 1.602667
+  ...
+# Subtest: CAPA allowlists queries and canonical IDs before making an upstream request
+ok 6 - CAPA allowlists queries and canonical IDs before making an upstream request
+  ---
+  duration_ms: 1.618116
+  ...
+# Subtest: CAPA Dashboard uses authoritative pagination totals and rejects partial failures instead of inventing counts
+ok 7 - CAPA Dashboard uses authoritative pagination totals and rejects partial failures instead of inventing counts
+  ---
+  duration_ms: 6.541968
+  ...
+# Subtest: CAPA empty responses stay distinct from authentication, unavailable endpoint and upstream failures
+ok 8 - CAPA empty responses stay distinct from authentication, unavailable endpoint and upstream failures
+  ---
+  duration_ms: 8.571759
+  ...
+# Subtest: CAPA retries only transient reads within a bounded deadline
+ok 9 - CAPA retries only transient reads within a bounded deadline
+  ---
+  duration_ms: 1074.290542
+  ...
+# Subtest: CAPA rejects malformed/oversized responses and wrong IDs but preserves irregular legacy action content
+ok 10 - CAPA rejects malformed/oversized responses and wrong IDs but preserves irregular legacy action content
+  ---
+  duration_ms: 14.310474
+  ...
+# Subtest: CAPA application routes require a real Management session, stay disconnected even with flags, and retain all existing tables/records
+ok 11 - CAPA application routes require a real Management session, stay disconnected even with flags, and retain all existing tables/records
+  ---
+  duration_ms: 1175.241449
+  ...
+# Subtest: CAPA routes bind the adapter to server session identity, enforce live fixture OPS permissions and redact upstream details
+ok 12 - CAPA routes bind the adapter to server session identity, enforce live fixture OPS permissions and redact upstream details
+  ---
+  duration_ms: 49.503847
+  ...
+# Subtest: Development Preview simulator uses the real adapter and views: labeled records, details, filters, pages, statistics, denials and recovery
+ok 13 - Development Preview simulator uses the real adapter and views: labeled records, details, filters, pages, statistics, denials and recovery
+  ---
+  duration_ms: 10735.838712
+  ...
+# Subtest: CAPA simulator requires opt-in and fixed isolated development storage; production, deployments and real connections are blocked
+ok 14 - CAPA simulator requires opt-in and fixed isolated development storage; production, deployments and real connections are blocked
+  ---
+  duration_ms: 1049.081194
+  ...
+# Subtest: development simulator selection preserves isolation and cannot inherit real CAPA credentials or activation flags
+ok 15 - development simulator selection preserves isolation and cannot inherit real CAPA credentials or activation flags
+  ---
+  duration_ms: 0.716738
+  ...
+# Subtest: in-memory simulator reuses adapter validation, counts, search, filters, pagination, details and retry without any network or CAPA database
+ok 16 - in-memory simulator reuses adapter validation, counts, search, filters, pagination, details and retry without any network or CAPA database
+  ---
+  duration_ms: 3203.341916
+  ...
+# Subtest: simulated HTTP CAPA remains authenticated, read-only and clearly labeled; inactive users denied and Ticketing rows unchanged
+ok 17 - simulated HTTP CAPA remains authenticated, read-only and clearly labeled; inactive users denied and Ticketing rows unchanged
+  ---
+  duration_ms: 2885.718218
+  ...
+# Subtest: actual development launcher enables only opted-in simulation and returns to disconnected mode on normal restart
+ok 18 - actual development launcher enables only opted-in simulation and returns to disconnected mode on normal restart
+  ---
+  duration_ms: 1432.243859
+  ...
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 19 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 2.61902
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 20 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 3.437476
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 21 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 7595.156027
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11246.810512

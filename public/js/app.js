@@ -10,21 +10,22 @@ const esc = (s) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
 
-async function api(path, { method = 'GET', body, headers = {} } = {}) {
+async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
   if (window.TicketContinuity?.paused && path !== '/auth/me') throw new Error('Sign in to continue. Your work is retained.');
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
     cache: 'no-store',
+    signal,
     headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   // Reuse Portal authorization when a Ticketing session expires mid-visit.
   if (res.status === 401 && currentUser && !path.startsWith('/auth/')) {
-    window.TicketContinuity.expire(data.loginUrl);
+    window.TicketContinuity.expire(recoveryLoginUrl || data.loginUrl);
   }
-  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, loginUrl: data.loginUrl });
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, code: data.code, loginUrl: data.loginUrl, integration: data.integration });
   return data;
 }
 
@@ -51,6 +52,7 @@ const ACTION_LABELS = {
 };
 
 let currentUser = null;
+let recoveryLoginUrl = null;
 
 // The 'personnel' role is shown to people as "management".
 const ROLE_LABELS = { user: 'User', personnel: 'Management', admin: 'Admin' };
@@ -75,12 +77,17 @@ $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    const { user } = await api('/auth/login', {
+    const result = await api('/auth/login', {
       method: 'POST',
       body: { email: f.email.value, password: f.password.value, portal: 'admin' },
     });
+    recoveryLoginUrl = result.recoveryLoginUrl;
     f.reset();
-    enterApp(user);
+    if (urlParams.get('resume') === '1') {
+      location.replace('/auth-resumed.html');
+      return;
+    }
+    enterApp(result.user);
   } catch (err) {
     showAuthError(err.message);
   }
@@ -180,13 +187,14 @@ function refreshSessionRole() {
       const { user } = await api('/auth/me');
       // A late response must not undo a logout or a newer sign-in.
       if (currentUser !== previous) return false;
-      if (!window.TicketContinuity.validate(user)) return false;
+      if (!window.TicketContinuity.validate(user)) { window.CapaViews?.suspend(); return false; }
       if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
       return true;
     } catch (error) {
       if (currentUser !== previous) return false;
+      window.CapaViews?.suspend();
       if (error.status === 401) {
-        window.TicketContinuity.expire(error.loginUrl);
+        window.TicketContinuity.expire(recoveryLoginUrl || error.loginUrl);
       }
       return false;
     } finally {
@@ -206,6 +214,7 @@ async function refreshCurrentView() {
     document.querySelectorAll('.comments-panel:not(.hidden)').forEach(panel => panel.refreshComments());
   }
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
+  else if (window.CapaViews.supports(currentView)) window.CapaViews.refresh();
 }
 if (channel) channel.onmessage = refreshCurrentView;
 setInterval(async () => {
@@ -216,6 +225,7 @@ setInterval(async () => {
   else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
   // Don't redraw the list while someone is typing a note or reading a ticket's history.
   else if (currentView === 'tickets' || currentView === 'mine') loadTickets(true);
+  else if (window.CapaViews.supports(currentView)) window.CapaViews.refresh();
   document.querySelectorAll('.comments-panel:not(.hidden)').forEach((panel) => panel.refreshComments());
 }, 20000);
 document.addEventListener('visibilitychange', () => {
@@ -238,11 +248,10 @@ $('#include-removed').addEventListener('change', () => { ticketPage = 1; loadTic
 // record and dashboard (admins also manage users). The first tab is the landing page.
 // Management (role 'personnel'): dashboard, ticket handling, and submitting.
 function navFor(role) {
-  if (role === 'user') return [['dashboard', 'Dashboard'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
-  if (role === 'personnel') {
-    return [['dashboard', 'Dashboard'], ['tickets', 'All tickets'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
-  }
-  return [['tickets', 'Tickets'], ['dashboard', 'Dashboard'], ['users', 'Manage users'], ['submit', 'Submit a ticket'], ['mine', 'My requests']];
+  const views = window.LENOGModules.viewsFor(role).map(view => [view.id, view.label]);
+  // Preserve the existing role-specific landing page and all Ticketing bookmarks.
+  const landing = role === 'admin' ? 'tickets' : 'dashboard';
+  return [views.find(([view]) => view === landing), ...views.filter(([view]) => view !== landing)];
 }
 
 const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
@@ -263,13 +272,22 @@ function showView(view) {
   const allowed = navFor(currentUser.role).map(([v]) => v);
   if (!allowed.includes(view)) view = allowed[0];
 
+  window.CapaViews.unmount();
   currentView = view;
   const target = new URL(location.href);
   target.searchParams.set('view', view);
   history.replaceState(null, '', target.pathname + target.search);
   TicketingShell.setActive(view);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
-  $(VIEW_PANELS[view]).classList.remove('hidden');
+  $('#information-view').classList.add('hidden');
+  if (VIEW_PANELS[view]) $(VIEW_PANELS[view]).classList.remove('hidden');
+  else {
+    if (window.CapaViews.supports(view)) {
+      const user = currentUser;
+      window.CapaViews.mount($('#information-view'), { view, api, isCurrent: () => currentUser === user && currentView === view });
+    } else TicketingShell.renderInformation(view, showView);
+    $('#information-view').classList.remove('hidden');
+  }
 
   if (view === 'dashboard') loadDashboard();
   else if (view === 'users') loadUsers();
@@ -1195,8 +1213,13 @@ const SSO_ERRORS = {
   $('#lenog-login').href = `/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(returnTo.pathname + returnTo.search)}`;
   if (ssoError) history.replaceState(null, '', returnTo.pathname + returnTo.search);
   try {
-    const { user } = await api('/auth/me');
-    enterApp(user);
+    const result = await api('/auth/me');
+    recoveryLoginUrl = result.recoveryLoginUrl;
+    if (urlParams.get('resume') === '1') {
+      location.replace('/auth-resumed.html');
+      return;
+    }
+    enterApp(result.user);
   } catch (error) {
     if (error.status === 401 && error.loginUrl && !ssoError && urlParams.get('login') !== 'admin') {
       resumePortalLogin(error.loginUrl);

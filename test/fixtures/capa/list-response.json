@@ -1,0 +1,75 @@
+{
+  "data": [
+    {
+      "id": 42,
+      "capaNo": "007",
+      "runningNumber": 7,
+      "dateIssued": "2026-01-10",
+      "capaType": "Data Entry",
+      "issuedBy": "Synthetic QA",
+      "issuedTo": "Synthetic Owner",
+      "nonconformityDescription": "Synthetic demonstration issue",
+      "status": "Open",
+      "dateClosed": null,
+      "sourceOfProblem": null,
+      "reportDate": null,
+      "problemDescription": null,
+      "impactDepartment": null,
+      "errorDetectedBy": null,
+      "clientPicNames": null,
+      "dateOfOccurrence": null,
+      "problemIdentifiedBy": null,
+      "eventTitle": null,
+      "eventType": null,
+      "impactsForClient": null,
+      "impactsForLenog": null,
+      "teamTenureCapacity": null,
+      "executiveSummary": null,
+      "controlFailures": null,
+      "rootCause": null,
+      "correctiveActions": [
+        {
+          "action": "Check source data",
+          "byWhom": "Synthetic Owner",
+          "byDate": "2026-02-01"
+        }
+      ],
+      "preventiveRequired": true,
+      "preventiveActions": [
+        {
+          "action": "Review checklist",
+          "specific": "Add verification",
+          "measurable": "One checklist",
+          "achievable": "Yes",
+          "relevant": "Yes",
+          "timeBound": "February",
+          "byWhom": "Synthetic QA",
+          "byDate": "2026-02-01"
+        }
+      ],
+      "closureRemarks": null,
+      "closureBullets": null,
+      "approvedByName": "Recorded Synthetic Approver",
+      "approvedByTitle": "QA",
+      "approvedDate": "2026-01-15",
+      "approverComments": "Synthetic recorded comment, not authenticated approval",
+      "createdAt": "2026-01-10T08:00:00.000Z",
+      "updatedAt": "2026-01-15T08:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 25,
+    "total": 1,
+    "totalPages": 1
+  },
+  "capabilities": {
+    "approvalProgress": "not_tracked",
+    "approvalFields": "recorded_report_fields_only",
+    "attachments": "not_linked_to_capa",
+    "commentThreads": "not_tracked",
+    "comments": "approverComments_field_only",
+    "activityHistory": "not_tracked",
+    "auditHistory": "not_tracked"
+  }
+}

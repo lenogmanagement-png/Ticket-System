@@ -5,12 +5,16 @@ import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
 import { ssoLoginUrl } from './sso.js';
 import { createHmac } from 'node:crypto';
 import { objectBody } from '../requestValidation.js';
+import { publishedRuntime } from '../ssoDeployment.js';
 
 const router = Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role,
   department: u.department, portal_user_id: u.portal_user_id, portal_synced_at: u.portal_synced_at });
+
+const recovery = req => process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()
+  && !req.session.portal && !req.session.ssoLoginAt ? { recoveryLoginUrl: '/?login=admin' } : {};
 
 // Identities are provisioned from LENOG; no separate registration or password.
 router.post('/register', (req, res) => {
@@ -75,7 +79,7 @@ router.post('/login', objectBody, async (req, res) => {
     req.session.userId = user.id;
     req.session.save((err) => {
       if (err) return res.status(500).json({ error: 'Could not start session.' });
-      res.json({ user: publicUser(user) });
+      res.json({ user: publicUser(user), ...recovery(req) });
     });
   });
 });
@@ -98,7 +102,7 @@ router.get('/me', (req, res) => {
     if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`) && !req.session?.lenog && !req.session?.reauthBinding) clearSessionCookie(req, res);
     return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl() });
   }
-  res.json({ user: publicUser(req.user) });
+  res.json({ user: publicUser(req.user), ...recovery(req) });
 });
 
 export default router;

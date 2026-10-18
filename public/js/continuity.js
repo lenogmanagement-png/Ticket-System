@@ -17,9 +17,11 @@
     if (popup && !popup.closed) { popup.focus(); return; }
     const url = new URL(loginUrl || '/?login=admin', location.origin);
     if (url.origin !== location.origin) return;
-    if (loginUrl) {
+    if (url.pathname === '/api/auth/lenog/login') {
       url.searchParams.set('silent', '0');
       url.searchParams.set('returnTo', '/auth-resumed.html');
+    } else {
+      url.searchParams.set('resume', '1');
     }
     popup = window.open(url.href, 'ticketing-session', 'popup,width=650,height=750');
     if (!popup) message.textContent = 'Allow the sign-in window, then continue. Your work remains on this page. ';

@@ -1,0 +1,161 @@
+LOS development authentication registration handoff
+
+Status: Registration is prepared, but actual LOS Preview sign-in remains blocked.
+No client was created and no production settings, grants, credentials, records,
+or deployment configuration were modified. Application code is unchanged.
+
+Confirmed cause and environment
+
+The production Ticketing client does not accept the development callback. Keep
+that client and its callback unchanged. The existing development launcher already
+requires distinct DEV_SSO_* credentials and isolates data in
+data/development/ticketing.db.
+
+The DEVELOPMENT_PREVIEW_REPORT.md supplies the exact Ticketing development URLs,
+but deliberately does NOT supply a verified development issuer. On this run,
+the historical LOS development discovery URL returned HTTP 404:
+https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api/.well-known/openid-configuration
+
+Do not use that historical URL or silently substitute the production issuer.
+The published issuer was checked read-only and is
+https://lenog-operating-system.replit.app/api; this establishes the production
+contract only. Its administrative registry GET returns 401 without Portal auth.
+No authenticated LOS administrator session or LOS source checkout is available
+here. The Replit plugin is not connected; its discovery result alone supplies no
+project access. The nonsecret development Portal URL and project/source access
+were requested during this investigation.
+
+Existing registration mechanism
+
+The published Portal's public frontend bundle confirms this operator workflow:
+Portal Superadmin > Systems > Add System. Connection Details reads the issuer
+from GET /api/.well-known/openid-configuration. The UI explicitly distinguishes
+development and published Portal issuers and databases.
+
+The Add System form submits POST /api/admin/systems with these fields:
+name, description, details, launchUrl, redirectUris, modules.
+redirectUris is an array of 1 to 10 exact HTTPS addresses. The successful response
+provides name, clientId and clientSecret. The UI presents the secret once and
+states it cannot be shown again. Save it directly to development Replit Secrets;
+never paste it into this report, source, browser code, chat, or logs.
+
+This is evidence from the currently published frontend contract, not inspection
+of an unavailable LOS backend implementation. Confirm the same contract in the
+intended development/staging Portal source before any API write. Use the existing
+administrator UI rather than a direct SQL INSERT or an unauthenticated script.
+The production registry endpoint was only read, never written.
+
+Prepared request
+
+integration/ticketing-development-client-request.json contains the exact Add
+System request body, ready for review against the staging Portal. It intentionally
+contains no target issuer, credentials, account IDs, or request-execution code.
+
+System name:
+Ticketing Development Preview
+
+Origin:
+https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev
+
+Login-start URL (launchUrl):
+https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/login
+
+Only callback (redirectUris[0]):
+https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback
+
+No allowed-origin field exists in the observed Add System form/request. Do not
+invent an origins property or broaden browser CORS: token exchange and UserInfo
+are server-side. If the staging Portal has additional documented origin controls,
+allow only the origin above. Keep existing HTTPS, exact redirect validation,
+PKCE S256, state, nonce, issuer/audience/signature/expiry verification, and normal
+Portal authorization. No wildcard callbacks or shared production credentials.
+
+Use authorization_code with response_type=code and S256 PKCE. The observed
+production discovery advertises client_secret_basic and client_secret_post,
+openid/email/profile/los:systems scopes, and no refresh-token grant. Verify the
+staging discovery rather than assuming its settings. Ticketing uses its existing
+openid-client discovery/client authentication; it requests los:systems only
+when advertised. Do not add unsupported refresh grants or extend token/session
+lifetimes for Preview.
+
+The Portal UI manages grants separately through
+PUT /api/admin/systems/{new-system-id}/access with {accountIds:[...]}. Select only
+explicitly approved development test accounts on the NEW system. Do not copy or
+modify the production system's grants. Portal access does not automatically grant
+Ticketing administrator privileges; assign any test roles through authorized
+administration of the isolated Ticketing environment. This session changed none.
+
+Development environment settings
+
+After the new client is created in the verified development/staging Portal, add:
+
+DEV_SSO_ISSUER=<exact issuer from that Portal's discovery and Connection Details>
+DEV_SSO_CLIENT_ID=<new development registration clientId>
+DEV_SSO_CLIENT_SECRET=<new development registration clientSecret, secret store only>
+DEV_APP_ORIGIN=https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev
+
+DEV_APP_ORIGIN is optional for this current hostname because the launcher reads
+REPLIT_DEV_DOMAIN; pinning it makes the reviewed registration explicit. These
+settings belong to development only. Keep production SSO_*, database connections,
+credentials, session configuration, and published callback unchanged. There is
+no new DEV_DATABASE_URL or developer callback variable to set. The launcher
+sets its own exact callback and isolated SQLite storage. The example env file is
+not auto-loaded. Restart Start App / npm run dev after setting Replit Secrets.
+
+Stable staging URL
+
+The current hostname responds, but there is no evidence that it is permanent.
+If it changes, use an owner-provided stable HTTPS staging hostname serving this
+same isolated Ticketing environment. Set DEV_APP_ORIGIN to that exact origin and
+register its exact /api/auth/lenog/login and /api/auth/lenog/callback URLs on the
+separate client. The hostname must actually route to the environment; changing
+an env value alone does not establish DNS, TLS, or Replit routing. Agree on the
+stable host before registration. Do not guess a host, add wildcards, or publish
+one without approval. Prefer a stable development/staging LOS issuer as well.
+If only the production LOS registry is available, creating even a separate dev
+client there is a production-setting change requiring the user's approval.
+
+Acceptance after registration
+
+1. Confirm the staging discovery issuer exactly matches DEV_SSO_ISSUER and its
+   authorization/token/UserInfo/JWKS endpoints belong to the intended LOS setup.
+2. Create the separate system through authorized staging Portal administration,
+   save its newly issued secret directly, and grant approved development accounts.
+3. Configure development variables and restart Start App. Verify
+   /api/development/config reports configured=true without exposing credentials.
+4. Open Preview in a full browser tab; sign in through LOS and verify the return
+   lands on the exact registered development callback and real Ticketing UI.
+5. Verify unauthorized accounts remain denied, ordinary accounts cannot use admin
+   APIs, approved test admins have only their assigned isolated roles, and Switch
+   System honors LOS grants. Test expiry/reauthorization without redirect loops.
+6. Submit isolated tickets/comments/attachments, check search/themes/navigation,
+   restart the workflow, and verify session and record persistence. Compare
+   role-matched Preview and Live viewports without mutating production records.
+
+Tests and evidence
+
+npm run test:release: 68 passed, 0 failed, 0 skipped (71.5 seconds).
+No application-code changes were needed. Results are recorded in:
+generated-artifacts/development-registration/release-tests.tap
+
+The development browser test uses the real development launcher and frontend,
+with an isolated signed mock OIDC issuer and temporary database. It verifies
+fail-closed missing configuration, real login, server-side authorization,
+submission/comments/attachments, themes/responsiveness and restart persistence.
+It does not establish actual LOS registration or a real LOS round trip.
+
+Credential-free public GET evidence and observed registration contract:
+generated-artifacts/development-registration/public-checks.json
+
+Actual Preview: setup screen visible, protected ticket API 401, one initial
+page navigation and zero JavaScript errors. Actual browser evidence:
+generated-artifacts/development-registration/actual-preview-browser.json
+generated-artifacts/development-registration/actual-preview.png
+
+Remaining blockers
+
+The current authoritative development/staging LOS URL and issuer, its accessible
+source or authorized administration, a newly issued development client ID/secret,
+and approved test-account grants are still required. Actual LOS authentication,
+secret validity, role-specific Preview parity, and real reauthorization cannot be
+verified until those exist. No production registration changes are authorized.

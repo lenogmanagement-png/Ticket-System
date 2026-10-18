@@ -1,0 +1,15 @@
+TAP version 13
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 1 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 11163.746823
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11843.704818

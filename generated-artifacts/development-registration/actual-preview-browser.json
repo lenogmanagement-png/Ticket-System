@@ -1,0 +1,41 @@
+{
+  "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/",
+  "title": "Ticketing Development Preview",
+  "setupVisible": true,
+  "authenticatedApplicationTested": false,
+  "protectedApiStatus": 401,
+  "navigations": [
+    "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/"
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/js/theme.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/css/styles.css"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/images/lenog-logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/js/development-setup.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/development/config"
+    },
+    {
+      "method": "GET",
+      "url": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/fonts/InterVariable.woff2"
+    }
+  ],
+  "errors": []
+}

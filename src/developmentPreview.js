@@ -4,6 +4,8 @@ import { publishedRuntime, PUBLISHED_SSO_CALLBACK } from './ssoDeployment.js';
 // This configuration is used only by the editor workflow, never by publishing.
 export function developmentPreviewConfig(source, root) {
   if (publishedRuntime(source)) throw new Error('The development launcher cannot run in a published/production runtime.');
+  const capaSimulator = source.DEV_CAPA_SIMULATOR === '1';
+  if (capaSimulator && ![undefined, '', '0', 'false'].includes(source.REPLIT_DEPLOYMENT)) throw new Error('CAPA simulation cannot run in a deployment.');
   const suppliedOrigin = source.DEV_APP_ORIGIN || (source.REPLIT_DEV_DOMAIN ? `https://${source.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000');
   const origin = new URL(suppliedOrigin);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
@@ -38,6 +40,7 @@ export function developmentPreviewConfig(source, root) {
     TICKETING_DEV_PREVIEW: '1', TICKETING_DEV_ORIGIN: origin.origin,
     TICKETING_DEV_ISSUES: JSON.stringify(issues),
   });
+  if (capaSimulator) environment.TICKETING_DEV_CAPA_SIMULATOR = '1';
   if (!issues.length) Object.assign(environment, {
     SSO_ISSUER: issuer, SSO_CLIENT_ID: source.DEV_SSO_CLIENT_ID,
     SSO_CLIENT_SECRET: source.DEV_SSO_CLIENT_SECRET, SSO_REDIRECT_URI: callback,

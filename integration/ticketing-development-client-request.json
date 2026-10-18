@@ -1,0 +1,10 @@
+{
+  "name": "Ticketing Development Preview",
+  "description": "Isolated Ticketing development and staging tests",
+  "details": "Separate development client. Exact callback only; no production client or data changes.",
+  "launchUrl": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/login",
+  "redirectUris": [
+    "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback"
+  ],
+  "modules": []
+}

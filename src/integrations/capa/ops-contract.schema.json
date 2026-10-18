@@ -1,0 +1,501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lenog/capa-api.schema.json",
+  "title": "LENOG OPS CAPA read API schemas",
+  "$comment": "Documentation, not a deployed runtime validator. Legacy stored action JSON may not conform; the read API does not repair it.",
+  "$defs": {
+    "CapaReport": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Authoritative OPS primary key; never derive from printed CAPA number."
+        },
+        "capaNo": {
+          "type": "string",
+          "description": "Existing printed reference, preserved verbatim."
+        },
+        "runningNumber": {
+          "type": "integer"
+        },
+        "dateIssued": {
+          "type": "string",
+          "format": "date"
+        },
+        "capaType": {
+          "type": "string"
+        },
+        "issuedBy": {
+          "type": "string"
+        },
+        "issuedTo": {
+          "type": "string"
+        },
+        "nonconformityDescription": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "Stored text; current workflow Open/Closed. Reads do not normalize legacy values."
+        },
+        "dateClosed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "sourceOfProblem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reportDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "problemDescription": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "impactDepartment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "errorDetectedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clientPicNames": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dateOfOccurrence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "problemIdentifiedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eventTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eventType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "impactsForClient": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "impactsForLenog": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "teamTenureCapacity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "executiveSummary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "controlFailures": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rootCause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "correctiveActions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/CorrectiveAction"
+          }
+        },
+        "preventiveRequired": {
+          "type": "boolean"
+        },
+        "preventiveActions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/PreventiveAction"
+          }
+        },
+        "closureRemarks": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "closureBullets": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approvedByName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approvedByTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approvedDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "approverComments": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "capaNo",
+        "runningNumber",
+        "dateIssued",
+        "capaType",
+        "issuedBy",
+        "issuedTo",
+        "nonconformityDescription",
+        "status",
+        "dateClosed",
+        "sourceOfProblem",
+        "reportDate",
+        "problemDescription",
+        "impactDepartment",
+        "errorDetectedBy",
+        "clientPicNames",
+        "dateOfOccurrence",
+        "problemIdentifiedBy",
+        "eventTitle",
+        "eventType",
+        "impactsForClient",
+        "impactsForLenog",
+        "teamTenureCapacity",
+        "executiveSummary",
+        "controlFailures",
+        "rootCause",
+        "correctiveActions",
+        "preventiveRequired",
+        "preventiveActions",
+        "closureRemarks",
+        "closureBullets",
+        "approvedByName",
+        "approvedByTitle",
+        "approvedDate",
+        "approverComments",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "CorrectiveAction": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "byWhom": {
+          "type": "string"
+        },
+        "byDate": {
+          "type": "string",
+          "description": "Stored text, may be blank or legacy text; not a typed date."
+        }
+      },
+      "required": [
+        "action",
+        "byWhom",
+        "byDate"
+      ],
+      "additionalProperties": true,
+      "description": "Expected action shape. Reads return JSON as stored without validating/repairing legacy entries."
+    },
+    "PreventiveAction": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "specific": {
+          "type": "string"
+        },
+        "measurable": {
+          "type": "string"
+        },
+        "achievable": {
+          "type": "string"
+        },
+        "relevant": {
+          "type": "string"
+        },
+        "timeBound": {
+          "type": "string"
+        },
+        "byWhom": {
+          "type": "string"
+        },
+        "byDate": {
+          "type": "string",
+          "description": "Stored text, may be blank or legacy text; not a typed date."
+        }
+      },
+      "required": [
+        "action",
+        "specific",
+        "measurable",
+        "achievable",
+        "relevant",
+        "timeBound",
+        "byWhom",
+        "byDate"
+      ],
+      "additionalProperties": true,
+      "description": "Expected action shape. Reads return JSON as stored without validating/repairing legacy entries."
+    },
+    "Capabilities": {
+      "type": "object",
+      "properties": {
+        "approvalProgress": {
+          "const": "not_tracked"
+        },
+        "approvalFields": {
+          "const": "recorded_report_fields_only"
+        },
+        "attachments": {
+          "const": "not_linked_to_capa"
+        },
+        "commentThreads": {
+          "const": "not_tracked"
+        },
+        "comments": {
+          "const": "approverComments_field_only"
+        },
+        "activityHistory": {
+          "const": "not_tracked"
+        },
+        "auditHistory": {
+          "const": "not_tracked"
+        }
+      },
+      "required": [
+        "approvalProgress",
+        "approvalFields",
+        "attachments",
+        "commentThreads",
+        "comments",
+        "activityHistory",
+        "auditHistory"
+      ],
+      "additionalProperties": false
+    },
+    "Pagination": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalPages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "page",
+        "pageSize",
+        "total",
+        "totalPages"
+      ],
+      "additionalProperties": false
+    },
+    "ListQuery": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "pattern": "^(?:[1-9][0-9]{0,4}|100000)$",
+          "default": "1"
+        },
+        "pageSize": {
+          "type": "string",
+          "pattern": "^(?:[1-9][0-9]?|100)$",
+          "default": "25"
+        },
+        "q": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "After trimming; literal case-insensitive search.",
+          "x-trim": true
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Open",
+            "Closed"
+          ]
+        },
+        "capaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "After trimming; exact case-sensitive match.",
+          "x-trim": true
+        },
+        "issuedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "After trimming; exact case-sensitive match.",
+          "x-trim": true
+        },
+        "issuedTo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "After trimming; exact case-sensitive match.",
+          "x-trim": true
+        },
+        "dateIssuedFrom": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive issue-date bound."
+        },
+        "dateIssuedTo": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive issue-date bound."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Canonical scalar query strings after trimming where indicated; reject repeated/unknown parameters. From must not follow To.",
+      "x-cross-field-constraints": [
+        "dateIssuedFrom <= dateIssuedTo when both supplied"
+      ]
+    },
+    "ListResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapaReport"
+          }
+        },
+        "pagination": {
+          "$ref": "#/$defs/Pagination"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities"
+        }
+      },
+      "required": [
+        "data",
+        "pagination",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "DetailResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/CapaReport"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities"
+        }
+      },
+      "required": [
+        "data",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

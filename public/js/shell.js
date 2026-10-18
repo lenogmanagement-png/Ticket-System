@@ -10,18 +10,21 @@
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     theme: '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
     collapse: '<path d="m14 6-6 6 6 6"/>',
+    capa: '<path d="M9 3h6v4H9Z"/><path d="M9 5H5v16h14V5h-4M8 12l2 2 5-5m-7 9h8"/>',
+    uauc: '<path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7Z"/><path d="M12 8v5m0 3h.01"/>',
+    tracking: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   };
   const icon = key => `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
-  const items = [ ['dashboard', 'Dashboard'], ['tickets', 'Tickets'], ['submit', 'Submit a Ticket'], ['mine', 'My Requests'], ['users', 'Manage Users'] ];
+  const registry = window.LENOGModules;
   const roles = { user: 'User', personnel: 'Management', admin: 'Admin' };
   const root = document.querySelector('#module-shell');
   root.innerHTML = `
-    <aside id="module-sidebar" class="module-sidebar" aria-label="Ticketing System sidebar">
-      <a class="sidebar-brand" href="/" aria-label="LENOG Ticketing System">
+    <aside id="module-sidebar" class="module-sidebar" aria-label="LENOG Management System sidebar">
+      <a class="sidebar-brand" href="/" aria-label="LENOG Management System">
         <span class="logo-tile"><img src="/images/lenog-logo.png" alt="LENOG logo" width="51" height="40" /></span>
-        <span class="brand-copy"><strong>LENOG Ticketing System</strong><small>LOS Portal</small></span>
+        <span class="brand-copy"><strong>LENOG Management System</strong><small>LOS Portal</small></span>
       </a>
-      <nav id="nav" class="nav" aria-label="Ticketing navigation"></nav>
+      <nav id="nav" class="nav" aria-label="Management navigation"></nav>
       <div class="sidebar-footer">
         <div id="system-switcher"></div>
         <a id="home-btn" class="nav-link" href="/api/auth/lenog/home" title="Home — LOS Portal">${icon('home')}<span class="nav-text">Home <small>LOS Portal</small></span></a>
@@ -31,7 +34,7 @@
     <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
     <header class="module-header">
       <button id="sidebar-toggle" class="btn sidebar-toggle" type="button" aria-controls="module-sidebar" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button>
-      <div class="header-context"><span>Ticketing System</span><strong id="page-heading">Dashboard</strong></div>
+      <div class="header-context"><span>LENOG Management System</span><strong id="page-heading">Main Dashboard</strong></div>
       <div class="header-actions">
       <button id="theme-toggle" class="btn ghost theme-toggle" type="button" data-theme-toggle aria-label="Switch to Dark Theme" aria-pressed="false">${icon('theme')}<span class="theme-label">Dark Theme</span></button>
       <div class="user-box"><span id="user-avatar" class="user-avatar" aria-hidden="true">L</span><span class="profile-copy"><strong id="user-label">LENOG Portal</strong><small id="user-role"></small></span></div>
@@ -100,7 +103,14 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.querySelector('#page-heading').textContent = heading || items.find(([key]) => key === view)?.[1] || 'Ticketing System';
+    document.querySelectorAll('#nav .module-group').forEach(group => {
+      const active = Boolean(group.querySelector('[aria-current="page"]'));
+      group.querySelector('summary').classList.toggle('has-active', active);
+      if (active) group.open = true;
+    });
+    const title = heading || registry.viewFor(view)?.label || 'LENOG Management System';
+    document.querySelector('#page-heading').textContent = title;
+    document.title = `${title} — LENOG Management System`;
     closeMobile();
   }
   function renderNavigation(user, onNavigate) {
@@ -111,18 +121,81 @@
     document.querySelector('#user-avatar').textContent = user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const nav = document.querySelector('#nav');
     nav.replaceChildren();
-    items.filter(([key]) => (key !== 'users' || user.role === 'admin') && (key !== 'tickets' || user.role !== 'user')).forEach(([view, label]) => {
+    function appendView(parent, item) {
+      const { id: view, label } = item;
       const link = document.createElement(onNavigate ? 'button' : 'a');
       link.className = 'nav-link';
       link.dataset.view = view;
       link.title = label;
-      link.innerHTML = `${icon(view)}<span class="nav-text">${label}</span>${view === 'users' ? '<span id="pending-badge" class="nav-badge hidden"></span>' : ''}`;
+      link.innerHTML = `${icon(item.icon)}<span class="nav-text">${label}</span>${view === 'users' ? '<span id="pending-badge" class="nav-badge hidden"></span>' : ''}`;
       if (onNavigate) { link.type = 'button'; link.addEventListener('click', () => { onNavigate(view); if (mobile.matches) toggle.focus(); }); }
       else link.href = `/?view=${view}`;
-      nav.appendChild(link);
+      parent.appendChild(link);
+    }
+    appendView(nav, registry.main);
+    registry.modules.forEach(module => {
+      const views = module.views.filter(view => registry.visible(view, user.role));
+      if (!views.length) return;
+      const group = document.createElement('details');
+      group.className = 'module-group';
+      group.dataset.module = module.id;
+      group.open = module.id === 'ticketing';
+      try {
+        const saved = localStorage.getItem(`lenog-module-${module.id}-expanded`);
+        if (saved !== null) group.open = saved === 'true';
+      } catch { /* Storage is optional. */ }
+      const summary = document.createElement('summary');
+      summary.className = 'module-toggle';
+      summary.title = module.label;
+      summary.innerHTML = `${icon(module.icon)}<span class="nav-text">${module.label}</span><svg class="module-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg>`;
+      summary.addEventListener('click', event => {
+        if (collapsed && !mobile.matches) {
+          event.preventDefault();
+          collapse.click();
+          group.open = true;
+        }
+      });
+      const children = document.createElement('div');
+      children.className = 'module-items';
+      views.forEach(view => appendView(children, view));
+      group.append(summary, children);
+      group.addEventListener('toggle', () => {
+        try { localStorage.setItem(`lenog-module-${module.id}-expanded`, String(group.open)); } catch { /* Storage is optional. */ }
+      });
+      nav.appendChild(group);
     });
   }
-  window.TicketingShell = { renderNavigation, setActive };
+  function renderInformation(view, onNavigate) {
+    const panel = document.querySelector('#information-view');
+    panel.replaceChildren();
+    if (view === 'main') {
+      const intro = document.createElement('section');
+      intro.className = 'card management-intro';
+      intro.innerHTML = '<h1>LENOG Management System</h1><p class="muted">Your workspace for ticketing, corrective and preventive actions, and safety observations.</p>';
+      const grid = document.createElement('div');
+      grid.className = 'management-modules';
+      registry.modules.forEach(module => {
+        const card = document.createElement('section');
+        card.className = 'card module-overview';
+        card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><h2>${module.label}</h2><p class="muted">${module.available ? 'Submit requests, track tickets, and follow their progress.' : `Coming Soon. Continue using ${module.source} for this module.`}</p>`;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'btn ghost';
+        link.textContent = module.available ? 'Open Ticket Dashboard' : `Explore ${module.label.split(' ')[0]}`;
+        link.addEventListener('click', () => onNavigate(module.views[0].id));
+        card.appendChild(link);
+        grid.appendChild(card);
+      });
+      panel.append(intro, grid);
+    } else {
+      const module = registry.moduleFor(view);
+      const card = document.createElement('section');
+      card.className = 'card coming-soon';
+      card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><p class="availability-label">Coming Soon</p><h1>${registry.viewFor(view).label}</h1><p>${module.label} is being prepared for LENOG Management System.</p><p class="muted">Continue using ${module.source} for your existing records and workflows.</p>`;
+      panel.appendChild(card);
+    }
+  }
+  window.TicketingShell = { renderNavigation, setActive, renderInformation };
   if (document.querySelector('#confirm')) {
     setActive('mine', 'Ticket confirmation');
     // Read the existing session for presentation only; confirmation owns its SSO flow.

@@ -1,0 +1,133 @@
+LENOG Management System — CAPA Phase 2.3 development preparation
+
+STATE: DISCONNECTED. No OPS requests or live authentication tests have been made.
+The application installs no credential provider. Environment flags, a URL, an
+existing Management/Portal token, or OPS cookies cannot activate this adapter.
+Production and Replit deployment runtimes are blocked by the adapter configuration.
+No deployment settings, database connections, credentials or user grants changed.
+
+IMPLEMENTATION
+- GET/HEAD /api/capa/reports: bounded search, filters and pagination.
+- GET/HEAD /api/capa/reports/{id}: original integer OPS primary key; no query.
+- GET/HEAD /api/capa/dashboard: total/Open/Closed pagination totals from three
+  separate OPS list requests (pageSize=1). All must succeed. These requests are
+  not an atomic snapshot, and the UI explains potential differences in timing.
+- All other methods on this namespace return 405 after session authorization.
+- Existing Management sessions are required. Local roles never confer OPS rights.
+- Default response is 503 CAPA_NOT_CONNECTED, with no data and no zero counts.
+- CAPA Register includes read-only filters, pages and report detail. CAPA Dashboard
+  includes counts only after successful authorized reads. Explicit loading, empty,
+  denial and failure states replace stale results. No operational write controls.
+- Submit CAPA and Action Tracking remain Coming Soon. UAUC is unchanged.
+- No CAPA database, migration, import, persistent cache or background replication.
+
+CONTRACT
+Source: LENOG-CAPA-Read-Only-Handover.zip. All payload hashes verified before
+review. The schema and wire types were copied unchanged to src/integrations/capa/.
+OPS paths are fixed under /api/integrations/capa/v1/reports. Legacy OPS CRUD and
+/api/oebt/capa are never called. Browser requests go only to Management's origin.
+Records retain all 37 documented fields, nulls, original IDs/capaNo values, stored
+statuses and action ordering. Additional upstream report fields are not exposed.
+Legacy action JSON is preserved by the adapter and safely tolerated by the UI.
+Record timestamps are not audit history; recorded approval fields are not an
+authenticated sign-off. Attachments, discussion threads, approval progress and
+audit/activity history have no linked read API in this handover.
+
+SECURITY BOUNDARY
+Current OPS supports its own session cookie only. The proposed delegated-user
+credential flow is NOT implemented or verified in OPS or the identity provider.
+No cookie forwarding, static API token, shared service/admin account, client-role
+assertion, email-based identity linking or auto-provisioning is implemented here.
+
+createCapaAdapter accepts a trusted server-side credentialProvider seam for future
+approved development and isolated tests. Its verified metadata is an assertion
+from that future trusted provider, NOT cryptographic token verification by this
+adapter. Installing this provider requires separate implementation/review. It
+must verify token issuance/delegation and bind the Management issuer/subject and
+local account to the explicitly mapped OPS resource subject. It must honor logout,
+refresh, revocation and key rotation, and return only per-user read credentials.
+The adapter checks that binding, exact issuer/audience/client/read scope, not-before
+and expiry (maximum five minutes remaining), and never forwards incoming browser
+credentials. OPS must independently validate every resource token and check live
+approved-account/OEBT access on EVERY request, including existing view-only rules.
+OPS must reject these credentials on legacy write and unrelated endpoints, even
+for super admins. Management Admin status must not widen OPS permissions.
+
+Controls: HTTPS fixed approved origin/path; no user-controlled upstream URLs;
+no redirects; GET only; no cookies/Origin/browser headers sent to OPS; no shared
+response cache; private/no-store; max response 2 MiB; timeout <=10 seconds including
+credential acquisition, requests and response reading; at most two transient
+network/5xx retries with jitter inside that deadline. Denials are not retried.
+Errors never reflect upstream bodies/provider messages or credentials.
+OPS 401 is exposed locally as 403 CAPA_OPS_AUTH_REQUIRED so an expired OPS grant
+does not terminate a valid Ticketing login. Missing Management sessions remain 401.
+OPS 404 is an unavailable endpoint/report, not proof of an empty CAPA register.
+
+EXACT MISSING CONFIGURATION AND EVIDENCE
+integration/capa-development.example.json is disabled documentation and is NOT
+loaded automatically. No real settings or credentials have been applied.
+
+Before any approved activation, confirm:
+1. OPS development Replit, source version and HTTPS origin; evidence that its
+   database contains only approved isolated development data. Manual verification
+   of the empty published OPS UI does not establish this development provenance.
+2. OPS-side development availability: NODE_ENV=development and
+   OPS_CAPA_READ_API_ENABLED=true in that isolated OPS environment. Do not change
+   production NODE_ENV or use the legacy endpoint to bypass availability gates.
+3. Provider-supported user delegation/resource-token issuance and the separate
+   Management confidential-client registration. Do not reuse OPS client secrets
+   or alter the existing Ticketing login registration without separate approval.
+4. Exact values for:
+   LENOG_OPS_CAPA_BASE_URL          verified origin + /api/integrations/capa/v1
+   LENOG_OPS_CAPA_APPROVED_ORIGIN   independently approved OPS HTTPS origin
+   LENOG_CAPA_OIDC_ISSUER          exact issuer, preserving trailing slash if any
+   LENOG_CAPA_CLIENT_ID            approved Management confidential client
+   LENOG_CAPA_REDIRECT_URI         approved integration callback (not implemented)
+   LENOG_CAPA_RESOURCE_AUDIENCE    agreed OPS CAPA resource audience
+   LENOG_CAPA_READ_SCOPE           agreed read-only scope (name not yet verified)
+   LENOG_CAPA_CLIENT_AUTH_METHOD   provider-supported confidential client method
+   LENOG_CAPA_CREDENTIAL_REFERENCE backend secret-manager reference, not a token
+   Private key/client secret must be provided separately through backend Secrets.
+5. Trusted identity mapping, token lifetime <=5 minutes, refresh/logout/revocation,
+   provider disable behavior, discovery/keys and rotation; no guessed subjects.
+6. Approved OPS delegated-token validator, live OEBT permission enforcement,
+   namespace restriction, negative tests, and reviewed Management provider code.
+7. Explicit user/system-owner approval before installing the provider or setting
+   any enable/verification flags. Future approved development settings would be:
+   LENOG_CAPA_ENABLED=true
+   LENOG_CAPA_DEVELOPMENT_VERIFIED=true
+   LENOG_CAPA_AUTHORIZATION_VERIFIED=true
+   LENOG_CAPA_ACTIVATION_APPROVED=true
+   LENOG_CAPA_AUTH_MODE=delegated_user
+   LENOG_CAPA_PERSISTENT_CACHE_ENABLED=false
+   NODE_ENV=development and no active Replit deployment marker.
+   These flags record decisions; they do not prove verification or install auth.
+8. Isolated end-to-end tests: reader/view-only access; unauthorized/unlinked/admin
+   denial; wrong issuer/audience/scope/client/subject and expired tokens; immediate
+   OEBT revocation; all writes rejected; no tokens in browser/logs/cache; original
+   OPS and Management regressions. No live results are claimed by fixture tests.
+
+TEST DATA AND ROLLBACK
+Only test/fixtures/capa contains the handover's synthetic record examples.
+Application code never loads those fixtures. Browser tests intercept local reads;
+adapter tests use an injected synthetic credential provider and fake OPS transport.
+Route/record tests use temporary databases. No real CAPA data was imported.
+To keep access disabled, leave the provider uninstalled and flags unset/false.
+Any later approved disable/revocation must require no CAPA record deletion and
+must not affect the original OPS module. Publication remains separately gated.
+
+LOCAL VERIFICATION RESULTS
+- Full isolated npm test suite: 90 passed, 0 failed, 0 skipped.
+- Final affected CAPA adapter/routes/browser checks: 13 passed, 0 failed, 0 skipped.
+- Coverage includes default-off and production guards, no installed provider,
+  session authentication, individual binding, synthetic OPS live permission
+  denial/revocation, rejected writes, query/ID validation, timeouts/retries,
+  invalid/oversized responses, legacy action content, empty/disconnected/error
+  states, safe rendering, stale-response suppression and responsive themes.
+- Existing Ticketing workflows, attachments, records, role restrictions, SSO,
+  sessions, retention and PostgreSQL persistence regressions also passed.
+- Protected configuration/authentication/database/workflow files match the
+  checksums captured at the start of Phase 2.3. Handover schema/types are unchanged.
+- These are isolated fixture tests, not evidence of live delegated OPS access.
+- Logs: generated-artifacts/capa-phase2-3/full-regression-tests.tap and
+  generated-artifacts/capa-phase2-3/focused-capa-tests.tap.

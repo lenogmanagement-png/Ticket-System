@@ -1,0 +1,188 @@
+TAP version 13
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 1 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 43.070285
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 1.436441
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 3 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.979258
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 4 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 1.88466
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 5 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 1.958771
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 6 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 2.856959
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 7 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.524553
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 8 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 5.468445
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 9 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 2.062452
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 10 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 28.952564
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 11 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 7.374115
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 12 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.510789
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 13 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 4.60384
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 14 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 2.490566
+  ...
+# Subtest: Preview: same Developer Admin credentials survive logout, expiry, workflow restart and password recovery
+ok 15 - Preview: same Developer Admin credentials survive logout, expiry, workflow restart and password recovery
+  ---
+  duration_ms: 14201.517962
+  ...
+# Subtest: development account uses bcrypt, preserves roles, and password setup is consumed once and revokes sessions
+ok 16 - development account uses bcrypt, preserves roles, and password setup is consumed once and revokes sessions
+  ---
+  duration_ms: 2095.545189
+  ...
+# Subtest: existing development email is never overwritten and a changed account cannot consume setup
+ok 17 - existing development email is never overwritten and a changed account cannot consume setup
+  ---
+  duration_ms: 1855.287177
+  ...
+# Subtest: development account operations refuse production runtimes and linked database paths
+ok 18 - development account operations refuse production runtimes and linked database paths
+  ---
+  duration_ms: 36.835415
+  ...
+# Subtest: password setup rejects short and bcrypt-truncated passwords without consuming setup
+ok 19 - password setup rejects short and bcrypt-truncated passwords without consuming setup
+  ---
+  duration_ms: 539.508864
+  ...
+# Subtest: owner reset works after setup, preserves the identity and other sessions, and rejects unsafe operations
+ok 20 - owner reset works after setup, preserves the identity and other sessions, and rejects unsafe operations
+  ---
+  duration_ms: 4741.901455
+  ...
+# Subtest: reset can recover unused setup without recreating the account
+ok 21 - reset can recover unused setup without recreating the account
+  ---
+  duration_ms: 1149.196516
+  ...
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 22 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 6.947089
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 23 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 0.870534
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 24 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 10550.620341
+  ...
+# Subtest: staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+ok 25 - staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+  ---
+  duration_ms: 2141.406616
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 26 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 3439.778535
+  ...
+# (node:2802) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 27 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 2446.98532
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 28 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 1109.567469
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 29 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1312.621575
+  ...
+# Continuity browser elapsed 6s; documents=0
+# {"elapsedSeconds":6.547,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 30 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 11767.011944
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 31 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2880.318214
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 32 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 1668.639062
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 33 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 715.460943
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 34 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 733.315061
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 35 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 2.634795
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25658.817691

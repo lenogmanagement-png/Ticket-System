@@ -21,7 +21,7 @@ function report(_req, res, error, html = false) {
     </head><body><main class="auth-wrap"><section class="card auth-card">
     <h1>Switch System</h1><p role="alert">${escape(message)}</p>
     ${selectorUrl ? `<p><a class="btn primary" href="${escape(selectorUrl)}">Open LOS system selector</a></p>` : ''}
-    <p><a href="/">Back to Ticketing System</a></p><a href="/api/auth/lenog/home">Home — Your Systems</a>
+    <p><a href="/">Back to LENOG Management System</a></p><a href="/api/auth/lenog/home">Home — Your Systems</a>
     </section></main></body></html>`);
 }
 router.get('/systems', async (req, res) => {

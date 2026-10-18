@@ -72,7 +72,7 @@ async function load() {
     if (res.status >= 500 && lastTicket) return;
     lastTicket = null;
     box.innerHTML = `<p class="error">${esc(data.error || 'Could not load ticket.')}</p>
-      <p><a href="/">Go to the ticketing system</a></p>`;
+      <p><a href="/">Go to LENOG Management System</a></p>`;
     return;
   }
   const snapshot = JSON.stringify(data.ticket);

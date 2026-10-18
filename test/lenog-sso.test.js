@@ -551,6 +551,6 @@ test(`published callback canonicalizes and provisions an ordinary user in ${scen
   assert.equal((await request('/api/users', { cookie })).status, 403);
   const landing = await request('/?view=dashboard', { cookie });
   assert.equal(landing.status, 200);
-  assert.match(await landing.text(), /LENOG Ticketing System/);
+  assert.match(await landing.text(), /LENOG Management System/);
 });
 }

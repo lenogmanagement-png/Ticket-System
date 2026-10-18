@@ -1,0 +1,18 @@
+{
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "pageSize": 25,
+    "total": 0,
+    "totalPages": 0
+  },
+  "capabilities": {
+    "approvalProgress": "not_tracked",
+    "approvalFields": "recorded_report_fields_only",
+    "attachments": "not_linked_to_capa",
+    "commentThreads": "not_tracked",
+    "comments": "approverComments_field_only",
+    "activityHistory": "not_tracked",
+    "auditHistory": "not_tracked"
+  }
+}

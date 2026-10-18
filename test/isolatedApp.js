@@ -7,14 +7,14 @@ import { once } from 'node:events';
 import { isolatedTestEnvironment } from './isolatedEnvironment.js';
 import { freePort } from './mockLenog.js';
 
-export async function isolatedApp(t) {
+export async function isolatedApp(t, { developmentPreview = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'los-audit-app-'));
   for (const file of ['src', 'public', 'server.js', 'package.json']) {
     cpSync(new URL(`../${file}`, import.meta.url), join(root, file), { recursive: true });
   }
   symlinkSync(new URL('../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
   // Explicitly override even when this helper is invoked outside npm test.
-  const settings = { NODE_ENV: 'test', REPLIT_DEPLOYMENT: '0', DATABASE_PATH: join(root, 'data/ticketing.db') };
+  const settings = { NODE_ENV: 'test', REPLIT_DEPLOYMENT: '0', DATABASE_PATH: join(root, developmentPreview ? 'data/development/ticketing.db' : 'data/ticketing.db') };
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   let db;
   try {

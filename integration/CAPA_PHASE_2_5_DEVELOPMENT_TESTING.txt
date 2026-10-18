@@ -1,0 +1,99 @@
+CAPA Phase 2.5 — Option B: isolated Development Preview simulation
+
+STATUS
+The existing adapter, API contract, Register and Dashboard are reused. This phase
+adds only a development simulator and scenario controls. The secure bridge design
+is approved per the user; real OPS connectivity is still DISABLED. Simulation is
+not evidence that real OPS identity, authorization or data isolation is verified.
+
+HOW TO TEST IN DEVELOPMENT PREVIEW
+1. Stop the current development command before starting another on the same port.
+2. Run: npm run dev:capa
+   This is the existing development launcher with --capa-simulator. It retains
+   the existing isolated Ticketing database and session key and does not seed,
+   recreate, approve or change any accounts. No new credentials are required.
+3. Open Development Preview and sign in normally using existing access. If LOS
+   development registration is unavailable, the existing staff recovery entrance
+   remains /?login=admin and uses your existing staff credentials unchanged.
+4. Open CAPA Management > CAPA Register or CAPA Dashboard. A persistent banner
+   must read: TEST DATA — Simulated OPS CAPA API.
+5. Register: 60 fictional records, references TEST-CAPA-0001 through 0060,
+   synthetic IDs 900001 through 900060, 25 records per page (25/25/10). Verify
+   exact reference numbers, original Open/Closed wire statuses, labeled fictional
+   responsible parties, search, status/type/party/date filters and report details.
+   Report details include corrective/preventive actions and legacy date text.
+6. Dashboard: TEST DATA totals are 60 Total, 40 Open, 20 Closed. These are not
+   actual OPS counts. The manually verified empty published OPS module is not
+   read or represented by these fixtures.
+7. Use Test scenario on either CAPA screen:
+   Normal — returns the deterministic 60-report dataset.
+   Empty register — returns no reports and explicit zero test counts.
+   OPS authentication rejected — simulates an OPS 401, mapped to CAPA's local
+     authorization error; your valid Management login remains unchanged.
+   OPS permission denied — simulates OPS OEBT access denial without changing roles.
+   API unavailable — simulates 503; no previous reports or counts remain visible.
+   Transient failure then recovery — first attempt fails, the adapter retries,
+     and the normal test response returns. Switching back to Normal also recovers.
+   Scenario selection lasts only in the current mounted view. No scenario or CAPA
+   report is saved in cookies, browser storage or a database.
+8. Check desktop/mobile and light/dark themes. Submit CAPA and operational Action
+   Tracking remain Coming Soon. No edit, create, approve, delete or upload exists.
+9. Stop the simulator and run npm run dev for the normal disconnected preview.
+   If you explicitly set DEV_CAPA_SIMULATOR=1 in development, unset it as well.
+   Restarting preserves the existing development session key and Ticketing rows.
+
+DEFAULTS AND SAFEGUARDS
+- Normal development and publishing commands remain unchanged. No Replit
+  deployment configuration, real credentials, production settings or grants are
+  altered. npm run dev:capa is an explicit development-only opt-in command.
+- Activation requires NODE_ENV=development, a non-deployment runtime, the isolated
+  Development Preview marker, an explicit simulator marker, SQLite runtime mode,
+  and the exact existing data/development/ticketing.db under this project root.
+  Symlinked storage and PostgreSQL/database URLs are rejected for simulation.
+- Real LENOG_CAPA_ENABLED=true or an OPS base URL cannot coexist with simulation.
+  The normal development launcher strips inherited real OPS connection settings.
+- Production, deployment, non-preview, wrong-database and missing-opt-in cases
+  cannot load or expose simulated records and remain disconnected. The simulator
+  factory repeats these checks even when called directly by trusted server code.
+- Synthetic records are generated in memory from the existing 37-field schema.
+  They are not inserted into Ticketing, OPS, a new CAPA database, or a file store.
+- The fake transport returns Response objects directly. It never calls fetch,
+  resolves an OPS host, opens an OPS socket, or reads an OPS database. Its only
+  nominal address is a non-routable .invalid simulator origin, not a live endpoint.
+- The existing adapter still performs query/ID validation, per-request credential
+  binding, response checks, deadlines and retries. Simulator-only credentials and
+  subjects are fictional and never use Portal/OPS cookies or actual resource tokens.
+- Existing Management authentication and active-account checks run before reads.
+  Simulation does not confer any OPS permission. Scenario headers are accepted
+  only in guarded simulation; they cannot enable it in the normal application.
+- Every simulator success/error response includes TEST DATA metadata and an
+  X-LENOG-CAPA-Mode: simulation header. Browser views keep the TEST DATA banner
+  visible during scenario changes, loading, empty results, failures and recovery.
+  References and responsible/action text are independently marked as test data.
+- Fixtures are not public static assets. All CAPA mutations remain rejected.
+- Automated tests use disposable application copies, users, session cookies and
+  SQLite databases only. They never connect to actual OPS or change real records.
+
+STILL BLOCKED
+Real OPS reads remain blocked pending verification of the target project and
+database identity, development isolation/data ownership, live bridge implementation
+and user-bound resource-token enforcement, and deployment/activation approval.
+The approved design does not supply verified issuer/audience/client/scope values,
+identity mappings, secret references, refresh/revocation or key-rotation evidence.
+The simulator proves application behavior under synthetic conditions only.
+External writes and attachment/history/approval-progress integration remain out
+of scope. No original OPS or HSE functionality is modified. Nothing is published.
+
+VERIFICATION RESULTS
+Full isolated regression suite: 96 passed, 0 failed, 0 skipped.
+Focused simulator/adapter/routes/browser/launcher checks: 21 passed, 0 failed,
+0 skipped. Coverage includes 60 labeled in-memory reports, 60/40/20 statistics,
+search, filters, pagination, action details, empty results, auth/permission denial,
+outages and retries, production/deployment guards, real Management account
+checks, zero-network transport, rejected writes and default-off restart behavior.
+Existing Ticketing workflows, attachments, history, permissions, SSO, sessions,
+retention, responsive themes and PostgreSQL persistence regressions passed.
+Protected production configuration, lockfile, authentication, database, session
+and Ticketing workflow sources match their Phase 2.5 start checksums.
+Logs and clearly labeled screenshots: generated-artifacts/capa-phase2-5/.
+No actual OPS connection or real cross-system authorization was tested.

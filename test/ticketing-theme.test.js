@@ -52,6 +52,8 @@ test('Ticketing themes cover all pages, persist across reloads/tabs, preserve fo
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   const navigate = async view => {
     if (await page.locator('#sidebar-toggle').isVisible()) await page.locator('#sidebar-toggle').click();
+    const group = page.locator('.module-group').filter({ has: page.locator(`[data-view="${view}"]`) });
+    if (await group.count() && !await group.evaluate(node => node.open)) await group.locator('summary').click();
     await page.locator(`#nav [data-view="${view}"]`).click();
     if (view === 'dashboard') await page.locator('#completed-log tbody tr').first().waitFor();
     if (view === 'tickets' || view === 'mine') await page.locator('.ticket').first().waitFor();
@@ -62,7 +64,7 @@ test('Ticketing themes cover all pages, persist across reloads/tabs, preserve fo
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
     for (const width of [1440, 900, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const view of ['dashboard', 'tickets', 'submit', 'mine', 'users']) {
+      for (const view of ['dashboard', 'tickets', 'submit', 'mine', 'users', 'main', 'capa-dashboard', 'uauc-submit']) {
         await navigate(view);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${theme}/${view}/${width} overflow`);
@@ -97,18 +99,18 @@ test('Ticketing themes cover all pages, persist across reloads/tabs, preserve fo
   assert.equal(await confirmation.locator('#theme-toggle').isVisible(), false);
   await confirmation.emulateMedia({ media: 'screen' });
   assert.equal(await confirmation.locator('html').getAttribute('data-theme'), 'dark');
-  mkdirSync('generated-artifacts/ticketing-ui-refinement', { recursive: true });
+  mkdirSync('generated-artifacts/management-phase1', { recursive: true });
   await page.goto(`${app.origin}/?view=dashboard`);
   await page.locator('#completed-log tbody tr').first().waitFor();
-  await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/desktop-dark.png', fullPage: true });
+  await page.screenshot({ path: 'generated-artifacts/management-phase1/desktop-dark.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile-dark.png', fullPage: true });
+  await page.screenshot({ path: 'generated-artifacts/management-phase1/mobile-dark.png', fullPage: true });
   await page.locator('#sidebar-toggle').click();
-  await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile-navigation-dark.png' });
+  await page.screenshot({ path: 'generated-artifacts/management-phase1/mobile-navigation-dark.png' });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Switch to Light Theme', exact: true }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/desktop-light.png', fullPage: true });
+  await page.screenshot({ path: 'generated-artifacts/management-phase1/desktop-light.png', fullPage: true });
   assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n, 5);
   assert.deepEqual(mutations, []);
   assert.deepEqual(errors, []);

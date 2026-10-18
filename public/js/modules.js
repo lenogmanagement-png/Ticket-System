@@ -1,0 +1,30 @@
+// Frontend navigation only. Each future module adds its views here.
+(() => {
+  const modules = [
+    { id: 'ticketing', label: 'Ticketing Management', icon: 'tickets', available: true, views: [
+      { id: 'dashboard', label: 'Ticket Dashboard', icon: 'dashboard' },
+      { id: 'tickets', label: 'All Tickets', icon: 'tickets', roles: ['personnel', 'admin'] },
+      { id: 'submit', label: 'Submit a Ticket', icon: 'submit' },
+      { id: 'mine', label: 'My Requests', icon: 'mine' },
+      { id: 'users', label: 'Manage Users', icon: 'users', roles: ['admin'] },
+    ] },
+    { id: 'capa', label: 'CAPA Management', icon: 'capa', source: 'LENOG Operation System (OPS)', views: [
+      { id: 'capa-dashboard', label: 'CAPA Dashboard', icon: 'dashboard' },
+      { id: 'capa-register', label: 'CAPA Register', icon: 'mine' },
+      { id: 'capa-submit', label: 'Submit CAPA', icon: 'submit' },
+      { id: 'capa-actions', label: 'Action Tracking', icon: 'tracking' },
+    ] },
+    { id: 'uauc', label: 'UAUC Management', icon: 'uauc', source: 'LENOG HSE Management System', views: [
+      { id: 'uauc-dashboard', label: 'UAUC Dashboard', icon: 'dashboard' },
+      { id: 'uauc-register', label: 'UAUC Register', icon: 'mine' },
+      { id: 'uauc-submit', label: 'Submit Observation', icon: 'submit' },
+      { id: 'uauc-actions', label: 'Action Tracking', icon: 'tracking' },
+    ] },
+  ];
+  const main = { id: 'main', label: 'Main Dashboard', icon: 'dashboard' };
+  const visible = (view, role) => !view.roles || view.roles.includes(role);
+  const viewsFor = role => [main, ...modules.flatMap(module => module.views.filter(view => visible(view, role)))];
+  const moduleFor = view => modules.find(module => module.views.some(item => item.id === view));
+  const viewFor = view => [main, ...modules.flatMap(module => module.views)].find(item => item.id === view);
+  window.LENOGModules = { modules, main, visible, viewsFor, moduleFor, viewFor };
+})();

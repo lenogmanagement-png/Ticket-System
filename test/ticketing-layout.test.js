@@ -8,16 +8,17 @@ import { issueFixtureSession } from './fixtureSession.js';
 
 const executable = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout?.trim();
 test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages',
-  { timeout: 60000, skip: executable && existsSync(executable) ? false : 'Chromium is required' }, async t => {
+  { timeout: 180000, skip: executable && existsSync(executable) ? false : 'Chromium is required' }, async t => {
   const app = await isolatedApp(t);
   await app.start();
   const browser = await chromium.launch({ executablePath: executable, headless: true, args: ['--no-sandbox'] });
   t.after(() => browser.close());
   const errors = [];
+  const preparedViews = ['capa-dashboard', 'capa-register', 'capa-submit', 'capa-actions', 'uauc-dashboard', 'uauc-register', 'uauc-submit', 'uauc-actions'];
   const expected = {
-    user: ['dashboard', 'submit', 'mine'],
-    personnel: ['dashboard', 'tickets', 'submit', 'mine'],
-    admin: ['dashboard', 'tickets', 'submit', 'mine', 'users'],
+    user: ['main', 'dashboard', 'submit', 'mine', ...preparedViews],
+    personnel: ['main', 'dashboard', 'tickets', 'submit', 'mine', ...preparedViews],
+    admin: ['main', 'dashboard', 'tickets', 'submit', 'mine', 'users', ...preparedViews],
   };
   for (const role of ['admin', 'personnel', 'user']) {
     const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)')
@@ -33,7 +34,7 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.goto(app.origin);
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
-    assert.equal(await page.locator('.brand-copy strong').textContent(), 'LENOG Ticketing System');
+    assert.equal(await page.locator('.brand-copy strong').textContent(), 'LENOG Management System');
     assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
     assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
     assert.equal(await page.locator('.logo-tile img').evaluate(img => img.complete && img.naturalWidth > 0), true);
@@ -44,12 +45,21 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
           await page.locator('#sidebar-toggle').click();
           assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'true');
         }
+        const group = page.locator('.module-group').filter({ has: page.locator(`[data-view="${view}"]`) });
+        if (await group.count() && !await group.evaluate(node => node.open)) await group.locator('summary').click();
         await page.locator(`#nav [data-view="${view}"]`).click();
         assert.equal(await page.locator(`#nav [data-view="${view}"]`).getAttribute('aria-current'), 'page');
         if (view === 'tickets' || view === 'mine') await page.locator('.ticket').first().waitFor();
         if (view === 'dashboard') await page.locator('#completed-log tbody tr').first().waitFor();
-        const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users' }[view];
+        const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users' }[view] || 'information';
         assert.equal(await page.locator(`#${panel}-view`).isVisible(), true);
+        if (preparedViews.includes(view)) {
+          if (['capa-register', 'capa-dashboard'].includes(view)) {
+            await page.locator('[data-state="not-connected"]').waitFor();
+            assert.match(await page.locator('#information-view').innerText(), /OPS CAPA Integration Not Connected/);
+          } else assert.match(await page.locator('#information-view').innerText(), /Coming Soon/);
+          assert.equal(await page.locator('#information-view input:visible, #information-view form:visible, #information-view textarea:visible').count(), 0);
+        }
         const bounds = await page.locator(`#${panel}-view`).boundingBox();
         assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1, `${role}/${view} bounds at ${width}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${role}/${view} overflow at ${width}`);
@@ -71,12 +81,17 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
     assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 80);
-    await page.locator('#nav [data-view="dashboard"]').click();
     await page.reload();
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
     await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
     assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 240);
+    // A collapsed module icon opens its section and restores the full sidebar.
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+    await page.locator('[data-module="ticketing"] summary').click();
+    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('[data-module="ticketing"]').evaluate(node => node.open), true);
+    await page.locator('#nav [data-view="dashboard"]').click();
     // Confirmation page uses the same role-aware shell, deep links and print layout.
     await page.goto(`${app.origin}/submitted.html?id=${ticketId}`);
     await page.locator('#nav .nav-link').first().waitFor();
@@ -93,13 +108,13 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     if (role === 'admin') {
       await page.goto(`${app.origin}/?view=dashboard`);
       await page.locator('#dashboard-view:not(.hidden)').waitFor();
-      mkdirSync('generated-artifacts/ticketing-ui-refinement', { recursive: true });
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile.png', fullPage: true });
+      mkdirSync('generated-artifacts/management-phase1', { recursive: true });
+      await page.screenshot({ path: 'generated-artifacts/management-phase1/mobile.png', fullPage: true });
       await page.locator('#sidebar-toggle').click();
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/mobile-navigation.png', fullPage: true });
+      await page.screenshot({ path: 'generated-artifacts/management-phase1/mobile-navigation.png', fullPage: true });
       await page.keyboard.press('Escape');
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.screenshot({ path: 'generated-artifacts/ticketing-ui-refinement/desktop.png', fullPage: true });
+      await page.screenshot({ path: 'generated-artifacts/management-phase1/desktop.png', fullPage: true });
     }
   }
   assert.deepEqual(errors, []);
