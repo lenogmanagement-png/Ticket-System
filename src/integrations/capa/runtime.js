@@ -7,6 +7,10 @@ export function capaSimulationPermitted({ env, root, database }) {
       || env.TICKETING_DEV_PREVIEW !== '1' || env.TICKETING_DEV_CAPA_SIMULATOR !== '1'
       || env.DATABASE_BACKEND !== 'sqlite' || database?.kind !== 'sqlite' || database?.storageMode !== 'sqlite'
       || env.DATABASE_URL || env.LENOG_DATABASE_URL || env.LENOG_CAPA_ENABLED === 'true' || env.LENOG_OPS_CAPA_BASE_URL) return false;
+  // Release packaging removes both modules. Flags cannot restore missing code;
+  // fail closed rather than attempting a development import in a release copy.
+  if (!existsSync(resolve(root, 'src/integrations/capa/development/simulator.js'))
+      || !existsSync(resolve(root, 'src/integrations/capa/development/fixtures.js'))) return false;
   try {
     const expected = resolve(root, 'data/development/ticketing.db');
     if (env.DATABASE_PATH !== expected || realpathSync(expected) !== expected || !lstatSync(expected).isFile()) return false;

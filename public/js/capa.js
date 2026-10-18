@@ -1,6 +1,9 @@
 // Read-only CAPA presentation. Responses are never persisted in browser storage.
 (() => {
   let mounted = null;
+  // Retain navigation controls in this document only, never CAPA responses.
+  const viewState = new Map();
+  let ownerId = null;
   const supports = view => ['capa-register', 'capa-dashboard'].includes(view);
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
@@ -30,7 +33,15 @@
   const actionLabels = { action: 'Action', byWhom: 'Responsible party', byDate: 'Target date', specific: 'Specific', measurable: 'Measurable',
     achievable: 'Achievable', relevant: 'Relevant', timeBound: 'Time bound' };
   function unmount() {
-    if (mounted) { mounted.controller?.abort(); mounted.body.replaceChildren(); mounted = null; }
+    if (mounted) {
+      viewState.set(mounted.view, {
+        query: mounted.query.toString(), scenario: mounted.scenario, detailId: mounted.detailId,
+        fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
+        scroll: [scrollX, scrollY],
+        tables: [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]),
+      });
+      mounted.controller?.abort(); mounted.body.replaceChildren(); mounted = null;
+    }
   }
   function showSimulation(screen, info) {
     if (info?.mode !== 'simulation') {
@@ -194,11 +205,11 @@
     card.append(dl, node('p', 'Approval fields are recorded report information and do not establish authenticated approval or workflow progress. Linked attachments, discussions, and audit history are unavailable.', 'muted'));
     screen.body.append(card);
   }
-  async function load(screen) {
+  async function load(screen, { background = false } = {}) {
     if (mounted !== screen || !screen.isCurrent()) return;
     screen.controller?.abort();
     const controller = new AbortController(); screen.controller = controller;
-    state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
+    if (!background) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
     try {
       const path = screen.view === 'capa-dashboard' ? '/capa/dashboard'
         : screen.detailId ? `/capa/reports/${screen.detailId}` : `/capa/reports?${screen.query}`;
@@ -207,32 +218,58 @@
       if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
       if (window.TicketContinuity.paused) { suspend(); return; }
       showSimulation(screen, result.integration);
-      if (screen.view === 'capa-dashboard') dashboard(screen, result);
-      else if (screen.detailId) detail(screen, result);
-      else register(screen, result);
+      // Retrieval timestamps change on every poll; only redraw changed content.
+      const snapshot = JSON.stringify([result.data, result.counts, result.pagination, result.integration]);
+      if (!background || screen.snapshot !== snapshot || !['ready', 'empty'].includes(screen.body.dataset.state)) {
+        window.TicketContinuity.stable(() => {
+          if (screen.view === 'capa-dashboard') dashboard(screen, result);
+          else if (screen.detailId) detail(screen, result);
+          else register(screen, result);
+        });
+        screen.snapshot = snapshot;
+      }
       screen.body.setAttribute('aria-busy', 'false');
+      if (screen.restoreScroll) {
+        screen.body.querySelectorAll('.table-wrap').forEach((table, index) => {
+          const [left, top] = screen.restoreTables?.[index] || [0, 0];
+          table.scrollLeft = left; table.scrollTop = top;
+        });
+        window.scrollTo(...screen.restoreScroll); screen.restoreScroll = null; screen.restoreTables = null;
+      }
     } catch (error) {
       if (mounted !== screen || screen.controller !== controller || error.name === 'AbortError' || !screen.isCurrent()) return;
       showSimulation(screen, error.integration);
       failure(screen, error);
     } finally { if (screen.controller === controller) screen.controller = null; }
   }
-  function mount(panel, { view, api, isCurrent }) {
+  function mount(panel, { view, api, isCurrent, userId }) {
     unmount(); panel.replaceChildren();
-    const screen = { view, api, isCurrent, body: node('div'), testControls: node('div'), scenario: 'normal', query: new URLSearchParams({ page: '1', pageSize: '25' }) };
+    if (ownerId !== userId) { viewState.clear(); ownerId = userId; }
+    const saved = viewState.get(view);
+    const screen = { view, api, isCurrent, body: node('div'), testControls: node('div'),
+      scenario: saved?.scenario || 'normal', query: new URLSearchParams(saved?.query || { page: '1', pageSize: '25' }),
+      detailId: saved?.detailId, restoreScroll: saved?.scroll, restoreTables: saved?.tables };
+    // A saved scenario must also be sent on the first request after navigation.
+    screen.simulation = screen.scenario !== 'normal';
     mounted = screen;
     const heading = node('section', undefined, 'card list-header');
     heading.append(node('h1', view === 'capa-dashboard' ? 'CAPA Dashboard' : 'CAPA Register'), button('Refresh CAPA', () => load(screen)));
     panel.append(heading, screen.testControls);
-    if (view === 'capa-register') { screen.filters = filters(screen); panel.append(screen.filters); }
+    if (view === 'capa-register') {
+      screen.filters = filters(screen);
+      for (const [name, value] of saved?.fields || []) screen.filters.querySelector(`[name="${name}"]`).value = value;
+      panel.append(screen.filters);
+    }
     panel.append(screen.body);
     load(screen);
   }
   function suspend() {
     if (!mounted) return;
     mounted.controller?.abort(); mounted.controller = null;
+    mounted.restoreScroll ||= [scrollX, scrollY];
+    mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);
     state(mounted, 'unauthorized', 'OPS CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
   }
-  function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) load(mounted); }
+  function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) load(mounted, { background: true }); }
   window.CapaViews = { supports, mount, unmount, suspend, refresh };
 })();

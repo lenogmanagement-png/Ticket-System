@@ -34,16 +34,20 @@
       // Capture immediately before committing a response, so a user who scrolled
       // while the request was pending keeps their latest reading position.
       const x = scrollX, y = scrollY;
-      const anchor = [...document.querySelectorAll('[data-ticket-id]')].find(node => {
+      const anchor = [...document.querySelectorAll('[data-ticket-id], [data-capa-id]')].find(node => {
         const rect = node.getBoundingClientRect();
         return rect.bottom > 0 && rect.top < innerHeight;
       });
       const top = anchor?.getBoundingClientRect().top;
-      const id = anchor?.dataset.ticketId;
-      const tables = [...document.querySelectorAll('.table-wrap')].map(node => [node, node.scrollLeft, node.scrollTop]);
+      const key = anchor?.hasAttribute('data-ticket-id') ? 'data-ticket-id' : 'data-capa-id';
+      const id = anchor?.getAttribute(key);
+      const tables = [...document.querySelectorAll('.table-wrap')].map(node => [node.scrollLeft, node.scrollTop]);
       try { update(); } finally {
-        tables.forEach(([node, left, tableTop]) => { node.scrollLeft = left; node.scrollTop = tableTop; });
-        const next = id && document.querySelector(`[data-ticket-id="${id}"]`);
+        document.querySelectorAll('.table-wrap').forEach((node, index) => {
+          const [left, tableTop] = tables[index] || [0, 0];
+          node.scrollLeft = left; node.scrollTop = tableTop;
+        });
+        const next = id && document.querySelector(`[${key}="${id}"]`);
         if (next) window.scrollBy(0, next.getBoundingClientRect().top - top);
         else window.scrollTo(x, y);
       }

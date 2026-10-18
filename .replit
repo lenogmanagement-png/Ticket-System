@@ -57,4 +57,3 @@ channel = "stable-25_05"
 [userenv.shared]
 DEV_SSO_ISSUER = "https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api"
 DEV_SSO_CLIENT_ID = "sys_A3JYLyqnJpSIqJ4a"
-DEV_SSO_CLIENT_SECRET = "StrgxP25eH6q2N3ZuKruDf581yG9TT9Nmp9KzCz453o"

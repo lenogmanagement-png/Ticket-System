@@ -1,0 +1,65 @@
+CAPA Phase 2.7 — local authentication bridge preparation
+
+SCOPE
+Fixture-only implementation of the approved per-user OPS-session bridge boundary.
+test/capaSessionBridgeFixture.js supplies a synthetic credential provider and an
+in-memory OPS resource validator to the existing CAPA adapter. The resource reuses
+the existing simulator's 60 TEST DATA reports, queries, details and counts.
+No application runtime imports or installs this helper. It requires a temporary
+isolated Development Preview database; it refuses this workspace and production.
+The running Preview, original simulator and all existing configuration are unchanged.
+
+LOCAL AUTHENTICATION MODEL
+Management issuer/subject/local account and a distinct fictional OPS subject must
+be explicitly mapped to active server-side fixture sessions. No email linking,
+Management Admin fallback, browser cookie forwarding or service account is used.
+Opaque TEST DATA read credentials last at most 60 seconds and cannot outlive either
+session. New reads obtain new credentials. The fixture resource independently
+rechecks session validity, explicit mapping, OPS account approval and CAPA/OEBT
+read permission on every request. Logout, expiry, revocation and relinking deny
+old credentials. Only the approved GET report namespace returns data.
+These opaque credentials are in-memory test objects, not Replit External Access
+Tokens, real OPS sessions, signed production tokens or evidence of live delegation.
+
+SAFEGUARDS
+No fetch or socket is used by the fixture provider/resource transport. Its nominal
+host ends in .invalid. HTTP route tests use loopback only and disposable fixture
+sessions. No real OPS/HSE/LOS/production connection is attempted. Runtime auth,
+routes, adapter, simulator, deployment settings, databases and credentials are not
+modified. Integration labels remain TEST DATA. Credential material is never added
+to browser responses, logs or persistent storage.
+
+STILL BLOCKED
+- Last live check found LOS development discovery behind a Replit hosting gate
+  from Management. This phase makes no external requests and does not retest or
+  bypass that gate; server-to-server OIDC access remains unverified.
+- Verified OPS development project/database provenance and isolated ownership.
+- Agreed live session bridge mechanism, provider-supported delegation/issuance,
+  separate client registration and exact issuer/audience/client/scope/callback.
+- OPS-side implementation/review: trusted identity mapping, independent credential
+  validation, namespace restriction and live approved-account/OEBT authorization.
+- Real logout/revocation, expiry/renewal, signing-key rotation and end-to-end tests.
+- Separate approval before installing any live provider or enabling connectivity.
+No production access, credential changes, sharing changes or publishing is allowed.
+
+OUTSTANDING DEVELOPMENT CREDENTIAL REQUIREMENT
+DEV_SSO_CLIENT_SECRET remains unchanged in Secrets and its existing plaintext
+configuration. Its previously committed value requires separately approved rotation
+by the LOS development OIDC registration owner. After authentication and safe
+replacement are verified, update the development Secret and remove only its
+duplicate plaintext assignment. Do not change production SSO_CLIENT_SECRET,
+rewrite history or claim that moving the value revokes historical copies.
+
+VERIFICATION
+Run the focused fixture bridge test with the existing isolated test launcher:
+  npm test -- test/capa-session-bridge.test.js
+Adapter, route, simulator, browser continuity and session regressions are run
+separately. Local test success does not establish live OPS or LOS authentication.
+
+Final focused regression result: 34 passed, 0 failed, 0 skipped (7 new bridge
+tests plus existing adapter/routes/simulator/Preview/session continuity checks).
+Evidence: /tmp/phase27-regression-tests.tap.
+All 316 existing tracked files matched their pre-phase contents after restoring
+two generated test screenshots. Existing development business rows, active Admin
+session data and the session key matched their pre-phase hashes. No existing
+application source, credentials or configuration changed during this phase.

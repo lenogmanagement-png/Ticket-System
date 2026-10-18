@@ -67,9 +67,11 @@ export async function prepareDevelopmentPort({ root, port, replaceExisting = fal
     if (error.code !== 'ESRCH') throw error;
   }
   const deadline = Date.now() + 20000;
-  while (sameLauncher(owner, canonicalRoot) && Date.now() < deadline) await delay(50);
-  if (sameLauncher(owner, canonicalRoot) || !(await portIsFree(port))) {
-    throw busy(`The previous development server did not release port ${port}. No forceful termination was attempted.`);
+  // /proc identity can disappear before the kernel releases the listening socket.
+  // Wait for both conditions; never send a signal to any replacement port owner.
+  while (Date.now() < deadline) {
+    if (!sameLauncher(owner, canonicalRoot) && await portIsFree(port)) return owner;
+    await delay(50);
   }
-  return owner;
+  throw busy(`The previous development server did not release port ${port}. No forceful termination was attempted.`);
 }

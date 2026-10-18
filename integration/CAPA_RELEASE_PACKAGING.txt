@@ -1,0 +1,63 @@
+LENOG Management System — local release packaging safeguards
+
+CHANGES
+.replitignore now excludes the CAPA development simulator/record factory, all
+test fixtures and bridge helpers, development launch/account/import helpers,
+Preview setup assets/configuration examples, development-only notes, Git metadata
+and common .env files. Existing data/backups/artifact exclusions remain in place.
+These are publication exclusions only: workspace files and workflows remain.
+The production command, production configuration, credentials and schemas have
+not been edited. No package/build command or dependency has been changed.
+
+The existing CAPA runtime now returns disconnected when its development simulator
+modules are absent, before attempting the dynamic import. Existing production,
+deployment, storage-isolation and opt-in checks remain mandatory. A filtered copy
+cannot restore missing synthetic code by changing environment flags. No live
+credential provider is installed; CAPA and UAUC live access remain disabled.
+
+FOCUSED VERIFICATION
+test/production-package.test.js checks the exclusion inventory, builds a filtered
+runnable payload under /tmp and verifies its retained dependencies/version hash.
+It tests the packaged runtime with forged development/production/deployment flags,
+including an otherwise valid isolated SQLite fixture: no simulation or network.
+It also boots the unchanged production command from the filtered payload against
+a new temporary PostgreSQL cluster. It checks readiness, session authentication,
+Ticketing reads/search/dashboard, retained attachment bytes and comments, role/
+ownership denials, a new fixture ticket/image submission, disconnected CAPA APIs,
+and absence of Preview assets/endpoints and UAUC API routes.
+No existing database or schema is used or modified by these fixture tests.
+The filtered test payload does not copy .replit or any real credential. It is
+not a claim that a real Replit image has been built, inspected or deployed.
+Preview simulator/launcher, CAPA view continuity and original session continuity
+regressions are run separately; the prior 15-minute test is not repeated.
+
+RESULT: 19 passed, 0 failed, 0 skipped, including the three new packaging/filtered
+production payload checks. Evidence: /tmp/capa-package-focused-regression.tap.
+Preservation hashes confirmed all 18 protected configuration/authentication/
+workflow/simulator files, development business rows, existing session data and
+the session key unchanged. No credentials were printed or changed.
+
+REMAINING RELEASE BLOCKERS
+On 18 October 2026, the approved plaintext DEV_SSO_CLIENT_SECRET assignment was
+removed from .replit's [userenv.shared] Configurations section. All other TOML
+configuration values were preserved. The existing Replit Secret was retained.
+A fresh isolated child, with the inherited development credential removed,
+received the matching credential through `replit secrets exec` and validated
+developmentPreviewConfig without contacting LOS or printing credential values.
+The existing Preview was not restarted. Existing Admin session authentication,
+Ticketing list/dashboard and labeled CAPA simulation/search returned HTTP 200;
+business records, session data and the session key remained unchanged.
+The credential remains in existing Git history/backups; .git exclusion from
+a future package does not revoke prior copies or rewrite history. The LOS
+development registration owner must still rotate this development credential
+and update the development Secret under separate authorization.
+Do not change production SSO_CLIENT_SECRET. Review production-secret sync before
+any future publish; the DEV_ prefix is not a Replit publishing scope control.
+
+Actual deployed revision/database identity, verified production backup, schema/data
+publication plan, live LOS login/Switch System acceptance and a known-good code
+rollback target still require separate verification and approval. Runtime startup
+does not migrate schemas, but platform publishing operations must be reviewed.
+No live OPS/HSE/LOS changes, credential rotation, history rewrite or publication
+has been performed. Local synthetic-data packaging success alone is not a GO
+for republishing the current credential-bearing candidate unchanged.

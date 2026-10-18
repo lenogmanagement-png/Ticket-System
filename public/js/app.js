@@ -284,7 +284,7 @@ function showView(view) {
   else {
     if (window.CapaViews.supports(view)) {
       const user = currentUser;
-      window.CapaViews.mount($('#information-view'), { view, api, isCurrent: () => currentUser === user && currentView === view });
+      window.CapaViews.mount($('#information-view'), { view, api, userId: user.id, isCurrent: () => currentUser === user && currentView === view });
     } else TicketingShell.renderInformation(view, showView);
     $('#information-view').classList.remove('hidden');
   }
