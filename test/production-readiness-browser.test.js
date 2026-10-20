@@ -155,7 +155,7 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
   const scroll = await reader.page.evaluate(() => scrollY);
   const label = await reader.page.locator('#ticket-pages').innerText();
   const list = (await (await api(reader, '/tickets?page=2')).json()).tickets;
-  const sorted = app.db.prepare('SELECT id FROM tickets WHERE created_by=? ORDER BY updated_at DESC,id DESC LIMIT 50 OFFSET 50').all(reader.id).map(row => row.id);
+  const sorted = app.db.prepare('SELECT id FROM tickets WHERE created_by=? ORDER BY id DESC LIMIT 50 OFFSET 50').all(reader.id).map(row => row.id);
   assert.deepEqual(list.map(ticket => ticket.id), sorted);
   const checkReader = async () => {
     assert.equal(stats.navigationRequests, 0);

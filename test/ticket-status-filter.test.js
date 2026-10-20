@@ -21,7 +21,7 @@ async function fixture(t) {
     removed.push(id);
     app.db.prepare("INSERT INTO ticket_events(ticket_id,action,to_status,actor_id,note) VALUES (?,'admin_delete',?,?,'Fixture removal')").run(id, status, admin);
   }
-  // Both the default 50-row page and the maximum 100-row page contain only New.
+  // More than 100 New tickets exercise collection beyond the first API page.
   for (let i = 0; i < 105; i++) insert.run(`Recent ${i}`, 'New ticket', 'System Failure', owner, 'New', '2026-10-01 00:00:00', '2026-10-01 00:00:00');
   insert.run('Other owner', 'Scope must be preserved', 'General', admin, 'Closed', '2020-01-01 00:00:00', '2020-01-01 00:00:00');
   const snapshot = () => JSON.stringify(['tickets', 'ticket_events', 'ticket_comments', 'ticket_attachments'].map(table => app.db.prepare(`SELECT * FROM ${table} ORDER BY 1`).all()));
@@ -40,7 +40,7 @@ test('ticket API: all statuses, history, pagination, individual statuses and rem
   };
   const first = await get();
   assert.equal(first.pagination.total, 111);
-  assert.deepEqual([...new Set(first.tickets.map(ticket => ticket.status))], ['New']);
+  assert.deepEqual(first.tickets.map(ticket => ticket.id), first.tickets.map(ticket => ticket.id).sort((a, b) => b - a));
   for (const role of ['admin', 'personnel', 'user']) {
     const expected = role === 'user' ? 110 : 111;
     for (const includeRemoved of [false, true]) {

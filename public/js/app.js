@@ -444,7 +444,11 @@ async function loadTickets(background = false) {
       });
       tickets.filter(ticket => !present.has(String(ticket.id))).forEach(ticket => {
         container.querySelector('.empty')?.remove();
-        container.appendChild(renderTicket(ticket));
+        // Insert new arrivals in ticket-number order without moving cards that
+        // contain an open editor, comment draft or history panel.
+        const before = [...container.querySelectorAll('.ticket')]
+          .find(node => Number(node.dataset.ticketId) < Number(ticket.id));
+        container.insertBefore(renderTicket(ticket), before || null);
       });
       });
       return;

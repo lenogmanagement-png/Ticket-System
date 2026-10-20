@@ -99,7 +99,7 @@ router.get('/', async (req, res) => {
   const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
   const { page, limit, offset, pages } = resultPagination(requested, total);
   const rows = await db
-    .prepare(`${SELECT_TICKET} ${where} ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?`)
+    .prepare(`${SELECT_TICKET} ${where} ORDER BY t.id DESC LIMIT ? OFFSET ?`)
     .all(...params, limit, offset);
 
   res.json({ tickets: await Promise.all(rows.map((t) => decorate(t, req.user))), pagination: { page, limit, total, pages } });
