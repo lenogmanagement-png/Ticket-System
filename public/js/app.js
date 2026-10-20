@@ -184,12 +184,14 @@ function refreshSessionRole() {
   const previous = currentUser;
   roleRefreshInFlight = (async () => {
     try {
-      const { user } = await api('/auth/me');
+      const { user, renewal } = await api('/auth/me');
       // A late response must not undo a logout or a newer sign-in.
       if (currentUser !== previous) return false;
       if (!window.TicketContinuity.validate(user)) { window.CapaViews?.suspend(); return false; }
       if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
-      return true;
+      const renewingUser = currentUser;
+      await window.TicketContinuity.renew?.(renewal);
+      return currentUser === renewingUser && !window.TicketContinuity.paused;
     } catch (error) {
       if (currentUser !== previous) return false;
       window.CapaViews?.suspend();
@@ -382,13 +384,31 @@ let ticketLoadSequence = 0;
 async function loadTickets(background = false) {
   const sequence = ++ticketLoadSequence;
   const user = currentUser;
-  const q = ticketQuery();
+  const params = new URLSearchParams(ticketQuery());
+  const allStatuses = !params.has('status');
+  // The all-status queue includes historical records beyond the API's default
+  // first page. Keep the API bounded and collect every matching page instead.
+  if (allStatuses) {
+    params.set('page', '1');
+    params.set('limit', '100');
+  }
+  const q = `?${params}`;
   const view = currentView;
   $('#export-tickets').href = `/api/tickets/export.csv${ticketQuery(false)}`;
   const container = $('#tickets');
   try {
     const { tickets, pagination } = await api(`/tickets${q}`);
     if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+    if (allStatuses) {
+      for (let page = 2; page <= pagination.pages; page++) {
+        params.set('page', String(page));
+        const next = await api(`/tickets?${params}`);
+        if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+        tickets.push(...next.tickets);
+      }
+      // Present the complete queue using the existing count/pagination UI.
+      Object.assign(pagination, { page: 1, pages: 1, limit: pagination.total });
+    }
     if (background) {
       const returnedIds = new Set(tickets.map(ticket => String(ticket.id)));
       // An open/read ticket can leave the filter or page after a status update.
@@ -1220,6 +1240,7 @@ const SSO_ERRORS = {
       return;
     }
     enterApp(result.user);
+    await window.TicketContinuity.renew?.(result.renewal);
   } catch (error) {
     if (error.status === 401 && error.loginUrl && !ssoError && urlParams.get('login') !== 'admin') {
       resumePortalLogin(error.loginUrl);

@@ -3,6 +3,57 @@
 (() => {
   let paused = false, identity = null, popup = null, loginUrl = null;
   let draftCheck = () => false;
+  let renewalInFlight = null, lastRenewalAttempt = 0;
+  const due = renewal => renewal && Number.isFinite(renewal.expiresAt)
+    && renewal.expiresAt > Date.now() && renewal.expiresAt - Date.now() <= 60000
+    && renewal.absoluteExpiresAt > Date.now();
+  async function renew(renewal) {
+    if (paused || identity === null || document.hidden || !due(renewal)) return false;
+    if (renewalInFlight) return renewalInFlight;
+    if (Date.now() - lastRenewalAttempt < 60000) return false;
+    lastRenewalAttempt = Date.now();
+    const originalIdentity = identity;
+    const attempt = async () => {
+      // Another tab may have already renewed while this tab waited for the lock.
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!response.ok) return false;
+      const current = await response.json();
+      if (identity !== originalIdentity || current.user?.id !== originalIdentity || paused) return false;
+      if (!due(current.renewal)) return true;
+      return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        frame.hidden = true;
+        frame.title = 'Renew LENOG session';
+        const finish = success => {
+          clearTimeout(timer);
+          window.removeEventListener('message', receive);
+          frame.remove();
+          resolve(success);
+        };
+        const receive = async event => {
+          if (event.origin !== location.origin || event.source !== frame.contentWindow
+              || event.data?.type !== 'ticketing-session-renewed') return;
+          if (!event.data.ok) return finish(false);
+          // A frame message alone never authenticates the working document.
+          try {
+            const check = await fetch('/api/auth/me', { cache: 'no-store' });
+            if (!check.ok) return finish(false);
+            const result = await check.json();
+            finish(identity === originalIdentity && result.user?.id === originalIdentity && !paused);
+          } catch { finish(false); }
+        };
+        const timer = setTimeout(() => finish(false), 20000);
+        window.addEventListener('message', receive);
+        frame.src = '/api/auth/lenog/login?background=1';
+        document.body.append(frame);
+      });
+    };
+    // Coordinate rotating OIDC state/cookies across tabs when Web Locks exists.
+    renewalInFlight = (navigator.locks
+      ? navigator.locks.request('ticketing-session-renewal', { ifAvailable: true }, lock => lock ? attempt() : false)
+      : attempt()).catch(() => false).finally(() => { renewalInFlight = null; });
+    return renewalInFlight;
+  }
   const banner = document.createElement('div');
   banner.className = 'session-notice hidden';
   banner.setAttribute('role', 'status');
@@ -27,6 +78,7 @@
     if (!popup) message.textContent = 'Allow the sign-in window, then continue. Your work remains on this page. ';
   });
   window.TicketContinuity = {
+    renew,
     get paused() { return paused; },
     remember(user) { identity = user.id; },
     setDraftCheck(check) { draftCheck = check; },

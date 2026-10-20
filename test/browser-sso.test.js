@@ -129,6 +129,21 @@ test('role refresh handles expired authentication and Portal outages', async () 
   }
 });
 
+test('a completed background renewal cannot resume a logged-out working page', async () => {
+  const { context } = browser('/?view=submit');
+  context.currentUser = { id: 13, role: 'user' };
+  context.api = async () => ({ user: { id: 13, role: 'user' }, renewal: {} });
+  let finish;
+  context.window.TicketContinuity.renew = () => new Promise(resolve => { finish = resolve; });
+  vm.runInContext(roleRefresh, context);
+  const refresh = context.refreshSessionRole();
+  await new Promise(setImmediate);
+  context.currentUser = null;
+  finish(true);
+  assert.equal(await refresh, false);
+  assert.equal(context.currentUser, null);
+});
+
 test('ordinary users land on their own Dashboard while retaining submission and tracking tabs', () => {
   const start = app.indexOf('function navFor(role)');
   const end = app.indexOf('const VIEW_PANELS', start);

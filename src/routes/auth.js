@@ -2,7 +2,7 @@ import { Router } from '../asyncRouter.js';
 import bcrypt from 'bcryptjs';
 import db from '../runtimeDb.js';
 import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
-import { ssoLoginUrl } from './sso.js';
+import { ssoLoginUrl, SSO_SESSION_MAX_AGE } from './sso.js';
 import { createHmac } from 'node:crypto';
 import { objectBody } from '../requestValidation.js';
 import { publishedRuntime } from '../ssoDeployment.js';
@@ -102,7 +102,12 @@ router.get('/me', (req, res) => {
     if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`) && !req.session?.lenog && !req.session?.reauthBinding) clearSessionCookie(req, res);
     return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl() });
   }
-  res.json({ user: publicUser(req.user), ...recovery(req) });
+  res.json({ user: publicUser(req.user), ...recovery(req),
+    ...(req.session.portal ? { renewal: {
+      expiresAt: req.session.portal.expiresAt,
+      absoluteExpiresAt: req.session.ssoLoginAt + SSO_SESSION_MAX_AGE,
+    } } : {}),
+  });
 });
 
 export default router;

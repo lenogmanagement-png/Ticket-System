@@ -129,7 +129,8 @@ const fail = (res, code, returnTo = '/') => {
 };
 
 router.get('/login', async (req, res) => {
-  const returnTo = appReturnTo(req.query.returnTo);
+  const background = req.query.background === '1';
+  const returnTo = background ? '/auth-resumed.html' : appReturnTo(req.query.returnTo);
   if (!ssoConfigured()) return fail(res, 'not_configured', returnTo);
   let redirectUri;
   try {
@@ -146,6 +147,7 @@ router.get('/login', async (req, res) => {
   if ((publishedRuntime() || process.env.SSO_REDIRECT_URI) && `${req.protocol}://${req.get('host')}` !== canonical.origin) {
     const url = new URL('/api/auth/lenog/login', canonical);
     url.searchParams.set('silent', req.query.silent === '0' ? '0' : '1');
+    if (background) url.searchParams.set('background', '1');
     url.searchParams.set('returnTo', returnTo);
     return res.redirect(url.href);
   }
@@ -154,7 +156,10 @@ router.get('/login', async (req, res) => {
   const recovery = req.session.reauthBinding;
   const recoveryValid = recovery && Date.now() - recovery.startedAt < LOGIN_MAX_AGE
     && Date.now() - recovery.ssoLoginAt < SSO_SESSION_MAX_AGE;
-  const renew = (req.user && req.session.portal && navigationConfigured()) || recoveryValid;
+  const renew = (req.user && req.session.portal && (background || navigationConfigured())) || recoveryValid;
+  // Background authorization can only renew an existing identity. It cannot
+  // create a fresh login or extend the absolute authentication deadline.
+  if (background && !renew) return fail(res, 'expired', returnTo);
   if (req.user && !renew) return res.redirect(returnTo);
   let config;
   try {
@@ -167,7 +172,7 @@ router.get('/login', async (req, res) => {
   const codeVerifier = client.randomPKCECodeVerifier();
   const state = client.randomState();
   const nonce = client.randomNonce();
-  const silent = req.query.silent !== '0';
+  const silent = background || req.query.silent !== '0';
   const catalogScope = navigationConfigured() && config.serverMetadata().scopes_supported?.includes('los:systems');
   const url = client.buildAuthorizationUrl(config, {
     redirect_uri: redirectUri,
@@ -180,7 +185,7 @@ router.get('/login', async (req, res) => {
     ...(silent ? { prompt: 'none' } : {}),
   });
 
-  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, catalogScope: Boolean(catalogScope), startedAt: Date.now(),
+  req.session.lenog = { codeVerifier, state, nonce, redirectUri, returnTo, silent, background, catalogScope: Boolean(catalogScope), startedAt: Date.now(),
     ...(renew ? { binding: recoveryValid ? recovery : { userId: req.session.userId, issuer: req.session.portal.issuer,
       sub: req.session.portal.sub, ssoLoginAt: req.session.ssoLoginAt } } : {}) };
   if (!renew) req.session.cookie.maxAge = LOGIN_MAX_AGE;
@@ -343,6 +348,7 @@ router.get('/callback', async (req, res) => {
       // Retry once there; an existing Clerk login is reused, never copied here.
       if (pending.silent) {
         if (pending.binding) req.session.reauthBinding = { ...pending.binding, startedAt: pending.startedAt };
+        if (pending.background) return fail(res, 'portal_login_required', pending.returnTo);
         return res.redirect(`/api/auth/lenog/login?silent=0&returnTo=${encodeURIComponent(appReturnTo(pending.returnTo))}`);
       }
       return fail(res, 'portal_login_required', pending.returnTo);

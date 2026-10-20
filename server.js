@@ -30,10 +30,15 @@ if ((process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env
 // Behind Replit's HTTPS proxy: trust X-Forwarded-Proto so secure cookies are issued.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+let portalFrameOrigin = '';
+try {
+  const issuer = new URL(process.env.SSO_ISSUER);
+  if (issuer.protocol === 'https:') portalFrameOrigin = ` ${issuer.origin}`;
+} catch { /* No silent Portal authorization when SSO is unconfigured. */ }
 app.use((_req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'same-origin');
-  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
+  res.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-src 'self'${portalFrameOrigin}; frame-ancestors 'self'; form-action 'self'`);
   next();
 });
 

@@ -38,6 +38,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
   const systemLists = new Map();
   let registryStatus = null;
   const navigationEvents = [];
+  let authorizationError = null;
   const port = await freePort();
   const networkOrigin = `https://127.0.0.1:${port}`;
   const issuer = publicIssuer || `${networkOrigin}/api`;
@@ -80,7 +81,10 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
         if (!identity) return json(401, { error: 'No isolated browser identity selected' });
         const authorization = new URL(req.url, networkOrigin);
         const callback = new URL(authorization.searchParams.get('redirect_uri'));
-        callback.search = authorize(authorization.href, identity);
+        navigationEvents.push({ kind: 'authorize', prompt: authorization.searchParams.get('prompt') });
+        callback.search = authorizationError
+          ? new URLSearchParams({ error: authorizationError, state: authorization.searchParams.get('state'), iss: issuer }).toString()
+          : authorize(authorization.href, identity);
         res.writeHead(302, { Location: callback.href });
         return res.end();
       }
@@ -181,6 +185,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
 
   return {
     issuer, networkOrigin, authorize,
+    setAuthorizationError(error) { authorizationError = error; },
     setUserInfoBody(sub, body) { body === undefined ? userInfoBodies.delete(sub) : userInfoBodies.set(sub, body); },
     setCatalogEnabled(enabled) { catalogEnabled = enabled; },
     setCurrentSystemId(id) { currentSystemId = id; },
