@@ -14,6 +14,7 @@ import dashboardRoutes from './src/routes/dashboard.js';
 import navigationRoutes from './src/routes/navigation.js';
 import { createCapaRouter } from './src/routes/capa.js';
 import { createCapaRuntime } from './src/integrations/capa/runtime.js';
+import { createNativeCapaRouter } from './src/capa/routes.js';
 import { sameOriginMutations } from './src/requestSecurity.js';
 import { appVersion } from './src/appVersion.js';
 import { publishedRuntime } from './src/ssoDeployment.js';
@@ -118,7 +119,7 @@ app.use('/api/navigation', navigationRoutes);
 // External credentials remain uninstalled. Only an explicitly opted-in, isolated
 // Development Preview may select the in-memory TEST DATA simulator.
 const capaRuntime = await createCapaRuntime({ env: process.env, root: __dirname, database: db });
-app.use('/api/capa', createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
+app.use('/api/capa', capaRuntime.native ? createNativeCapaRouter({ ...capaRuntime, db: capaRuntime.database }) : createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
 
 // Keep the publishing probe's GET / a fast 200 without contacting Lenog.
 // Browsers still reuse the portal login; HTTP health checks do not execute JS.
@@ -157,12 +158,14 @@ try { await db.ready(); } catch (error) {
     db.storageMode === 'replit-managed'
       ? 'Check the managed production database and Publish schema synchronization. No migrations were attempted.'
       : 'Check the preserved-data launch configuration and schema. No migrations were attempted.');
+  await capaRuntime.close?.();
   await db.close();
   process.exit(1);
 }
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Ticketing system running on http://localhost:${PORT}`);
   console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind} storage ${db.storageMode}`);
+  if (capaRuntime.native && capaRuntime.database !== db) console.log('Development CAPA: native PostgreSQL connected; Ticketing and authentication remain SQLite.');
 });
 
 let stopping = false;
@@ -173,6 +176,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
     const deadline = setTimeout(() => process.exit(1), 15000);
     deadline.unref();
     server.close(async () => {
+      await capaRuntime.close?.();
       await db.close();
       clearTimeout(deadline);
       process.exit(0);

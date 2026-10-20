@@ -626,3 +626,10 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 @media print { .system-switcher { display: none; } }
 
 .session-notice { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; width: min(90vw, 760px); padding: 16px; border: 2px solid var(--border); background: var(--card); color: var(--ink); box-shadow: 0 4px 24px #0003; }
+
+/* Native CAPA extends the existing cards, forms and report layouts. */
+.native-capa-editor { margin-top: 1rem; }
+.native-capa-actions .native-capa-action { margin-top: .75rem; }
+.native-capa-history { margin-top: 1rem; }
+.native-capa-history pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.native-capa-history details { margin: .5rem 0; }

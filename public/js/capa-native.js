@@ -1,0 +1,164 @@
+// Native controls extend the existing CAPA cards/register. Drafts stay in this
+// document's memory and are never persisted to browser storage or simulator data.
+(() => {
+  const node = (tag, value, className) => {
+    const result = document.createElement(tag);
+    if (value !== undefined) result.textContent = value;
+    if (className) result.className = className;
+    return result;
+  };
+  const button = (label, run) => {
+    const result = node('button', label, 'btn small ghost'); result.type = 'button';
+    result.addEventListener('click', run); return result;
+  };
+  const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty);
+  function form(screen, host, { key, title, values, fields, save, recordId }) {
+    let draft = screen.nativeDrafts.get(key);
+    if (!draft) {
+      draft = { values: { ...values }, dirty: false, key: crypto.randomUUID(), version: values.version };
+      screen.nativeDrafts.set(key, draft);
+    }
+    if (!draft.dirty) { draft.values = { ...values }; draft.version = values.version; }
+    const section = node('section', undefined, 'card native-capa-editor');
+    section.append(node('h3', title));
+    const element = node('form', undefined, 'ticket-form'); element.dataset.capaDraft = key;
+    for (const [name, label, type = 'text', choices] of fields) {
+      const wrapper = node('label', label);
+      const input = node(type === 'textarea' ? 'textarea' : choices ? 'select' : 'input');
+      if (choices) for (const choice of choices) {
+        const option = node('option', typeof choice === 'object' ? choice.name : choice);
+        option.value = typeof choice === 'object' ? choice.id : choice;
+        input.append(option);
+      }
+      else if (type !== 'textarea') input.type = type;
+      input.name = name;
+      input.value = draft.values[name] ?? '';
+      input.required = !['rootCause','note'].includes(name);
+      if (type === 'number') { input.min = '0'; input.max = '100'; }
+      if (type === 'textarea') { input.rows = 3; input.maxLength = name === 'description' ? 20000 : 5000; }
+      if (type === 'text') input.maxLength = name === 'title' ? 200 : 100;
+      const update = () => { draft.values[name] = input.value; draft.dirty = true; draft.key = crypto.randomUUID(); };
+      input.addEventListener('input', update); input.addEventListener('change', update);
+      wrapper.append(input); element.append(wrapper);
+    }
+    const error = node('p', '', 'error'); error.setAttribute('role','alert');
+    const submit = node('button', 'Save', 'btn primary'); submit.type = 'submit';
+    element.append(error, submit);
+    element.addEventListener('submit', async event => {
+      event.preventDefault(); if (submit.disabled) return;
+      if (!screen.isCurrent() || window.TicketContinuity.paused) { error.textContent = 'Sign in with the original account to save. Your draft is retained.'; return; }
+      submit.disabled = true; error.textContent = '';
+      draft.dirty = true;
+      try {
+        const result = await save({ ...draft.values, version: draft.version }, draft.key);
+        if (!screen.isCurrent()) return;
+        screen.nativeDrafts.delete(key);
+        screen.nativeNotice = 'Saved successfully.';
+        if (result?.data?.id) screen.detailId = result.data.id;
+        await screen.reload();
+      } catch (failure) {
+        error.textContent = failure.message;
+        if (failure.status === 409 && recordId && !section.querySelector('[data-rebase]')) {
+          const review = button('Review latest record version', async () => {
+            try {
+              const latest = (await screen.api(`/capa/reports/${recordId}`)).data;
+              error.textContent = `Current record: ${latest.title}; status ${latest.status}; version ${latest.version}. Your draft is unchanged.`;
+              const apply = button('Use this version and keep my draft', () => {
+                draft.version = latest.version; error.textContent = 'Version updated. Review your draft before saving.'; apply.remove();
+              }); section.append(apply);
+            } catch (failure) { error.textContent = failure.message; }
+          });
+          review.dataset.rebase = 'true'; section.append(review);
+        }
+      } finally { submit.disabled = false; }
+    });
+    section.append(element, button('Cancel editing', () => {
+      screen.nativeDrafts.delete(key); section.remove();
+      if (screen.view === 'capa-submit' && !screen.detailId) screen.reload();
+    }));
+    host.append(section);
+  }
+  const recordFields = [ ['title','Title'], ['description','Description','textarea'], ['department','Department'],
+    ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
+    ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
+  const recordValues = record => ({ title: record?.title || '', description: record?.description || '', department: record?.department || '',
+    capaType: record?.capaType || 'Corrective', dateIssued: record?.dateIssued || new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', version: record?.version });
+  function submit(screen) {
+    screen.body.replaceChildren(); screen.body.dataset.state='ready'; screen.body.setAttribute('aria-busy','false');
+    form(screen, screen.body, { key:'create', title:'Submit CAPA', values:recordValues(), fields:recordFields,
+      save:(body,key)=>screen.api('/capa/reports',{method:'POST',body,headers:{'Idempotency-Key':key}}) });
+  }
+  function controls(screen, record, card) {
+    const draftHost = node('div');
+    const commands = node('div', undefined, 'ticket-actions');
+    const editing = key => !!draftHost.querySelector(`[data-capa-draft="${key}"]`);
+    const openEdit = () => {
+      if (editing('edit')) return;
+      form(screen,draftHost,{key:'edit',title:'Edit CAPA',recordId:record.id,values:recordValues(record),fields:recordFields,
+        save:body=>screen.api(`/capa/reports/${record.id}`,{method:'PATCH',body})});
+    };
+    if (record.permissions.edit) commands.append(button('Edit CAPA',openEdit));
+    const openAssign = () => {
+      if (editing('assign')) return;
+      form(screen,draftHost,{key:'assign',title:'Assign corrective action',recordId:record.id,values:{description:'',assignedTo:screen.people[0]?.id,dueDate:record.due_date,version:record.version},
+        fields:[['description','Action description','textarea'],['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
+        save:(body,key)=>screen.api(`/capa/reports/${record.id}/actions`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
+    };
+    if (record.permissions.assign) commands.append(button('Assign action',openAssign));
+    for (const [action,label] of [['submitReview','Submit for review'],['approve','Approve CAPA'],['reject','Return for changes'],['close','Close CAPA'],['reopen','Reopen CAPA']]) {
+      if (!record.permissions[action]) continue;
+      commands.append(button(label,()=> {
+        const key=`workflow-${action}`; if(editing(key)) return;
+        form(screen,draftHost,{key,title:label,recordId:record.id,values:{note:'',version:record.version},fields:[['note','Workflow note','textarea']],
+          save:body=>screen.api(`/capa/reports/${record.id}/workflow`,{method:'PATCH',body:{...body,action}})});
+      }));
+    }
+    card.append(commands,draftHost);
+    if(screen.nativeDrafts.has('edit') && record.permissions.edit) openEdit();
+    if(screen.nativeDrafts.has('assign') && record.permissions.assign) openAssign();
+    const actionBox=node('section',undefined,'native-capa-actions'); actionBox.append(node('h3','Corrective actions'));
+    for(const action of record.nativeActions) {
+      const item=node('section',undefined,'card native-capa-action');
+      item.append(node('h4',action.description),node('p',`${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
+      if(action.completion_note) item.append(node('p',action.completion_note));
+      const openAssignment = () => {
+        const key = `assignment-${action.id}`; if (editing(key)) return;
+        form(screen,draftHost,{key,title:'Edit action assignment',recordId:record.id,
+          values:{description:action.description,assignedTo:action.assigned_to,dueDate:action.due_date,version:record.version},
+          fields:[['description','Action description','textarea'],['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
+          save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}/assignment`,{method:'PATCH',body})});
+      };
+      if(record.permissions.assign && action.status !== 'Completed') item.append(button('Edit assignment',openAssignment));
+      if(screen.nativeDrafts.has(`assignment-${action.id}`) && record.permissions.assign && action.status !== 'Completed') openAssignment();
+      const openProgress=()=>{
+        const key=`action-${action.id}`; if(editing(key)) return;
+        form(screen,draftHost,{key,title:`Update action: ${action.description}`,recordId:record.id,
+          values:{status:action.status,progress:action.progress,note:action.completion_note,version:record.version},
+          fields:[['status','Action status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Progress / completion note','textarea']],
+          save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}`,{method:'PATCH',body:{...body,progress:Number(body.progress)}})});
+      };
+      if(action.canUpdate) item.append(button('Update progress',openProgress));
+      if(screen.nativeDrafts.has(`action-${action.id}`) && action.canUpdate) openProgress();
+      actionBox.append(item);
+    }
+    if(!record.nativeActions.length) actionBox.append(node('p','No corrective actions assigned.'));
+    card.append(actionBox);
+    const comments=node('section');comments.append(node('h3','Comments'));
+    for(const comment of record.comments) comments.append(node('p',`${comment.author_name} · ${comment.created_at}: ${comment.body}`));
+    if(record.permissions.comment) form(screen,comments,{key:'comment',title:'Add CAPA comment',recordId:record.id,values:{body:'',version:record.version},fields:[['body','Comment','textarea']],
+      save:(body,key)=>screen.api(`/capa/reports/${record.id}/comments`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
+    card.append(comments);
+    const history=node('details',undefined,'native-capa-history');history.append(node('summary','Audit history'));
+    for(const event of record.history) {
+      const entry=node('details'); entry.append(node('summary',`${event.created_at} · ${event.actor_name} · ${event.action}`),node('p',event.note));
+      entry.append(node('pre',`Before: ${event.before_json || 'None'}\nAfter: ${event.after_json}`));history.append(entry);
+    }
+    card.append(history);
+    // Workflow editors are restored after an authorization pause without losing drafts.
+    for(const [key] of screen.nativeDrafts) if(key.startsWith('workflow-')) {
+      const action=key.slice('workflow-'.length);
+      if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
+    }
+  }
+  window.NativeCapa={dirty,submit,controls};
+})();

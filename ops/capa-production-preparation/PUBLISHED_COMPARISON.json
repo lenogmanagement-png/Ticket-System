@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-10-20T07:13:30.394099+00:00",
+  "publishedVersionEndpoint": "https://lenogticketingsys.replit.app/versionz",
+  "publishedSourceSha256": "8bac9c7222fce0880553d5c483b362dc03cbe1f3f3318794c7a2c981534459e2",
+  "matchingPackagedCommit": "6578528ea2a2e5bdeb8620f79f0c3a6ab6fa6b50",
+  "matchMethod": "appVersion sorted path/NUL/blob/NUL SHA256 using literal publication exclusions",
+  "deploymentConfigurationUnchangedFromMatchedCommit": true,
+  "npmStartUnchangedFromMatchedCommit": true,
+  "primaryModulesIdenticalToMatchedCommit": {
+    "src/db.js": true,
+    "src/storageConfig.js": true,
+    "src/postgresTarget.js": true,
+    "src/sessionStore.js": true,
+    "src/routes/auth.js": true,
+    "src/routes/sso.js": true,
+    "src/routes/tickets.js": true,
+    "src/routes/users.js": true,
+    "src/requestSecurity.js": true,
+    "src/protectedAdmin.js": true,
+    "src/databaseSchema.js": true
+  },
+  "userConfirmedManagedProductionRecords": [
+    9,
+    23,
+    25
+  ],
+  "effectiveProductionBindingVerified": false,
+  "sourceHashDoesNotIncludeLiveStartupOrEnvironment": true,
+  "remainingEvidence": "Read-only active Replit deployment start command, effective DATABASE_BACKEND, and managed Production DATABASE_URL mapping with no LENOG_DATABASE_URL override. No secret values required.",
+  "productionSqlExecuted": false,
+  "databasesCopied": false,
+  "published": false
+}

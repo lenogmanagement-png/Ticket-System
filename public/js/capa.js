@@ -4,7 +4,7 @@
   // Retain navigation controls in this document only, never CAPA responses.
   const viewState = new Map();
   let ownerId = null;
-  const supports = view => ['capa-register', 'capa-dashboard'].includes(view);
+  const supports = view => ['capa-register', 'capa-dashboard', 'capa-submit', 'capa-actions'].includes(view);
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -39,6 +39,8 @@
         fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
         scroll: [scrollX, scrollY],
         tables: [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]),
+        nativeDrafts: mounted.nativeDrafts,
+        nativeDraftGroups: mounted.nativeDraftGroups,
       });
       mounted.controller?.abort(); mounted.body.replaceChildren(); mounted = null;
     }
@@ -78,12 +80,18 @@
     const box = node('section', undefined, 'card capa-state');
     box.setAttribute('role', kind === 'loading' ? 'status' : 'alert');
     box.append(node('h2', title), node('p', message, 'muted'));
-    if (retry) box.append(button('Try again', () => load(screen)));
+    if (retry) box.append(button('Try again', () => load(screen, { force: Boolean(screen.native) })));
     screen.body.append(box);
   }
+  function integrationPending(screen) {
+    state(screen, 'not-connected', 'CAPA Integration Pending',
+      'Connection to LENOG Operation System is being configured.');
+  }
   function failure(screen, error) {
-    if (error.code === 'CAPA_NOT_CONNECTED') state(screen, 'not-connected', 'OPS CAPA Integration Not Connected',
-      'Authorized connectivity to OPS has not been enabled. Continue using OPS for CAPA records.');
+    screen.integrationDisabled = error.code === 'CAPA_NOT_CONNECTED';
+    if (screen.integrationDisabled) integrationPending(screen);
+    else if (screen.native) state(screen, [401, 403].includes(error.status) ? 'unauthorized' : 'connection-error',
+      [401, 403].includes(error.status) ? 'CAPA Access Unavailable' : 'Unable to Load CAPA', error.message);
     else if ([401, 403].includes(error.status)) state(screen, 'unauthorized', 'OPS CAPA Access Unavailable',
       error.code === 'CAPA_FORBIDDEN' ? 'Your OPS account is not authorized to view CAPA. Contact your OPS access administrator.'
         : 'Sign in with your authorized account. OPS access must be verified before CAPA records can be displayed.');
@@ -132,13 +140,13 @@
     screen.filters.classList.remove('hidden');
     screen.body.dataset.state = result.data.length ? 'ready' : 'empty';
     const card = node('section', undefined, 'card');
-    card.append(node('h2', 'CAPA Register'));
+    card.append(node('h2', screen.view === 'capa-actions' ? 'CAPA Action Tracking' : 'CAPA Register'));
     if (!result.data.length) card.append(node('p', result.pagination.total ? 'No CAPA records on this page.' : 'No CAPA records match these filters.', 'muted'));
     else {
       const wrap = node('div', undefined, 'table-wrap');
       const table = node('table', undefined, 'data capa-table');
       const head = node('thead'); const row = node('tr');
-      for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', 'Status', 'Report']) row.append(node('th', title));
+    for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', 'Status', 'Report']) row.append(node('th', title));
       head.append(row); table.append(head);
       const body = node('tbody');
       for (const report of result.data) {
@@ -168,6 +176,13 @@
       const item = node('div', undefined, 'kpi');
       item.append(node('div', String(result.counts[key]), 'kpi-value'), node('div', label, 'kpi-label')); kpis.append(item);
     }
+    if (screen.native) {
+      for (const [status, total] of Object.entries(result.byStatus || {})) {
+        const item = node('div', undefined, 'kpi'); item.append(node('div', String(total), 'kpi-value'), node('div', status, 'kpi-label')); kpis.append(item);
+      }
+      card.append(kpis, node('p', 'Live CAPA records from LENOG Management System, scoped to your access.', 'muted'));
+      screen.body.append(card); return;
+    }
     card.append(kpis, node('p', screen.simulation ? 'Counts come from isolated in-memory TEST DATA only. Live OPS remains disconnected.'
       : 'Counts are read separately from OPS and may reflect updates at slightly different times.', 'muted'),
       node('p', 'Approval progress, linked attachments, discussions, and audit history are not available through this connection.', 'muted'));
@@ -193,31 +208,67 @@
     screen.body.replaceChildren();
     screen.body.dataset.state = 'ready';
     const card = node('section', undefined, 'card');
-    card.append(button('Back to CAPA Register', () => { screen.detailId = null; load(screen); }), node('h2', `CAPA ${result.data.capaNo}`));
+    card.append(button('Back to CAPA Register', () => {
+      if (screen.view === 'capa-submit' && screen.navigate) screen.navigate('capa-register');
+      else { screen.detailId = null; load(screen); }
+    }), node('h2', `CAPA ${result.data.capaNo}`));
     const dl = node('dl', undefined, 'capa-report');
+    if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));
     for (const [key, label] of Object.entries(labels)) {
+      if (screen.native && !['id','capaNo','dateIssued','capaType','issuedBy','issuedTo','nonconformityDescription','status','rootCause','createdAt','updatedAt'].includes(key)) continue;
       const value = result.data[key];
       const wrapper = node('div'); const dd = node('dd');
       if (['correctiveActions', 'preventiveActions'].includes(key)) dd.append(actions(value));
       else dd.textContent = value === null ? 'Not recorded' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
-      wrapper.append(node('dt', screen.simulation && key === 'id' ? 'TEST DATA record ID' : label), dd); dl.append(wrapper);
+      wrapper.append(node('dt', key === 'id' ? screen.simulation ? 'TEST DATA record ID' : screen.native ? 'CAPA record ID' : label : label), dd); dl.append(wrapper);
     }
-    card.append(dl, node('p', 'Approval fields are recorded report information and do not establish authenticated approval or workflow progress. Linked attachments, discussions, and audit history are unavailable.', 'muted'));
+    card.append(dl);
+    if (screen.native) window.NativeCapa.controls(screen, result.data, card);
+    else card.append(node('p', 'Approval fields are recorded report information and do not establish authenticated approval or workflow progress. Linked attachments, discussions, and audit history are unavailable.', 'muted'));
     screen.body.append(card);
   }
-  async function load(screen, { background = false } = {}) {
+  async function load(screen, { background = false, force = false } = {}) {
     if (mounted !== screen || !screen.isCurrent()) return;
+    const draftScope = screen.detailId ? String(screen.detailId) : screen.view === 'capa-submit' ? 'create' : 'list';
+    const scopeChanged = screen.draftScope !== draftScope;
+    screen.draftScope = draftScope;
+    if (!screen.nativeDraftGroups.has(draftScope)) screen.nativeDraftGroups.set(draftScope, new Map());
+    screen.nativeDrafts = screen.nativeDraftGroups.get(draftScope);
+    if (screen.native && !scopeChanged && !force && window.NativeCapa.dirty(screen)) return;
     screen.controller?.abort();
     const controller = new AbortController(); screen.controller = controller;
     if (!background) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
     try {
+      if (!screen.config) {
+        screen.config = await screen.api('/capa/config', { signal: controller.signal });
+        if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
+        screen.native = screen.config.mode === 'native';
+        if (screen.native) {
+          screen.people = (await screen.api('/capa/options', { signal: controller.signal })).users;
+          const status = screen.filters?.querySelector('[name="status"]');
+          if (status) {
+            const previous = status.value; status.replaceChildren();
+            for (const value of ['', ...screen.config.statuses]) { const option = node('option', value || 'All statuses'); option.value = value; status.append(option); }
+            status.value = previous;
+          }
+        }
+      }
+      if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
+      if (screen.view === 'capa-submit' && !screen.detailId) {
+        if (screen.native) window.NativeCapa.submit(screen);
+        else state(screen, 'not-connected', 'CAPA submission unavailable', 'Native CAPA submission is available only in the verified Development environment.', false);
+        return;
+      }
       const path = screen.view === 'capa-dashboard' ? '/capa/dashboard'
         : screen.detailId ? `/capa/reports/${screen.detailId}` : `/capa/reports?${screen.query}`;
       const result = await screen.api(path, { signal: controller.signal,
         headers: screen.simulation ? { 'X-LENOG-CAPA-Test-Scenario': screen.scenario } : {} });
       if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
+      // Typing can start while a poll is in flight. Preserve that editor too.
+      if (screen.native && !force && !scopeChanged && window.NativeCapa.dirty(screen)) return;
       if (window.TicketContinuity.paused) { suspend(); return; }
       showSimulation(screen, result.integration);
+      screen.integrationDisabled = false;
       // Retrieval timestamps change on every poll; only redraw changed content.
       const snapshot = JSON.stringify([result.data, result.counts, result.pagination, result.integration]);
       if (!background || screen.snapshot !== snapshot || !['ready', 'empty'].includes(screen.body.dataset.state)) {
@@ -225,6 +276,7 @@
           if (screen.view === 'capa-dashboard') dashboard(screen, result);
           else if (screen.detailId) detail(screen, result);
           else register(screen, result);
+          if (screen.nativeNotice) { screen.body.prepend(node('p', screen.nativeNotice, 'success')); screen.nativeNotice = null; }
         });
         screen.snapshot = snapshot;
       }
@@ -242,20 +294,23 @@
       failure(screen, error);
     } finally { if (screen.controller === controller) screen.controller = null; }
   }
-  function mount(panel, { view, api, isCurrent, userId }) {
+  function mount(panel, { view, api, isCurrent, userId, navigate }) {
     unmount(); panel.replaceChildren();
     if (ownerId !== userId) { viewState.clear(); ownerId = userId; }
     const saved = viewState.get(view);
-    const screen = { view, api, isCurrent, body: node('div'), testControls: node('div'),
+    const screen = { view, api, isCurrent, navigate, body: node('div'), testControls: node('div'),
       scenario: saved?.scenario || 'normal', query: new URLSearchParams(saved?.query || { page: '1', pageSize: '25' }),
       detailId: saved?.detailId, restoreScroll: saved?.scroll, restoreTables: saved?.tables };
+    screen.nativeDrafts = saved?.nativeDrafts || new Map();
+    screen.nativeDraftGroups = saved?.nativeDraftGroups || new Map();
+    screen.reload = () => load(screen, { force: true });
     // A saved scenario must also be sent on the first request after navigation.
     screen.simulation = screen.scenario !== 'normal';
     mounted = screen;
     const heading = node('section', undefined, 'card list-header');
-    heading.append(node('h1', view === 'capa-dashboard' ? 'CAPA Dashboard' : 'CAPA Register'), button('Refresh CAPA', () => load(screen)));
+    heading.append(node('h1', ({'capa-dashboard':'CAPA Dashboard','capa-register':'CAPA Register','capa-submit':'Submit CAPA','capa-actions':'Action Tracking'})[view]), button('Refresh CAPA', () => load(screen)));
     panel.append(heading, screen.testControls);
-    if (view === 'capa-register') {
+    if (view === 'capa-register' || view === 'capa-actions') {
       screen.filters = filters(screen);
       for (const [name, value] of saved?.fields || []) screen.filters.querySelector(`[name="${name}"]`).value = value;
       panel.append(screen.filters);
@@ -268,8 +323,13 @@
     mounted.controller?.abort(); mounted.controller = null;
     mounted.restoreScroll ||= [scrollX, scrollY];
     mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);
-    state(mounted, 'unauthorized', 'OPS CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
+    if (mounted.native && window.NativeCapa.dirty(mounted)) { mounted.body.setAttribute('aria-busy', 'false'); return; }
+    if (mounted.integrationDisabled) { integrationPending(mounted); return; }
+    state(mounted, 'unauthorized', mounted.native ? 'CAPA Access Unavailable' : 'OPS CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
   }
-  function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) load(mounted, { background: true }); }
-  window.CapaViews = { supports, mount, unmount, suspend, refresh };
+  function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) return load(mounted, { background: true }); }
+  const dirtyGroups = groups => [...(groups?.values() || [])].some(drafts => [...drafts.values()].some(draft => draft.dirty));
+  const hasDrafts = () => (mounted && dirtyGroups(mounted.nativeDraftGroups))
+    || [...viewState.values()].some(saved => dirtyGroups(saved.nativeDraftGroups));
+  window.CapaViews = { supports, mount, unmount, suspend, refresh, hasDrafts };
 })();

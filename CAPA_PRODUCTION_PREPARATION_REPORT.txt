@@ -1,0 +1,61 @@
+UPDATE: The assumed source-level SQLite/PostgreSQL mismatch is superseded by
+CAPA_STORAGE_COMPATIBILITY_REPORT.txt. Published packaged source was matched and
+primary startup is unchanged. Effective live binding and other activation gates
+remain unverified; this historical report is not current storage evidence.
+
+Phase 2.8 — FINAL Production preparation — 2026-10-20
+PREPARATION COMPLETE; PRODUCTION ACTIVATION: FAIL / NOT YET READY
+FAIL below means unverified/incomplete readiness, not observed production data loss.
+
+FAIL Backup/recovery readiness: full dumps include CAPA automatically, but existing
+     backup/drill manifests omit its six tables/counter/sequence verification and
+     assume custom database launch metadata. No CAPA-inclusive Production recovery
+     evidence is available. Reuse verified managed recovery where possible; do not
+     build custom infrastructure unnecessarily. No restore was performed.
+PASS Additive schema PLAN: exact six-table schema pinned by SHA256; guarded,
+     transactional owner-executed review candidate; counter initialized only;
+     no existing accounts/Ticketing writes, DEV import, reset or destructive DDL.
+FAIL Live storage/target preservation VERIFICATION: workspace release command
+     forces Ticketing PostgreSQL, while requested live SQLite must remain intact.
+     Need current deployed command/backend/path and managed Production selection
+     from Replit Publishing metadata. Source does not prove live configuration.
+     Do not publish current command as-is or copy/migrate Ticketing to resolve it.
+PASS Application role DESIGN: existing user/personnel/admin roles unchanged;
+     independent approval excludes creator/assignee, admin-only reasoned reopen.
+     CAPA-only database grants prepared for existing named runtime/backup roles.
+FAIL Real-user LOS SSO SIGN-OFF: designated existing users must confirm actual
+     identity mapping, Portal entry and roles; the completed 9/9 used fixtures.
+PASS Synthetic-data exclusion PLAN: package excludes fixtures/data/backups and
+     schema creates empty CAPA business tables. No DEV data copy is needed.
+FAIL Development-secret exclusion VERIFICATION: actual Production app secret
+     names/scopes and publish data-copy settings have not been verified; file
+     exclusions or DEV_ prefixes alone cannot certify environment isolation.
+PASS Rollback PLAN: disable CAPA/revert CAPA activation without restoring data;
+     retain all new tables, records, audit, sequences and counter. Review publish
+     schema diff so rollback never removes CAPA or changes Ticketing storage.
+
+Critical remaining code gap: native runtime/installer deliberately reject
+Production. A reviewed CAPA-only production opt-in must preserve the REAL deployed
+primary storage, sessions, users, permissions and attachments. Existing CAPA schema
+requires matching public.users; if auth is SQLite, confirm existing SSO mappings
+without copying credentials/accounts. Do not forge Development flags in Production.
+
+Exact approvals needed, in order:
+1. CAPA-only production-release preparation: reconcile deployment/storage baseline,
+   add the production opt-in and complete backup/grant coverage. No publication.
+2. Production backup capture and, only if existing evidence is insufficient, a
+   recovery drill into an explicitly approved isolated NON-Production database.
+3. After target/storage/secret-scope checks and real-user sign-off, approve the
+   pinned CAPA-only schema/grants, activation settings, reviewed schema-only publish
+   diff and publication of that release with the data-preserving rollback plan.
+
+Review artifacts:
+ops/capa-production-preparation/ACTIVATION_PLAN.txt
+ops/capa-production-preparation/install-capa-only.sql
+ops/capa-production-preparation/capa-only-grants.sql
+ops/capa-production-preparation/MANIFEST.json
+
+Nothing connected to Production; no Production SQL/settings changes, restores,
+credential changes, publishing, OPS/UAUC changes or completed test reruns occurred.
+Only existing local source/artifacts were inspected and local plan candidates added.
+Official architecture/recovery/secret-scope references are included in the plan.

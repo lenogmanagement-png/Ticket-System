@@ -1,0 +1,41 @@
+CAPA Production SQL Console installation — separate approval record
+2026-10-20 — EXECUTION NOT APPROVED / NOT PERFORMED
+
+Review file: ops/capa-production-preparation/install-capa-only.sql
+SHA256: 8c5c177ff5b20565f8af5ebca60b77e50197ac79d8ef7bbd8b120f1b0968f39f
+
+User-reported Production prechecks have passed: users table exists, users.id is
+integer, existing CAPA objects = 0. These checks are not execution authorization.
+
+Before any Production execution, obtain a separate explicit user approval naming
+this file/hash and the selected managed Production database. Record approver,
+approval time and selected target in the change record. Approval is procedural;
+there is no psql variable or artificial SQL session flag that stands in for it.
+No editing toggle, SQL execution, Production setting or credential change is
+included in this preparation. Do not execute this file on the basis of the current
+request, which expressly prohibits Production SQL.
+
+After separate approval only: an authorized operator may paste the WHOLE file into
+the selected Production SQL Console and run it as one statement, once. Do not split
+it or add BEGIN/COMMIT. The outer dollar-quoted DO block is atomic; errors roll
+back all its work even if a console submits statements independently. An error is
+not a reason to reset, replace or delete objects. Capture the error without secrets,
+then review before retrying. The script refuses pre-existing CAPA objects rather
+than resetting them. It creates empty CAPA business tables and only the initial
+counter row. It does not enable CAPA, change permissions or copy Development data.
+
+Locking: no explicit users/Ticketing table locks. The existing foreign-key design
+requires PostgreSQL reference locks on users and internal referential-integrity
+metadata. These can briefly delay user writes; acquisition waits are limited to
+5 seconds. No total execution-time guarantee is implied. A second installer is
+refused immediately using a transaction-scoped advisory try-lock.
+
+Keep CAPA disabled after schema installation until backups/recovery, existing-user
+LOS SSO/authentication, CAPA grants, effective Production targeting and deployment/
+rollback safeguards are approved. Production native activation requires a separate
+reviewed release and publication approval. This schema script performs neither.
+
+The sibling capa-only-grants.sql remains a separate psql-oriented REVIEW CANDIDATE,
+not part of this Console installation. Do not paste it into Replit SQL Console.
+Console-ready grants for verified existing role names require separate approval;
+no permission changes are bundled with this schema installation.

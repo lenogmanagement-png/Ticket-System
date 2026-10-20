@@ -61,7 +61,7 @@ const db = {
       if (sqlite) return sqliteExclusive(() => sqlite.prepare(sql)[operation](...values));
       let statement = postgresSql(sql);
       const returnsId = operation === 'run'
-        && /^\s*INSERT\s+INTO\s+(users|tickets|ticket_events|ticket_comments)\b/i.test(statement);
+        && /^\s*INSERT\s+INTO\s+(users|tickets|ticket_events|ticket_comments|capa_records|capa_actions|capa_comments|capa_events)\b/i.test(statement);
       if (returnsId && !/\bRETURNING\b/i.test(statement)) statement += ' RETURNING id';
       const client = context.getStore()?.client || pool;
       const result = await client.query(statement, values);

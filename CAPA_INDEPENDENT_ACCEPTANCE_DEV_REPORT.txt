@@ -1,0 +1,63 @@
+Phase 2.8 — Final independent-user acceptance
+2026-10-20 — PASS (isolated Development automated acceptance)
+
+Command: node --test test/capa-independent-acceptance.test.js
+Result: 9 tests passed (8 acceptance cases plus parent); 0 failed, 0 skipped.
+
+SCOPE
+Seven distinct authenticated Development fixture identities: owner (user), manager
+(personnel), worker (user), reviewer (personnel), administrator, unrelated user,
+and a separate responsible staff member (personnel). Roles were assigned once at
+fixture creation and never changed. These are disposable /tmp identities, not
+actual users. Signed sessions exercise the normal application authentication and
+CAPA routes. Existing SSO issuer/subject links map unequal SQLite/PostgreSQL IDs.
+No real LOS Portal sign-in or live user impersonation was performed.
+
+Production URLs and identity credentials were excluded from fixture processes.
+The real server ran in Development against temporary SQLite and local PostgreSQL,
+using the existing native schema as fixture setup. No managed database was written
+to or reconfigured, and no simulator/database-binding/storage regression suites
+were repeated. Only a new focused acceptance test was added; runtime code unchanged.
+
+ACCEPTANCE RESULTS
+PASS — Owner creation/editing, management assignment, responsible-user action
+completion, independent review/approval, management closure, administrator-only
+reopening with required reason, and editing after reopening.
+PASS — Staff creators cannot approve their own CAPAs. Responsible staff cannot
+approve CAPAs assigned to them. An independent reviewer can reject with a reason,
+review again and approve. Incomplete actions prevent review submission.
+PASS — Unrelated users cannot retrieve or modify other CAPAs (404), list them or
+see them in dashboard counts. Assignment grants scoped access. Anonymous and
+invalid-session requests receive 401. Non-staff cannot assign, edit another
+owner's details or close. Non-admin staff cannot reopen. Closed/pending-review
+records resist forbidden edits, and closed comments are denied.
+PASS — Every denied mutation leaves all six native tables unchanged, including
+record versions, retry receipts and audit events.
+PASS — Audit events identify the correct independent actor for creation, edits,
+assignments, completion, comments, review, approval, closure and reopening.
+Before/after snapshots, timestamps and reopening reason are retained.
+PASS — Actual application process restart preserves records, actions, comments,
+status, full audit history, unchanged visibility and authenticated session IDs.
+PASS — Fixture Ticketing records, comments, history, binary attachments, account
+rows, password hashes, roles, SSO links and session data remain unchanged. Normal
+session expiry touches are permitted. PostgreSQL accounts remain unchanged.
+PASS — Read-only before/after snapshots of actual workspace SQLite non-session
+tables match exactly, including users, password hashes, roles, SSO links and
+Ticketing records. The live Preview session table changed during this window;
+its full row hash is excluded from the unchanged-record claim. The isolated
+acceptance separately confirms session identity/data and roles survive restart.
+Evidence: generated-artifacts/capa-independent/workspace-before.json and
+workspace-after.json (only counts and SHA256 hashes, no credentials).
+
+No actual users, permissions, records, authentication settings or credentials
+changed. No production database, OPS or UAUC was accessed or changed. Nothing was
+published. No runtime fixes were required by the final acceptance checks.
+
+REMAINING FOR PRODUCTION ACTIVATION
+1. Designated users complete live LOS SSO/business acceptance; this automated
+   acceptance uses independent fixture sessions, not real Portal sign-ins.
+2. Verify CAPA backup/restore and production runtime grants/retention coverage.
+3. Review and explicitly approve a separate production activation release:
+   additive schema only, existing production authentication/account permissions,
+   reviewed replacement of the DEV-only activation guard, no Development or
+   simulator record import, and explicit migration/publishing approval.

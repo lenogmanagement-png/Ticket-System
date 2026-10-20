@@ -23,7 +23,9 @@
     "backup:restore-drill": "node scripts/restore-drill.js",
     "db:upgrade:preserved": "node scripts/upgrade-preserved-postgres.js",
     "test:browser": "node scripts/run-isolated-tests.js test/browser-e2e.test.js",
-    "test:release": "env REQUIRE_POSTGRES_TESTS=1 REQUIRE_BROWSER_TESTS=1 node scripts/run-isolated-tests.js"
+    "test:release": "env REQUIRE_POSTGRES_TESTS=1 REQUIRE_BROWSER_TESTS=1 node scripts/run-isolated-tests.js",
+    "dev:capa:native": "node scripts/start-development.js --capa-native",
+    "capa:install:dev": "node scripts/install-development-capa.js"
   },
   "license": "MIT",
   "dependencies": {

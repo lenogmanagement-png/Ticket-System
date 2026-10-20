@@ -60,7 +60,31 @@ duplicate development launcher from this exact workspace occupies the port, it
 gracefully replaces that process. It verifies both the listening socket and
 launcher path, never stops another application or workspace, and never force-kills
 a process. Manual launches refuse an occupied port with an actionable message.
-CAPA simulation remains enabled by the workflow's separate `--capa-simulator` flag.
+Start App selects standalone native CAPA with `--capa-native --capa-postgres`.
+CAPA uses the Replit Editor's app-scoped managed Development `DATABASE_URL`
+through a separate pool; Ticketing, accounts, sessions and attachments continue
+using the existing SQLite database. The launcher rejects a conflicting manual URL
+and deployment runtimes. The prepared additive PostgreSQL schema was explicitly
+installed after a verified Development backup; startup only validates tables.
+`npm run dev:capa:native` remains the manual SQLite-native mode. The existing
+simulator remains available separately through `npm run dev:capa`; simulator
+fixtures are never imported into native tables. Native CAPA rejects production.
+Existing identities are mapped by SSO issuer/subject, or an unambiguous existing
+email for accounts without SSO links. Unmapped/ambiguous accounts fail closed;
+roles and eligible responsible personnel come from current SQLite accounts.
+No accounts or credentials are copied or created in PostgreSQL.
+CAPA PostgreSQL uses its own pool and explicit `CAPA_DATABASE_URL` (the existing
+`TICKETING_DEV_CAPA_DATABASE_URL` alias is also supported). It never falls back to
+Ticketing connection settings, including when Ticketing itself uses PostgreSQL.
+Conflicting CAPA URLs are rejected. Production CAPA remains disconnected before
+processing DEV flags or URLs; its eventual activation requires separate approval.
+`node scripts/install-development-capa-postgres.js` prints a no-connection plan.
+Execution additionally requires DEV runtime flags, `--execute --scope development`,
+`--target-id <fingerprint> --isolation-confirmed`, and a verified
+`--backup-file <path> --backup-sha256 <checksum>`. A fingerprint alone does not
+establish DEV isolation. Never run this installer against an uncertain target.
+See [CAPA_POSTGRES_DEV_REPORT.txt](CAPA_POSTGRES_DEV_REPORT.txt) for the completed
+binding check, native database verification and remaining production activation work.
 
 If you forget the password, run this from your **authenticated Replit Shell** in the project root:
 

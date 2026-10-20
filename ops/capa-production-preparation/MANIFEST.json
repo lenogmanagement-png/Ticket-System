@@ -1,0 +1,19 @@
+{
+  "status": "REVIEW_ONLY_NOT_EXECUTED_IN_PRODUCTION",
+  "created": "2026-10-20",
+  "files": {
+    "schema/capa-postgres.sql": "617252a718030b6782fe27ff3344359f386937e87e3b85c094072509b147a8c1",
+    "ops/capa-production-preparation/install-capa-only.sql": "8c5c177ff5b20565f8af5ebca60b77e50197ac79d8ef7bbd8b120f1b0968f39f",
+    "ops/capa-production-preparation/capa-only-grants.sql": "5f31b08418978c746b601ba876074cbbf8e8f1ebef2dc681055c1fdce1c3edad",
+    "ops/capa-production-preparation/ACTIVATION_PLAN.txt": "bb4de924c26bcc02d7eb3214037e811a802f3dd9b598a7c892b408731779f907",
+    "ops/capa-production-preparation/PUBLISHED_COMPARISON.json": "e9198396ac4d8d22cf6b271257955dce42a3b95970169f69767ec4b1f63c6399",
+    "CAPA_STORAGE_COMPATIBILITY_REPORT.txt": "7a2cbeed2ffff3de32eca6e81875d23bd6094895ae11a550ed64d0a8c5da8ada",
+    "ops/capa-production-preparation/SQL_CONSOLE_APPROVAL.txt": "1496c46a8f46ed7022effca468338dd8c9cbc42d6e6722015967247535556724",
+    "CAPA_SQL_CONSOLE_PREPARATION_REPORT.txt": "989567706e2536f32f3790e6e82bce7accc5a99900b8758714ff73bd3ffedf2f"
+  },
+  "isolatedConsoleInstallerTests": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  }
+}

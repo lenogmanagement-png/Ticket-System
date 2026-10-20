@@ -31,7 +31,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "exec node scripts/start-development.js --managed --capa-simulator"
+args = "exec node scripts/start-development.js --managed --capa-native --capa-postgres"
 waitForPort = 5000
 
 [[workflows.workflow]]

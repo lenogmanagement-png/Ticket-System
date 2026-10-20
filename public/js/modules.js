@@ -8,7 +8,7 @@
       { id: 'mine', label: 'My Requests', icon: 'mine' },
       { id: 'users', label: 'Manage Users', icon: 'users', roles: ['admin'] },
     ] },
-    { id: 'capa', label: 'CAPA Management', icon: 'capa', source: 'LENOG Operation System (OPS)', views: [
+    { id: 'capa', label: 'CAPA Management', icon: 'capa', source: 'LENOG Management System', views: [
       { id: 'capa-dashboard', label: 'CAPA Dashboard', icon: 'dashboard' },
       { id: 'capa-register', label: 'CAPA Register', icon: 'mine' },
       { id: 'capa-submit', label: 'Submit CAPA', icon: 'submit' },

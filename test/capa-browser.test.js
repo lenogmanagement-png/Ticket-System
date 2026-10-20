@@ -25,7 +25,21 @@ test('CAPA browser: disconnected, loading, empty, unauthorized, failure, safe re
     page.on('request', request => { if (request.url().includes('/api/capa/')) requests.push(request); });
     await page.goto(`${app.origin}/?view=capa-register`);
     await page.locator('[data-state="not-connected"]').waitFor();
-    assert.match(await page.locator('#information-view').innerText(), /OPS CAPA Integration Not Connected/);
+    const pendingMessage = async () => {
+      assert.equal(await page.locator('.capa-state h2').innerText(), 'CAPA Integration Pending');
+      assert.equal(await page.locator('.capa-state p').innerText(), 'Connection to LENOG Operation System is being configured.');
+      assert.equal(await page.locator('#information-view .kpi-value, #information-view tbody tr, .capa-test-banner').count(), 0);
+    };
+    for (const view of ['capa-dashboard', 'capa-register']) {
+      await page.locator(`[data-view="${view}"]`).click();
+      await page.locator('[data-state="not-connected"]').waitFor();
+      await pendingMessage();
+      // A failed Management session poll must not relabel a known disabled integration.
+      await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: { error: 'Session verification unavailable' } }));
+      await page.evaluate(() => refreshSessionRole());
+      await pendingMessage();
+      await page.unroute('**/api/auth/me');
+    }
     assert.equal(await page.locator('#information-view .kpi-value, #information-view tbody tr').count(), 0);
     mkdirSync('generated-artifacts/capa-phase2-3', { recursive: true });
     await page.screenshot({ path: 'generated-artifacts/capa-phase2-3/register-disconnected.png', fullPage: true });
@@ -108,6 +122,11 @@ test('CAPA browser: disconnected, loading, empty, unauthorized, failure, safe re
       await page.locator(`[data-state="${mode === 'failure' ? 'connection-error' : 'unauthorized'}"]`).waitFor();
       assert.equal(await page.locator('#information-view .kpi-value').count(), 0, 'no previous counts survive a denial/failure');
       assert.equal(await page.evaluate(() => TicketContinuity.paused), false, 'OPS denial must not expire Ticketing authentication');
+      if (mode !== 'failure') {
+        assert.equal(await page.locator('.capa-state h2').innerText(), 'OPS CAPA Access Unavailable');
+        await page.evaluate(() => CapaViews.suspend());
+        assert.equal(await page.locator('.capa-state p').innerText(), 'Your session could not be verified. Sign in with your authorized account to continue.');
+      }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     mode = 'pending'; pending = null;

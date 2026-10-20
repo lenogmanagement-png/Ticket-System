@@ -177,7 +177,7 @@
       registry.modules.forEach(module => {
         const card = document.createElement('section');
         card.className = 'card module-overview';
-        card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><h2>${module.label}</h2><p class="muted">${module.available ? 'Submit requests, track tickets, and follow their progress.' : `Coming Soon. Continue using ${module.source} for this module.`}</p>`;
+        card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><h2>${module.label}</h2><p class="muted">${module.id === 'capa' ? 'Manage corrective and preventive actions within LENOG Management System.' : module.available ? 'Submit requests, track tickets, and follow their progress.' : `Coming Soon. Continue using ${module.source} for this module.`}</p>`;
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'btn ghost';

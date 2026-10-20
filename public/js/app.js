@@ -260,7 +260,7 @@ const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#lis
 let currentView = null;
 let renderedListView = null;
 const commentDrafts = new Map();
-window.TicketContinuity.setDraftCheck(() => [...commentDrafts.values()].some(Boolean));
+window.TicketContinuity.setDraftCheck(() => [...commentDrafts.values()].some(Boolean) || window.CapaViews?.hasDrafts());
 
 function renderNav() {
   TicketingShell.renderNavigation(currentUser, showView);
@@ -286,7 +286,7 @@ function showView(view) {
   else {
     if (window.CapaViews.supports(view)) {
       const user = currentUser;
-      window.CapaViews.mount($('#information-view'), { view, api, userId: user.id, isCurrent: () => currentUser === user && currentView === view });
+      window.CapaViews.mount($('#information-view'), { view, api, userId: user.id, navigate: showView, isCurrent: () => currentUser === user && currentView === view });
     } else TicketingShell.renderInformation(view, showView);
     $('#information-view').classList.remove('hidden');
   }

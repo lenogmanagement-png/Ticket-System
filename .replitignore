@@ -16,6 +16,9 @@ src/integrations/capa/development/
 test/
 scripts/start-development.js
 scripts/development-account.js
+scripts/install-development-capa.js
+scripts/install-development-capa-postgres.js
+schema/capa-development.sql
 scripts/import-sqlite-development.js
 scripts/run-isolated-tests.js
 src/developmentPreview.js

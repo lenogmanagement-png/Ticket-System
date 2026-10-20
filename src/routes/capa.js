@@ -32,6 +32,7 @@ export function createCapaRouter({ adapter = createCapaAdapter(), loginUrl = () 
       res.status(safe.status).json({ code: safe.code, error: safe.message });
     }
   };
+  router.get('/config', (_req, res) => res.json({ mode: simulation ? 'simulation' : 'disabled' }));
   router.get('/reports', handle((context, query) => adapter.list(context, query)));
   router.get('/reports/:id', handle((context, _query, id) => adapter.detail(context, id)));
   router.get('/dashboard', handle(context => adapter.dashboard(context)));

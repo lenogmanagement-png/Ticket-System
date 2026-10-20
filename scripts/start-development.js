@@ -7,8 +7,13 @@ import { prepareDevelopmentPort } from '../src/developmentServerPort.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-if (args.some(arg => !['--capa-simulator', '--managed'].includes(arg))) throw new Error('Unknown development option.');
-const config = developmentPreviewConfig(args.includes('--capa-simulator') ? { ...process.env, DEV_CAPA_SIMULATOR: '1' } : process.env, root);
+if (args.some(arg => !['--capa-simulator', '--capa-native', '--capa-postgres', '--managed'].includes(arg))) throw new Error('Unknown development option.');
+if (args.includes('--capa-native') && args.includes('--capa-simulator')) throw new Error('Choose native CAPA or the simulator.');
+const source = { ...process.env };
+if (args.includes('--capa-simulator')) { source.DEV_CAPA_SIMULATOR = '1'; delete source.DEV_CAPA_NATIVE; }
+if (args.includes('--capa-native')) { source.DEV_CAPA_NATIVE = '1'; delete source.DEV_CAPA_SIMULATOR; }
+if (args.includes('--capa-postgres')) source.DEV_CAPA_POSTGRES = '1';
+const config = developmentPreviewConfig(source, root);
 const previous = await prepareDevelopmentPort({
   root, port: Number(config.environment.PORT), replaceExisting: args.includes('--managed'),
 });

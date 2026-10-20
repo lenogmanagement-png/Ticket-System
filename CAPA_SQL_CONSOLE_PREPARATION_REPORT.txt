@@ -1,0 +1,38 @@
+Phase 2.8 — Replit SQL Console installer preparation — PASS
+2026-10-20
+
+Final SQL: ops/capa-production-preparation/install-capa-only.sql
+Single atomic PostgreSQL DO statement; all unsupported psql commands removed.
+Separate explicit approval required BEFORE Production execution, recorded against
+the exact file hash and selected target: SQL_CONSOLE_APPROVAL.txt.
+Production prechecks supplied by user are accepted; not repeated against Production.
+
+The existing schema/capa-postgres.sql definitions are reused unchanged. No redesign,
+destructive commands, imports, existing-table DML/ALTERs, credential changes or
+GRANT/REVOKE statements are included. Only six CAPA tables, their indexes/sequences,
+functions/triggers and the initial counter row are added. Existing business tables
+start untouched; CAPA business tables start empty. Existing objects cause refusal.
+No explicit users/Ticketing table lock remains. Necessary foreign-key locks/internal
+reference metadata on users cannot be removed without changing the existing schema;
+lock acquisition is bounded to 5 seconds. No total statement-duration limit is claimed.
+
+Focused command: node --test test/capa-console-install.test.js
+8 passed; 0 failed; 0 skipped, in disposable local PostgreSQL only.
+Verified: exact SQL parses/executes without psql; schema definitions unchanged;
+existing Ticketing records, accounts, comments, sessions, binary attachments,
+columns, constraints, owners and ACLs preserved; business tables empty/counter=1;
+repeat installation refused; invalid user ID type refused; late DDL failure rolls
+back every new object; Ticketing tables need no locks; necessary user-reference
+lock contention times out and rolls back; concurrent installer refusal is immediate.
+No CAPA workflow, simulator or earlier compatibility suites were repeated.
+
+Remaining activation gates: separate Production SQL approval; CAPA-inclusive backup/
+recovery evidence; actual-user LOS SSO acceptance and CAPA role grants; effective
+Production binding and deployment/schema/rollback safeguards; separately reviewed
+native Production opt-in and publication approval. Schema installation alone never
+activates CAPA. The separate grants candidate is not Console-ready and is not part
+of this schema installer; no permissions were changed.
+
+No SQL was executed against Production. No editing mode was enabled, no credentials
+or Production settings changed, and nothing was republished. Runtime and existing
+Ticketing storage/data were not changed by this SQL-only preparation.

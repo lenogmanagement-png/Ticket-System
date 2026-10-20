@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { publishedRuntime, PUBLISHED_SSO_CALLBACK } from './ssoDeployment.js';
+import { targetId } from './launchTarget.js';
 
 // This configuration is used only by the editor workflow, never by publishing.
 export function developmentPreviewConfig(source, root) {
@@ -33,7 +34,7 @@ export function developmentPreviewConfig(source, root) {
   // Do not inherit a production connection, identity, session key, backup target,
   // or TLS override. All persistent development files live in one ignored directory.
   const environment = Object.fromEntries(Object.entries(source).filter(([key]) =>
-    !/^(?:DATABASE_|LENOG_|LOS_|SSO_|SESSION_|SQLITE_|PG|AWS_|BACKUP_|RESTORE_|DEV_|TICKETING_DEV_|NODE_OPTIONS$|NODE_TLS_REJECT_UNAUTHORIZED$)/.test(key)));
+    !/^(?:CAPA_|DATABASE_|LENOG_|LOS_|SSO_|SESSION_|SQLITE_|PG|AWS_|BACKUP_|RESTORE_|DEV_|TICKETING_DEV_|NODE_OPTIONS$|NODE_TLS_REJECT_UNAUTHORIZED$)/.test(key)));
   Object.assign(environment, {
     NODE_ENV: 'development', REPLIT_DEPLOYMENT: '0', PORT: loopback && origin.port ? origin.port : '5000',
     DATABASE_BACKEND: 'sqlite', DATABASE_PATH: resolve(root, 'data/development/ticketing.db'),
@@ -41,6 +42,17 @@ export function developmentPreviewConfig(source, root) {
     TICKETING_DEV_ISSUES: JSON.stringify(issues),
   });
   if (capaSimulator) environment.TICKETING_DEV_CAPA_SIMULATOR = '1';
+  if (source.DEV_CAPA_NATIVE === '1') environment.TICKETING_DEV_CAPA_NATIVE = '1';
+  if (source.DEV_CAPA_POSTGRES === '1') {
+    if (source.DEV_CAPA_NATIVE !== '1' || capaSimulator || !source.DATABASE_URL
+        || (source.LENOG_DATABASE_URL && source.LENOG_DATABASE_URL !== source.DATABASE_URL)
+        || !source.REPL_ID || !source.REPLIT_DEV_DOMAIN?.endsWith('.replit.dev')
+        || source.REPLIT_HELIUM_ENABLED !== 'true' || new URL(source.DATABASE_URL).hostname !== 'helium') {
+      throw new Error('CAPA requires the Replit Editor managed Development database without a conflicting override.');
+    }
+    environment.TICKETING_DEV_CAPA_DATABASE_URL = source.DATABASE_URL;
+    environment.CAPA_DEV_POSTGRES_TARGET_ID = targetId(source.DATABASE_URL);
+  }
   if (!issues.length) Object.assign(environment, {
     SSO_ISSUER: issuer, SSO_CLIENT_ID: source.DEV_SSO_CLIENT_ID,
     SSO_CLIENT_SECRET: source.DEV_SSO_CLIENT_SECRET, SSO_REDIRECT_URI: callback,

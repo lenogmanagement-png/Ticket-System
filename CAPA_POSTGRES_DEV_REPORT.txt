@@ -1,0 +1,78 @@
+Phase 2.8 — Standalone CAPA PostgreSQL Development setup
+2026-10-20 — PASS
+
+BINDING VERIFIED AND BLOCKER RESOLVED
+Workspace /home/runner/workspace is LENOG Management System, project
+bbc80bf9-4fe9-4041-9f5d-72ce300bed29. Start App runs the Development Preview
+launcher on its project replit.dev origin; no published runtime flag is set.
+The app-scoped managed DATABASE_URL is supplied by Replit. No manual connection
+override was found in project environment files, .replit or application code;
+LENOG_DATABASE_URL is absent, and inherited PG connection fields agree.
+A read-only connection succeeded against that project-scoped managed binding.
+Replit documents that Project Editor DATABASE_URL targets Development and
+published apps use their separate Production database. No undocumented resource
+identifier or custom database marker is needed. The earlier blocker is superseded.
+Sources:
+https://docs.replit.com/features/data-and-storage/development-and-production
+https://docs.replit.com/features/data-and-storage/connection-details
+
+BACKUP AND INSTALLATION — PASS
+Before writes, pg_dump created a custom-format Development archive, checked by
+pg_restore --list, restricted to mode 0600:
+backups/before-capa-managed-dev-1792478441340.dump
+SHA256 f6ac6d802a5f7d09cd60eda850224deb22917d9eefa193c7d573efec93821439
+Prepared additive schema installed six permanent logged CAPA tables, indexes,
+unique/immutable numbering, retry receipts and retention/audit guards.
+Installer compared exact row counts and hashes for all nine existing PostgreSQL
+tables before committing. All matched; a subsequent verification still matched.
+Evidence manifests are private ignored files in backups/.
+
+RUNTIME — PASS
+Start App uses --capa-native --capa-postgres. CAPA has its own PostgreSQL pool;
+Ticketing, authentication, sessions and attachments continue using existing
+SQLite data/development/ticketing.db. No accounts or credentials were copied,
+changed or created. CAPA resolves existing identities via SSO issuer/subject, or
+an unambiguous existing email for accounts without SSO links. Unmapped or colliding
+identities fail closed. Current Management roles authorize CAPA actions, and the
+current Management directory determines eligible responsible personnel.
+The CAPA pool permits only CAPA-table writes; existing account tables are read-only.
+Startup validates schema and never migrates. Native CAPA remains DEV-only.
+Simulator and native modes remain separate, with no simulator import.
+
+FOCUSED TESTS — PASS
+node --test test/capa-postgres.test.js
+9 passed; 0 failed; 0 skipped. Disposable local PostgreSQL only for these fixtures.
+Coverage: additive/repeated installation and existing-row preservation; native
+queries, returned IDs, dates, search, counts, comments/actions/audit; concurrent
+number allocation and retry deduplication across instances; stale version checks;
+audit-failure rollback; application/database restart; SQLite-auth/PostgreSQL-CAPA
+identity mapping with unequal IDs; independent approval/closure; current-role
+changes; unmapped/colliding identity rejection; deployment/URL override guards.
+
+MANAGED DEVELOPMENT COMMISSIONING — PASS
+Created one explicitly labeled Development commissioning record, CAPA-000001,
+using the existing Development admin identity without creating accounts or
+sessions. Tested creation, retrieval, edit, duplicate submission retry, action
+assignment/completion, review submission, dashboard counts and persisted audit.
+CAPA backend pool/router restart and actual Preview application restart preserved
+the record, reference number and retry protection. Self-approval was denied.
+CAPA-000001 remains Pending Review as retained commissioning evidence.
+Independent approval/closure passed in the isolated dual-store fixture; live DEV
+has only one active Management account, so live independent review awaits another
+authorized account. No simulator rows were imported. All SQLite tables, including
+sessions, matched exact before/after checks during managed commissioning.
+Preview restarted successfully: primary database sqlite; separate CAPA postgres.
+Syntax and git diff whitespace checks passed. Previous UI/simulator suites were
+not rerun. No Production database was accessed or changed. OPS, HSE MS and UAUC
+remain unchanged.
+No production credentials/settings changed; nothing was published.
+
+NEXT ACTION BEFORE PRODUCTION READINESS
+Review DEV, including independent staff/SSO account acceptance, then prepare a
+separately approved production activation plan. It must account for production's
+existing PostgreSQL authentication (rather than DEV's split account stores),
+remove the DEV-only activation gate only in that reviewed release, validate CAPA
+backup/restore and role/retention coverage, and apply only the approved additive
+production schema without copying DEV commissioning or simulator data. Obtain
+explicit approval before production migration or publication. Existing production
+connections and deployment settings remain unchanged in this work.

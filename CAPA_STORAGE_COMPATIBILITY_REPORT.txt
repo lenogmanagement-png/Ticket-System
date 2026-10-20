@@ -1,0 +1,75 @@
+Phase 2.8 — Production storage compatibility preparation — 2026-10-20
+PASS: candidate source/storage compatibility. Live effective binding: NOT VERIFIED.
+
+PUBLISHED COMPARISON
+Published GET /versionz returned source SHA256:
+8bac9c7222fce0880553d5c483b362dc03cbe1f3f3318794c7a2c981534459e2
+Recomputed packaged Git revision 6578528ea2a2e5bdeb8620f79f0c3a6ab6fa6b50
+matches it exactly. The recorded .replit Production command, npm start and primary
+runtime default already selected PostgreSQL in that revision. The candidate has
+not introduced a Ticketing SQLite-to-PostgreSQL switch. That earlier concern was
+based on an unverified assumption about live storage, and is superseded here.
+The .replit deployment section and npm start are unchanged from the matched revision.
+Primary db/storageConfig/postgresTarget, Ticketing routes, attachment handling,
+auth/SSO/user/session/security/schema/protected-admin modules match the published
+source. runtimeDb retains only the previously added CAPA INSERT-returning support.
+The owner separately confirmed managed Production tickets #9, #23 and #25.
+
+EVIDENCE LIMIT
+The source fingerprint does not cover live environment or .replit/deployment
+configuration. Matching records prove database contents, not the published process's
+connection. Still required: read-only Replit active deployment run command,
+effective DATABASE_BACKEND, and Production managed DATABASE_URL mapping, including
+whether LENOG_DATABASE_URL overrides it. Names/scopes and resource selection are
+sufficient; no credentials, undocumented resource ID or generic fingerprint needed.
+No Production SQL, health query or business-record endpoint was called.
+
+MINIMUM DEVELOPMENT-ONLY CHANGES
+- Native CAPA PostgreSQL always uses an explicitly configured separate pool,
+  regardless of whether Ticketing uses PostgreSQL or SQLite.
+- CAPA_DATABASE_URL is independent; existing TICKETING_DEV_CAPA_DATABASE_URL remains
+  supported in DEV. Conflicting aliases reject configuration. No automatic fallback
+  to Ticketing's DATABASE_URL, LENOG_DATABASE_URL or primary pool.
+- Production returns disconnected before processing native DEV flags/connections.
+  CAPA tables need not exist for Ticketing startup. No CAPA activation flag is enabled
+  or supplied for Production; schema approval/install and a separately reviewed
+  Production opt-in are still required.
+- Preview/test environment sanitization excludes inherited CAPA_* secrets/settings.
+- Ticketing startup, primary connection selection, account/session/attachment
+  stores, permissions, existing DEV workflow and database schemas remain unchanged.
+- Updated only the old PG test fixture's explicit CAPA connection configuration;
+  completed workflow/acceptance suites were not rerun or rebuilt.
+
+FOCUSED COMPATIBILITY TESTS
+node --test test/capa-storage-compatibility.test.js
+7 passed; 0 failed; 0 skipped. Temporary local storage only.
+Verified explicit CAPA connection/no primary fallback; conflicting alias rejection;
+Production stays disconnected despite leaked DEV flags or invalid CAPA URLs;
+inherited CAPA settings stripped; Production-mode PostgreSQL Ticketing starts with
+no CAPA tables; independent PostgreSQL Ticketing and CAPA databases route correctly;
+SQLite Ticketing stays on its existing fixture file; existing accounts, role/user
+identity, session data, ticket records/comments/history and attachment bytes remain
+unchanged. Closing CAPA's pool does not close the primary connection.
+No CAPA creation/numbering/approval workflow tests were repeated.
+Syntax and git diff whitespace checks passed.
+
+SEPARATE SQL APPROVAL PACKAGE
+ops/capa-production-preparation/install-capa-only.sql is self-contained and guarded
+by explicit approval. It embeds the reviewed additive six-table CAPA schema,
+initializes only its counter, creates only CAPA-owned indexes/functions/triggers
+and refuses conflicting pre-existing CAPA objects. Existing Ticketing/user/session
+rows are never updated. No Development record import, database copy, replacement,
+reset or destructive/down migration is required.
+capa-only-grants.sql changes only new CAPA object privileges for named existing
+runtime/backup roles. MANIFEST.json records reviewed artifact hashes.
+No candidate SQL was executed, including in Production.
+
+REMAINING BEFORE ACTIVATION
+1. Obtain the effective published binding metadata described above. Keep its current
+   primary configuration unchanged; do not switch to SQLite based on prior reports.
+2. Finish CAPA-inclusive backup/recovery evidence and designated real-user LOS SSO
+   acceptance. Completed 9/9 fixture acceptance is retained and was not repeated.
+3. Obtain separate approval for CAPA-only SQL/grants, a narrow Production-native
+   opt-in and publication. CAPA currently remains disabled even after table creation.
+No Production configurations, credentials, data, OPS or UAUC were changed. Nothing
+was published, migrated, copied, restored or activated in Production.

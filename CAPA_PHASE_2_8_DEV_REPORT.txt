@@ -1,0 +1,83 @@
+LENOG Management System — Phase 2.8 Standalone CAPA DEV Report
+2026-10-20
+
+STATUS
+Standalone CAPA is operational in the isolated Development Preview. Production
+activation remains deliberately blocked. No publishing, OPS changes, production
+connections, credential changes, UAUC changes or synthetic-record imports occurred.
+
+DATABASE VERIFICATION AND PRESERVATION
+Before installation, the running DEV process's open database file descriptors
+resolved to /home/runner/workspace/data/development/ticketing.db. Preview's public
+configuration confirmed isolated SQLite storage on the dedicated DEV origin.
+The historical data/ticketing.db is a different file/inode. The installer uses
+only the fixed canonical DEV SQLite path and never opens a PostgreSQL connection.
+It refuses published runtimes, symlinks, historical targets and incompatible modes.
+
+A consistent backup was saved before the additive schema installation:
+backups/before-native-capa-1792468099106.db
+Six CAPA-only tables now share the existing Management database: capa_records,
+capa_counter, capa_actions, capa_comments, capa_events and capa_receipts.
+Existing non-session business rows retained this exact SHA-256 before/after:
+e473103b698d9fe32d200cf55b20151847d8ba2818dc17682b0687de0fabafb2
+No existing rows were deleted, reset, copied or renumbered. The actual DEV native
+CAPA record/action tables are empty; all automated test records were temporary.
+Startup only validates the schema; it never applies migrations or imports data.
+
+IMPLEMENTED
+- Existing CAPA Register, Dashboard, report cards, filters, pagination, themes and
+  refresh behavior reused. Submit CAPA and Action Tracking now use native APIs.
+- Permanent CAPA references (CAPA-000001 etc.), transactional counter allocation,
+  request-key deduplication, validation and version conflict protection.
+- Record creation/editing, action assignment/reassignment, responsibility and due
+  dates, progress/completion notes, comments and append-only before/after audits.
+- Open -> In Progress -> Pending Review -> Approved -> Closed. Review requires
+  recorded root cause and completed actions. Return-for-changes and Admin reopening
+  retain history. Reviewers must not be the creator or an action assignee.
+- Existing authenticated users see their own CAPAs and records with actions
+  assigned to them. Management/Admin see all, assign work and manage review.
+  Only responsible users or Admin update progress. Closed records remain readable;
+  mutations require reopening. No deletion endpoint is provided.
+- Dashboard totals and all workflow-status counts use scoped database records.
+- Native drafts remain in document memory, separately per record/view. Refresh,
+  navigation and failed session checks preserve them; expired authentication blocks
+  writes. The existing sign-in/renewal process is reused without new credentials.
+- Start App now uses --capa-native. The existing simulator remains separately
+  available through npm run dev:capa; the modes cannot be combined. Production
+  packaging continues excluding simulator fixtures and excludes the DEV installer.
+
+TEST RESULTS
+34 targeted tests passed; 0 failed/skipped. Command:
+node scripts/run-isolated-tests.js test/capa-native.test.js test/capa-native-browser.test.js test/development-preview.test.js test/browser-sso.test.js test/ticket-number-order.test.js test/ticket-status-filter.test.js test/browser-e2e.test.js test/session-renewal.test.js test/session-continuity-browser.test.js test/system-security.test.js
+
+Coverage includes creation/retrieval/editing; unique concurrent allocation and
+same-key retries; search/filter/page behavior; role/ownership/assignee scope;
+reassignment; progress/completion; independent review/approval/closure/reopening;
+comments/audits; rollback when audit storage fails; unchanged Ticketing rows;
+restart persistence of records, comments and numbering; production/missing-schema
+refusal; CSRF denial; Ticketing workflow/images/comments/history; status filtering,
+numerical ordering and session renewal. Native browser checks recorded no main
+page reloads. The strengthened native browser test also passed separately after
+adding in-flight-refresh draft protection and native-only terminology. Existing
+OPS investigations and completed simulator suites were not rerun.
+
+BLOCKERS AND EXACT REMAINING PRODUCTION STEPS
+No known DEV blocker. Production uses PostgreSQL, while native CAPA deliberately
+supports only the verified DEV SQLite target in this change.
+1. Implement/review an additive PostgreSQL CAPA schema with existing users as
+   foreign keys, immutable numbers, retained records and append-only audit guards.
+2. Port/test number allocation locking and INSERT RETURNING for CAPA tables in
+   src/runtimeDb.js/native queries. Validate multi-process concurrency, rollback,
+   persistence and permissions against an independently verified DEV PostgreSQL
+   target. Merely enabling the native flag in production is insufficient.
+3. Extend CAPA table-count verification in scripts/backup-worker.js and
+   scripts/restore-drill.js, production retention/grants and recovery checks.
+   Prove a backup/restore drill includes CAPA records, actions, receipts and audits.
+4. Complete DEV user acceptance with existing LOS accounts: submitter, action
+   owner, Management and independent reviewer; sign off the role/workflow policy.
+5. Obtain explicit production activation approval. Then take a verified production
+   backup, apply the reviewed additive schema using the approved deployment
+   procedure, introduce an explicit production native-mode gate, and publish only
+   with approval. Do not copy DEV/simulator data, overwrite tables, or alter OPS.
+
+No production work or publishing has been performed or scheduled.
