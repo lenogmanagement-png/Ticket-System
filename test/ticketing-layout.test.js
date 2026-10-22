@@ -37,9 +37,16 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     assert.equal(await page.locator('.brand-copy strong').textContent(), 'LENOG Management System');
     assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
     assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
+    assert.equal(await page.locator('.module-header #home-btn').count(), 1);
+    assert.equal(await page.locator('.sidebar-footer #home-btn').count(), 0);
     assert.equal(await page.locator('.logo-tile img').evaluate(img => img.complete && img.naturalWidth > 0), true);
     for (const width of [2560, 1920, 1440, 900, 768, 760, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
+      assert.equal(await page.locator('#home-btn').isVisible(), true);
+      assert.equal(await page.locator('#sidebar-toggle').isVisible(), true);
+      const home = await page.locator('#home-btn').boundingBox();
+      const toggle = await page.locator('#sidebar-toggle').boundingBox();
+      assert.ok(home.x >= toggle.x + toggle.width, `Home follows toggle at ${width}`);
       for (const view of expected[role]) {
         if (width <= 760) {
           await page.locator('#sidebar-toggle').click();
@@ -54,10 +61,14 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
         const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users' }[view] || 'information';
         assert.equal(await page.locator(`#${panel}-view`).isVisible(), true);
         if (preparedViews.includes(view)) {
-          if (['capa-register', 'capa-dashboard'].includes(view)) {
+          if (view.startsWith('capa-') && view !== 'capa-submit') {
             await page.locator('[data-state="not-connected"]').waitFor();
-            assert.match(await page.locator('#information-view').innerText(), /OPS CAPA Integration Not Connected/);
-          } else assert.match(await page.locator('#information-view').innerText(), /Coming Soon/);
+            assert.match(await page.locator('#information-view').innerText(), /CAPA awaiting activation/);
+          } else if (view === 'capa-submit') {
+            await page.locator('[data-state="not-connected"]').waitFor();
+            assert.match(await page.locator('#information-view').innerText(), /CAPA submission unavailable/);
+          }
+          else assert.match(await page.locator('#information-view').innerText(), /Coming Soon/);
           assert.equal(await page.locator('#information-view input:visible, #information-view form:visible, #information-view textarea:visible').count(), 0);
         }
         const bounds = await page.locator(`#${panel}-view`).boundingBox();
@@ -72,13 +83,16 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     }
     await page.locator('#sidebar-toggle').click();
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'home-btn');
+    assert.equal(await page.evaluate(() => document.activeElement.closest('.system-switcher') !== null), true);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.className), 'sidebar-brand');
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'sidebar-toggle');
     assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'false');
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('#sidebar-toggle').click();
+    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
+    await page.locator('#sidebar-toggle').click();
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
     assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 80);
     await page.reload();

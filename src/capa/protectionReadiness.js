@@ -1,6 +1,6 @@
 // Read-only activation guard; never installs or changes database objects.
-export async function verifyCapaProtections(database, { allowMissing = false } = {}) {
-  const names = ['capa_counter','capa_records','capa_actions','capa_comments','capa_events','capa_receipts'];
+export async function verifyCapaProtections(database, { allowMissing = false, counterRequired = true } = {}) {
+  const names = [...(counterRequired ? ['capa_counter'] : []),'capa_records','capa_actions','capa_comments','capa_events','capa_receipts'];
   const rows = await database.prepare(`SELECT c.relname,t.tgname,t.tgtype,t.tgenabled,t.tgnargs,
     t.tgqual IS NULL AS unconditional,t.tgattr::text AS columns,p.proname,p.prosrc,p.prosecdef,
     pn.nspname AS function_schema,l.lanname,
@@ -19,8 +19,9 @@ export async function verifyCapaProtections(database, { allowMissing = false } =
     && row.tgnargs===0 && row.unconditional && row.function_schema==='public' && row.proname===fn
     && row.lanname==='plpgsql' && !row.prosecdef && normalize(row.prosrc)===body
     && row.columns===(name==='capa_number_immutable' ? row.number_column : '');
-  if ((!allowMissing && rows.length !== expected.length) || rows.some(row => !expected.some(item => matches(row,item)))) {
+  const missing = expected.filter(item => !rows.some(row => matches(row,item)));
+  if ((!allowMissing && missing.length) || rows.some(row => !expected.some(item => matches(row,item)))) {
     throw new Error('Native CAPA retention, immutable-number and audit protections must be installed and enabled.');
   }
-  return { installed: rows.length, missing: expected.filter(item => !rows.some(row => matches(row,item))).map(([table,name]) => `${table}.${name}`) };
+  return { installed: rows.length, missing: missing.map(([table,name]) => `${table}.${name}`) };
 }

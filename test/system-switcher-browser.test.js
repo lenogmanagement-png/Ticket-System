@@ -66,6 +66,18 @@ test('browser Switch System: registry grants, direct SSO launch, back, themes/mo
   }
   assert.equal(portal.accessTokens().length, tokenCount, 'Switching must reuse existing LOS browser authentication');
   assert.equal(portal.navigationEvents().filter(event => event.kind === 'home').length, 0);
+  // Header Home reaches the existing Your Systems page using the Portal cookie.
+  await page.locator('.module-header #home-btn svg').click();
+  await page.waitForURL(portal.networkOrigin + '/app');
+  assert.match(await page.locator('body').textContent(), /Your Systems/);
+  assert.ok((await context.cookies()).some(cookie => cookie.name === 'mock-identity'));
+  await page.goBack();
+  await page.locator('#app-view:not(.hidden)').waitFor();
+  await page.locator('.module-header #home-btn span').click();
+  await page.waitForURL(portal.networkOrigin + '/app');
+  assert.equal(portal.accessTokens().length, tokenCount);
+  await page.goBack();
+  await page.locator('#app-view:not(.hidden)').waitFor();
   assert.equal(portal.navigationEvents().filter(event => event.kind === 'module' && (!event.hasBrowserSession || event.hasBearer)).length, 0);
   assert.equal(portal.navigationEvents().filter(event => event.kind === 'registry').length, 0);
   assert.equal(portal.navigationEvents().filter(event => event.kind === 'userinfo' && (!event.bearer || event.hasCookie)).length, 0);

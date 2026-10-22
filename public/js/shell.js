@@ -27,13 +27,13 @@
       <nav id="nav" class="nav" aria-label="Management navigation"></nav>
       <div class="sidebar-footer">
         <div id="system-switcher"></div>
-        <a id="home-btn" class="nav-link" href="/api/auth/lenog/home" title="Home — LOS Portal">${icon('home')}<span class="nav-text">Home <small>LOS Portal</small></span></a>
         <button id="sidebar-collapse" class="nav-link" type="button" aria-controls="module-sidebar" aria-expanded="true" aria-label="Collapse sidebar">${icon('collapse')}<span class="nav-text">Collapse sidebar</span></button>
       </div>
     </aside>
     <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
     <header class="module-header">
       <button id="sidebar-toggle" class="btn sidebar-toggle" type="button" aria-controls="module-sidebar" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button>
+      <a id="home-btn" class="header-home" href="/api/auth/lenog/home" title="Home — Your Systems">${icon('home')}<span>Home</span></a>
       <div class="header-context"><span>LENOG Management System</span><strong id="page-heading">Main Dashboard</strong></div>
       <div class="header-actions">
       <button id="theme-toggle" class="btn ghost theme-toggle" type="button" data-theme-toggle aria-label="Switch to Dark Theme" aria-pressed="false">${icon('theme')}<span class="theme-label">Dark Theme</span></button>
@@ -51,8 +51,8 @@
   document.body.classList.toggle('sidebar-collapsed', collapsed);
   function closeMobile(returnFocus = false) {
     document.body.classList.remove('sidebar-open');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Open navigation');
+    toggle.setAttribute('aria-expanded', String(!mobile.matches && !collapsed));
+    toggle.setAttribute('aria-label', mobile.matches ? 'Open navigation' : 'Toggle sidebar');
     backdrop.hidden = true;
     sidebar.inert = mobile.matches;
     if (returnFocus) toggle.focus();
@@ -62,10 +62,15 @@
     collapse.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
     collapse.querySelector('.nav-text').textContent = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
     collapse.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    if (!mobile.matches) {
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.setAttribute('aria-label', 'Toggle sidebar');
+    }
   }
   syncCollapse();
   closeMobile();
   toggle.addEventListener('click', () => {
+    if (!mobile.matches) { collapse.click(); return; }
     if (document.body.classList.contains('sidebar-open')) return closeMobile(true);
     document.body.classList.add('sidebar-open');
     sidebar.inert = false;

@@ -149,13 +149,18 @@ export function createNativeCapaRouter({ db, resolveUser = async user => user, l
     const values = fields(req.body);
     const recordId = await db.transaction(() => once(req, 'create', values, async () => {
       const sequence = await db.prepare(db.kind === 'postgres'
-        ? 'UPDATE capa_counter SET next_number = next_number + 1 WHERE singleton = 1 RETURNING next_number - 1 AS allocated_number'
+        ? "SELECT nextval(pg_get_serial_sequence('public.capa_records', 'id')) AS allocated_number"
         : 'SELECT next_number AS allocated_number FROM capa_counter WHERE singleton = 1').get();
       if (!sequence || !Number.isSafeInteger(sequence.allocated_number) || sequence.allocated_number < 1) fail(503, 'CAPA numbering is unavailable.');
       const number = `CAPA-${String(sequence.allocated_number).padStart(6, '0')}`;
       if (db.kind !== 'postgres') await db.prepare('UPDATE capa_counter SET next_number = next_number + 1 WHERE singleton = 1').run();
-      const result = await db.prepare('INSERT INTO capa_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id);
+      // Reserve the existing identity once, then use it for both ID and reference.
+      // PostgreSQL sequences can have gaps after rollback; values are never reset.
+      // The UNIQUE reference constraint also protects pre-existing legacy numbers.
+      const result = await db.prepare(db.kind === 'postgres'
+        ? 'INSERT INTO capa_records(id,capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)'
+        : 'INSERT INTO capa_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id);
       const record = await row(result.lastInsertRowid, req.capaUser);
       await audit(record.id, req.capaUser, 'create', null, record);
       return record.id;

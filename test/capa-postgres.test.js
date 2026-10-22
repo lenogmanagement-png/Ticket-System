@@ -110,7 +110,7 @@ test('PostgreSQL CAPA storage: additive schema, real native queries, concurrency
     const second=(await request(a,'/reports?pageSize=5&page=2')).body;
     assert.equal(new Set([...first.data,...second.data].map(row=>row.id)).size,10);
   });
-  await t.test('row locks prevent stale concurrent versioned edits and audit failures roll back records, numbers and receipts',async()=>{
+  await t.test('row locks prevent stale concurrent versioned edits and audit failures roll back records and receipts without changing the legacy counter',async()=>{
     record=(await request(a,`/reports/${record.id}`)).body.data;
     const edits=await Promise.all([a,b].map((app,i)=>request(app,`/reports/${record.id}`,{method:'PATCH',body:{...fields,title:`Versioned edit ${i}`,version:record.version}})));
     assert.deepEqual(edits.map(result=>result.status).sort(),[200,409]);
@@ -128,7 +128,7 @@ test('PostgreSQL CAPA storage: additive schema, real native queries, concurrency
     await stop(a.server);await stop(b.server);
     const nativeBefore=(await pool.query('SELECT to_jsonb(r)::text AS row FROM capa_records r ORDER BY id')).rows;
     await install();assert.deepEqual((await pool.query('SELECT to_jsonb(r)::text AS row FROM capa_records r ORDER BY id')).rows,nativeBefore);
-    const next=(await pool.query('SELECT next_number FROM capa_counter')).rows[0].next_number;
+    const next=BigInt((await pool.query('SELECT last_value FROM capa_records_id_seq')).rows[0].last_value)+1n;
     await pool.end();pgStop();pgStart();pool=new pg.Pool({connectionString:url});a=await start();
     const detail=await request(a,`/reports/${record.id}`);assert.equal(detail.status,200);assert.equal(detail.body.data.comments.length,2);assert.equal(detail.body.data.nativeActions.length,2);
     const retryKey=(await pool.query("SELECT request_key FROM capa_receipts WHERE operation='create' ORDER BY resource_id LIMIT 1")).rows[0].request_key;

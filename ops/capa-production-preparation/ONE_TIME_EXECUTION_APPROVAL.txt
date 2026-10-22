@@ -1,0 +1,29 @@
+EXACT ONE-TIME CAPA COMMISSIONING EXECUTION APPROVAL RECORDED
+
+Approver: system owner, explicit authorization in this conversation.
+Recorded: 2026-10-22T03:40:37.829Z
+Plan SHA256: 9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274
+Protection SQL SHA256: e4720f079d87f2599d56cba442afae11e71621c2a5f6d6f9f83ad53d7227473b
+Approved package and all twelve pinned files match.
+
+Scope: only missing public.capa_pg_retain() and
+public.capa_pg_number_immutable() functions; missing retention triggers on
+capa_records, capa_actions, capa_comments, capa_events and capa_receipts;
+audit-update and reference-immutability triggers; durable commissioning
+reservation/outcome marker on public.capa_records.
+
+Conditions: verified Production target, current seven-day recovery evidence,
+and effective permissions. Preserve every existing record, credential,
+authentication/session setting and OPS. No grants, resets or counter
+initialization. Failed/uncertain attempts must not retry automatically.
+
+Temporary deployment command/publication require separate publication approval.
+No Republish or CAPA activation is authorized before readiness passes.
+Rollback restores normal startup and disables CAPA, retaining all data,
+protections and evidence; publication approval remains separate.
+
+EXECUTION STATUS: NOT EXECUTED.
+This session has no authenticated Production execution or recovery capability.
+Authorization is recorded; it does not establish platform access or prove PITR.
+No Production connection, writes, activation, startup/configuration/secret change
+or publication performed. The approved plan and its source files are unchanged.

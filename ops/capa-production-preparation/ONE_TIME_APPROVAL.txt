@@ -1,0 +1,73 @@
+ONE-TIME CAPA COMMISSIONING RELEASE — EXACT SEPARATE APPROVAL CANDIDATE
+Plan: ONE_TIME_PLAN.json; SHA256 9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274
+Status: PREPARED ONLY. No Production execution, settings change or publication.
+
+APPROVAL REQUESTED
+Approve this exact hash-pinned commissioning mechanism, protection-only SQL and
+CAPA metadata reservation/outcome, conditional on current platform recovery evidence.
+Publication remains a separate final owner decision. No automatic publish is authorized.
+
+EXACT DATABASE CHANGE
+commission-protections-only.sql copies the two previously reviewed function bodies
+and trigger definitions. The selector executes only missing functions and the twelve
+required business-table triggers. It does not execute either counter trigger, alter
+counter contents, replace existing functions/triggers, grant privileges or reset sequences.
+Any conflicting schema/function/trigger stops the operation before protection changes.
+Existing matching protections and all business records are preserved, including
+previously saved CAPAs. Existing table comments are never overwritten.
+
+NEW METADATA WRITE — NOT COVERED BY THE OLD INITIALIZER APPROVAL
+COMMENT ON TABLE public.capa_records stores JSON containing the plan hash, target
+hash, actual runtime role, timestamps, recovery evidence reference, applied object
+names and aggregate counts. No passwords, connection strings or record contents.
+The reservation commits first; then missing protections and committed outcome are
+atomic in a second transaction. A crash/failure leaves the reservation in place,
+preventing automatic retry. A committed marker permits read-only verification only.
+Concurrent instances are serialized/refused with a session advisory lock.
+Failure/uncertainty needs separate review; this package cannot erase/rearm its marker.
+
+PRODUCTION BINDING AND RECOVERY GATES
+Run only in this published project, with REPLIT_DEPLOYMENT set by Replit, existing
+NODE_ENV=production and DATABASE_BACKEND=postgres. Use existing effective Management
+DATABASE_URL/LENOG_DATABASE_URL and optional same-target CAPA_DATABASE_URL unchanged.
+Actual database must be neondb; actual runtime role comes from its own current_user.
+No credential transfer, external URL or guessed PGUSER is used. Required runtime
+rights are inspected and exercised through the actual runtime connection, with no grants.
+Current managed PITR cannot be proved by PostgreSQL queries. Before execution, an
+authenticated platform observation must supply the non-secret Production release
+environment value LENOG_CAPA_COMMISSION_RECOVERY_EVIDENCE_JSON. It identifies this project
+and target, available recovery, at least seven days retention, observation within
+24 hours and a non-secret platform evidence reference. The example is deliberately
+invalid. Historical reports, fabricated timestamps and merely setting retentionDays
+are not verification. This session has no authenticated capability to obtain or
+supply that live evidence; neither approval nor this candidate invents that access.
+
+TEMPORARY DEPLOYMENT COMMAND — REVIEW ONLY; .replit IS UNCHANGED
+env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node scripts/commission-capa-release.js --execute-approved-plan --approved-plan-sha256 9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274 --serve-after-verification
+
+This candidate command replaces only the run command for the owner-approved
+commissioning release; it has not been applied. Existing authentication, database
+and session secrets stay unchanged. Database copying must remain OFF. The actual
+publish schema plan must contain no destructive or unrelated changes. Do not click
+Republish just to try this command with missing evidence or unapproved SQL.
+
+AFTER EXECUTION
+Actual runtime verification must pass after COMMIT before process-local
+LENOG_CAPA_NATIVE_ENABLED=1 and the existing server launch. Failure keeps CAPA off
+and starts existing Ticketing; it does not restore/reset the database. No HTTP
+maintenance endpoint exists. Replit access-controlled deployment logs retain the
+non-secret result/failure alongside the database marker. Normal server.js never
+imports the maintenance mechanism. No real/fake CAPA reports are seeded.
+
+REMOVAL / ROLLBACK
+After successful live verification, restore the original deployment run command
+and retain only the native activation flag for the next owner-approved publication.
+The durable marker already prevents further protection writes while that temporary
+release is running. Retain its marker and logs after removing the temporary command.
+Rollback disables CAPA, preserving every CAPA/Ticketing table, record, attachment,
+counter, identity sequence and audit event. Do not revert to counter allocation.
+
+OPERATIONAL GO STILL REQUIRES LIVE EVIDENCE
+No GO is inferred from local tests or preparation approval. Authorized real users
+must verify first genuine submission, permanent reference/retrieval, Dashboard,
+Register, Action Tracking, independent approval and existing Ticketing continuity.

@@ -1,3 +1,15 @@
+CURRENT IDENTITY-NUMBERING RELEASE UPDATE
+PostgreSQL CAPA now uses the existing capa_records identity for ID/reference in
+the audited idempotent transaction, with no counter row or counter permissions.
+No schema/secret changes, endpoint or startup maintenance added. Business-table
+retention, immutable-number and append-only audit protections remain mandatory.
+Focused current-release verification: 3 tests pass in disposable local PostgreSQL;
+concurrent submissions/retries, audit rollback, workflow/roles and application plus
+database restart preserve data with an empty, inaccessible counter. Production
+protection/permission and publishing-platform checks remain unverified: NO-GO.
+Rollback disables only CAPA; never reset sequences or revert to counter allocation
+after saving identity-numbered records. Historical evidence below is unchanged.
+
 FINAL standalone LENOG CAPA release candidate — prepared, not published
 
 FIXED

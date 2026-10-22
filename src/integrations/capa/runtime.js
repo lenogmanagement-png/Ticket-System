@@ -47,7 +47,7 @@ export async function createCapaRuntime(options) {
       capa_comments: 'id,capa_id,author_id,body,created_at',
       capa_events: 'id,capa_id,actor_id,action,before_json,after_json,note,created_at',
       capa_receipts: 'user_id,request_key,operation,payload_hash,resource_id',
-      capa_counter: 'singleton,next_number',
+      ...(database.kind === 'postgres' ? {} : { capa_counter: 'singleton,next_number' }),
     };
     for (const [table, fields] of Object.entries(columns)) {
       await database.prepare(`SELECT ${fields} FROM ${table} LIMIT 0`).all();
@@ -63,7 +63,6 @@ export async function createCapaRuntime(options) {
       if (production) {
         for (const name of [...names, 'users']) {
           const privileges = name === 'users' ? 'SELECT'
-            : name === 'capa_counter' ? 'SELECT,UPDATE'
             : ['capa_records', 'capa_actions'].includes(name) ? 'SELECT,INSERT,UPDATE' : 'SELECT,INSERT';
           for (const privilege of privileges.split(',')) {
             const result = await database.prepare('SELECT has_table_privilege(current_user, ?, ?) AS allowed').get(`public.${name}`, privilege);
@@ -74,9 +73,21 @@ export async function createCapaRuntime(options) {
           const result = await database.prepare("SELECT has_sequence_privilege(current_user, ?, 'USAGE') AS allowed").get(`public.capa_${name}_id_seq`);
           if (!result.allowed) throw new Error('Required native CAPA sequence permission missing.');
         }
-        const counter = await database.prepare('SELECT next_number FROM capa_counter WHERE singleton=1').get();
-        if (!Number.isSafeInteger(counter?.next_number) || counter.next_number < 1) throw new Error('Native CAPA counter unavailable.');
-        await verifyCapaProtections(database);
+        const identity = await database.prepare(`SELECT a.attidentity,
+          pg_get_serial_sequence('public.capa_records','id') AS sequence,
+          EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid=a.attrelid
+            AND k.contype='p' AND k.conkey=ARRAY[a.attnum]) AS primary_key,
+          EXISTS (SELECT 1 FROM pg_constraint k JOIN pg_attribute ref
+            ON ref.attrelid=k.conrelid AND ref.attname='capa_no' AND NOT ref.attisdropped
+            WHERE k.conrelid=a.attrelid AND k.contype='u' AND k.conkey=ARRAY[ref.attnum]) AS unique_reference
+          FROM pg_attribute a WHERE a.attrelid='public.capa_records'::regclass
+          AND a.attname='id' AND NOT a.attisdropped`).get();
+        if (identity?.attidentity !== 'd' || !identity.sequence || !identity.primary_key || !identity.unique_reference) {
+          throw new Error('Native CAPA record identity, primary key and unique reference constraint required.');
+        }
+        const sequencePermission = await database.prepare("SELECT has_sequence_privilege(current_user, ?, 'USAGE') AS allowed").get(identity.sequence);
+        if (!sequencePermission.allowed) throw new Error('Required native CAPA identity permission missing.');
+        await verifyCapaProtections(database, { counterRequired: false });
       }
     }
     return { native: true, database, ...(separate && !production ? capaIdentityBridge(options.database, database) : {}),

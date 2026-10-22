@@ -1,5 +1,5 @@
 {
-  "status": "REVIEW_ONLY_NOT_EXECUTED_IN_PRODUCTION",
+  "status": "CONTROLLED_DEPLOYMENT_CONFIG_PREPARED_NOT_READY_WITHOUT_CURRENT_RECOVERY_EVIDENCE",
   "created": "2026-10-20",
   "files": {
     "schema/capa-postgres.sql": "617252a718030b6782fe27ff3344359f386937e87e3b85c094072509b147a8c1",
@@ -14,13 +14,13 @@
     "src/capa/errors.js": "962f2dabc2c791dc23dc4be26d91cdaa9b81899ac7c042eeb1af48ffe9a3873a",
     "src/capa/productionTarget.js": "0e88d95e1a3de60b075496b7be5f63ba8cda325d1b8e6b97a76e551b70f54642",
     "src/capa/postgresStore.js": "727805cd7506390b0611efa62015deabba1e81f467bbcaf8b8a79b6c4b7a1ace",
-    "src/capa/routes.js": "f5f467c288e6967b4f721102401877fff9f8f05549802a71b074faa821f794c6",
-    "src/integrations/capa/runtime.js": "b8d0e9075ff6b7a315ea5dcfe5097b17cb167a516177a88cc0993dd149270afa",
+    "src/capa/routes.js": "f0eec711bd7e1942e01899f02be4352c12c4f139b7ae330169f2dc160abdbbb5",
+    "src/integrations/capa/runtime.js": "553cc4e4e2a86101015eeb351bc2a838621023178d3ecf775299e2d9619b24e5",
     "src/integrations/capa/contract.js": "a226ed094cee37834e4dd5e60e690fbafedd9beb008962a69ed5db8f5dacbf39",
     "src/routes/capa.js": "e4d1d9b1d12f5fed7339d16bc94e2a45c339bf7c90bdf0ea554222544f4284dd",
     "server.js": "beb131765954fcc2acff8705469cc54fe90b7d46bf7eaf0ebcef61ecefb630a8",
     "public/js/capa.js": "0fac7670e5f75798181f53ebeca2cc2d7956d0e86995bfde52f5c4bce89e9fb5",
-    "test/capa-production-activation.test.js": "3ef69f423e04275cf873445e0241c274799e0a5a17b54c46302d8cffb7e87dc8",
+    "test/capa-production-activation.test.js": "be50ecc911f60ae04290e0a664321075819e64527ee7d115a2386383523f7d67",
     "ops/capa-production-preparation/repair-capa-initialization.sql": "197bae90236c93d112f8d46d5ed8d6ef22b665111d821e0e7ecc8aee968426d4",
     "ops/capa-production-preparation/verify-capa-repair.sql": "6254733d12aab333c6ec22f8ddd9046f5fd46919ade0a8b6738492c670c75207",
     "ops/capa-production-preparation/REPAIR_TEST_RESULT.txt": "682626dd41eb705d328a838ab0269bbe88f7ead92605c542683d7d28f9d7619a",
@@ -28,20 +28,30 @@
     "ops/capa-production-preparation/REPAIR_APPROVAL.txt": "443cc2bb0c7b3c4c2247862e5da38a47e16e415663588fede49993a5fdffc0e3",
     "ops/capa-production-preparation/initialize-capa-console.sql": "53f929a0bc471714439e80b0cda365618eaa437f930302db93d7a023a40aa72f",
     "ops/capa-production-preparation/check-capa-runtime-permissions.sql": "e937b9ddc868bad3b9404df787b85b09a16583b803d612f77eca8ef564f87a47",
-    "src/capa/protectionReadiness.js": "a334ded4db57179a83d1fd2ba712e1515cad17cd87f2f02d0f6441be5e418c73",
+    "src/capa/protectionReadiness.js": "fff881cae543cb2cd5013b1098f153ea41688ce9497b57d4678528747e6ff072",
     "test/capa-simple-console.test.js": "8471dedd8d422dba6f949cf17f3c0d8b4870ced2df8cc7b30843cfb77c8aa4f2",
-    "scripts/commission-capa-production.js": "dfd99b6a4f971bee5bd5542a09fd9ea6adfe1196f7a554f5d372d767d3dc3bbb",
+    "scripts/commission-capa-production.js": "c2f71a109b4094d429a6859eda0bf0385602b2440e76ad1dbfe15a571c3a3386",
     "public/js/capa-native.js": "5a29cc838fbdd854bb343684e91566e2484a9b61286f5613bbc42deea359145d",
     "test/capa-commission-runner.test.js": "704fddcf05a77e3bc467bcc28303034b811548cf93e3665087d3bf192bd6fb49",
     "test/capa-final-release-browser.test.js": "7d8fcf2a3a68509fa797985c476f316e4037e248cadf61bfadb17426d3196f31",
-    "ops/capa-production-preparation/FINAL_RELEASE.txt": "1ebe44e99f16f27ffcfab66353272ddb0fb2da7956d00ab6dc326ebf620cdd6d"
+    "ops/capa-production-preparation/FINAL_RELEASE.txt": "fe10bb953425b28ab65101d9198601bbd025d85a5246e055f10c9cff573e8e12",
+    "test/capa-postgres.test.js": "844599f5301720d9a92446b2861292b435406f0575043e98ac6a2d56f301fd19",
+    "ops/capa-production-preparation/LOCAL_EXECUTION.txt": "848882af2af325e66748a6429a5ebb146b6f90788a640b22a6bfedd295232a10",
+    "scripts/commission-capa-release.js": "d8da60c1c4c95a667ff715c5a1206483a46feda988ea2810a0b1d8be68fc2f40",
+    "src/capa/oneTimeCommissioning.js": "252449ccd2e0eab404c10a1a47fe20d18c963359e6adecf3aee4883a07c17498",
+    "test/capa-one-time-release.test.js": "ec6ffe42e5d0c99975dd571e8af6186c75906eb0d993fcd9906d0e3d324ad4c6",
+    "ops/capa-production-preparation/ONE_TIME_PLAN.json": "9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274",
+    "ops/capa-production-preparation/ONE_TIME_APPROVAL.txt": "0db3523f894e0e4bad6f77e89396515c5ee29afa38923594a0dae1f5263cf262",
+    "ops/capa-production-preparation/RECOVERY_EVIDENCE.example.json": "2aa082d394f86021de70d4896638c1ed696777e9e3558c9ef258d5eb8e588bed",
+    "ops/capa-production-preparation/commission-protections-only.sql": "e4720f079d87f2599d56cba442afae11e71621c2a5f6d6f9f83ad53d7227473b",
+    "ops/capa-production-preparation/ONE_TIME_EXECUTION_APPROVAL.txt": "9c776775c48529dce0f1943a79ba5700055578e7cd950e11e153ee4f12405705"
   },
   "isolatedConsoleInstallerTests": {
     "passed": 8,
     "failed": 0,
     "skipped": 0
   },
-  "updated": "2026-10-21",
+  "updated": "2026-10-22",
   "focusedProductionActivationTests": {
     "passed": 2,
     "failed": 0,
@@ -98,5 +108,55 @@
     "runAtStartup": false,
     "productionExecuted": false,
     "published": false
+  },
+  "identitySequenceRelease": {
+    "status": "NO_GO_LIVE_PROTECTIONS_AND_PERMISSIONS_UNVERIFIED",
+    "numbering": "Existing capa_records identity; no PostgreSQL counter dependency or sequence reset",
+    "tests": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "testEnvironment": "Disposable local PostgreSQL; Production-mode HTTP app; application and database restart",
+    "schemaChanges": false,
+    "productionExecuted": false,
+    "published": false,
+    "activation": "LENOG_CAPA_NATIVE_ENABLED remains unchanged; critical database safeguards required",
+    "hashes": {
+      "src/capa/routes.js": "f0eec711bd7e1942e01899f02be4352c12c4f139b7ae330169f2dc160abdbbb5",
+      "src/capa/protectionReadiness.js": "fff881cae543cb2cd5013b1098f153ea41688ce9497b57d4678528747e6ff072",
+      "src/integrations/capa/runtime.js": "553cc4e4e2a86101015eeb351bc2a838621023178d3ecf775299e2d9619b24e5",
+      "test/capa-production-activation.test.js": "be50ecc911f60ae04290e0a664321075819e64527ee7d115a2386383523f7d67",
+      "test/capa-postgres.test.js": "844599f5301720d9a92446b2861292b435406f0575043e98ac6a2d56f301fd19",
+      "ops/capa-production-preparation/FINAL_RELEASE.txt": "fe10bb953425b28ab65101d9198601bbd025d85a5246e055f10c9cff573e8e12",
+      "ops/capa-production-preparation/LOCAL_EXECUTION.txt": "848882af2af325e66748a6429a5ebb146b6f90788a640b22a6bfedd295232a10"
+    }
+  },
+  "oneTimeCommissioningRelease": {
+    "status": "WORKSPACE_DEPLOYMENT_COMMAND_PREPARED_CURRENT_RECOVERY_EVIDENCE_PENDING",
+    "plan": "ops/capa-production-preparation/ONE_TIME_PLAN.json",
+    "planSha256": "9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274",
+    "approval": "ops/capa-production-preparation/ONE_TIME_APPROVAL.txt",
+    "focusedTests": {
+      "newPassed": 8,
+      "runnerRegressionPassed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "environment": "Disposable local PostgreSQL only; no live Production access"
+    },
+    "operationalDataWrites": false,
+    "counterInitialization": false,
+    "permissionGrants": false,
+    "productionExecuted": false,
+    "deploymentCommandApplied": false,
+    "published": false,
+    "recoveryEvidence": "Current authenticated platform observation unavailable; example deliberately invalid",
+    "marker": "CAPA table-comment reservation/outcome; separate approval required; failed/uncertain attempt cannot retry automatically",
+    "temporaryMechanismRemoval": "Normal server startup remains unchanged; after verified commissioning restore normal run command, preserve marker/logs",
+    "executionApprovalReceipt": "ops/capa-production-preparation/ONE_TIME_EXECUTION_APPROVAL.txt",
+    "publicationApproved": false,
+    "workspaceDeploymentCommandPrepared": true,
+    "workspaceDeploymentConfigSha256": "ecd80498ec15561c9f59283a1d3a76727cc9ce96f6294cee9837bd3d22579b8f",
+    "liveDeploymentChanged": false
   }
 }

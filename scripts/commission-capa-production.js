@@ -14,7 +14,7 @@ const adapter = client => ({ prepare(sql) { return { all: async (...values) => {
 } }; } });
 
 // Read-only inspection, including whether a previous attempt actually committed.
-export async function inspectCapaCommissioning(client, { runtimeRole, databaseName = 'neondb' }) {
+export async function inspectCapaCommissioning(client, { runtimeRole, databaseName = 'neondb', numbering = 'counter', includeTicketCount = true }) {
   if (!runtimeRole) throw new Error('The published application database role must be explicitly identified.');
   const identity = (await client.query('SELECT current_database() AS database,current_user AS maintenance_role')).rows[0];
   if (identity.database !== databaseName) throw new Error('Selected database name does not match the confirmed Production target.');
@@ -27,10 +27,10 @@ export async function inspectCapaCommissioning(client, { runtimeRole, databaseNa
   const actual = (await client.query(query.replaceAll('ANY(names)','ANY($1::text[])').replace(' INTO actual;',';'),[tables])).rows[0].jsonb_build_object;
   if (digest(JSON.stringify(actual)) !== digest(JSON.stringify(JSON.parse(expected)))) throw new Error('Existing native CAPA schema differs; no changes authorized.');
   const counts = {};
-  for (const table of tables) counts[table] = Number((await client.query(`SELECT count(*) AS n FROM public.${table}`)).rows[0].n);
-  const counter = (await client.query('SELECT singleton,next_number FROM public.capa_counter')).rows;
-  if (counter.length > 1 || (counter.length && (counter[0].singleton !== 1 || BigInt(counter[0].next_number) < 1n))) throw new Error('Unexpected CAPA counter state.');
-  const protection = await verifyCapaProtections(adapter(client), { allowMissing:true });
+  for (const table of tables.filter(name=>numbering!=='identity' || name!=='capa_counter')) counts[table] = Number((await client.query(`SELECT count(*) AS n FROM public.${table}`)).rows[0].n);
+  const counter = numbering==='identity' ? [] : (await client.query('SELECT singleton,next_number FROM public.capa_counter')).rows;
+  if (numbering !== 'identity' && (counter.length > 1 || (counter.length && (counter[0].singleton !== 1 || BigInt(counter[0].next_number) < 1n)))) throw new Error('Unexpected CAPA counter state.');
+  const protection = await verifyCapaProtections(adapter(client), { allowMissing:true, counterRequired:numbering !== 'identity' });
   const native = readFileSync(new URL('../schema/capa-postgres.sql',import.meta.url),'utf8');
   const expectedFunctions = [...native.matchAll(/CREATE OR REPLACE FUNCTION public\.(capa_pg_\w+)\(\) RETURNS trigger LANGUAGE plpgsql AS \$\$([\s\S]*?)\$\$;/g)];
   const functions = (await client.query(`SELECT p.proname,p.pronargs,p.prosrc,p.prorettype::regtype::text AS returns,
@@ -45,7 +45,7 @@ export async function inspectCapaCommissioning(client, { runtimeRole, databaseNa
         || normalize(fn.prosrc)!==normalize(found[2])) throw new Error('Conflicting native CAPA protection function; no replacement authorized.');
   }
   const permissions=[];
-  for (const name of [...tables,'users']) {
+  for (const name of [...tables.filter(name=>numbering !== 'identity' || name !== 'capa_counter'),'users']) {
     const rights=name==='users'?['SELECT']:name==='capa_counter'?['SELECT','UPDATE']:
       ['capa_records','capa_actions'].includes(name)?['SELECT','INSERT','UPDATE']:['SELECT','INSERT'];
     for (const right of rights) permissions.push({object:`public.${name}`,right,
@@ -56,9 +56,9 @@ export async function inspectCapaCommissioning(client, { runtimeRole, databaseNa
   permissions.push({object:'public',right:'USAGE',allowed:(await client.query("SELECT has_schema_privilege($1,'public','USAGE') AS allowed",[runtimeRole])).rows[0].allowed});
   const missingFunctions=expectedFunctions.map(match=>match[1]).filter(name=>!functions.some(fn=>fn.proname===name));
   const businessEmpty=tables.filter(name=>name!=='capa_counter').every(name=>counts[name]===0);
-  const ready=counter.length===1 && protection.missing.length===0 && missingFunctions.length===0 && permissions.every(p=>p.allowed);
+  const ready=(numbering === 'identity' || counter.length===1) && protection.missing.length===0 && missingFunctions.length===0 && permissions.every(p=>p.allowed);
   // The approved file creates all protections. Never replay it on partial commits.
-  const exactInitializerApplicable=businessEmpty && !counter.length && !functions.length && protection.installed===0;
+  const exactInitializerApplicable=numbering !== 'identity' && businessEmpty && !counter.length && !functions.length && protection.installed===0;
   if (exactInitializerApplicable) {
     for (const name of ['records','actions','comments','events']) {
       const state=(await client.query(`SELECT last_value,is_called FROM public.capa_${name}_id_seq`)).rows[0];
@@ -66,7 +66,7 @@ export async function inspectCapaCommissioning(client, { runtimeRole, databaseNa
     }
   }
   return { ...identity,runtimeRole,counts,counter,protection,missingFunctions,permissions,ready,exactInitializerApplicable,
-    tickets:Number((await client.query('SELECT count(*) AS n FROM public.tickets')).rows[0].n) };
+    ...(includeTicketCount ? {tickets:Number((await client.query('SELECT count(*) AS n FROM public.tickets')).rows[0].n)} : {}) };
 }
 
 export async function readOnlyInspection(client, options) {

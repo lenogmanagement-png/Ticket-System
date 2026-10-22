@@ -1,0 +1,21 @@
+{
+  "operation": "lenog-capa-protections-v1",
+  "status": "PREPARED_SEPARATE_EXECUTION_AND_PUBLICATION_APPROVAL_REQUIRED",
+  "projectId": "bbc80bf9-4fe9-4041-9f5d-72ce300bed29",
+  "databaseName": "neondb",
+  "scope": "Only missing two native functions/twelve business-table triggers; one CAPA table-comment reservation/outcome; no business writes, counter initialization, grants or resets",
+  "files": {
+    "scripts/commission-capa-release.js": "d8da60c1c4c95a667ff715c5a1206483a46feda988ea2810a0b1d8be68fc2f40",
+    "src/capa/oneTimeCommissioning.js": "252449ccd2e0eab404c10a1a47fe20d18c963359e6adecf3aee4883a07c17498",
+    "scripts/commission-capa-production.js": "c2f71a109b4094d429a6859eda0bf0385602b2440e76ad1dbfe15a571c3a3386",
+    "src/capa/protectionReadiness.js": "fff881cae543cb2cd5013b1098f153ea41688ce9497b57d4678528747e6ff072",
+    "src/launchTarget.js": "ef6a8e8f913d728199819c6223700ab10322becdf24038aa7e3932295b8939e4",
+    "schema/capa-postgres.sql": "617252a718030b6782fe27ff3344359f386937e87e3b85c094072509b147a8c1",
+    "ops/capa-production-preparation/repair-capa-initialization.sql": "197bae90236c93d112f8d46d5ed8d6ef22b665111d821e0e7ecc8aee968426d4",
+    "ops/capa-production-preparation/commission-protections-only.sql": "e4720f079d87f2599d56cba442afae11e71621c2a5f6d6f9f83ad53d7227473b",
+    "src/integrations/capa/runtime.js": "553cc4e4e2a86101015eeb351bc2a838621023178d3ecf775299e2d9619b24e5",
+    "src/capa/productionTarget.js": "0e88d95e1a3de60b075496b7be5f63ba8cda325d1b8e6b97a76e551b70f54642",
+    "src/capa/routes.js": "f0eec711bd7e1942e01899f02be4352c12c4f139b7ae330169f2dc160abdbbb5",
+    "src/capa/postgresStore.js": "727805cd7506390b0611efa62015deabba1e81f467bbcaf8b8a79b6c4b7a1ace"
+  }
+}

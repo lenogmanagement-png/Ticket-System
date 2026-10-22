@@ -1,0 +1,161 @@
+HISTORICAL OPERATOR PROCEDURE — superseded for the current prompt-only workflow.
+Do not use these local commands for the current release. PostgreSQL native CAPA
+now numbers from its existing record identity and needs no counter initialization.
+Critical business-table retention/reference/audit protections remain mandatory;
+their live Production installation and permissions still require verified access.
+The current release introduces no startup migration or commissioning endpoint.
+The procedures below are retained only as historical execution documentation.
+
+Standalone CAPA: one-time operator execution, without another deployment
+
+WINDOWS POWERSHELL — EXACT OPERATOR ACTION
+Prerequisites: Windows PowerShell 5.1 or PowerShell 7, Node.js 20+ with npm, and
+the latest downloaded project source extracted locally. Open PowerShell IN that
+extracted project root (the folder containing package.json).
+
+In Replit first select this project's Production Database > Settings. Verify its
+current neondb target and seven-day PITR/recovery availability. Cross-check the
+live Publishing database binding and actual runtime role as described in step 2
+below. Keep the Production connection string private. Do not regenerate credentials.
+
+Paste this single block into LOCAL PowerShell. It installs locked dependencies
+without install scripts, prompts privately for credentials, inspects first, and
+executes only the unchanged approved initializer if the runner says applicable.
+Values live only in this terminal/child process and are removed in finally.
+Run without PowerShell transcription/debug tracing or terminal recording.
+
+BEGIN LOCAL POWERSHELL BLOCK
+& {
+  $ErrorActionPreference = 'Stop'
+  $approved = '53f929a0bc471714439e80b0cda365618eaa437f930302db93d7a023a40aa72f'
+  $initializer = 'ops/capa-production-preparation/initialize-capa-console.sql'
+  if ((Get-FileHash $initializer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $approved) { throw 'Initializer hash mismatch; STOP.' }
+  npm.cmd ci --ignore-scripts
+  if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed; STOP.' }
+  if (Test-Path Env:CAPA_PRODUCTION_DATABASE_URL) { throw 'Use a fresh local terminal without existing CAPA maintenance inputs.' }
+  if (Test-Path Env:CAPA_PRODUCTION_RUNTIME_ROLE) { throw 'Use a fresh local terminal without existing CAPA maintenance inputs.' }
+  function Read-CapaPrivate([string] $prompt) {
+    $secure = Read-Host $prompt -AsSecureString
+    $pointer = [IntPtr]::Zero
+    try {
+      $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+      return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+    } finally {
+      if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+      $secure.Dispose()
+    }
+  }
+  try {
+    $env:CAPA_PRODUCTION_DATABASE_URL = Read-CapaPrivate 'Production Settings connection string (hidden)'
+    $env:CAPA_PRODUCTION_RUNTIME_ROLE = Read-CapaPrivate 'Verified published CAPA database role (hidden)'
+    if ((Read-Host 'After verifying current Production mapping and seven-day recovery, type PRODUCTION neondb PITR7') -cne 'PRODUCTION neondb PITR7') { throw 'Target/recovery confirmation missing; STOP.' }
+    $raw = & node scripts/commission-capa-production.js --inspect
+    if ($LASTEXITCODE -ne 0) { throw 'Read-only inspection failed; STOP.' }
+    $raw
+    $state = ($raw -join "`n") | ConvertFrom-Json
+    if ($state.ready -eq $true) { Write-Host 'Already initialized; no initializer executed.'; return }
+    $missing = @($state.permissions | Where-Object { $_.allowed -ne $true })
+    if ($state.exactInitializerApplicable -ne $true -or $missing.Count -ne 0) { throw 'Partial initialization or missing permissions; STOP. No repair or grants executed.' }
+    & node scripts/commission-capa-production.js --execute-approved-initializer --approved-sha256 $approved --confirmed-target-id $state.targetId --confirmed-pitr-days 7
+    if ($LASTEXITCODE -ne 0) { throw 'Commissioning stopped; do not retry writes. Resolve outcome using read-only inspection only.' }
+  } finally {
+    Remove-Item Env:CAPA_PRODUCTION_DATABASE_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:CAPA_PRODUCTION_RUNTIME_ROLE -ErrorAction SilentlyContinue
+  }
+}
+END LOCAL POWERSHELL BLOCK
+
+Retain/share only the resulting non-secret JSON, never the hidden input values.
+For an uncertain outcome, run this block with the initializer invocation and its
+following exit-code check OMITTED: it then performs inspection only. Do not repeat
+the write block blindly. Success and final publishing gates are described below.
+This PowerShell block has not been executed in the Linux preparation workspace;
+the underlying runner/approved initializer are unchanged.
+
+SUPPORTED CONNECTION METHOD
+Replit documents connecting any PostgreSQL-compatible client using Production
+Database > Settings > connection string:
+https://docs.replit.com/features/data-and-storage/connection-details
+Use the existing Node/pg commissioning runner as that client on your trusted local
+computer. No Production shell capability has been established for this session.
+Do not put this procedure in a publish hook or run it in the Development Shell.
+
+ONE OPERATOR PROCEDURE
+1. Download the current project source to your trusted computer. In a local Bash
+   terminal, enter its root directory. Use Node 20 or newer and install the locked
+   dependencies with `npm ci --ignore-scripts`. Do not start the application.
+
+2. In this exact Replit project's Database tool select Production Database, then
+   Settings. Verify neondb and CURRENT seven-day PITR/recovery availability. Record
+   the current recovery window/time without initiating a restore. Check the live
+   application's Publishing configuration: the effective DATABASE_URL must map to
+   this same target. If LENOG_DATABASE_URL or CAPA_DATABASE_URL exists, verify its
+   target and actual role too; PGUSER alone is insufficient when an override exists.
+   Identify the actual CAPA runtime role from the username in that effective live
+   binding, cross-checking published PGUSER where applicable. Do not change any
+   secret. The maintenance connection must be authorized for the approved SQL.
+
+3. Paste this whole block into that LOCAL Bash terminal. Secret values are entered
+   only at hidden prompts, never as commands or source. Confirm the target/recovery
+   prompt only after step 2. The prompt is evidence confirmation, not new approval.
+   This runs the existing approved initializer, not another installation/repair.
+
+BEGIN LOCAL BASH BLOCK
+(
+  set +x
+  unset CAPA_PRODUCTION_DATABASE_URL CAPA_PRODUCTION_RUNTIME_ROLE
+  trap 'unset CAPA_PRODUCTION_DATABASE_URL CAPA_PRODUCTION_RUNTIME_ROLE' EXIT
+  read -r -s -p 'Production Settings connection string (hidden): ' CAPA_PRODUCTION_DATABASE_URL || exit 1
+  printf '\n'
+  read -r -s -p 'Verified published CAPA database role (hidden): ' CAPA_PRODUCTION_RUNTIME_ROLE || exit 1
+  printf '\n'
+  export CAPA_PRODUCTION_DATABASE_URL CAPA_PRODUCTION_RUNTIME_ROLE
+  CAPA_INSPECTION="$(node scripts/commission-capa-production.js --inspect)" || exit 1
+  printf '%s\n' "$CAPA_INSPECTION"
+  CAPA_STATE="$(printf '%s' "$CAPA_INSPECTION" | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const r=JSON.parse(s);console.log(r.ready?"ready":r.exactInitializerApplicable&&r.permissions.every(p=>p.allowed)?"initialize":"stop")')" || exit 1
+  if [ "$CAPA_STATE" = ready ]; then
+    printf '%s\n' 'Already initialized. No initializer executed. Retain this inspection result.'
+    exit 0
+  fi
+  if [ "$CAPA_STATE" != initialize ]; then
+    printf '%s\n' 'STOP: partial initialization or missing privileges. Retain inspection; no repair or grants authorized by this procedure.'
+    exit 1
+  fi
+  read -r -p 'After verifying Production mapping and CURRENT seven-day PITR, type PRODUCTION neondb PITR7: ' CAPA_CONFIRMATION || exit 1
+  [ "$CAPA_CONFIRMATION" = 'PRODUCTION neondb PITR7' ] || exit 1
+  CAPA_TARGET_ID="$(printf '%s' "$CAPA_INSPECTION" | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;console.log(JSON.parse(s).targetId)')" || exit 1
+  node scripts/commission-capa-production.js --execute-approved-initializer --approved-sha256 53f929a0bc471714439e80b0cda365618eaa437f930302db93d7a023a40aa72f --confirmed-target-id "$CAPA_TARGET_ID" --confirmed-pitr-days 7
+)
+END LOCAL BASH BLOCK
+
+4. Retain only the non-secret JSON inspection/execution result. Success requires
+   ready:true (or after.ready:true), one counter row, all required protections and
+   permissions, and preserved business counts. The runner checks permanent tables
+   and the native structural contract. Its write payload is the exact pinned SQL,
+   sent once as one BEGIN/COMMIT batch on one pg connection; it contains no Ticketing
+   writes, grants, table recreation, imports or resets. Existing business data is
+   never cleared to make initialization applicable. If any outcome is uncertain,
+   repeat ONLY the read-only inspection with fresh hidden inputs; never repeat the
+   execution block blindly. Missing privileges or partial state require a separately
+   approved minimal change. No synthetic Production CAPA submission is performed.
+
+PUBLISH PREPARATION AFTER SUCCESS, BEFORE FINAL PUBLICATION APPROVAL
+In Publishing configuration prepare only LENOG_CAPA_NATIVE_ENABLED=1. Preserve
+existing database, session, SSO and Ticketing settings. Exclude Development-only
+variables from the proposed Production environment; preserve existing Production
+authentication variables and all Development settings. Keep Copy Development
+Database to Production OFF. Review the actual publishing schema plan: stop for any
+unrelated/destructive change; no startup maintenance or database restore command.
+Database readiness alone does not verify the live publishing plan or grant GO.
+Return the non-secret readiness result and publishing-plan confirmation for final
+review. Do not send connection strings or other secret values. Await final user
+publication approval before clicking Republish.
+
+After approved publication, existing authorized employees use a genuine report to
+verify Dashboard, submission/reference, Register retrieval, refresh persistence,
+action assignment/progress, comments/audit, independent approval and access limits.
+Verify restart persistence when a restart occurs and existing Ticketing/attachment
+continuity. Do not seed test records or restart Production just for this procedure.
+Rollback disables only LENOG_CAPA_NATIVE_ENABLED and republishes with approval;
+retain every CAPA/Ticketing table, record, counter, sequence, audit and attachment.
+PITR is disaster recovery, not the routine activation rollback.
