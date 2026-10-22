@@ -30,6 +30,7 @@
     approvedByName: 'Recorded approver name', approvedByTitle: 'Recorded approver title', approvedDate: 'Recorded approval date',
     approverComments: 'Recorded approver comments', createdAt: 'Created at', updatedAt: 'Updated at',
   };
+  const reference = (screen, report) => screen.config?.version === 2 ? window.NativeCapa.reference(report.capaNo) : report.capaNo;
   const actionLabels = { action: 'Action', byWhom: 'Responsible party', byDate: 'Target date', specific: 'Specific', measurable: 'Measurable',
     achievable: 'Achievable', relevant: 'Relevant', timeBound: 'Time bound' };
   function unmount() {
@@ -126,7 +127,14 @@
     }
     function apply() {
       screen.query = new URLSearchParams({ page: '1', pageSize: '25' });
-      box.querySelectorAll('input, select').forEach(input => { if (input.value.trim()) screen.query.set(input.name, input.value.trim()); });
+      box.querySelectorAll('input, select').forEach(input => { if (input.value.trim()) {
+        let value = input.value.trim();
+        if (input.name === 'q' && screen.config?.version === 2) {
+          const match = value.match(/^(TEST-)?CAPA-(\d{3,})$/i);
+          if (match) value = `${match[1] ? 'TEST-' : ''}CAPA-V2-${match[2].replace(/^0+(?=\d)/, '').padStart(match[1] ? 3 : 6, '0')}`;
+        }
+        screen.query.set(input.name, value);
+      } });
       screen.detailId = null;
       load(screen);
     }
@@ -151,7 +159,7 @@
       const body = node('tbody');
       for (const report of result.data) {
         const tr = node('tr'); tr.dataset.capaId = report.id;
-        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : key === 'capaNo' && report.isTestData ? `${report[key]} — TEST DATA` : report[key]));
+        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : key === 'capaNo' ? `${reference(screen, report)}${report.isTestData ? ' — TEST DATA' : ''}` : report[key]));
         const action = node('td'); action.append(button('View report', () => { screen.detailId = report.id; load(screen); }));
         tr.append(action); body.append(tr);
       }
@@ -209,15 +217,17 @@
     screen.body.replaceChildren();
     screen.body.dataset.state = 'ready';
     const card = node('section', undefined, 'card');
-    card.append(button('Back to CAPA Register', () => {
+    const navigation = node('div', undefined, 'capa-detail-navigation');
+    navigation.append(button('Back to CAPA Register', () => {
       if (screen.view === 'capa-submit' && screen.navigate) screen.navigate('capa-register');
       else { screen.detailId = null; load(screen); }
-    }), node('h2', `CAPA ${result.data.capaNo}${result.data.isTestData ? ' — TEST DATA' : ''}`));
+    }));
+    card.append(navigation, node('h2', `${reference(screen, result.data)}${result.data.isTestData ? ' — TEST DATA' : ''}`, 'capa-detail-reference'));
     const dl = node('dl', undefined, 'capa-report');
     if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));
     for (const [key, label] of Object.entries(labels)) {
       if (screen.native && !['id','capaNo','dateIssued','capaType','issuedBy','issuedTo','nonconformityDescription','status','rootCause','createdAt','updatedAt'].includes(key)) continue;
-      const value = result.data[key];
+      const value = key === 'capaNo' ? reference(screen, result.data) : result.data[key];
       const wrapper = node('div'); const dd = node('dd');
       if (['correctiveActions', 'preventiveActions'].includes(key)) dd.append(actions(value));
       else dd.textContent = value === null ? 'Not recorded' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);

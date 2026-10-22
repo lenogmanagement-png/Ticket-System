@@ -11,6 +11,9 @@
     const result = node('button', label, 'btn small ghost'); result.type = 'button';
     result.addEventListener('click', run); return result;
   };
+  const reference = value => String(value ?? '').replace(/^(TEST-)?CAPA-(?:V2-)?(\d+)$/, (_match, test, digits) => `${test || ''}CAPA-${digits.replace(/^0+(?=\d)/, '').padStart(3, '0')}`);
+  const visibleHistory = (screen, value) => screen.config.version === 2
+    ? String(value).replace(/(?:TEST-)?CAPA-V2-\d+/g, reference) : value;
   const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty);
   function form(screen, host, { key, title, values, fields, save, recordId }) {
     let draft = screen.nativeDrafts.get(key);
@@ -59,7 +62,7 @@
         const result = await save({ ...draft.values, version: draft.version }, draft.key);
         if (!screen.isCurrent()) return;
         screen.nativeDrafts.delete(key);
-        screen.nativeNotice = result?.data?.capaNo ? `${result.data.capaNo} saved successfully.` : 'Saved successfully.';
+        screen.nativeNotice = result?.data?.capaNo ? `${screen.config.version === 2 ? reference(result.data.capaNo) : result.data.capaNo} saved successfully.` : 'Saved successfully.';
         if (result?.data?.id) screen.detailId = result.data.id;
         await screen.reload();
       } catch (failure) {
@@ -160,7 +163,7 @@
     const history=node('details',undefined,'native-capa-history');history.append(node('summary','Audit history'));
     for(const event of record.history) {
       const entry=node('details'); entry.append(node('summary',`${event.created_at} · ${event.actor_name} · ${event.action}`),node('p',event.note));
-      entry.append(node('pre',`Before: ${event.before_json || 'None'}\nAfter: ${event.after_json}`));history.append(entry);
+      entry.append(node('pre',`Before: ${visibleHistory(screen, event.before_json || 'None')}\nAfter: ${visibleHistory(screen, event.after_json)}`));history.append(entry);
     }
     card.append(history);
     // Workflow editors are restored after an authorization pause without losing drafts.
@@ -169,5 +172,5 @@
       if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submit:'Submit CAPA',submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
     }
   }
-  window.NativeCapa={dirty,submit,controls};
+  window.NativeCapa={dirty,submit,controls,reference};
 })();

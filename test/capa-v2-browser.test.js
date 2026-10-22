@@ -52,7 +52,9 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   }
   await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
   await page.locator('.capa-report').waitFor();
-  assert.match(await page.locator('.capa-report').innerText(),/CAPA-V2-000001/);
+  assert.match(await page.locator('.capa-report').innerText(),/CAPA-001/);
+  assert.equal(await page.locator('.capa-detail-reference').innerText(),'CAPA-001');
+  assert.match(await page.locator('#information-view').innerText(),/CAPA-001 saved successfully/);
   assert.equal(await page.getByRole('button',{name:'Edit CAPA',exact:true}).count(),0);
   await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
   await page.getByRole('button',{name:'View report',exact:true}).click();await page.locator('.capa-report').waitFor();
@@ -95,5 +97,46 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await page.getByRole('link',{name:'Supporting evidence',exact:true}).waitFor();
   await page.screenshot({path:'/tmp/lenog-capa-v2-details.png',fullPage:true});
   assert.equal(app.db.prepare('SELECT evidence_url FROM capa_v2_actions').get().evidence_url,'https://evidence.example/checklist');
+  assert.deepEqual(errors,[]);
+});
+
+
+test('V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing',
+ {timeout:60000,skip:!executablePath},async t=>{
+  const app=await capaV2App(t);
+  for(const [id,reference,testData] of [[1,'CAPA-V2-000001',0],[15,'CAPA-V2-000015',0],[100,'CAPA-V2-000100',0],[1000,'CAPA-V2-001000',0],[1001,'TEST-CAPA-V2-001',1]]) {
+    app.db.prepare('INSERT INTO capa_v2_records(id,capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,is_test_data) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .run(id,reference,'Existing CAPA '+id,fields.description,fields.capaType,fields.department,fields.dateIssued,fields.dueDate,fields.rootCause,app.users.owner.id,testData);
+    app.db.prepare('INSERT INTO capa_v2_events(capa_id,actor_id,action,after_json) VALUES (?,?,?,?)').run(id,app.users.owner.id,'create',JSON.stringify({capa_no:reference}));
+  }
+  const snapshot=()=>JSON.stringify(['capa_v2_records','capa_v2_events','tickets','ticket_attachments','ticket_comments','ticket_events','users'].map(table=>app.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
+  const original=snapshot();
+  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+  const context=await browser.newContext();
+  await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(app.origin+'/?login=admin&view=capa-register');
+  const panel=page.locator('#information-view');
+  for(const view of ['capa-register','capa-actions']){
+    if(view==='capa-actions')await page.locator(`[data-view="${view}"]`).click();
+    await panel.locator('.capa-table tbody tr').first().waitFor();
+    assert.deepEqual(await panel.locator('.capa-table tbody tr td:first-child').allTextContents(),['TEST-CAPA-001 — TEST DATA','CAPA-1000','CAPA-100','CAPA-015','CAPA-001']);
+    await panel.locator('[name="q"]').fill('CAPA-015');
+    const response=page.waitForResponse(r=>r.url().includes('/api/capa/reports?')&&new URL(r.url()).searchParams.get('q')==='CAPA-V2-000015');
+    await panel.getByRole('button',{name:'Apply filters',exact:true}).click();await response;
+    await panel.locator('.capa-table tbody tr[data-capa-id="15"]').waitFor();
+    assert.equal(await panel.locator('.capa-table tbody tr').count(),1);
+    await panel.getByRole('button',{name:'View report',exact:true}).click();
+    await panel.locator('.capa-report').waitFor();
+    assert.equal(await panel.locator('.capa-detail-reference').innerText(),'CAPA-015');
+    const gap=await page.evaluate(()=>document.querySelector('.capa-detail-reference').getBoundingClientRect().top-document.querySelector('.capa-detail-navigation button').getBoundingClientRect().bottom);
+    assert.ok(gap>=16&&gap<=20,`CAPA navigation gap ${gap}px`);
+    assert.match(await panel.locator('.native-capa-history').textContent(),/CAPA-015/);
+    assert.equal((await panel.textContent()).includes('CAPA-V2-'),false);
+    assert.equal((await app.request('/reports/15')).body.data.capaNo,'CAPA-V2-000015');
+  }
+  await page.locator('[data-view="capa-dashboard"]').click();await panel.locator('.capa-kpis').waitFor();
+  assert.match(await panel.innerText(),/Real CAPA records: 4 · TEST DATA: 1/);
+  assert.equal(snapshot(),original,'presentation must not change saved references, histories, Ticketing or users');
   assert.deepEqual(errors,[]);
 });

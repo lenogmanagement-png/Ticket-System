@@ -142,7 +142,13 @@ app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
 </html>`);
 });
 
-app.use(express.static(join(__dirname, 'public')));
+app.use(express.static(join(__dirname, 'public'), {
+  setHeaders(res, file) {
+    // Entry pages and scripts change together. Do not retain obsolete runtime
+    // code across preview reloads, even when an older script URL is requested.
+    if (/\.(?:html|js)$/.test(file)) res.set('Cache-Control', 'no-store');
+  },
+}));
 
 // JSON 404 for unmatched API routes.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
