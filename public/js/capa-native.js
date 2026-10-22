@@ -33,16 +33,22 @@
       else if (type !== 'textarea') input.type = type;
       input.name = name;
       input.value = draft.values[name] ?? '';
-      input.required = !['rootCause','note'].includes(name);
+      input.required = !['rootCause','note','evidence','evidenceException'].includes(name);
       if (type === 'number') { input.min = '0'; input.max = '100'; }
       if (type === 'textarea') { input.rows = 3; input.maxLength = name === 'description' ? 20000 : 5000; }
-      if (type === 'text') input.maxLength = name === 'title' ? 200 : 100;
+      if (type === 'text') input.maxLength = name === 'evidence' ? 2000 : name === 'title' ? 200 : 100;
       const update = () => { draft.values[name] = input.value; draft.dirty = true; draft.key = crypto.randomUUID(); };
       input.addEventListener('input', update); input.addEventListener('change', update);
       wrapper.append(input); element.append(wrapper);
     }
     const error = node('p', '', 'error'); error.setAttribute('role','alert');
-    const submit = node('button', 'Save', 'btn primary'); submit.type = 'submit';
+    let saveDraft;
+    if (key === 'create' && screen.config.version === 2) {
+      const label = node('label', 'Save as draft'); saveDraft = node('input'); saveDraft.type = 'checkbox';
+      saveDraft.checked = draft.values.draft === true; saveDraft.addEventListener('change', () => { draft.values.draft = saveDraft.checked; draft.dirty = true; draft.key = crypto.randomUUID(); });
+      label.append(saveDraft); element.append(label);
+    }
+    const submit = node('button', key === 'create' && screen.config.version === 2 ? 'Save CAPA' : 'Save', 'btn primary'); submit.type = 'submit';
     element.append(error, submit);
     element.addEventListener('submit', async event => {
       event.preventDefault(); if (submit.disabled) return;
@@ -105,7 +111,7 @@
         save:(body,key)=>screen.api(`/capa/reports/${record.id}/actions`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
     };
     if (record.permissions.assign) commands.append(button('Assign action',openAssign));
-    for (const [action,label] of [['submitReview','Submit for review'],['approve','Approve CAPA'],['reject','Return for changes'],['close','Close CAPA'],['reopen','Reopen CAPA']]) {
+    for (const [action,label] of [['submit','Submit CAPA'],['submitReview','Submit for review'],['approve','Approve CAPA'],['reject','Return for changes'],['close','Close CAPA'],['reopen','Reopen CAPA']]) {
       if (!record.permissions[action]) continue;
       commands.append(button(label,()=> {
         const key=`workflow-${action}`; if(editing(key)) return;
@@ -113,6 +119,7 @@
           save:body=>screen.api(`/capa/reports/${record.id}/workflow`,{method:'PATCH',body:{...body,action}})});
       }));
     }
+    if (screen.config.version === 2 && screen.view === 'capa-submit') commands.append(button('Submit another CAPA', () => { screen.detailId = null; screen.reload(); }));
     card.append(commands,draftHost);
     if(screen.nativeDrafts.has('edit') && record.permissions.edit) openEdit();
     if(screen.nativeDrafts.has('assign') && record.permissions.assign) openAssign();
@@ -121,6 +128,8 @@
       const item=node('section',undefined,'card native-capa-action');
       item.append(node('h4',action.description),node('p',`${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
       if(action.completion_note) item.append(node('p',action.completion_note));
+      if(action.evidence_url) { const link=node('a','Supporting evidence'); link.href=action.evidence_url; link.target='_blank'; link.rel='noopener noreferrer'; item.append(link); }
+      if(action.evidence_exception) item.append(node('p', `Administrator evidence exception: ${action.evidence_exception}`));
       const openAssignment = () => {
         const key = `assignment-${action.id}`; if (editing(key)) return;
         form(screen,draftHost,{key,title:'Edit action assignment',recordId:record.id,
@@ -133,8 +142,8 @@
       const openProgress=()=>{
         const key=`action-${action.id}`; if(editing(key)) return;
         form(screen,draftHost,{key,title:`Update action: ${action.description}`,recordId:record.id,
-          values:{status:action.status,progress:action.progress,note:action.completion_note,version:record.version},
-          fields:[['status','Action status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Progress / completion note','textarea']],
+          values:{status:action.status,progress:action.progress,note:action.completion_note,evidence:action.evidence_url || '',evidenceException:action.evidence_exception || '',version:record.version},
+          fields:[['status','Action status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Progress / completion remarks','textarea'], ...(screen.config.version === 2 ? [['evidence','Supporting evidence HTTPS URL'], ...(record.permissions.assign ? [['evidenceException','Administrator evidence exception','textarea']] : [])] : [])],
           save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}`,{method:'PATCH',body:{...body,progress:Number(body.progress)}})});
       };
       if(action.canUpdate) item.append(button('Update progress',openProgress));
@@ -157,7 +166,7 @@
     // Workflow editors are restored after an authorization pause without losing drafts.
     for(const [key] of screen.nativeDrafts) if(key.startsWith('workflow-')) {
       const action=key.slice('workflow-'.length);
-      if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
+      if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submit:'Submit CAPA',submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
     }
   }
   window.NativeCapa={dirty,submit,controls};

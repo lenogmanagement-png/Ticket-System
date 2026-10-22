@@ -7,9 +7,14 @@ import { prepareDevelopmentPort } from '../src/developmentServerPort.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-if (args.some(arg => !['--capa-simulator', '--capa-native', '--capa-postgres', '--managed'].includes(arg))) throw new Error('Unknown development option.');
+if (args.some(arg => !['--capa-simulator', '--capa-native', '--capa-postgres', '--managed', '--capa-v2'].includes(arg))) throw new Error('Unknown development option.');
+if (args.includes('--capa-v2') && args.some(arg => ['--capa-native','--capa-simulator','--capa-postgres'].includes(arg))) throw new Error('Choose CAPA V2 or V1 options.');
 if (args.includes('--capa-native') && args.includes('--capa-simulator')) throw new Error('Choose native CAPA or the simulator.');
 const source = { ...process.env };
+if (args.includes('--capa-v2')) {
+  source.DEV_CAPA_V2 = '1';
+  delete source.DEV_CAPA_NATIVE; delete source.DEV_CAPA_POSTGRES; delete source.DEV_CAPA_SIMULATOR;
+}
 if (args.includes('--capa-simulator')) { source.DEV_CAPA_SIMULATOR = '1'; delete source.DEV_CAPA_NATIVE; }
 if (args.includes('--capa-native')) { source.DEV_CAPA_NATIVE = '1'; delete source.DEV_CAPA_SIMULATOR; }
 if (args.includes('--capa-postgres')) source.DEV_CAPA_POSTGRES = '1';

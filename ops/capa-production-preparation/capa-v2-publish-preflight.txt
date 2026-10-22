@@ -1,0 +1,120 @@
+LENOG CAPA V2 — PHASE 2 PUBLISH PREFLIGHT
+
+File provenance
+The requested prepared file at this path was absent when Phase 2 began, and a
+workspace search found no alternate CAPA V2 publishing preflight. This file now
+records actual Phase 2 findings; it is not a recovered or previously approved file.
+Phase 1 evidence and integration/capa-v2/proposed-production-startup.patch were
+read before applying the user-authorized correction in Development.
+
+Applied in Development only
+.replit [deployment].run now reads:
+env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js
+
+Only the launch command and its comments changed in this phase. Cloud Run target,
+ports, authentication, existing session secret handling, users and database
+connection-selection code remain unchanged. Existing credentials were not edited.
+The old deployment configuration is preserved at
+backups/capa-v2-phase2/replit-before.txt.
+No commissioning command was executed. Nothing was republished.
+
+Architecture checked
+1. Actual Development Preview uses existing SQLite storage at
+   data/development/ticketing.db. Online backup including the 60 TEST DATA records:
+   backups/capa-v2-phase2/development-preserved.db.
+2. Actual Editor-managed Development PostgreSQL is Helium. Read-only inspection
+   confirms all six public.capa_v2_* tables exist as permanent logged tables.
+   Foreign keys reference the existing public.users, not copied CAPA accounts.
+   Every pre-existing managed table hash still matches Phase 1 installation
+   evidence. No Development schema installation or data seeding was needed again.
+3. Both old and corrected deployment commands explicitly select postgres. The
+   correction does not select SQLite or change a connection URL. The existing
+   runtime still selects LENOG_DATABASE_URL if configured, otherwise DATABASE_URL.
+   V2 shares that exact database and the existing users/session authentication.
+   There is no CAPA V2 filesystem database or independent credential selection.
+4. The ACTUAL LIVE Production deployment command, database engine/identity,
+   connection override presence and database recovery points remain unverified:
+   no authenticated Replit Production UI or deployment-preview tool is available.
+   A checked-in command does not prove the currently live backend. Do not publish
+   if the live app is found to use a different backend or data store.
+
+Schema publishing preparation
+The already-installed six new tables are:
+capa_v2_records, capa_v2_actions, capa_v2_comments, capa_v2_events,
+capa_v2_receipts, capa_v2_counter.
+
+Reviewed schema/capa-v2-postgres.sql: creates only V2 tables, indexes, V2 functions
+and triggers attached only to those V2 tables. No DROP, RENAME, TRUNCATE or ALTER
+migration of existing Ticketing or V1 tables. Its counter initialization is V2
+metadata only. Do not run this SQL against Production manually or at startup.
+No existing table schema or contents were changed during Phase 2.
+
+Supported mechanism is Replit's normal managed Development-to-Production schema
+publishing, documented here:
+https://docs.replit.com/features/data-and-storage/development-and-production
+This is preparation of the actual Development schema, not verification of the
+platform's generated Production diff. The actual proposed diff must still be
+reviewed through the authenticated UI. In particular, require no changes to any
+existing Ticketing/users/sessions/legacy CAPA tables, and verify expected V2
+identity/default/constraint behavior. Retention triggers/functions are prepared
+and locally tested, but their propagation must not be assumed without evidence.
+
+Deployment preview and testing
+No Replit-supported platform deployment preview could be launched from the tools
+available in this session. A disposable local filtered deployment package is
+used as a Development compatibility test only. test/production-package.test.js
+now reads the CURRENT .replit command directly, checks postgres/V2/plain-server
+startup, and verifies existing Ticketing login, records, attachments, access
+restrictions and new ticket submission along with V2 submission/retrieval.
+It also verifies no test seeding at startup and that Production test seeding
+remains disabled. This is not Production GO or platform-preview evidence.
+
+Test data and identity
+Preview's 60 TEST DATA records remain: 40 Open and 20 Closed. No re-seed or reset.
+CAPA V2 uses req.user from existing Ticketing authentication and authorizes role
+admin for System Administrator operations; no CAPA-specific accounts or roles.
+Backend tests exercise both existing admin authority and denied employee access.
+
+The separately approved later seeding method remains unchanged:
+authenticated admin POST /api/capa/test-data/seed, explicit confirmation
+CREATE 60 CAPA V2 TEST RECORDS, and LENOG_CAPA_V2_TEST_SEED_APPROVED=1.
+The correction does NOT set that approval switch. The seed is idempotent and
+CAPA-only and is never run during normal startup. No Production seeding occurred.
+
+Development data copying
+No data-copy operation or copying configuration was enabled or executed. Never
+turn on Set up your production database with your current development data.
+The actual authenticated UI state cannot be inspected here; it must remain OFF.
+There is no database cloning or import step in the corrected launch command.
+
+Authenticated UI review required — no SQL, tools or scripts
+First open the EXISTING LENOG Management System app in Replit, select Publishing,
+and open Production database settings. Do not click Republish or change database
+settings. This is the exact first screen needed for the remaining review.
+
+On that screen, inspect the existing Production database and verify Development
+data copying is disabled. If the current Helium UI has no copy option, do not add
+one or create a new database. Review the pending schema changes in the normal
+publishing review flow: only new V2 objects may be added. If that review is not
+available without publishing, stop and report what the screen offers.
+
+Then, as part of the release review rather than an instruction to publish:
+- Inspect the existing deployed run command/runtime logs to confirm Ticketing's
+  live database backend is PostgreSQL and corresponds to the managed Production
+  database; do not expose credentials or switch database targets.
+- Use Database > Production > Settings to inspect current recovery/restore points.
+  Do not initiate a restore. Replit's documented recovery screen:
+  https://docs.replit.com/features/data-and-storage/data-recovery
+- If Replit offers a deployment preview, test the proposed schema/startup there
+  before live approval; it must not overwrite the live database or copy Preview
+  data into Production. No platform preview is claimed to have run here.
+
+Release decision
+Ready in Development, subject to final local regression results. NOT ready for
+controlled republish until actual backend continuity, schema diff, data-copy OFF
+and Production recovery evidence have been reviewed in the authenticated UI.
+No request for scripts, SQL, credential changes or new commissioning architecture.
+
+Final local validation: 41 PASS, 0 FAIL, 0 SKIP. Full TAP evidence is saved in
+integration/capa-v2/phase2-tests.tap. Final preservation results are saved in
+integration/capa-v2/phase2-results.json. No Production connection or publish.

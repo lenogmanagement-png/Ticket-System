@@ -31,3 +31,8 @@ integration/ticketing-development-client-request.json
 integration/CAPA_PHASE_2_5_DEVELOPMENT_TESTING.txt
 integration/CAPA_PHASE_2_7_LOCAL_BRIDGE.txt
 integration/CAPA_RELEASE_PACKAGING.txt
+
+# V2 Development tooling is excluded from deployment.
+scripts/install-capa-v2-development.js
+scripts/seed-capa-v2-development.js
+schema/capa-v2-development.sql

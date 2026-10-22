@@ -14,6 +14,7 @@ import dashboardRoutes from './src/routes/dashboard.js';
 import navigationRoutes from './src/routes/navigation.js';
 import { createCapaRouter } from './src/routes/capa.js';
 import { createCapaRuntime } from './src/integrations/capa/runtime.js';
+import { createCapaV2Runtime } from './src/capa-v2/runtime.js';
 import { createNativeCapaRouter } from './src/capa/routes.js';
 import { sameOriginMutations } from './src/requestSecurity.js';
 import { appVersion } from './src/appVersion.js';
@@ -116,10 +117,12 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/navigation', navigationRoutes);
-// External credentials remain uninstalled. Only an explicitly opted-in, isolated
-// Development Preview may select the in-memory TEST DATA simulator.
-const capaRuntime = await createCapaRuntime({ env: process.env, root: __dirname, database: db });
-app.use('/api/capa', capaRuntime.native ? createNativeCapaRouter({ ...capaRuntime, db: capaRuntime.database }) : createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
+// V2 uses the existing Management identity/database and independent tables.
+// V1 remains isolated as reference; the V2 path never invokes its integration.
+const v2 = process.env.TICKETING_DEV_CAPA_V2 === '1' || process.env.LENOG_CAPA_V2_ENABLED === '1';
+const capaRuntime = v2 ? {} : await createCapaRuntime({ env: process.env, root: __dirname, database: db });
+app.use('/api/capa', v2 ? await createCapaV2Runtime(db)
+  : capaRuntime.native ? createNativeCapaRouter({ ...capaRuntime, db: capaRuntime.database }) : createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
 
 // Keep the publishing probe's GET / a fast 200 without contacting Lenog.
 // Browsers still reuse the portal login; HTTP health checks do not execute JS.
@@ -162,8 +165,10 @@ try { await db.ready(); } catch (error) {
   await db.close();
   process.exit(1);
 }
+const databaseDiagnostic = await db.connectionDiagnostic();
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Ticketing system running on http://localhost:${PORT}`);
+  console.log(JSON.stringify(databaseDiagnostic));
   console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind} storage ${db.storageMode}`);
   if (capaRuntime.native && capaRuntime.database !== db) console.log('LENOG CAPA: native PostgreSQL connected through a separate pool; existing Ticketing and authentication storage preserved.');
 });

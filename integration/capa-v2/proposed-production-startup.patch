@@ -1,0 +1,14 @@
+--- a/.replit
++++ b/.replit
+@@ -47,9 +47,8 @@
+ deploymentTarget = "cloudrun"
+ # Production defaults to Replit-managed DATABASE_URL; no custom launch marker is required.
+ # Publishing synchronizes schema. No SQLite files or startup migrations are used.
+-# Temporary approved CAPA commissioning candidate; final Republish approval required.
+-# Requires current platform recovery evidence; restore normal run after verification.
+-run = "env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node scripts/commission-capa-release.js --execute-approved-plan --approved-plan-sha256 9eeb95103ca09c35b49e34ecf4a60fbe66d2192315de18072c42e16f93178274 --serve-after-verification"
++# Proposed plain startup: apply only after approval; no database changes at startup.
++run = "env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js"
+ 
+ [nix]
+ channel = "stable-25_05"

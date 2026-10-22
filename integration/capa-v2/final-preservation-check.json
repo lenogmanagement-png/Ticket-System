@@ -1,0 +1,25 @@
+{
+  "developmentSqlite": {
+    "preExistingTablesCompared": 15,
+    "changedTables": [
+      "sessions"
+    ],
+    "sessionRenewal": {
+      "sameSessionIds": true,
+      "sameUsers": true,
+      "noExpiryReduction": true
+    },
+    "businessAndV1TablesUnchanged": true
+  },
+  "testData": [
+    {
+      "status": "Closed",
+      "total": 20
+    },
+    {
+      "status": "Open",
+      "total": 40
+    }
+  ],
+  "productionAccessed": false
+}

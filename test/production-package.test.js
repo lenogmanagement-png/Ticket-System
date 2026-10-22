@@ -90,7 +90,7 @@ test('packaged runtime stays disconnected even if development flags and isolated
   assert.equal(networkCalls, 0);
 });
 
-test('filtered production payload boots with the unchanged production command on temporary PostgreSQL and preserves Ticketing auth/data',
+test('filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data',
   { timeout: 60000 }, async t => {
     const { root, app } = payload();
     const pgData = join(root, 'postgres'), pgPort = await freePort(), appPort = await freePort();
@@ -125,9 +125,15 @@ test('filtered production payload boots with the unchanged production command on
     const sessionSecret = 'temporary-production-package-session-secret';
     const owner = sessionFixture(user, sessionSecret), other = sessionFixture(stranger, sessionSecret);
     for (const session of [owner, other]) await pool.query('INSERT INTO sessions(sid,expires,data) VALUES ($1,$2,$3)', [session.sid, session.expires, session.data]);
-    const deployment = readFileSync('.replit', 'utf8').split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
+    // Exercise the actual prepared deployment command in a disposable fixture; never publish.
+    const deployment = readFileSync('.replit','utf8').split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
+    assert.match(deployment,/node server\.js$/);
+    assert.match(deployment,/DATABASE_BACKEND=postgres/);
+    assert.match(deployment,/LENOG_CAPA_V2_ENABLED=1/);
+    assert.doesNotMatch(deployment,/commission|DATABASE_PATH|db:|seed/);
+    await pool.query(readFileSync(join(app,'schema/capa-v2-publish.sql'),'utf8'));
     const [command, ...args] = deployment.split(' ');
-    let stderr = '';
+    let stderr = '', stdout = '';
     server = spawn(command, args, { cwd: app, env: { ...clean, PORT: String(appPort),
       DATABASE_URL: `postgresql://lenog_package_test@127.0.0.1:${pgPort}/postgres`,
       SESSION_SECRET: sessionSecret, REPLIT_DEPLOYMENT: '1',
@@ -137,6 +143,7 @@ test('filtered production payload boots with the unchanged production command on
       LENOG_OPS_CAPA_BASE_URL: 'https://never-connect.invalid/api/integrations/capa/v1',
     }, stdio: ['ignore', 'pipe', 'pipe'] });
     server.stderr.on('data', chunk => { stderr += chunk; });
+    server.stdout.on('data', chunk => { stdout += chunk; });
     await new Promise((accept, reject) => {
       const deadline = setTimeout(() => reject(new Error(`Packaged startup timed out: ${stderr}`)), 10000);
       server.stdout.once('data', () => { clearTimeout(deadline); accept(); });
@@ -155,13 +162,17 @@ test('filtered production payload boots with the unchanged production command on
     assert.equal((await request('/api/users', other.cookie)).status, 403);
     assert.equal((await request('/api/tickets?q=Preserved')).status, 200);
     assert.equal((await request('/api/dashboard')).status, 200);
-    for (const path of ['/api/capa/reports', '/api/capa/dashboard', '/api/capa/reports/900001']) {
-      assert.equal((await fetch(origin + path)).status, 401);
-      const response = await request(path); const body = await response.json();
-      assert.equal(response.status, 503); assert.equal(body.code, 'CAPA_NOT_CONNECTED');
-      assert.equal(response.headers.get('x-lenog-capa-mode'), null);
-      assert.equal(body.integration, undefined); assert.equal(body.data, undefined); assert.equal(body.counts, undefined);
+    for (const [path, status] of [['/api/capa/reports',200], ['/api/capa/dashboard',200], ['/api/capa/reports/900001',404]]) {
+      assert.equal((await fetch(origin + path)).status,401);
+      assert.equal((await request(path)).status,status);
     }
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,0,'no startup test seeding');
+    const capa = await fetch(origin + '/api/capa/reports', {method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':'production-shaped-capa-key-001'},body:JSON.stringify({title:'Published package CAPA',description:'Disposable fixture only',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
+    assert.equal(capa.status,201);
+    const capaId=(await capa.json()).data.id;
+    assert.equal((await (await request(`/api/capa/reports/${capaId}`)).json()).data.title,'Published package CAPA');
+    assert.equal((await request(`/api/capa/reports/${capaId}`,other.cookie)).status,404);
+    assert.equal((await fetch(origin+'/api/capa/test-data/seed',{method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json'},body:JSON.stringify({confirm:'CREATE 60 CAPA V2 TEST RECORDS'})})).status,403,'Production seed remains disabled pending separate approval');
     for (const path of ['/development-setup.html', '/js/development-setup.js', '/api/development/config', '/api/uauc/reports']) {
       assert.equal((await request(path)).status, 404);
     }
@@ -176,5 +187,12 @@ test('filtered production payload boots with the unchanged production command on
     assert.equal((await pool.query('SELECT title FROM tickets WHERE id=$1', [id])).rows[0].title, 'Preserved package ticket');
     assert.equal((await pool.query('SELECT body FROM ticket_comments WHERE ticket_id=$1', [id])).rows[0].body, 'Preserved fixture comment');
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM tickets')).rows[0].n, 2);
+    const diagnostic=stdout.split('\n').filter(line=>line.startsWith('{')).map(line=>JSON.parse(line)).find(row=>row.event==='DATABASE_TARGET');
+    assert.equal(diagnostic.source,'DATABASE_URL');
+    assert.equal(diagnostic.verification,'connected_read_only');
+    assert.match(diagnostic.fingerprint,/^[a-f0-9]{64}$/);
+    assert.match(diagnostic.connectedIdentity,/^[a-f0-9]{64}$/);
+    assert.equal(stdout.includes('postgresql://'),false);
+    assert.equal(stdout.includes(sessionSecret),false);
     assert.equal(stderr, '');
   });

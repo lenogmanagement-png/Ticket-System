@@ -1,0 +1,170 @@
+LENOG CAPA V2 — PHASE 1 DEVELOPMENT EVIDENCE — 2026-10-22
+
+Scope and protection
+Existing project only. No new Replit application, publishing, Production database
+connection, credential transfer, OPS/UAUC/HSE changes, or Development data copying.
+
+Before changes: clean working tree at b93d996; Git code checkpoint tag
+capa-v2-phase1-before-20261022 and ignored source archive
+backups/capa-v2-phase1/development-code-before.tar. SQLite online backup:
+backups/capa-v2-phase1/development-before-v2.db. It includes consistent WAL data;
+this is a Development backup, not a Production backup or live recovery proof.
+
+Inspected src/runtimeDb.js, postgresTarget.js, sessionStore.js, routes/auth.js,
+routes/sso.js, routes/tickets.js, protectedAdmin.js, databaseSchema.js and existing
+persistence/recovery reports. Production uses existing PostgreSQL target selection;
+Preview keeps its existing data/development/ticketing.db. Existing session secret,
+account identity and role assignment paths are reused unchanged. CAPA V2 authority
+uses the exact existing local admin role; personnel is not a CAPA administrator.
+
+Installer evidence: backups/capa-v2-phase1/preservation-evidence.json contains
+SHA-256 content comparisons for EVERY pre-existing SQLite and managed Development
+PostgreSQL table, including V1 CAPA, users, sessions, tickets, histories, comments,
+attachments and identities. Installation verified those tables unchanged within
+the transactions. Local fixtures additionally verify retention and restart.
+
+Production recovery option identified: Replit Production point-in-time restore
+and scheduled backups, documented at
+https://docs.replit.com/features/data-and-storage/data-recovery
+Actual Production database identity, plan, available recovery window and restore
+points cannot be inspected with the tools available in this session. Prior local
+recovery reports explicitly disclaim Production recovery proof. Therefore overall
+Production protection is NOT VERIFIED. No Production change was attempted.
+
+CAPA V1 reference
+Reviewed public/js/capa.js, public/js/capa-native.js, src/capa/routes.js,
+schema/capa-development.sql, schema/capa-postgres.sql and the isolated simulator
+in src/integrations/capa/development. All four V1 screens are retained visually:
+Dashboard, Register, Submit CAPA and Action Tracking, within the LENOG sidebar.
+Native V1 fields: title, description/nonconformity, department, CAPA type,
+issue date, due date, root cause, creator, assignees and action due dates/progress.
+The older integration additionally exposes extended incident/client/investigation
+fields in its detail contract; Phase 1 retains the native field set rather than
+rebuilding all legacy integration-specific detail fields.
+
+V1 status workflow reviewed: Open > In Progress > Pending Review > Approved >
+Closed; return/reopen transitions, Administrator controls, details, comments,
+audit events, optimistic versions, idempotency and original 60-record simulator.
+V1 source remains in the checkpoint/workspace. Preview selects V2 exclusively;
+V1 tables/data are preserved. V2 never invokes its separate identity bridge,
+commissioning runner, startup gates or OPS adapter. V1 reference tests still run.
+
+V2 implementation
+src/capa-v2 contains independent router, CAPA-only store and read-only readiness
+check. Mounted at existing /api/capa when V2 is selected; no new authentication,
+connection credentials, app or service. Missing V2 tables return CAPA-only 503
+without interrupting Ticketing startup. No startup DDL, migration or seeding.
+
+Submit > Save > Register > View Details, drafts, comments, immutable submitted
+report details, multiple assigned actions and due dates, action progress,
+completion remarks, HTTPS supporting evidence references and documented admin
+exceptions. Evidence file uploads are not implemented; links reference evidence
+held in an existing document store. Root cause is required before submitting;
+save a draft while investigation details are incomplete.
+
+Employees/personnel see only records they submitted or are assigned to. Admins
+see all. Only admins assign, approve, reject, close or reopen. Creators and current
+action assignees cannot approve their own CAPAs; closing requires an independent
+admin as well. All authorization is enforced in backend routes. No record-delete
+API; append-only audit and retention triggers supplied in the schemas.
+
+V2 statuses: Draft, Open, In Progress, Pending Review, Approved, Closed. Only the
+creator edits a Draft. Submission locks report fields, including after reopening.
+All writes are transactional. Versions prevent stale updates; submission/action/
+comment request receipts prevent duplicate records across retries/instances.
+
+Persistence
+New tables only: capa_v2_records, capa_v2_actions, capa_v2_comments,
+capa_v2_events, capa_v2_receipts and capa_v2_counter. Foreign keys reference the
+existing users, with no writes to those users. Installed explicitly in isolated
+Development SQLite and actual Editor-managed Helium Development PostgreSQL.
+Production tables have NOT been created or inspected. PostgreSQL schema declares
+permanent logged tables, identities, constraints, indexes and CAPA-only triggers.
+No Ticketing or V1 schema is altered. V2 reuses the existing runtime database
+transaction layer and restricts its own writes to V2 tables.
+
+Test data
+The existing Preview database has 60 TEST DATA records: 40 Open and 20 Closed.
+All have distinct TEST-CAPA-V2 references, is_test_data=1 and stable simulation_key.
+Titles, descriptions, actions and seed audit events also identify TEST DATA.
+Real records default to is_test_data=0. Register offers Real/TEST DATA filtering;
+dashboard separates real/test totals. No automatic retirement, reset or deletion.
+Rerunning the seed skips existing examples, even if subsequently progressed.
+
+Development seed: scripts/seed-capa-v2-development.js (already executed).
+Separately approved Production method: authenticated existing-app POST
+/api/capa/test-data/seed, active System Administrator only, explicit confirmation
+CREATE 60 CAPA V2 TEST RECORDS, and LENOG_CAPA_V2_TEST_SEED_APPROVED=1.
+This approval switch is NOT set for Production by this work or the proposed
+startup correction. Do not enable or execute until separately authorized. After
+that approval, the agent can perform the app operation; no SQL console, external
+client, user-run script, database copying or startup seed is required.
+The operation is transactional, concurrent-safe and idempotent; existing records
+are never reset. Production examples are not yet present. The seed code ships
+because the owner explicitly requires published TEST DATA; the old in-memory
+Development simulator and all V2 Development installation scripts are excluded.
+
+Publishing path: UNVERIFIED for this project
+Inspected actual .replit: Cloud Run target. Its checked-in deployment.run still
+calls scripts/commission-capa-release.js with an approved-plan hash and
+--serve-after-verification. This is the V1 commissioning modification. It is
+unchanged. The actual currently live command cannot be authenticated here.
+The old command failed the local packaged deployment check with
+CAPA_COMMISSIONING_STOPPED / Development configuration is forbidden in Production
+commissioning. No attempt was made to repair or reuse that commissioning path.
+
+Prepared, NOT applied: integration/capa-v2/proposed-production-startup.patch.
+It proposes direct node server.js using existing PostgreSQL/Portal configuration
+and LENOG_CAPA_V2_ENABLED=1, without a commissioning runner or startup SQL.
+The candidate is tested in a disposable filtered production-shaped package with
+PostgreSQL, existing Ticketing sessions/data, V2 save/retrieval and seed disabled.
+This is Development validation, not a deployment or Production GO.
+
+Only the Development workflow in .replit was changed to --managed --capa-v2.
+Its deployment section is byte-for-byte unchanged. Existing npm start unchanged.
+No Production secrets or database settings changed; no publish was initiated.
+
+Supported platform mechanism: Replit Publishing applies Development schema
+changes to its separate Production database:
+https://docs.replit.com/features/data-and-storage/development-and-production
+Actual Editor evidence: REPL_ID, .replit.dev domain, REPLIT_HELIUM_ENABLED=true,
+platform DATABASE_URL host helium; no custom LENOG_DATABASE_URL override. This
+allowed safe installation of new V2 tables in the managed Development database.
+It does not establish what the Production schema diff will contain.
+
+Specific blockers: no authenticated Replit Publishing schema diff/preview, no
+actual Production database/recovery inspection, and the commissioning launch
+correction still needs approval. A SQL file or repository comment is not schema
+publishing proof. Review the NORMAL Publish schema diff for V2-only additive
+changes, including keys/defaults/constraints; refuse any existing-table changes
+or data-copy option. Do not create another commissioning mechanism.
+
+Recommended next step
+Conduct an authenticated Replit Publishing review of the additive schema diff
+and current Production recovery evidence, then present that concrete review and
+the prepared startup correction for owner approval. Do not republish yet.
+
+Final validation results
+PASS: 41 focused tests; 0 failures, 0 skips. Full TAP results are saved in
+integration/capa-v2/acceptance-tests.tap. Includes six V2 API tests, V2 browser
+workflow, disposable PostgreSQL concurrent-instance/restart test, V1 reference
+regressions, Ticketing filters/attachments/history/deletion retention, session
+persistence/renewal, protected admin and SSO, navigation and filtered package tests.
+The package test explicitly exercises the proposed correction, not the currently
+checked-in commissioning launch command. That distinction remains a release
+blocker until approved and verified through the actual Replit Publishing path.
+
+Two pre-existing CAPA test assertions were updated to match the existing current
+CAPA activation/config endpoint and per-status dashboard. No Ticketing runtime
+behavior was changed to satisfy them. V2 browser tests include actual assignment
+and evidence completion. Screenshot: generated-artifacts/capa-v2-phase1/details.png.
+
+Final SQLite preservation comparison is recorded in final-preservation-check.json.
+The .replit deployment section was compared byte-for-byte with the initial Git
+checkpoint and is unchanged. Development Preview is running V2 on port 5000.
+
+The final session content hash changed through normal active session renewal.
+The same session IDs and same user ownership remain; no session was removed or
+added and expiry was extended. All other 14 pre-existing SQLite tables, including
+all business and V1 data, remain byte-for-byte equal by the recorded content hash.
+No session data was restored or overwritten to force matching hashes.

@@ -90,7 +90,7 @@ test('native CAPA browser: reused register, create/edit, action tracking, review
   await reviewer.locator('[data-capa-draft="workflow-close"]').getByRole('button',{name:'Save',exact:true}).click();
   await reviewer.getByRole('button',{name:'Reopen CAPA',exact:true}).waitFor();
   await page.locator('[data-view="capa-dashboard"]').click();await page.locator('.kpi-value').first().waitFor();
-  assert.deepEqual((await page.locator('#information-view .kpi-value').allTextContents()).slice(0,3),['1','0','1']);
+  assert.deepEqual(await page.locator('#information-view .kpi').evaluateAll(items => Object.fromEntries(items.map(item => [item.querySelector('.kpi-label').textContent, item.querySelector('.kpi-value').textContent]))), { 'Total CAPA':'1', Open:'0', 'In Progress':'0', 'Pending Review':'0', Approved:'0', Closed:'1' });
   await app.stop();await app.startNative();await page.getByRole('button',{name:'Refresh CAPA',exact:true}).click();
   assert.equal(app.db.prepare('SELECT status FROM capa_records').get().status,'Closed');
   assert.equal(app.db.prepare('SELECT count(*) AS n FROM capa_comments').get().n,1);

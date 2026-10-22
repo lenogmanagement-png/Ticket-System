@@ -151,7 +151,7 @@
       const body = node('tbody');
       for (const report of result.data) {
         const tr = node('tr'); tr.dataset.capaId = report.id;
-        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : report[key]));
+        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : key === 'capaNo' && report.isTestData ? `${report[key]} — TEST DATA` : report[key]));
         const action = node('td'); action.append(button('View report', () => { screen.detailId = report.id; load(screen); }));
         tr.append(action); body.append(tr);
       }
@@ -180,6 +180,7 @@
       for (const [status, total] of Object.entries(result.byStatus || {})) {
         const item = node('div', undefined, 'kpi'); item.append(node('div', String(total), 'kpi-value'), node('div', status, 'kpi-label')); kpis.append(item);
       }
+      if (result.dataSets) card.append(node('p', `Real CAPA records: ${result.dataSets.real} · TEST DATA: ${result.dataSets.test}`));
       card.append(kpis, node('p', 'Live CAPA records from LENOG Management System, scoped to your access.', 'muted'));
       screen.body.append(card); return;
     }
@@ -211,7 +212,7 @@
     card.append(button('Back to CAPA Register', () => {
       if (screen.view === 'capa-submit' && screen.navigate) screen.navigate('capa-register');
       else { screen.detailId = null; load(screen); }
-    }), node('h2', `CAPA ${result.data.capaNo}`));
+    }), node('h2', `CAPA ${result.data.capaNo}${result.data.isTestData ? ' — TEST DATA' : ''}`));
     const dl = node('dl', undefined, 'capa-report');
     if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));
     for (const [key, label] of Object.entries(labels)) {
@@ -245,9 +246,15 @@
         screen.native = screen.config.mode === 'native';
         if (screen.native) {
           screen.people = (await screen.api('/capa/options', { signal: controller.signal })).users;
+          if (screen.config.version === 2 && screen.filters) {
+            const label = node('label', 'Records'); const select = node('select'); select.name = 'dataSet';
+            for (const [value, title] of [['','All records'],['real','Real records'],['test','TEST DATA']]) { const option = node('option',title); option.value = value; select.append(option); }
+            select.value = screen.savedFields.get('dataSet') ?? screen.query.get('dataSet') ?? '';
+            label.append(select); screen.filters.append(label);
+          }
           const status = screen.filters?.querySelector('[name="status"]');
           if (status) {
-            const previous = status.value; status.replaceChildren();
+            const previous = screen.savedFields.get('status') ?? status.value; status.replaceChildren();
             for (const value of ['', ...screen.config.statuses]) { const option = node('option', value || 'All statuses'); option.value = value; status.append(option); }
             status.value = previous;
           }
@@ -300,7 +307,8 @@
     const saved = viewState.get(view);
     const screen = { view, api, isCurrent, navigate, body: node('div'), testControls: node('div'),
       scenario: saved?.scenario || 'normal', query: new URLSearchParams(saved?.query || { page: '1', pageSize: '25' }),
-      detailId: saved?.detailId, restoreScroll: saved?.scroll, restoreTables: saved?.tables };
+      detailId: saved?.detailId, restoreScroll: saved?.scroll, restoreTables: saved?.tables,
+      savedFields: new Map(saved?.fields || []) };
     screen.nativeDrafts = saved?.nativeDrafts || new Map();
     screen.nativeDraftGroups = saved?.nativeDraftGroups || new Map();
     screen.reload = () => load(screen, { force: true });
@@ -312,7 +320,11 @@
     panel.append(heading, screen.testControls);
     if (view === 'capa-register' || view === 'capa-actions') {
       screen.filters = filters(screen);
-      for (const [name, value] of saved?.fields || []) screen.filters.querySelector(`[name="${name}"]`).value = value;
+      // V2-only controls are created after configuration loads. Restore only
+      // controls present now; native status options and dataSet are restored above.
+      for (const input of screen.filters.querySelectorAll('input, select')) {
+        if (screen.savedFields.has(input.name)) input.value = screen.savedFields.get(input.name);
+      }
       panel.append(screen.filters);
     }
     panel.append(screen.body);

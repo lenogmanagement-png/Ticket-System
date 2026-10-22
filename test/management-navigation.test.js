@@ -41,7 +41,7 @@ test('Management navigation preserves drafts and records, supports keyboard expa
     assert.equal(await page.locator('#page-heading').textContent(), 'CAPA Register');
     assert.equal(await page.locator('[aria-current="page"]').count(), 1);
     await page.locator('[data-state="not-connected"]').waitFor();
-    assert.match(await page.locator('#information-view').innerText(), /OPS CAPA Integration Not Connected/);
+    assert.match(await page.locator('#information-view').innerText(), /CAPA awaiting activation/);
     await page.locator('[data-view="main"]').click();
     await page.locator('#information-view .module-overview').first().waitFor();
     assert.equal(await page.locator('#information-view .module-overview').count(), 3);
@@ -77,7 +77,7 @@ test('Management navigation preserves drafts and records, supports keyboard expa
     await page.locator('#dashboard-view:not(.hidden)').waitFor();
     assert.equal(await page.locator('[data-view="dashboard"]').getAttribute('aria-current'), 'page');
     assert.ok(requests.filter(request => /\/api\/(?:capa|uauc)/.test(request.path))
-      .every(request => request.path === '/api/capa/reports' && request.method === 'GET'));
+      .every(request => ['/api/capa/config', '/api/capa/reports'].includes(request.path) && request.method === 'GET'));
     assert.deepEqual(requests.filter(request => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)), []);
     assert.deepEqual(snapshot(), original);
     assert.deepEqual(errors, []);

@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { isolatedApp } from './isolatedApp.js';
+import { issueFixtureSession } from './fixtureSession.js';
+export const fields = { title:'Inspect lifting equipment',description:'Investigate inspection gaps',department:'Operations',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Missed checklist control' };
+export async function capaV2App(t) {
+  const app = await isolatedApp(t,{developmentPreview:true});
+  app.db.exec(readFileSync(new URL('../schema/capa-v2-development.sql',import.meta.url),'utf8'));
+  const users = {};
+  for (const [name,role] of [['owner','user'],['assignee','user'],['manager','personnel'],['admin','admin'],['reviewer','admin'],['outsider','user']]) {
+    const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)').run(name,`${name}@v2.test`,'unused',role).lastInsertRowid;
+    users[name] = { id,cookie:issueFixtureSession(app.db,id,app.secret) };
+  }
+  const startV2 = (extra={}) => app.start({NODE_ENV:'development',TICKETING_DEV_PREVIEW:'1',TICKETING_DEV_CAPA_V2:'1',...extra});
+  await startV2();
+  const request = async (path,{actor='owner',method='GET',body,key=randomUUID(),headers={}}={}) => {
+    const response = await fetch(`${app.origin}/api/capa${path}`,{method,headers:{...(actor?{Cookie:users[actor].cookie}:{}),'Content-Type':'application/json','Idempotency-Key':key,...headers},body:body?JSON.stringify(body):undefined});
+    return {status:response.status,body:await response.json()};
+  };
+  return {...app,users,request,startV2};
+}

@@ -1,0 +1,101 @@
+{
+  "timestamp": "2026-10-22T13:51:19.998Z",
+  "productionAccessed": false,
+  "preflightProvidedFileWasMissing": true,
+  "preview": {
+    "backend": "sqlite",
+    "testCounts": [
+      {
+        "status": "Closed",
+        "total": 20
+      },
+      {
+        "status": "Open",
+        "total": 40
+      }
+    ],
+    "existingAdminCount": 1
+  },
+  "managedDevelopment": {
+    "backend": "postgres",
+    "permanentV2Tables": [
+      {
+        "relname": "capa_v2_actions",
+        "relpersistence": "p",
+        "relkind": "r"
+      },
+      {
+        "relname": "capa_v2_comments",
+        "relpersistence": "p",
+        "relkind": "r"
+      },
+      {
+        "relname": "capa_v2_counter",
+        "relpersistence": "p",
+        "relkind": "r"
+      },
+      {
+        "relname": "capa_v2_events",
+        "relpersistence": "p",
+        "relkind": "r"
+      },
+      {
+        "relname": "capa_v2_receipts",
+        "relpersistence": "p",
+        "relkind": "r"
+      },
+      {
+        "relname": "capa_v2_records",
+        "relpersistence": "p",
+        "relkind": "r"
+      }
+    ],
+    "preExistingTablesChangedSincePhase1": [],
+    "existingAdminCount": 3,
+    "foreignKeys": [
+      {
+        "relation": "capa_v2_actions",
+        "references": "capa_v2_records"
+      },
+      {
+        "relation": "capa_v2_actions",
+        "references": "users"
+      },
+      {
+        "relation": "capa_v2_comments",
+        "references": "capa_v2_records"
+      },
+      {
+        "relation": "capa_v2_comments",
+        "references": "users"
+      },
+      {
+        "relation": "capa_v2_events",
+        "references": "capa_v2_records"
+      },
+      {
+        "relation": "capa_v2_events",
+        "references": "users"
+      },
+      {
+        "relation": "capa_v2_receipts",
+        "references": "users"
+      },
+      {
+        "relation": "capa_v2_records",
+        "references": "users"
+      }
+    ]
+  },
+  "schemaTableTargets": [
+    "capa_v2_actions",
+    "capa_v2_comments",
+    "capa_v2_counter",
+    "capa_v2_events",
+    "capa_v2_receipts",
+    "capa_v2_records"
+  ],
+  "platformDeploymentPreview": "Unavailable: no authenticated Replit deployment-preview tool",
+  "productionSchemaDiff": "Requires UI review",
+  "productionDataCopy": "Not enabled or executed by this work; verify UI state remains OFF"
+}

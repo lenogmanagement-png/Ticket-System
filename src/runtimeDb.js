@@ -1,3 +1,4 @@
+import { databaseIdentity, identityHash } from './databaseIdentity.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS } from './databaseSchema.js';
 import { postgresSql } from './postgresSql.js';
@@ -14,6 +15,7 @@ const context = new AsyncLocalStorage();
 let pool;
 let sqlite;
 let storageMode = 'sqlite';
+let connectionIdentity = Object.freeze({ source:'DATABASE_PATH', fingerprint:null });
 if (kind === 'postgres') {
   const { default: pg } = await import('pg');
   pg.types.setTypeParser(20, Number); // counts and millisecond session expiry
@@ -21,6 +23,10 @@ if (kind === 'postgres') {
   pg.types.setTypeParser(1082, value => value); // date-only JSON values
   const { connectionString, mode } = postgresTarget(process.env, production);
   storageMode = mode;
+  // Capture metadata for this exact pool without changing selection precedence.
+  let fingerprint = null;
+  try { fingerprint = databaseIdentity(connectionString); } catch { /* CAPA fails closed; Ticketing selection is unchanged. */ }
+  connectionIdentity = Object.freeze({ source:process.env.LENOG_DATABASE_URL ? 'LENOG_DATABASE_URL' : 'DATABASE_URL', fingerprint });
   pool = new pg.Pool({ connectionString, max: 10,
     options: '-c search_path=public -c synchronous_commit=on',
     connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000, statement_timeout: 10000 });
@@ -52,6 +58,15 @@ async function validateProtectedAdminState() {
 const db = {
   kind,
   storageMode,
+  connectionIdentity,
+  async connectionDiagnostic() {
+    const diagnostic = { event:'DATABASE_TARGET', backend:kind, environment:production ? 'production' : 'development', ...connectionIdentity };
+    if (!pool) return { ...diagnostic, verification:'local_preview' };
+    try {
+      const { rows } = await pool.query('SELECT current_database() AS database, inet_server_addr()::text AS server, inet_server_port() AS port');
+      return { ...diagnostic, connectedIdentity:identityHash(rows[0]), verification:'connected_read_only' };
+    } catch { return { ...diagnostic, verification:'diagnostic_unavailable' }; }
+  },
   prepare(sql) {
     const query = async (operation, values) => {
       if (storageMode === 'replit-managed') protectManagedRecords(sql);

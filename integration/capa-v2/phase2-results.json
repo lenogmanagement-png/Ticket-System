@@ -1,0 +1,23 @@
+{
+  "tests": {
+    "pass": 41,
+    "fail": 0,
+    "skipped": 0,
+    "scope": "Development only; includes current configured deployment command in isolated PostgreSQL package"
+  },
+  "previewTablesChanged": [
+    "sessions"
+  ],
+  "testCounts": [
+    {
+      "status": "Closed",
+      "total": 20
+    },
+    {
+      "status": "Open",
+      "total": 40
+    }
+  ],
+  "productionAccessed": false,
+  "republished": false
+}

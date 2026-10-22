@@ -1,0 +1,275 @@
+import { seedCapaV2TestData } from './testData.js';
+import { Router, asyncHandler } from '../asyncRouter.js';
+import { createHash } from 'node:crypto';
+import { CapaError } from '../capa/errors.js';
+import { objectBody, dateFilter, queryText } from '../requestValidation.js';
+
+export const CAPA_STATUSES = ['Draft', 'Open', 'In Progress', 'Pending Review', 'Approved', 'Closed'];
+const ACTION_STATUSES = ['Pending', 'In Progress', 'Completed'];
+const TYPES = ['Corrective', 'Preventive'];
+const staff = user => user.role === 'admin';
+const fail = (status, message) => { throw new CapaError(status, 'CAPA_V2_ERROR', message); };
+const id = value => {
+  if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(Number(value))) fail(400, 'Invalid CAPA record ID.');
+  return Number(value);
+};
+const text = (value, name, max = 5000, required = true) => {
+  if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) fail(400, `${name} is required and must contain at most ${max} characters.`);
+  return value.trim();
+};
+function fields(body) {
+  const title = text(body.title, 'Title', 200);
+  const description = text(body.description, 'Description', 20000);
+  const department = text(body.department, 'Department', 100);
+  if (!TYPES.includes(body.capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
+  const dateIssued = dateFilter(body.dateIssued, 'Date issued');
+  const dueDate = dateFilter(body.dueDate, 'Due date');
+  if (!dateIssued || !dueDate || dueDate < dateIssued) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
+  const rootCause = text(body.rootCause ?? '', 'Root cause', 5000, false);
+  return { title, description, department, capaType: body.capaType, dateIssued, dueDate, rootCause };
+}
+
+export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false }) {
+  const router = Router();
+  router.use(asyncHandler(async (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!req.user || req.session?.userId !== req.user.id) return res.status(401).json({ code: 'CAPA_SESSION_REQUIRED', error: 'Sign in to LENOG Management System to view CAPA.' });
+    if (req.get('X-LENOG-CAPA-Test-Scenario')) return res.status(400).json({ error: 'Simulation scenarios are unavailable in native CAPA.' });
+    req.capaUser = await resolveUser(req.user);
+    if (!req.capaUser) return res.status(403).json({ code: 'CAPA_ACCOUNT_UNMAPPED', error: 'Your Management account has no unambiguous CAPA database identity. Contact an administrator.' });
+    next();
+  }));
+  const scope = (user, alias = 'r') => staff(user)
+    ? { sql: '1 = 1', params: [] }
+    : { sql: `(${alias}.created_by = ? OR EXISTS (SELECT 1 FROM capa_v2_actions scoped WHERE scoped.capa_id = ${alias}.id AND scoped.assigned_to = ?))`, params: [user.id, user.id] };
+  const row = async (recordId, user, lock = false) => {
+    const access = scope(user);
+    const sql = `SELECT r.*, u.name AS creator_name FROM capa_v2_records r JOIN users u ON u.id = r.created_by WHERE r.id = ? AND ${access.sql}`;
+    let record = await db.prepare(`${sql}${lock && db.kind === 'postgres' ? ' FOR UPDATE OF r' : ''}`).get(id(recordId), ...access.params);
+    // A waiting writer rechecks visibility against the committed assignment,
+    // as well as the current version, after acquiring the PostgreSQL row lock.
+    if (record && lock && db.kind === 'postgres') record = await db.prepare(sql).get(id(recordId), ...access.params);
+    if (!record) fail(404, 'CAPA record not found.');
+    return record;
+  };
+  const actions = recordId => db.prepare('SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
+  const permissions = (record, user, assigned) => {
+    const writable = ['Open', 'In Progress'].includes(record.status);
+    const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.assigned_to === user.id);
+    return { submit: record.status === 'Draft' && record.created_by === user.id, edit: record.status === 'Draft' && record.created_by === user.id, assign: writable && staff(user),
+      submitReview: writable && (staff(user) || record.created_by === user.id) && assigned.length > 0 && assigned.every(action => action.status === 'Completed'),
+      approve: independent && record.status === 'Pending Review', reject: independent && record.status === 'Pending Review',
+      close: independent && record.status === 'Approved', reopen: user.role === 'admin' && record.status === 'Closed',
+      comment: record.status !== 'Closed' };
+  };
+  const decorate = async (record, user, full = false) => {
+    const assigned = await actions(record.id);
+    const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
+      issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
+      responsiblePersonnel: [...new Set(assigned.map(action => action.assigned_name))].join(', '),
+      rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
+      correctiveActions: assigned.map(action => ({ action: action.description, byWhom: action.assigned_name, byDate: action.due_date })),
+      nativeActions: assigned.map(action => ({ ...action, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
+      permissions: permissions(record, user, assigned) };
+    if (full) {
+      result.comments = await db.prepare('SELECT c.*, u.name AS author_name FROM capa_v2_comments c JOIN users u ON u.id = c.author_id WHERE c.capa_id = ? ORDER BY c.id').all(record.id);
+      result.history = await db.prepare('SELECT e.*, u.name AS actor_name FROM capa_v2_events e JOIN users u ON u.id = e.actor_id WHERE e.capa_id = ? ORDER BY e.id').all(record.id);
+    }
+    return result;
+  };
+  const envelope = data => ({ data, integration: { mode: 'native' }, capabilities: { native: true, version: 2 } });
+  const audit = (recordId, user, action, before, after, note = '') => db.prepare('INSERT INTO capa_v2_events(capa_id,actor_id,action,before_json,after_json,note) VALUES (?,?,?,?,?,?)')
+    .run(recordId, user.id, action, before === null ? null : JSON.stringify(before), JSON.stringify(after), note);
+  const version = (record, body) => {
+    if (!Number.isSafeInteger(body.version) || body.version !== record.version) fail(409, 'CAPA changed. Refresh its details before saving; your draft is retained.');
+  };
+  const bump = recordId => db.prepare("UPDATE capa_v2_records SET version = version + 1, updated_at = datetime('now') WHERE id = ?").run(recordId);
+  // Submission, comment and action retries are atomic and cannot duplicate rows.
+  const once = async (req, operation, payload, create) => {
+    const key = req.get('Idempotency-Key');
+    if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{16,100}$/.test(key)) fail(400, 'A valid Idempotency-Key is required.');
+    if (db.kind === 'postgres') {
+      await db.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))').get(`capa-v2:${req.capaUser.id}:${key}`);
+    }
+    const hash = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+    const prior = await db.prepare('SELECT * FROM capa_v2_receipts WHERE user_id = ? AND request_key = ?').get(req.capaUser.id, key);
+    if (prior) {
+      if (prior.operation !== operation || prior.payload_hash !== hash) fail(409, 'This submission key was already used for different content.');
+      return prior.resource_id;
+    }
+    const resourceId = await create();
+    await db.prepare('INSERT INTO capa_v2_receipts(user_id,request_key,operation,payload_hash,resource_id) VALUES (?,?,?,?,?)').run(req.capaUser.id, key, operation, hash, resourceId);
+    return resourceId;
+  };
+  const update = (path, operation) => router.patch(path, objectBody, async (req, res) => {
+    await db.transaction(async () => {
+      const record = await row(req.params.id, req.capaUser, true);
+      version(record, req.body);
+      await bump(record.id);
+      await operation(req, record);
+    })();
+    res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true)));
+  });
+  router.post('/test-data/seed', objectBody, async (req, res) => {
+    if (!testSeedApproved || !staff(req.capaUser)) fail(403, 'CAPA test seeding is not approved for this account or environment.');
+    if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
+    res.json(await seedCapaV2TestData(db, req.capaUser.id));
+  });
+  router.get('/config', (_req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES }));
+  router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
+    ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
+  router.get('/dashboard', async (req, res) => {
+    const access = scope(req.capaUser);
+    const groups = await db.prepare(`SELECT r.status, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} GROUP BY r.status`).all(...access.params);
+    const byStatus = Object.fromEntries(CAPA_STATUSES.map(status => [status, groups.find(group => group.status === status)?.total || 0]));
+    const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
+    const sets = await db.prepare(`SELECT r.is_test_data, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} GROUP BY r.is_test_data`).all(...access.params);
+    const dataSets = { real: sets.find(set => set.is_test_data === 0)?.total || 0, test: sets.find(set => set.is_test_data === 1)?.total || 0 };
+    res.json({ dataSets, ...envelope(undefined), counts: { total, open: total - byStatus.Closed - byStatus.Draft, closed: byStatus.Closed }, byStatus, consistency: 'native_database', source: 'LENOG Management System' });
+  });
+  router.get('/reports', async (req, res) => {
+    const allowed = new Set(['page', 'pageSize', 'q', 'status', 'capaType', 'issuedBy', 'issuedTo', 'dateIssuedFrom', 'dateIssuedTo', 'dataSet']);
+    for (const [key, value] of Object.entries(req.query)) if (!allowed.has(key) || typeof value !== 'string') fail(400, 'Invalid CAPA query.');
+    const page = req.query.page === undefined ? 1 : id(req.query.page);
+    const pageSize = req.query.pageSize === undefined ? 25 : id(req.query.pageSize);
+    if (pageSize > 100 || page > 100000) fail(400, 'Invalid CAPA page size or page number.');
+    const access = scope(req.capaUser), clauses = [access.sql], params = [...access.params];
+    if (req.query.dataSet) {
+      if (!['real', 'test'].includes(req.query.dataSet)) fail(400, 'Invalid data set.');
+      clauses.push('r.is_test_data = ?'); params.push(req.query.dataSet === 'test' ? 1 : 0);
+    }
+    for (const [key, column, values] of [['status', 'r.status', CAPA_STATUSES], ['capaType', 'r.capa_type', TYPES]]) {
+      const value = queryText(req.query[key], key);
+      if (value) { if (!values.includes(value)) fail(400, 'Invalid CAPA status or type.'); clauses.push(`${column} = ?`); params.push(value); }
+    }
+    for (const [key, columns] of [['q', ['r.capa_no', 'r.title', 'r.description', 'r.department']], ['issuedBy', ['u.name']], ['issuedTo', ['r.department']]]) {
+      const value = queryText(req.query[key], key);
+      if (value) { clauses.push(`(${columns.map(column => `${column} LIKE ?`).join(' OR ')})`); params.push(...columns.map(() => `%${value}%`)); }
+    }
+    const from = dateFilter(req.query.dateIssuedFrom, 'Issued from'), to = dateFilter(req.query.dateIssuedTo, 'Issued to');
+    if (from && to && from > to) fail(400, 'Issued date range is invalid.');
+    if (from) { clauses.push('r.date_issued >= ?'); params.push(from); }
+    if (to) { clauses.push('r.date_issued <= ?'); params.push(to); }
+    const where = clauses.join(' AND ');
+    const { total } = await db.prepare(`SELECT count(*) AS total FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where}`).get(...params);
+    const totalPages = Math.ceil(total / pageSize), actualPage = Math.min(page, Math.max(1, totalPages));
+    const rows = await db.prepare(`SELECT r.*, u.name AS creator_name FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
+    res.json({ ...envelope(await Promise.all(rows.map(record => decorate(record, req.capaUser)))), pagination: { page: actualPage, pageSize, total, totalPages } });
+  });
+  router.get('/reports/:id', async (req, res) => res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true))));
+  router.post('/reports', objectBody, async (req, res) => {
+    const values = { ...fields(req.body), draft: req.body.draft === true };
+    if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');
+    const recordId = await db.transaction(() => once(req, 'create', values, async () => {
+      const sequence = await db.prepare(db.kind === 'postgres'
+        ? "SELECT nextval(pg_get_serial_sequence('public.capa_v2_records', 'id')) AS allocated_number"
+        : 'SELECT next_number AS allocated_number FROM capa_v2_counter WHERE singleton = 1').get();
+      if (!sequence || !Number.isSafeInteger(sequence.allocated_number) || sequence.allocated_number < 1) fail(503, 'CAPA numbering is unavailable.');
+      const number = `CAPA-V2-${String(sequence.allocated_number).padStart(6, '0')}`;
+      if (db.kind !== 'postgres') await db.prepare('UPDATE capa_v2_counter SET next_number = next_number + 1 WHERE singleton = 1').run();
+      // Reserve the existing identity once, then use it for both ID and reference.
+      // PostgreSQL sequences can have gaps after rollback; values are never reset.
+      // The UNIQUE reference constraint also protects pre-existing legacy numbers.
+      const result = await db.prepare(db.kind === 'postgres'
+        ? 'INSERT INTO capa_v2_records(id,capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+        : 'INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
+      const record = await row(result.lastInsertRowid, req.capaUser);
+      await audit(record.id, req.capaUser, 'create', null, record);
+      return record.id;
+    }))();
+    res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
+  });
+  update('/reports/:id', async (req, record) => {
+    if (!permissions(record, req.capaUser, []).edit) fail(403, 'CAPA details cannot be edited by this account or in this status.');
+    const values = fields(req.body);
+    await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
+      .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
+    await audit(record.id, req.capaUser, 'edit', record, await row(record.id, req.capaUser));
+  });
+  router.post('/reports/:id/actions', objectBody, async (req, res) => {
+    const recordId = id(req.params.id);
+    await db.transaction(async () => {
+      const record = await row(recordId, req.capaUser, true);
+      if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must assign actions on an open CAPA.');
+      const description = text(req.body.description, 'Action description');
+      const dueDate = dateFilter(req.body.dueDate, 'Action due date');
+      if (!dueDate || dueDate < record.date_issued) fail(400, 'A valid action due date is required.');
+      const assignedTo = id(req.body.assignedTo);
+      const person = activePerson ? await activePerson(assignedTo) : await db.prepare("SELECT id FROM users WHERE id=? AND status='active' AND deleted_at IS NULL").get(assignedTo);
+      if (!person) fail(400, 'Choose an active responsible person.');
+      await once(req, `action:${recordId}`, { description, dueDate, assignedTo }, async () => {
+        version(record, req.body);
+        const result = await db.prepare('INSERT INTO capa_v2_actions(capa_id,description,assigned_to,due_date) VALUES (?,?,?,?)').run(recordId, description, assignedTo, dueDate);
+        const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(result.lastInsertRowid);
+        await audit(recordId, req.capaUser, 'assign_action', null, action);
+        await bump(recordId);
+        return action.id;
+      });
+    })();
+    res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
+  });
+  update('/reports/:id/actions/:actionId', async (req, record) => {
+    const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=? AND capa_id=?').get(id(req.params.actionId), record.id);
+    if (!action) fail(404, 'CAPA action not found.');
+    if (!['Open', 'In Progress'].includes(record.status) || (action.assigned_to !== req.capaUser.id && req.capaUser.role !== 'admin')) fail(403, 'Only the responsible person or Admin may update an open action.');
+    if (!ACTION_STATUSES.includes(req.body.status) || !Number.isInteger(req.body.progress) || req.body.progress < 0 || req.body.progress > 100) fail(400, 'Choose a valid action status and progress from 0 to 100.');
+    const note = text(req.body.note ?? '', 'Completion note', 5000, req.body.status === 'Completed');
+    if ((req.body.status === 'Completed') !== (req.body.progress === 100)) fail(400, 'Completed actions require 100% progress; other actions must be below 100%.');
+    const evidence = text(req.body.evidence ?? '', 'Evidence URL', 2000, false);
+    const exception = text(req.body.evidenceException ?? '', 'Administrator evidence exception', 5000, false);
+    if (evidence) {
+      let url; try { url = new URL(evidence); } catch { fail(400, 'Evidence must be an HTTPS URL.'); }
+      if (url.protocol !== 'https:' || url.username || url.password) fail(400, 'Evidence must be an HTTPS URL without credentials.');
+    }
+    if (exception && !staff(req.capaUser)) fail(403, 'Only System Administrators may document evidence exceptions.');
+    if (req.body.status === 'Completed' && !evidence && !exception) fail(400, 'Supporting evidence or a documented Administrator exception is required.');
+    await db.prepare("UPDATE capa_v2_actions SET status=?, progress=?, completion_note=?, evidence_url=?, evidence_exception=?, updated_at=datetime('now') WHERE id=?")
+      .run(req.body.status, req.body.progress, note, evidence, exception, action.id);
+    if (record.status === 'Open') await db.prepare("UPDATE capa_v2_records SET status='In Progress' WHERE id=?").run(record.id);
+    await audit(record.id, req.capaUser, 'update_action', { action, recordStatus: record.status },
+      { action: await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), recordStatus: (await row(record.id, req.capaUser)).status }, note);
+  });
+  update('/reports/:id/actions/:actionId/assignment', async (req, record) => {
+    if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must edit assignments on an open CAPA.');
+    const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=? AND capa_id=?').get(id(req.params.actionId), record.id);
+    if (!action) fail(404, 'CAPA action not found.');
+    if (action.status === 'Completed') fail(409, 'Completed assignments are retained. Reopen action progress before reassigning.');
+    const description = text(req.body.description, 'Action description');
+    const dueDate = dateFilter(req.body.dueDate, 'Action due date'), assignedTo = id(req.body.assignedTo);
+    if (!dueDate || dueDate < record.date_issued) fail(400, 'A valid action due date is required.');
+    if (!(activePerson ? await activePerson(assignedTo) : await db.prepare("SELECT id FROM users WHERE id=? AND status='active' AND deleted_at IS NULL").get(assignedTo))) fail(400, 'Choose an active responsible person.');
+    await db.prepare("UPDATE capa_v2_actions SET description=?, assigned_to=?, due_date=?, updated_at=datetime('now') WHERE id=?").run(description, assignedTo, dueDate, action.id);
+    await audit(record.id, req.capaUser, 'edit_assignment', action, await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id));
+  });
+  router.post('/reports/:id/comments', objectBody, async (req, res) => {
+    const recordId = id(req.params.id), body = text(req.body.body, 'Comment');
+    await db.transaction(async () => {
+      const record = await row(recordId, req.capaUser, true);
+      if (record.status === 'Closed') fail(409, 'Reopen this CAPA before commenting.');
+      await once(req, `comment:${recordId}`, { body }, async () => {
+        const result = await db.prepare('INSERT INTO capa_v2_comments(capa_id,author_id,body) VALUES (?,?,?)').run(recordId, req.capaUser.id, body);
+        await audit(recordId, req.capaUser, 'comment', null, { id: result.lastInsertRowid, body });
+        await bump(recordId);
+        return result.lastInsertRowid;
+      });
+    })();
+    res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
+  });
+  update('/reports/:id/workflow', async (req, record) => {
+    const assigned = await actions(record.id), allowed = permissions(record, req.capaUser, assigned);
+    const transition = { submit: 'Open', submitReview: 'Pending Review', approve: 'Approved', reject: 'In Progress', close: 'Closed', reopen: 'In Progress' };
+    const action = req.body.action;
+    if (!Object.hasOwn(transition, action) || !allowed[action]) fail(403, 'This CAPA workflow action is not permitted.');
+    const note = text(req.body.note ?? '', 'Workflow note', 5000, ['reject', 'reopen'].includes(action));
+    if (['submit', 'submitReview'].includes(action) && !record.root_cause.trim()) fail(400, 'Record the root cause before submitting for review.');
+    await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
+    await audit(record.id, req.capaUser, action, record, await row(record.id, req.capaUser), note);
+  });
+  router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));
+  router.use((error, _req, res, _next) => {
+    const status = [400, 403, 404, 409, 503].includes(error.status) ? error.status : 500;
+    res.status(status).json({ code: 'CAPA_V2_ERROR', error: status === 500 ? 'CAPA could not be saved. Please retry with the same submission key.' : error.message });
+  });
+  return router;
+}
