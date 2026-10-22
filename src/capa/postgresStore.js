@@ -2,13 +2,18 @@ import pg from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { postgresSql } from '../postgresSql.js';
 import { verifyCapaPostgresTarget, independentCapaPostgresUrl } from './developmentTarget.js';
+import { verifyCapaProductionTarget } from './productionTarget.js';
+import { publishedRuntime } from '../ssoDeployment.js';
 
 // Separate CAPA connection: never switches Ticketing, sessions or authentication.
 export function createCapaPostgresStore(env) {
-  const capaUrl = independentCapaPostgresUrl(env);
+  const production = publishedRuntime(env);
+  const capaUrl = production ? verifyCapaProductionTarget(env, { kind: 'postgres' }).connectionString : independentCapaPostgresUrl(env);
   if (!capaUrl) throw new Error('Explicit independent CAPA PostgreSQL connection required; Ticketing connection is never used as a fallback.');
-  const { connectionString } = verifyCapaPostgresTarget({ ...env, DATABASE_BACKEND: 'postgres',
-    DATABASE_URL: capaUrl, LENOG_DATABASE_URL: undefined }, { kind: 'postgres' });
+  const { connectionString } = production
+    ? verifyCapaProductionTarget(env, { kind: 'postgres' })
+    : verifyCapaPostgresTarget({ ...env, DATABASE_BACKEND: 'postgres',
+      DATABASE_URL: capaUrl, LENOG_DATABASE_URL: undefined }, { kind: 'postgres' });
   const types = new pg.TypeOverrides();
   types.setTypeParser(20, Number);
   types.setTypeParser(1082, value => value);

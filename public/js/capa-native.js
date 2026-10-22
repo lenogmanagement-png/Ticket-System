@@ -53,7 +53,7 @@
         const result = await save({ ...draft.values, version: draft.version }, draft.key);
         if (!screen.isCurrent()) return;
         screen.nativeDrafts.delete(key);
-        screen.nativeNotice = 'Saved successfully.';
+        screen.nativeNotice = result?.data?.capaNo ? `${result.data.capaNo} saved successfully.` : 'Saved successfully.';
         if (result?.data?.id) screen.detailId = result.data.id;
         await screen.reload();
       } catch (failure) {
@@ -116,7 +116,7 @@
     card.append(commands,draftHost);
     if(screen.nativeDrafts.has('edit') && record.permissions.edit) openEdit();
     if(screen.nativeDrafts.has('assign') && record.permissions.assign) openAssign();
-    const actionBox=node('section',undefined,'native-capa-actions'); actionBox.append(node('h3','Corrective actions'));
+    const actionBox=node('section',undefined,'native-capa-actions'); actionBox.append(node('h3','CAPA actions'));
     for(const action of record.nativeActions) {
       const item=node('section',undefined,'card native-capa-action');
       item.append(node('h4',action.description),node('p',`${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));

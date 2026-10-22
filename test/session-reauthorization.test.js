@@ -23,7 +23,12 @@ test('expired-session reauthorization denies API access, rejects account switche
   const original = app.db.prepare('SELECT sid,data FROM sessions').all().map(row => ({ ...row, data: JSON.parse(row.data) })).find(row => row.data.userId);
   original.data.portal.expiresAt = Date.now() - 1;
   app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(original.data), original.sid);
-  assert.equal((await request('/api/auth/me')).status, 401);
+  const expiredResponse = await request('/api/auth/me');
+  assert.equal(expiredResponse.status, 401);
+  const { renewal: recoveryHint } = await expiredResponse.json();
+  assert.equal(recoveryHint.recoverable, true);
+  assert.equal(recoveryHint.userId, original.data.userId);
+  assert.equal(recoveryHint.absoluteExpiresAt, original.data.ssoLoginAt + 86400000);
   const recoverable = app.db.prepare('SELECT data FROM sessions').all().map(row => JSON.parse(row.data)).find(row => row.reauthBinding);
   assert.ok(recoverable);
   assert.equal(recoverable.userId, undefined);

@@ -1,0 +1,32 @@
+Standalone LENOG CAPA partial-initialization repair — Development preparation
+
+Repair: repair-capa-initialization.sql
+Read-only post-install query: verify-capa-repair.sql
+Command: node --test test/capa-console-repair.test.js
+Result: 19 passed; 0 failed; 0 skipped. PostgreSQL 16, disposable local cluster.
+
+Exact Console SQL tested as one atomic DO statement. Existing native tables,
+columns, constraints, indexes, sequences and table ACLs/owners were preserved.
+Fixture had 33 Ticketing rows, existing user/session and binary attachment.
+Only counter row added; 2 protection functions and 14 triggers present afterward.
+All six DELETE/TRUNCATE protections, number immutability and audit UPDATE denial
+were exercised. Matching existing functions retained identical OIDs/owners/ACLs.
+
+Fail-closed tests: existing CAPA business/counter data, column/constraint/index/
+sequence drift, previously used sequence, conflicting function/overload/trigger,
+extra CAPA relation, concurrent schema advisory lock and CAPA lock timeout.
+Injected late trigger-DDL failure rolled back counter, functions and all triggers.
+Ticketing/users/session table locks did not block this CAPA-only repair.
+
+Minimum missing objects follow unchanged schema/capa-postgres.sql. No tables are
+created/reinstalled/altered/deleted. No grants or sequence resets. Existing matching
+functions are reused; differing/overloaded functions and any existing noninternal
+CAPA trigger cause refusal. Structural catalog contract checks exact native schema;
+unknown Production variations require review, never automatic reconciliation.
+Read-only verification returns five zero business counts, counter 1/1, 12 retention
+triggers, one immutability trigger, one audit trigger, 2 functions, 14 enabled
+triggers and Ticketing count (reported Production baseline 33).
+
+READY FOR SEPARATE PRODUCTION EXECUTION APPROVAL; NOT EXECUTED IN PRODUCTION.
+Prior six-table installer approval does not authorize this distinct repair file.
+No Production connection/SQL, CAPA enabling, Republish, OPS dependency or DEV import.

@@ -1,6 +1,6 @@
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { createHash } from 'node:crypto';
-import { CapaError } from '../integrations/capa/contract.js';
+import { CapaError } from './errors.js';
 import { objectBody, dateFilter, queryText } from '../requestValidation.js';
 
 export const CAPA_STATUSES = ['Open', 'In Progress', 'Pending Review', 'Approved', 'Closed'];
@@ -65,6 +65,7 @@ export function createNativeCapaRouter({ db, resolveUser = async user => user, l
     const assigned = await actions(record.id);
     const result = { ...record, capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
       issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
+      responsiblePersonnel: [...new Set(assigned.map(action => action.assigned_name))].join(', '),
       rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
       correctiveActions: assigned.map(action => ({ action: action.description, byWhom: action.assigned_name, byDate: action.due_date })),
       nativeActions: assigned.map(action => ({ ...action, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),

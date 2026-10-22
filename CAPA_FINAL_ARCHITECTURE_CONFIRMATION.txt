@@ -1,0 +1,38 @@
+Phase 2.8 — Standalone LENOG CAPA — 2026-10-21
+
+Architecture confirmed: native CAPA only; no OPS connection/synchronization/API,
+authentication bridge, external database, record import or migration. Existing
+Management authentication/users/roles and primary connections remain authoritative.
+Production CAPA uses the Management PostgreSQL database through a separate pool.
+
+Development corrections completed:
+- Explicit default-off LENOG_CAPA_NATIVE_ENABLED Production opt-in prepared.
+- Production target constrained to existing Management PostgreSQL host/port/database.
+- Existing user IDs used directly; no Production identity bridge.
+- Operational runtime no longer selects/loads OPS adapter or integration config.
+- Shared native errors detached from the legacy OPS contract/schema dependency.
+- Obsolete integration-pending and Development-only operational messages replaced.
+- Read-only startup checks cover permanent tables, required table/sequence grants
+  and counter; failed CAPA readiness preserves primary Ticketing startup.
+- Primary startup/storage/auth/Ticketing implementations and SQL installer unchanged.
+
+New focused release check:
+node --test test/capa-production-activation.test.js
+2 passed, 0 failed, 0 skipped. Disposable local PostgreSQL only.
+Verified explicit gate, rejection of external database and DEV flags, legacy OPS
+settings unable to activate CAPA, missing-schema/permission refusal, restricted
+CAPA-role activation, existing account/session HTTP access, native config/dashboard,
+empty CAPA totals, unchanged tickets/attachments/accounts/session data and independent
+pool closing. No completed CAPA workflow, simulator or OPS suites repeated.
+These fixtures do not establish real-user Production/LOS acceptance.
+
+Prepared six-table installer remains unchanged and hash-verified. No Production
+SQL, enabling, Republish, migration, secret inspection/change or backup/restore.
+No OPS, HSE MS, UAUC, module or database deletion/modification.
+
+Current short commissioning plan:
+ops/capa-production-preparation/ACTIVATION_PLAN.txt
+Live database binding, recovery evidence, role names/permissions, secret scope and
+real-user acceptance remain gates, not asserted completed. Existing custom backup
+scripts are not CAPA-inclusive recovery evidence; use verified managed recovery or
+an approved isolated drill before activation. Final Production approval is pending.

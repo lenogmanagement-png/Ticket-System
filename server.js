@@ -165,7 +165,7 @@ try { await db.ready(); } catch (error) {
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Ticketing system running on http://localhost:${PORT}`);
   console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind} storage ${db.storageMode}`);
-  if (capaRuntime.native && capaRuntime.database !== db) console.log('Development CAPA: native PostgreSQL connected; Ticketing and authentication remain SQLite.');
+  if (capaRuntime.native && capaRuntime.database !== db) console.log('LENOG CAPA: native PostgreSQL connected through a separate pool; existing Ticketing and authentication storage preserved.');
 });
 
 let stopping = false;

@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 export const opsSchema = JSON.parse(readFileSync(new URL('./ops-contract.schema.json', import.meta.url), 'utf8'));
-export class CapaError extends Error {
-  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
-}
+export { CapaError } from '../../capa/errors.js';
+import { CapaError } from '../../capa/errors.js';
 export const disconnected = () => new CapaError(503, 'CAPA_NOT_CONNECTED', 'OPS CAPA Integration Not Connected');
 const invalidQuery = () => new CapaError(400, 'CAPA_INVALID_QUERY', 'Check the CAPA filters, date range, and page values.');
 const invalidResponse = () => new CapaError(502, 'CAPA_INVALID_RESPONSE', 'OPS returned an unexpected CAPA response. Try again later.');

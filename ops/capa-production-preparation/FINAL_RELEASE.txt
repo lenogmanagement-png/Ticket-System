@@ -1,0 +1,90 @@
+FINAL standalone LENOG CAPA release candidate — prepared, not published
+
+FIXED
+Existing native code retained for Dashboard/Register/Submit/Action Tracking.
+Fixed status-only dashboard updates during background polling; removed duplicate
+native Open/Closed metrics; retained all exact workflow-status totals.
+Register now displays assigned responsible personnel, including multiple owners.
+Successful saves confirm the permanent CAPA reference. Preventive/corrective work
+shares native CAPA action controls. No interface rebuild or other-module changes.
+Production native mode uses the existing Management PostgreSQL target and login;
+legacy OPS adapter/config is not selected. No startup migration is introduced.
+
+VERIFIED — NEW/CHANGED CHECKS ONLY
+7 focused tests passed, zero failed/skipped: one UI test and six runner/Production-
+mode integration checks, using isolated local databases and temporary app/browser.
+Verified status-only refresh without page navigation; responsible personnel;
+reference confirmation; read-only missing-object/role inspection; approval/hash/
+target/recovery guards; partial-commit detection; exact approved SQL transaction;
+already-committed detection/no replay; restricted-role CAPA creation/retrieval,
+deduplication and restart persistence; number/retention/audit protections; 33
+fixture Ticketing rows, attachment bytes and existing session preserved.
+One initial fixture setup failed because its search_path pointed at pg_catalog;
+fixture setup corrected and the runner checks then passed. Browser check passed
+on its first run and was not repeated. Prior workflow/simulator suites not rerun.
+Syntax and diff whitespace checks passed. Existing rollback ZIP checksum matches
+cf7cfb2e973ea6410a50a70037110d1b21de7e4b98fdd199c3e01e0d9c4d7803.
+
+PRODUCTION — LIVE ACCESS IS THE REMAINING BLOCKER
+Accepted user-verified facts: Production neondb, six CAPA tables, empty business
+tables, 33 Ticketing records at last check, seven-day PITR, DEV secrets removed.
+Actual commit/counter/protection/role state is not observable from this session:
+no explicit verified Production maintenance binding or actual published runtime
+role is available. Editor DATABASE_URL is deliberately not used as Production.
+No Production SQL, grants, activation, secret change or Republish performed.
+
+ONE EXECUTION METHOD — EXISTING EXACT APPROVED SQL OVER ONE PG CONNECTION
+Prepared: scripts/commission-capa-production.js. Default invocation is offline.
+Operator supplies CAPA_PRODUCTION_DATABASE_URL via protected secret configuration
+using the verified current Production binding, and CAPA_PRODUCTION_RUNTIME_ROLE
+with the actual published role name. Do not paste credentials in chat/commands.
+First, read-only:
+  node scripts/commission-capa-production.js --inspect
+This checks the native schema contract, current database, six table counts,
+counter, matching protection functions/triggers and the named runtime's effective
+rights. Reports exactly what is missing and whether previous SQL committed.
+If fully ready, no initializer is replayed. If partly committed, the approved
+full initializer is refused; report missing objects and obtain separate approval
+for any different minimal repair. Do not blindly retry SQL Console operations.
+If untouched/empty, it can run ONLY the already approved initializer bytes:
+  ops/capa-production-preparation/initialize-capa-console.sql
+  SHA256 53f929a0bc471714439e80b0cda365618eaa437f930302db93d7a023a40aa72f
+After current platform Production mapping and seven-day PITR confirmation, the
+operator may invoke the explicit maintenance action within its existing approval:
+  node scripts/commission-capa-production.js --execute-approved-initializer --approved-sha256 53f929a0bc471714439e80b0cda365618eaa437f930302db93d7a023a40aa72f --confirmed-target-id <targetId from inspection matched to Production mapping> --confirmed-pitr-days 7
+The runner sends that exact unchanged SQL batch once on one connection, never a
+rewritten migration. No new file/schema approval is inferred. It rolls back on
+errors and checks the committed result. A hash mismatch/different partial state
+or missing runtime privilege stops it. No role/grant modifications are included.
+An uncertain network outcome is resolved by another READ-ONLY inspection, never
+blind replay. The runner is not imported or executed by the application server.
+
+FINAL ACTIVATION CONFIGURATION — NOT APPLIED
+Reuse existing .replit deployment/run command and npm startup unchanged.
+At final approved publication set only LENOG_CAPA_NATIVE_ENABLED=1. Existing
+DATABASE_URL/LENOG_DATABASE_URL selection, users, SESSION_SECRET, SSO settings,
+domain and access settings remain intact. No CAPA_DATABASE_URL is needed unless
+an existing restricted role uses it on the same Management database. No DEV flags.
+Keep database-copy-from-Development OFF. Review publish schema synchronization:
+no unrelated/destructive schema changes; no second initialization/data import.
+No seed/setup/restore or maintenance command belongs in startup/publish hooks.
+Minimum rights are documented in check-capa-runtime-permissions.sql; if already
+inherited/owned, add no grants. Missing rights need separate CAPA-only approval.
+
+PUBLISH — NO-GO UNTIL LIVE READINESS PASSES
+Single next action: provide the runner with verified Production maintenance access
+and actual runtime role so current state can be inspected and the exact approved
+initializer applied only if still needed. Once ready, request final Republish
+approval; do not claim GO from fixture tests or historical target information.
+After approval: keep current database/production secrets, data copy OFF; apply
+only the native activation flag; review schema plan; Republish the same app.
+Then existing real users verify login/role, native config/dashboard/register,
+first genuine CAPA submission/reference, retrieval/refresh and persisted saved
+state; an independent manager verifies assignment/access boundaries. Check existing
+tickets, attachments and session continuity. Never seed fake Production CAPAs.
+
+ROLLBACK
+Existing archive and its procedure remain untouched. Preferred forward rollback:
+set only LENOG_CAPA_NATIVE_ENABLED=0, release with approval and preserve all CAPA
+schema/data/counter/receipts/audit. Never DROP/reset/restore the database merely
+to disable CAPA. Review schema diff on rollback too. Other systems unchanged.

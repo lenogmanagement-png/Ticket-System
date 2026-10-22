@@ -1,189 +1,57 @@
-Phase 2.8 — CAPA-only Production activation plan — NOT AUTHORIZED TO EXECUTE
-2026-10-20
+Standalone LENOG CAPA — minimum commissioning path
 
-GO/NO-GO: NO-GO until the specific gates below are satisfied. No Production SQL,
-settings changes, publishing, restores or credential modifications were performed.
-Only local review candidates and this plan were prepared. No completed tests rerun.
+ACCEPTED PRODUCTION FACTS (user verified; do not repeat prior investigations)
+Existing Management Production neondb; six CAPA tables; business tables empty;
+counter empty; existing Ticketing records intact; seven-day recovery enabled.
+No OPS dependency or external authentication bridge. No database redesign/import.
 
-1. REQUIRED LIVE METADATA — BEFORE ANY DATABASE CONNECTION OR PUBLISH
-Obtain read-only Replit Publishing evidence for the currently deployed revision,
-start command, Ticketing backend/path/persistence, Production database selection,
-backup/retention status and Production app secret NAMES/scopes (never values).
-No undocumented resource ID or generic hostname fingerprint is required.
-The confirmed Development binding is sufficient for DEV and is not re-investigated.
+IMPLEMENTATION COMPLETE IN DEVELOPMENT
+Reuse native Dashboard/Register/Submit/Action Tracking, existing login and roles.
+OPS adapter selection and integration-pending wording already removed.
+Production native mode now reuses effective existing DATABASE_URL (or existing
+LENOG_DATABASE_URL override) through a separate CAPA pool. No duplicate CAPA secret
+is required. An optional CAPA_DATABASE_URL must still target the same database.
+LENOG_CAPA_NATIVE_ENABLED=1 remains the explicit, default-off activation setting.
+Read-only startup checks require CAPA tables, counter, runtime rights and enabled
+native retention/number-immutability/audit protection functions/triggers. Failure
+leaves CAPA disabled and preserves Ticketing startup. Existing authorization,
+transactional numbering/idempotency and audit behavior are reused unchanged.
 
-Storage compatibility correction (supersedes the earlier assumed SQLite mismatch):
-The published /versionz source SHA256 8bac9c7222fce0880553d5c483b362dc03cbe1f3f3318794c7a2c981534459e2
-matches the packaged source at commit 6578528ea2a2e5bdeb8620f79f0c3a6ab6fa6b50.
-That commit already contains the PostgreSQL deployment/npm startup command and
-PostgreSQL Production default. The candidate preserves these choices exactly.
-All inspected primary storage/authentication/Ticketing modules match that source;
-only the prior CAPA INSERT-returning addition differs in runtimeDb. Source hash
-excludes live environment and .replit, so this is source-level comparison, not
-proof that the effective deployed command or connection has those same settings.
-The owner confirmed managed Production contains live tickets #9, #23 and #25.
-No evidence now justifies assuming Production is SQLite or switching its backend.
-Keep the existing deployed Ticketing configuration unchanged. No storage migration.
+ONE-TIME DATABASE ACTION — NEW, SEPARATE APPROVAL REQUIRED
+Review/hash/approve initialize-capa-console.sql, then manually run the complete
+batch once in the verified Production SQL Console. This replaces the outer DO
+repair approach: ordinary BEGIN/COMMIT, one counter INSERT, two native function
+statements and 14 explicit trigger statements. Function bodies are SQL string
+literals; no DO blocks, loops, table DDL, grants, imports or sequence resets.
+Counter INSERT returns singleton=1,next_number=1; any existing CAPA data fails the
+native singleton constraint. Conflicting functions/triggers fail without replacement.
+Existing six native table definitions/constraints are retained, not reconstructed.
+Requires the console to execute the complete transaction on one session. Expected
+outcome is COMMIT. On any error, ROLLBACK and stop; do not continue individual
+statements, reset anything or enable CAPA. Prior approvals of the old repair file
+do not cover this new artifact. No Production SQL was executed here.
+Then run verify-capa-repair.sql (read only): five business counts zero, counter 1/1,
+12 retention + 1 immutable-number + 1 audit trigger, 2 functions; Ticketing unchanged.
 
-Compatibility preparation uses a separate explicit CAPA_DATABASE_URL (or the
-existing TICKETING_DEV_CAPA_DATABASE_URL alias in DEV). Conflicting aliases fail
-closed. PostgreSQL CAPA never falls back to Ticketing's DATABASE_URL or primary
-pool. Both primary PostgreSQL and SQLite are supported and compatibility-tested.
-Production CAPA stays disconnected before DEV flags/URLs are parsed, independent
-of table presence; even leaked DEV flags cannot interrupt Ticketing startup.
-Actual effective binding remains unverified: require the active Replit startup
-command, effective DATABASE_BACKEND and platform Production DATABASE_URL mapping,
-including absence of LENOG_DATABASE_URL override. No credentials/resource ID are
-needed. Do not use the Editor connection to infer the published connection.
+MINIMUM EXISTING DATABASE RUNTIME RIGHTS
+USAGE public schema; SELECT existing users and all six CAPA tables; INSERT CAPA
+records/actions/comments/events/receipts; UPDATE records/actions/counter; USAGE
+on the four CAPA identity sequences. No DELETE/TRUNCATE/audit UPDATE/account writes
+are needed. Use check-capa-runtime-permissions.sql as the actual application role.
+Existing owner/inherited rights may already suffice: do not add grants unless
+missing rights are demonstrated. Any necessary CAPA-only grants to the existing
+named role require separate approval; never change existing Ticketing/auth grants.
 
-The six-table CAPA schema references existing public.users. Confirm this table is
-present and corresponds to authenticated Production users. For SQLite-backed auth,
-require unambiguous existing SSO/email identity mapping; do not copy user records,
-passwords or credentials. If identities cannot map, STOP and review the native
-identity design. Do not import Development accounts to satisfy foreign keys.
-
-2. BACKUP / RECOVERY GATE
-Current full pg_dump archives would include native CAPA tables and sequences, but
-scripts/backup-worker.js and scripts/restore-drill.js have hard-coded manifests
-that omit all six CAPA tables. They also require custom LENOG_DATABASE_URL,
-LENOG_LAUNCH_ID and lenog_launch/backup_runs, which cannot be assumed for Replit's
-managed database. schema/runtime-grants.sql grants no CAPA DML permissions.
-The checksum-verified archived DEV backup inspected here predates CAPA tables;
-it is NOT proof of CAPA recovery or a Production backup.
-
-Shortest route: first inspect existing managed Production scheduled backup/PITR
-status and evidence. Reuse verified provider recovery if it meets the owner-agreed
-recovery point/time needs; do not create custom credentials or backup infrastructure
-unnecessarily. Otherwise adapt the existing tools to the managed Production binding
-without imposing custom launch markers, and extend their snapshot manifests and
-drill verification to the six tables, counter, immutable references, retry receipts,
-actions/comments/audit, identity foreign keys and four identity sequences.
-Do not treat pg_restore --list or an archive checksum as a successful recovery.
-Require an approved isolated non-Production recovery drill or existing current
-CAPA-inclusive recovery evidence. No restore was attempted in this preparation.
-Where Ticketing remains SQLite, PostgreSQL backup does not protect its database,
-attachments or session key; preserve the existing proven SQLite recovery mechanism
-and obtain an application-consistent backup before any release that touches it.
-
-3. EXACT SCHEMA CHANGE (ONLY AFTER APPROVAL AND GATES)
-Reviewed payload: schema/capa-postgres.sql (SHA256 in MANIFEST.json).
-Self-contained candidate: install-capa-only.sql in this directory; embedded DDL
-matches the prepared schema apart from its approval comment. The Console wrapper
-was verified as one atomic statement in an isolated PostgreSQL 16 fixture.
-New objects only: capa_counter, capa_records, capa_actions, capa_comments,
-capa_events, capa_receipts; four identity sequences, six indexes, two CAPA trigger
-functions and CAPA retention/immutable-number/append-only-history triggers.
-Only inserted row: capa_counter(singleton=1,next_number=1). No CAPA business rows.
-No users, tickets, comments, attachments, sessions or existing grants are updated.
-
-An approved owner/operator must use the platform-verified Production console or
-protected Production maintenance connection, never the Project Editor DATABASE_URL.
-After backup, verify reviewed file hashes, existing users schema and absence of
-conflicting CAPA objects. SQL_CONSOLE_APPROVAL.txt records the separate explicit
-user approval required before Production execution. The install file contains
-plain PostgreSQL only: one atomic DO statement, with no psql meta commands or
-approval variables. It reuses the unchanged six-table schema, checks users.id is
-integer, refuses existing CAPA objects/functions and checks empty CAPA business
-tables plus the initialized counter. Errors roll back the whole statement.
-There are no explicit locks on users or Ticketing tables, and no Ticketing reads.
-PostgreSQL must take reference locks/internal FK metadata on users for the existing
-foreign-key design; acquisition waits are limited to 5 seconds. The installer
-uses a transaction-scoped advisory try-lock and refuses concurrent installers.
-No existing table columns/rows/owners/ACLs are altered; foreign-key dependencies
-are the necessary exception to an otherwise CAPA-only metadata addition.
-Do not repair, replace existing objects or reset numbering after an error.
-After separately approved execution inspect installed CAPA metadata and preservation
-checks under separately authorized Production read-only verification.
-
-capa-only-grants.sql is the separate psql-oriented privilege REVIEW candidate, not
-part of Console installation or approved for execution. A Console-ready version
-requires verified existing role names and separate approval. Supply EXISTING
-runtime and backup database role names through capa_app_role/capa_backup_role;
-no role creation, passwords, account-role updates or Ticketing grant changes.
-Runtime: SELECT all six CAPA tables; INSERT records/actions/comments/events/receipts;
-UPDATE records/actions/counter; USAGE/SELECT on four identity sequences.
-Backup: SELECT six CAPA tables and four sequences. No DELETE/TRUNCATE/event UPDATE
-is granted. Confirm effective/inherited privileges, ownership and existing SELECT
-on users separately; these GRANTs do not remove existing owner privileges.
-
-Choose ONE installation mechanism: owner-executed reviewed transaction OR a reviewed
-Replit schema-only publish diff. Replit can synchronize DEV schema when publishing;
-never allow a second uncontrolled schema synchronization or unrelated Ticketing DDL.
-If the publishing UI cannot restrict changes to this allowlist, STOP and select an
-approved deployment procedure. No DEV database copy, seed/import, reset or
-whole-database restoration is required for CAPA activation.
-
-4. PRODUCTION RUNTIME AND BUSINESS AUTHORIZATION
-Native runtime selects TICKETING_DEV_CAPA_NATIVE only in DEV and explicitly leaves
-Production disconnected before it parses native connection settings. The DEV installer must never be used with forged Development flags.
-Prepare a narrow Production-native opt-in that leaves the current default disabled,
-validates the selected Production binding and schema, and selects only the CAPA
-router/store. Keep OPS off, simulator off and UAUC unchanged. Validate only the new
-activation/preservation behavior; do not repeat the nine completed acceptance tests.
-
-Existing application roles remain authoritative; no user role changes proposed:
-- user: create; view owned/assigned; edit own open CAPA; update own assigned action;
-  comment on accessible non-Closed CAPA; submit ready owned CAPA for review.
-- personnel/admin: view all; edit open CAPA; assign/reassign; submit review;
-  approve/reject only when neither creator nor responsible assignee; close Approved.
-- admin only: reopen Closed with a reason; authorized action update override.
-Pending Review/Approved/Closed details cannot be edited; no CAPA deletion endpoint.
-CAPA uses current LENOG sessions, accounts and session-renewal policy unchanged.
-
-Real-user LOS SSO acceptance remains: designated existing creator/assignee,
-independent reviewer and administrator sign in through LOS/Switch System using
-existing registrations. Confirm correct stable identity/role mapping, unauthorized
-visibility denial and continued session/draft handling. A person may fulfill several
-roles only where independence permits. Do not elevate users to pass acceptance.
-The 9/9 fixture acceptance did not claim to perform real Portal sign-ins.
-
-5. DATA / CREDENTIAL EXCLUSION
-Keep .replitignore exclusions for simulator source, test/, data/, backups/, .git/,
-generated-artifacts/, .env files, DEV launch/account/import/setup helpers. Use only
-schema DDL plus the counter initialization, never Development table data or a dump.
-Thus CAPA-000001 commissioning and synthetic fixture records are not transferred.
-Review actual publish diff: no development-data-copy option; Production CAPA starts
-empty. Source exclusions alone do not prove platform database-data selection.
-
-Production app secrets must retain existing Production SSO/SESSION configuration
-and contain no DEV_SSO_*, DEV_CAPA_*, TICKETING_DEV_*, CAPA_DEV_* or Development DB
-URL. Inspect names/scopes in Publishing > Adjust settings > Production app secrets;
-DEV_ prefixes and .replitignore do not isolate environment secrets. Any exclusion
-change requires approval; never replace Production auth credentials with DEV values.
-Prior packaging notes record a historically exposed DEV SSO secret. Rotation, if
-still outstanding, belongs to the DEV registration owner under separate approval;
-never rotate Production credentials as part of CAPA. No secret values were read or
-printed during this preparation.
-
-6. ROLLBACK THAT RETAINS ALL TICKETING AND CAPA DATA
-Before release record a known-good deployed artifact/revision and the exact current
-storage/attachment/auth configuration. After approved activation, first stop NEW
-CAPA writes via the dedicated CAPA switch or revert only its routing/activation
-change. Keep Ticketing running on its original storage and sessions unchanged.
-A failed schema transaction rolls back automatically; if schema committed, leave
-all six CAPA tables, sequences, counter, events and receipts in place. Never DROP,
-TRUNCATE, DELETE, reset the counter, restore the whole database or run a down
-migration. Retain every CAPA created after activation for the forward fix.
-Revert to the recorded code artifact only if its deployment procedure preserves
-schema; review Replit's schema diff on rollback too, since old code must not cause
-new tables to be dropped. Prefer a prepared forward rollback release that disables
-CAPA while retaining its schema declarations. Keep backup coverage for retained
-CAPA records. No database restore is needed for this rollback.
-
-APPROVALS REQUIRED (SEPARATE, AFTER GATES)
-A. Confirm effective live Production binding from the metadata listed above; the
-   source-level compatibility concern is resolved without changing primary startup.
-   Separately approve the Production-native gate and complete backup/grant coverage.
-B. Approve capture of the existing Production backup and a recovery drill into a
-   named isolated non-Production target if current evidence is insufficient.
-C. Approve the hash-pinned CAPA-only schema transaction / schema-only publish diff,
-   CAPA-only grants to named existing roles, and CAPA activation configuration.
-D. Approve publication of the reviewed release and its CAPA-only rollback procedure
-   after real-user sign-off, target/secret-scope verification and backup readiness.
-No approval implies permission to copy DEV records, migrate Ticketing, alter actual
-user roles, modify credentials, change OPS/UAUC or reset/restore Production.
-
-OFFICIAL REFERENCES
-https://docs.replit.com/features/data-and-storage/development-and-production
-https://docs.replit.com/features/data-and-storage/data-recovery
-https://docs.replit.com/core-concepts/project-editor/app-setup/secrets
+REPUBLISH STATUS
+Code prepared; focused new/changed tests 9 passed, zero failed/skipped in isolated
+local PostgreSQL. Default Management binding, native guards, plain transaction,
+rollback and preserved tickets/accounts/sessions/attachments verified. No completed
+workflow/OPS investigations repeated. No need to disable previously tested native
+workflow controls to resolve these initialization-only gaps.
+NOT YET READY TO REPUBLISH: approved Console initialization must commit and native
+protection/permission checks must pass first. Then obtain separate activation and
+Republish approval, set only LENOG_CAPA_NATIVE_ENABLED=1, and release the reviewed
+code with no DEV data copy or unrelated schema synchronization. Preserve current
+Production login/session/database settings. Confirm existing employee access and
+zero totals; use a genuine authorized CAPA for initial recording. No fake seed data.
+Rollback disables only CAPA routing/flag and retains all CAPA tables/data/counter.

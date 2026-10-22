@@ -19,7 +19,7 @@ test('browser: polling, expiry, popup recovery, drafts, attachment, filters, pag
   t.after(() => browser.close());
   const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 800 } });
   const identity = { sub: 'continuity-user', email: 'continuity@audit.test', name: 'Continuity Reader', department: 'HR' };
-  await context.addCookies([{ name: 'mock-identity', value: portal.browserIdentity(identity), domain: '127.0.0.1', path: '/', sameSite: 'Lax' }]);
+  await context.addCookies([{ name: 'mock-identity', value: portal.browserIdentity(identity), domain: '127.0.0.1', path: '/', sameSite: 'None', secure: true }]);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -82,6 +82,17 @@ test('browser: polling, expiry, popup recovery, drafts, attachment, filters, pag
       const originalDeadline = data.ssoLoginAt;
       data.portal.expiresAt = Date.now() - 1;
       app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(data), row.sid);
+      // An expired access token can silently recover without disturbing any
+      // selected ticket, filters, pagination, drafts, files or scroll.
+      await page.evaluate(() => refreshCurrentView());
+      assert.equal(await page.locator('.session-notice').isVisible(), false);
+      assert.equal((await context.request.get(app.origin + `/api/tickets/${ticketId}`)).status(), 200);
+      await check();
+      // A real absolute expiry still needs a fresh explicit sign-in.
+      const active = app.db.prepare('SELECT sid,data FROM sessions').all().find(row => JSON.parse(row.data).userId === user.id);
+      const expired = JSON.parse(active.data);
+      expired.ssoLoginAt = Date.now() - 86400001;
+      app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(expired), active.sid);
       await page.evaluate(() => refreshCurrentView());
       await page.locator('.session-notice:not(.hidden)').waitFor();
       await check();
@@ -93,7 +104,7 @@ test('browser: polling, expiry, popup recovery, drafts, attachment, filters, pag
       await page.evaluate(() => refreshCurrentView());
       await page.locator('.session-notice').waitFor({ state: 'hidden' });
       const renewed = app.db.prepare('SELECT data FROM sessions').all().map(row => JSON.parse(row.data)).find(data => data.userId === user.id);
-      assert.equal(renewed.ssoLoginAt, originalDeadline, 'renewal cannot extend one-day deadline');
+      assert.ok(renewed.ssoLoginAt > originalDeadline, 'absolute expiry requires a new explicit login');
       await check();
       expiryInjected = true;
     }

@@ -10,7 +10,7 @@ const esc = (s) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
 
-async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
+async function api(path, { method = 'GET', body, headers = {}, signal, retryAuth = true } = {}) {
   if (window.TicketContinuity?.paused && path !== '/auth/me') throw new Error('Sign in to continue. Your work is retained.');
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
@@ -22,10 +22,13 @@ async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   // Reuse Portal authorization when a Ticketing session expires mid-visit.
-  if (res.status === 401 && currentUser && !path.startsWith('/auth/')) {
-    window.TicketContinuity.expire(recoveryLoginUrl || data.loginUrl);
+  if (res.status === 401 && currentUser && retryAuth && !path.startsWith('/auth/')) {
+    // Recheck and try bound silent recovery before announcing expiry. Never
+    // replay writes: the user can review and retry after access is restored.
+    const restored = await refreshSessionRole();
+    if (restored && method === 'GET') return api(path, { method, body, headers, signal, retryAuth: false });
   }
-  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, code: data.code, loginUrl: data.loginUrl, integration: data.integration });
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, code: data.code, loginUrl: data.loginUrl, renewal: data.renewal, integration: data.integration });
   return data;
 }
 
@@ -196,6 +199,14 @@ function refreshSessionRole() {
       if (currentUser !== previous) return false;
       window.CapaViews?.suspend();
       if (error.status === 401) {
+        if (error.renewal?.recoverable) {
+          const renewed = await window.TicketContinuity.renew(error.renewal);
+          if (currentUser !== previous) return false;
+          if (renewed) return true;
+          // Network/frame failures are inconclusive. Keep work intact and retry
+          // on the next poll; only a definite auth failure requests sign-in.
+          if (renewed === null) return false;
+        }
         window.TicketContinuity.expire(recoveryLoginUrl || error.loginUrl);
       }
       return false;
@@ -230,6 +241,7 @@ setInterval(async () => {
   else if (window.CapaViews.supports(currentView)) window.CapaViews.refresh();
   document.querySelectorAll('.comments-panel:not(.hidden)').forEach((panel) => panel.refreshComments());
 }, 20000);
+window.addEventListener('online', refreshCurrentView);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshCurrentView();
 });

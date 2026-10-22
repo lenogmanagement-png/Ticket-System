@@ -139,3 +139,67 @@ test('browser renews LOS tokens silently without navigation or draft loss; inter
     assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n, 0, 'drafts never become saved records');
     assert.deepEqual(errors, []);
   });
+
+
+test('missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery',
+  { timeout: 90000, skip: executablePath ? false : 'Chromium required' }, async t => {
+    const app = await fixture(t);
+    const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+    t.after(() => browser.close());
+    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+    await context.addCookies([{ name: 'mock-identity', value: app.portal.browserIdentity(claims), domain: '127.0.0.1', path: '/', sameSite: 'None', secure: true }]);
+    const page = await context.newPage();
+    await page.goto(app.origin);
+    await page.locator('#app-view:not(.hidden)').waitFor();
+    await page.locator('#nav [data-view="submit"]').click();
+    await page.locator('#ticket-form [name="title"]').fill('Offline unsaved draft');
+    const marker = await page.evaluate(() => window.offlineMarker = crypto.randomUUID());
+    let documents = 0;
+    page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++; });
+    await context.setOffline(true);
+    const original = updateSession(app, data => { data.portal.expiresAt = Date.now() - 1; });
+    assert.equal(await page.evaluate(() => refreshSessionRole()), false);
+    assert.equal(await page.locator('.session-notice').isVisible(), false);
+    assert.equal(session(app).data.userId, original.data.userId, 'network failure does not log out');
+    await context.setOffline(false);
+    assert.equal(await page.evaluate(() => refreshSessionRole()), true);
+    assert.equal(session(app).data.ssoLoginAt, original.data.ssoLoginAt);
+    assert.equal(await page.evaluate(() => window.offlineMarker), marker);
+    assert.equal(await page.locator('#ticket-form [name="title"]').inputValue(), 'Offline unsaved draft');
+    assert.equal(await page.locator('.session-notice').isVisible(), false);
+
+    // A new tab has no retry throttle from the previous successful renewal.
+    const tab = await context.newPage();
+    await tab.goto(app.origin);
+    await tab.locator('#app-view:not(.hidden)').waitFor();
+    updateSession(app, data => { data.portal.expiresAt = Date.now() - 1; });
+    assert.ok(await tab.evaluate(() => api('/tickets')));
+    assert.equal(await tab.locator('.session-notice').isVisible(), false);
+    await tab.close();
+    const writer = await context.newPage();
+    await writer.goto(app.origin);
+    await writer.locator('#app-view:not(.hidden)').waitFor();
+    updateSession(app, data => { data.portal.expiresAt = Date.now() - 1; });
+    let writes = 0;
+    writer.on('request', request => { if (request.url().endsWith('/api/tickets') && request.method() === 'POST') writes++; });
+    assert.equal(await writer.evaluate(async () => {
+      try { await api('/tickets', { method: 'POST', body: {} }); } catch (error) { return error.status; }
+    }), 401);
+    assert.equal(writes, 1, 'writes are never automatically replayed');
+    assert.equal((await context.request.get(app.origin + '/api/auth/me')).status(), 200);
+    await writer.close();
+    assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n, 0);
+
+    // Explicit logout must remove recovery authority even when LOS is still signed in.
+    assert.equal((await context.request.post(app.origin + '/api/auth/logout')).status(), 200);
+    const loggedOut = await context.request.get(app.origin + '/api/auth/me');
+    assert.equal(loggedOut.status(), 401);
+    assert.equal((await loggedOut.json()).renewal, undefined);
+    const attempts = app.portal.navigationEvents().filter(event => event.kind === 'authorize').length;
+    await page.evaluate(() => refreshSessionRole());
+    assert.equal(await page.locator('.session-notice').isVisible(), true);
+    assert.equal(app.portal.navigationEvents().filter(event => event.kind === 'authorize').length, attempts);
+    const denied = await context.request.get(app.origin + '/api/auth/lenog/login?background=1', { maxRedirects: 0 });
+    assert.equal(denied.headers().location, '/auth-resumed.html?sso_error=expired');
+    assert.equal(documents, 0);
+  });

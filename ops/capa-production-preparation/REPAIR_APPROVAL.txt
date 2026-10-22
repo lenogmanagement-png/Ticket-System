@@ -1,0 +1,26 @@
+Standalone CAPA Production repair — corrected approval recorded
+
+Approver: user, explicit approval in current conversation.
+File: ops/capa-production-preparation/repair-capa-initialization.sql
+Approved SHA-256: 197bae90236c93d112f8d46d5ed8d6ef22b665111d821e0e7ecc8aee968426d4
+Current file matches approved hash: TRUE
+Current file matches previously tested artifact: TRUE
+Corrected approval supersedes prior incorrectly transcribed checksums.
+
+Scope: initialize CAPA counter and install missing native protection functions/
+triggers, followed by verification. No existing Ticketing/users/sessions/
+attachments/permissions changes, OPS dependency, CAPA activation or Republish.
+The user requires manual SQL Console execution; do not execute Production SQL
+automatically. No further checksum approval is needed for this unchanged artifact.
+
+Remaining conditions before providing manual execution instructions:
+1. Confirm selected database is LENOG Management System Production neondb.
+2. Confirm seven-day Point-in-Time Recovery is currently enabled for that target.
+3. Confirm all six CAPA tables exist and repair preconditions still hold.
+Historical user-reported partial state is not current independent verification.
+No authenticated Production database/recovery view is available in this session;
+Editor DATABASE_URL is not Production target evidence. Request current platform
+confirmation/access without requesting or exposing connection credentials.
+
+Status: EXACT HASH APPROVAL VERIFIED; LIVE TARGET/RECOVERY/PRECONDITIONS PENDING.
+No Production connection/SQL execution, CAPA enabling or Republish performed.

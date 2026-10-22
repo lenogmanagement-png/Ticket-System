@@ -3,22 +3,29 @@
 (() => {
   let paused = false, identity = null, popup = null, loginUrl = null;
   let draftCheck = () => false;
-  let renewalInFlight = null, lastRenewalAttempt = 0;
-  const due = renewal => renewal && Number.isFinite(renewal.expiresAt)
-    && renewal.expiresAt > Date.now() && renewal.expiresAt - Date.now() <= 60000
-    && renewal.absoluteExpiresAt > Date.now();
+  let renewalInFlight = null, lastRenewalAttempt = 0, lastRenewalResult = null;
+  const due = renewal => renewal && renewal.absoluteExpiresAt > Date.now()
+    && (renewal.recoverable || (Number.isFinite(renewal.expiresAt)
+      && renewal.expiresAt > Date.now() && renewal.expiresAt - Date.now() <= 60000));
   async function renew(renewal) {
-    if (paused || identity === null || document.hidden || !due(renewal)) return false;
+    if (identity === null || document.hidden || !due(renewal)) return null;
     if (renewalInFlight) return renewalInFlight;
-    if (Date.now() - lastRenewalAttempt < 60000) return false;
+    // A newly expired token after a successful pre-expiry attempt needs its
+    // own recovery attempt; a cached success must never authorize a request.
+    if (Date.now() - lastRenewalAttempt < 60000 && !(lastRenewalResult === true && renewal.recoverable)) {
+      return lastRenewalResult === false ? false : null;
+    }
     lastRenewalAttempt = Date.now();
     const originalIdentity = identity;
     const attempt = async () => {
       // Another tab may have already renewed while this tab waited for the lock.
       const response = await fetch('/api/auth/me', { cache: 'no-store' });
-      if (!response.ok) return false;
+      if (!response.ok && response.status !== 401) return null;
       const current = await response.json();
-      if (identity !== originalIdentity || current.user?.id !== originalIdentity || paused) return false;
+      if (identity !== originalIdentity) return false;
+      if (response.status === 401) {
+        if (!current.renewal?.recoverable || current.renewal.userId !== originalIdentity || !due(current.renewal)) return false;
+      } else if (current.user?.id !== originalIdentity) return false;
       if (!due(current.renewal)) return true;
       return new Promise(resolve => {
         const frame = document.createElement('iframe');
@@ -33,16 +40,16 @@
         const receive = async event => {
           if (event.origin !== location.origin || event.source !== frame.contentWindow
               || event.data?.type !== 'ticketing-session-renewed') return;
-          if (!event.data.ok) return finish(false);
+          if (!event.data.ok) return finish(['unavailable', 'session', 'account_sync'].includes(event.data.error) ? null : false);
           // A frame message alone never authenticates the working document.
           try {
             const check = await fetch('/api/auth/me', { cache: 'no-store' });
-            if (!check.ok) return finish(false);
+            if (!check.ok) return finish(check.status === 401 ? false : null);
             const result = await check.json();
-            finish(identity === originalIdentity && result.user?.id === originalIdentity && !paused);
-          } catch { finish(false); }
+            finish(identity === originalIdentity && result.user?.id === originalIdentity && window.TicketContinuity.validate(result.user));
+          } catch { finish(null); }
         };
-        const timer = setTimeout(() => finish(false), 20000);
+        const timer = setTimeout(() => finish(null), 20000);
         window.addEventListener('message', receive);
         frame.src = '/api/auth/lenog/login?background=1';
         document.body.append(frame);
@@ -50,10 +57,11 @@
     };
     // Coordinate rotating OIDC state/cookies across tabs when Web Locks exists.
     renewalInFlight = (navigator.locks
-      ? navigator.locks.request('ticketing-session-renewal', { ifAvailable: true }, lock => lock ? attempt() : false)
-      : attempt()).catch(() => false).finally(() => { renewalInFlight = null; });
+      ? navigator.locks.request('ticketing-session-renewal', { ifAvailable: true }, lock => lock ? attempt() : null)
+      : attempt()).catch(() => null).then(result => { lastRenewalResult = result; return result; }).finally(() => { renewalInFlight = null; });
     return renewalInFlight;
   }
+  window.addEventListener('online', () => { lastRenewalAttempt = 0; });
   const banner = document.createElement('div');
   banner.className = 'session-notice hidden';
   banner.setAttribute('role', 'status');

@@ -100,7 +100,12 @@ router.get('/me', (req, res) => {
     // The original tab keeps checking /me while a separate sign-in window is
     // open. Do not erase its short-lived OIDC transaction/binding cookie.
     if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`) && !req.session?.lenog && !req.session?.reauthBinding) clearSessionCookie(req, res);
-    return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl() });
+    const binding = req.session?.reauthBinding;
+    const absoluteExpiresAt = binding?.ssoLoginAt + SSO_SESSION_MAX_AGE;
+    const recoverable = binding && Date.now() - binding.startedAt < 600000 && absoluteExpiresAt > Date.now();
+    return res.status(401).json({ error: 'Not authenticated.', loginUrl: ssoLoginUrl(),
+      ...(recoverable ? { renewal: { recoverable: true, userId: binding.userId, absoluteExpiresAt } } : {}),
+    });
   }
   res.json({ user: publicUser(req.user), ...recovery(req),
     ...(req.session.portal ? { renewal: {

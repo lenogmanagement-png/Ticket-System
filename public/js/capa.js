@@ -1,4 +1,4 @@
-// Read-only CAPA presentation. Responses are never persisted in browser storage.
+// LENOG CAPA presentation. Responses are never persisted in browser storage.
 (() => {
   let mounted = null;
   // Retain navigation controls in this document only, never CAPA responses.
@@ -18,7 +18,7 @@
     return element;
   };
   const labels = {
-    id: 'OPS record ID', capaNo: 'CAPA number', runningNumber: 'Running number', dateIssued: 'Date issued',
+    id: 'CAPA record ID', capaNo: 'CAPA number', runningNumber: 'Running number', dateIssued: 'Date issued',
     capaType: 'CAPA type', issuedBy: 'Issued by', issuedTo: 'Issued to', nonconformityDescription: 'Nonconformity description',
     status: 'Status', dateClosed: 'Date closed', sourceOfProblem: 'Source of problem', reportDate: 'Report date',
     problemDescription: 'Problem description', impactDepartment: 'Impacted department', errorDetectedBy: 'Error detected by',
@@ -84,19 +84,19 @@
     screen.body.append(box);
   }
   function integrationPending(screen) {
-    state(screen, 'not-connected', 'CAPA Integration Pending',
-      'Connection to LENOG Operation System is being configured.');
+    state(screen, 'not-connected', 'CAPA awaiting activation',
+      'Standalone LENOG CAPA is awaiting approved Production commissioning.');
   }
   function failure(screen, error) {
     screen.integrationDisabled = error.code === 'CAPA_NOT_CONNECTED';
     if (screen.integrationDisabled) integrationPending(screen);
     else if (screen.native) state(screen, [401, 403].includes(error.status) ? 'unauthorized' : 'connection-error',
       [401, 403].includes(error.status) ? 'CAPA Access Unavailable' : 'Unable to Load CAPA', error.message);
-    else if ([401, 403].includes(error.status)) state(screen, 'unauthorized', 'OPS CAPA Access Unavailable',
-      error.code === 'CAPA_FORBIDDEN' ? 'Your OPS account is not authorized to view CAPA. Contact your OPS access administrator.'
-        : 'Sign in with your authorized account. OPS access must be verified before CAPA records can be displayed.');
-    else state(screen, 'connection-error', 'Unable to Load OPS CAPA',
-      error.status === 400 ? 'Check the filters and date range, then try again.' : 'The OPS connection or report is unavailable. No current CAPA data can be displayed.');
+    else if ([401, 403].includes(error.status)) state(screen, 'unauthorized', 'CAPA Access Unavailable',
+      error.code === 'CAPA_FORBIDDEN' ? 'Your Management account is not authorized to view CAPA. Contact your administrator.'
+        : 'Sign in with your authorized LENOG Management account to view CAPA.');
+    else state(screen, 'connection-error', 'Unable to Load CAPA',
+      error.status === 400 ? 'Check the filters and date range, then try again.' : 'CAPA is currently unavailable. Try again later.');
     if (error.status === 400 && !screen.detailId) screen.filters?.classList.remove('hidden');
     if (screen.simulation && error.status !== 401) {
       const heading = screen.body.querySelector('h2');
@@ -146,12 +146,12 @@
       const wrap = node('div', undefined, 'table-wrap');
       const table = node('table', undefined, 'data capa-table');
       const head = node('thead'); const row = node('tr');
-    for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', 'Status', 'Report']) row.append(node('th', title));
+    for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', ...(screen.native ? ['Responsible personnel'] : []), 'Status', 'Report']) row.append(node('th', title));
       head.append(row); table.append(head);
       const body = node('tbody');
       for (const report of result.data) {
         const tr = node('tr'); tr.dataset.capaId = report.id;
-        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', 'status']) tr.append(node('td', report[key]));
+        for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : report[key]));
         const action = node('td'); action.append(button('View report', () => { screen.detailId = report.id; load(screen); }));
         tr.append(action); body.append(tr);
       }
@@ -170,9 +170,9 @@
     screen.body.dataset.state = empty ? 'empty' : 'ready';
     const card = node('section', undefined, 'card');
     card.append(node('h2', 'CAPA Overview'));
-    if (empty) card.append(node('p', screen.simulation ? 'No TEST DATA records are returned in the selected scenario.' : 'No CAPA records are currently returned by OPS.', 'muted'));
+    if (empty) card.append(node('p', screen.simulation ? 'No TEST DATA records are returned in the selected scenario.' : 'No CAPA records match your current access and filters.', 'muted'));
     const kpis = node('div', undefined, 'kpis capa-kpis');
-    for (const [key, label] of [['total', 'Total CAPA'], ['open', 'Open'], ['closed', 'Closed']]) {
+    for (const [key, label] of (screen.native ? [['total', 'Total CAPA']] : [['total', 'Total CAPA'], ['open', 'Open'], ['closed', 'Closed']])) {
       const item = node('div', undefined, 'kpi');
       item.append(node('div', String(result.counts[key]), 'kpi-value'), node('div', label, 'kpi-label')); kpis.append(item);
     }
@@ -184,7 +184,7 @@
       screen.body.append(card); return;
     }
     card.append(kpis, node('p', screen.simulation ? 'Counts come from isolated in-memory TEST DATA only. Live OPS remains disconnected.'
-      : 'Counts are read separately from OPS and may reflect updates at slightly different times.', 'muted'),
+      : 'Counts reflect the CAPA records available to your account.', 'muted'),
       node('p', 'Approval progress, linked attachments, discussions, and audit history are not available through this connection.', 'muted'));
     screen.body.append(card);
   }
@@ -256,7 +256,7 @@
       if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
       if (screen.view === 'capa-submit' && !screen.detailId) {
         if (screen.native) window.NativeCapa.submit(screen);
-        else state(screen, 'not-connected', 'CAPA submission unavailable', 'Native CAPA submission is available only in the verified Development environment.', false);
+        else state(screen, 'not-connected', 'CAPA submission unavailable', 'CAPA submission will be available after approved native activation.', false);
         return;
       }
       const path = screen.view === 'capa-dashboard' ? '/capa/dashboard'
@@ -270,7 +270,7 @@
       showSimulation(screen, result.integration);
       screen.integrationDisabled = false;
       // Retrieval timestamps change on every poll; only redraw changed content.
-      const snapshot = JSON.stringify([result.data, result.counts, result.pagination, result.integration]);
+      const snapshot = JSON.stringify([result.data, result.counts, result.byStatus, result.pagination, result.integration]);
       if (!background || screen.snapshot !== snapshot || !['ready', 'empty'].includes(screen.body.dataset.state)) {
         window.TicketContinuity.stable(() => {
           if (screen.view === 'capa-dashboard') dashboard(screen, result);
@@ -325,7 +325,7 @@
     mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);
     if (mounted.native && window.NativeCapa.dirty(mounted)) { mounted.body.setAttribute('aria-busy', 'false'); return; }
     if (mounted.integrationDisabled) { integrationPending(mounted); return; }
-    state(mounted, 'unauthorized', mounted.native ? 'CAPA Access Unavailable' : 'OPS CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
+    state(mounted, 'unauthorized', mounted.native ? 'CAPA Access Unavailable' : 'CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
   }
   function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) return load(mounted, { background: true }); }
   const dirtyGroups = groups => [...(groups?.values() || [])].some(drafts => [...drafts.values()].some(draft => draft.dirty));

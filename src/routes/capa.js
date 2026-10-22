@@ -1,8 +1,7 @@
 import { Router } from '../asyncRouter.js';
-import { createCapaAdapter } from '../integrations/capa/adapter.js';
-import { CapaError } from '../integrations/capa/contract.js';
+import { CapaError, disabledCapaAdapter } from '../capa/errors.js';
 
-export function createCapaRouter({ adapter = createCapaAdapter(), loginUrl = () => undefined, simulation = null } = {}) {
+export function createCapaRouter({ adapter = disabledCapaAdapter(), loginUrl = () => undefined, simulation = null } = {}) {
   const router = Router();
   router.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
@@ -14,7 +13,7 @@ export function createCapaRouter({ adapter = createCapaAdapter(), loginUrl = () 
     if (!req.user || req.session?.userId !== req.user.id) {
       return res.status(401).json({ code: 'CAPA_SESSION_REQUIRED', error: 'Sign in to LENOG Management System to view CAPA.', loginUrl: loginUrl() });
     }
-    if (!['GET', 'HEAD'].includes(req.method)) return res.set('Allow', 'GET, HEAD').status(405).json({ code: 'CAPA_READ_ONLY', error: 'CAPA integration is read-only.' });
+    if (!['GET', 'HEAD'].includes(req.method)) return res.set('Allow', 'GET, HEAD').status(405).json({ code: 'CAPA_READ_ONLY', error: simulation ? 'The CAPA simulator is read-only.' : 'Native CAPA is awaiting activation.' });
     if (!simulation && req.get('X-LENOG-CAPA-Test-Scenario')) return res.status(400).json({ code: 'CAPA_SIMULATION_DISABLED', error: 'CAPA test scenarios are unavailable in this environment.' });
     next();
   });
@@ -28,7 +27,7 @@ export function createCapaRouter({ adapter = createCapaAdapter(), loginUrl = () 
       const body = await operation({ identity, simulationScenario: simulation ? req.get('X-LENOG-CAPA-Test-Scenario') || 'normal' : undefined }, query, req.params.id);
       res.json(body);
     } catch (error) {
-      const safe = error instanceof CapaError ? error : new CapaError(503, 'CAPA_CONNECTION_ERROR', 'Unable to connect to OPS CAPA. Try again later.');
+      const safe = error instanceof CapaError ? error : new CapaError(503, 'CAPA_CONNECTION_ERROR', 'Unable to load LENOG CAPA. Try again later.');
       res.status(safe.status).json({ code: safe.code, error: safe.message });
     }
   };

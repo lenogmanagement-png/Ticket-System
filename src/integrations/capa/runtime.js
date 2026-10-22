@@ -1,9 +1,11 @@
 import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createCapaAdapter } from './adapter.js';
+import { disabledCapaAdapter } from '../../capa/errors.js';
+import { verifyCapaProductionTarget } from '../../capa/productionTarget.js';
 import { verifyCapaDevelopmentTarget, independentCapaPostgresUrl } from '../../capa/developmentTarget.js';
 import { createCapaPostgresStore, capaIdentityBridge } from '../../capa/postgresStore.js';
 import { publishedRuntime } from '../../ssoDeployment.js';
+import { verifyCapaProtections } from '../../capa/protectionReadiness.js';
 
 export function capaSimulationPermitted({ env, root, database }) {
   if (env.NODE_ENV !== 'development' || ![undefined, '', '0', 'false'].includes(env.REPLIT_DEPLOYMENT)
@@ -26,14 +28,15 @@ export function capaSimulationPermitted({ env, root, database }) {
 }
 
 export async function createCapaRuntime(options) {
-  // Production activation requires a separately approved release and schema.
-  // Leaked DEV flags/URLs must neither connect CAPA nor interrupt Ticketing.
-  if (publishedRuntime(options.env)) {
-    return { adapter: createCapaAdapter({ env: { ...options.env, LENOG_CAPA_ENABLED: 'false' } }), simulation: null };
+  const production = publishedRuntime(options.env);
+  if (production && options.env.LENOG_CAPA_NATIVE_ENABLED !== '1') {
+    return { adapter: disabledCapaAdapter(), simulation: null };
   }
-  if (options.env.TICKETING_DEV_CAPA_NATIVE === '1') {
-    const separate = !!independentCapaPostgresUrl(options.env);
-    if (!separate || options.database.kind === 'sqlite') verifyCapaDevelopmentTarget(options);
+  if (production || options.env.TICKETING_DEV_CAPA_NATIVE === '1') {
+    try {
+    if (production) verifyCapaProductionTarget(options.env, options.database);
+    const separate = production || !!independentCapaPostgresUrl(options.env);
+    if (!production && (!separate || options.database.kind === 'sqlite')) verifyCapaDevelopmentTarget(options);
     if (options.env.TICKETING_DEV_CAPA_SIMULATOR === '1') throw new Error('Choose native CAPA or the simulator, never both.');
     if (!separate && options.database.kind === 'postgres') throw new Error('Native CAPA PostgreSQL requires its own explicit connection configuration.');
     const database = separate ? createCapaPostgresStore(options.env) : options.database;
@@ -57,12 +60,36 @@ export async function createCapaRuntime(options) {
       if (names.some(name => !relations.some(row => row.relname === name && row.relpersistence === 'p' && ['r','p'].includes(row.relkind)))) {
         throw new Error('Native CAPA PostgreSQL tables must be permanent logged tables. Startup did not change schema or records.');
       }
+      if (production) {
+        for (const name of [...names, 'users']) {
+          const privileges = name === 'users' ? 'SELECT'
+            : name === 'capa_counter' ? 'SELECT,UPDATE'
+            : ['capa_records', 'capa_actions'].includes(name) ? 'SELECT,INSERT,UPDATE' : 'SELECT,INSERT';
+          for (const privilege of privileges.split(',')) {
+            const result = await database.prepare('SELECT has_table_privilege(current_user, ?, ?) AS allowed').get(`public.${name}`, privilege);
+            if (!result.allowed) throw new Error('Required native CAPA table permission missing.');
+          }
+        }
+        for (const name of ['records', 'actions', 'comments', 'events']) {
+          const result = await database.prepare("SELECT has_sequence_privilege(current_user, ?, 'USAGE') AS allowed").get(`public.capa_${name}_id_seq`);
+          if (!result.allowed) throw new Error('Required native CAPA sequence permission missing.');
+        }
+        const counter = await database.prepare('SELECT next_number FROM capa_counter WHERE singleton=1').get();
+        if (!Number.isSafeInteger(counter?.next_number) || counter.next_number < 1) throw new Error('Native CAPA counter unavailable.');
+        await verifyCapaProtections(database);
+      }
     }
-    return { native: true, database, ...(separate ? capaIdentityBridge(options.database, database) : {}),
+    return { native: true, database, ...(separate && !production ? capaIdentityBridge(options.database, database) : {}),
       close: separate ? () => database.close() : async () => {} };
     } catch (error) { if (separate) await database.close(); throw error; }
+    } catch (error) {
+      if (!production) throw error;
+      // A CAPA readiness failure must not interrupt existing Ticketing or sessions.
+      console.error('Native CAPA activation refused; verify CAPA configuration, schema and permissions.');
+      return { adapter: disabledCapaAdapter(), simulation: null };
+    }
   }
-  if (!capaSimulationPermitted(options)) return { adapter: createCapaAdapter({ env: options.env }), simulation: null };
+  if (!capaSimulationPermitted(options)) return { adapter: disabledCapaAdapter(), simulation: null };
   // Synthetic records are not imported, loaded, or exposed by the normal runtime.
   const { createCapaSimulation } = await import('./development/simulator.js');
   return createCapaSimulation(options);
