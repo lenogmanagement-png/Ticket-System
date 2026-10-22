@@ -1,0 +1,129 @@
+LENOG CAPA V2 — LAST PUBLISHING BLOCKERS RESOLVED IN DEVELOPMENT
+
+Release decision: READY FOR USER-AUTHORIZED CONTROLLED REPUBLISH.
+This is pre-publish readiness, not verified Production GO. No publish was executed.
+No Production secrets, credentials, sessions or schema were changed.
+
+Database target
+Ticketing's exact PostgreSQL pool remains src/runtimeDb.js: existing selection
+LENOG_DATABASE_URL || DATABASE_URL, max 10, existing transaction/actor/session
+behavior. No selection precedence, TLS or authentication behavior was changed.
+V2 receives this same adapter/pool from server.js. It creates no alternate pool,
+identity bridge, SQLite Production database, external OPS connection or URL.
+
+Added src/databaseIdentity.js: fingerprints use the installed pg driver's parsed
+host/port/database, account for host/port query overrides, and exclude passwords,
+usernames and other credentials. Invalid identity errors withhold input values.
+The fingerprint is opaque SHA-256, not a URL or raw connection value.
+
+Added src/capa-v2/target.js: in Production V2 requires PostgreSQL and the existing
+pool fingerprint to match the platform DATABASE_URL target. If LENOG_DATABASE_URL
+points elsewhere, V2 refuses BEFORE any query or write, with a fixed mismatch code.
+An Editor Helium DATABASE_URL is refused in Production. Non-PostgreSQL Production
+and missing managed identity are also refused. Equivalent database endpoints with
+rotated credentials/default ports match; credentials are never transferred.
+Development PostgreSQL also checks binding consistency; isolated Preview SQLite
+remains intentionally available. The current Preview still uses its existing
+SQLite database, not a switched Ticketing pool.
+
+Mismatch disables CAPA alone; it never closes/replaces the Ticketing pool, deletes
+data, changes secrets or prevents the existing Ticketing path from serving.
+Existing Ticketing connection validation remains unchanged. Actual Production
+variable bindings are not accessible here; mismatch detection runs against those
+real bindings when the user publishes. This runtime safeguard resolves ambiguous
+CAPA writes without blindly switching Ticketing's database.
+
+Added read-only startup diagnostic to the existing runtime:
+DATABASE_TARGET logs backend, environment, selected variable name and fingerprint.
+On PostgreSQL, SELECT current_database(), inet_server_addr(), inet_server_port()
+provides a second hashed connected identity. Raw values, URLs, passwords and
+session secrets are never logged. Diagnostic failure is reported safely and does
+not change target selection. CAPA errors log only fixed codes and variable names.
+
+Schema deployment
+No ORM/migration framework is installed/configured by this application. Replit
+performs catalog introspection/diff-based migration during its normal publishing
+process; the platform does not simply execute repository SQL files.
+Official description:
+https://replit.com/blog/production-databases-automated-migrations
+
+schema/capa-v2-publish.sql now records the portable required schema profile:
+six existing Development V2 tables, four identity sequences, eight foreign keys,
+six primary keys, two unique constraints, fourteen checks, defaults and six
+explicit indexes. All target V2 names; no existing Ticketing/V1 table is altered.
+No DELETE, DROP, TRUNCATE, destructive ALTER, database recreation, data import,
+function installation, trigger installation, counter seeding or simulator seeding
+is required by that profile or the application startup command.
+The actual managed Development catalog already contains these table objects;
+no further Development DDL or data installation was necessary in this task.
+
+This profile file is reference/test input, not a custom Production installer or
+an instruction to run SQL manually. Replit still derives its migration from the
+actual managed Development database catalog. The intended additive profile has
+been reviewed. Replit's actual generated Production operation is UNVERIFIED in
+this session and must not be represented as identical to the source file.
+No authenticated Replit migration-inspection or deployment-preview tool is
+available here. No platform preview has been claimed to run.
+
+Custom functions and triggers: UNVERIFIED for Replit's deployed migration fork.
+Replit documents a Drizzle-based internal migration service. The upstream
+PostgreSQL snapshot supports tables/identities/keys/checks/indexes but does not
+model arbitrary functions/triggers in its inspected schema contract:
+https://raw.githubusercontent.com/drizzle-team/drizzle-orm/main/drizzle-kit/src/serializer/pgSchema.ts
+https://orm.drizzle.team/docs/drizzle-kit-generate
+This does not prove the capabilities/version of Replit's private deployed fork;
+therefore no claim that it publishes the two functions/fourteen triggers is made.
+Existing Development functions and triggers remain intact as additional defense.
+No attempt was made to delete them, add a commissioning path, or run startup DDL.
+
+V2's required application behavior no longer relies on their propagation:
+- Strict store write allowlists prohibit DELETE/TRUNCATE/DDL/other-module writes.
+- Audit events, comments and retry receipts accept inserts only; no UPDATE/upsert.
+- Existing reference/creator/test identity columns cannot be updated through V2.
+- Approved record/action updates are constrained to exact fields and SQL shapes.
+- Existing database PK/FK/UNIQUE/CHECK constraints retain relational integrity.
+- Existing transaction+version+idempotency behavior is retained.
+- All business changes and audit events commit atomically; audit failure rolls back
+  the business write. This is explicitly tested without custom database triggers.
+- Existing session/user role authorization, admin-only closure/approval and
+  self-approval restrictions are unchanged.
+These are application-mediated protections. Without published custom triggers,
+direct privileged SQL outside the application is not claimed to be protected by
+application guards. No extra direct SQL access is introduced by this release.
+
+Validation
+49 regression checks passed, 0 failures/skips. After tightening the write boundary,
+12 focused CAPA/target/integrity checks passed, including trigger-free audit rollback.
+The PostgreSQL workflow and filtered plain-startup package now deliberately use
+only schema/capa-v2-publish.sql, with zero custom functions/triggers in the fixture.
+Package tests verify actual .replit startup, existing Ticketing records/login/
+attachments and new submission, V2 save/retrieval, safe diagnostics, and Production
+seed disabled. Wrong-target tests verify no CAPA query/close occurs on mismatch,
+and real Ticketing sessions/health remain usable on CAPA target refusal.
+Evidence: final-safety-tests.tap, final-integrity-tests.tap, final-safety-evidence.json.
+
+Preservation and test data
+Existing managed Development tables still match their Phase 1 content hashes.
+Preview's business/V1/user/test data match Phase 2 hashes; the existing session
+remains, with ordinary session renewal. All 60 TEST DATA CAPAs remain: 40 Open,
+20 Closed. No reset, re-seed or automatic retirement occurred. The user's confirmed
+Production baseline (36 tickets, 24 attachments, 129 events, 36 receipts, 20 users,
+empty V1 tables, Active database, seven-day PITR) is accepted as supplied evidence,
+not claimed as independently queried by this session.
+
+Separately approved later seed remains authenticated admin POST
+/api/capa/test-data/seed plus explicit CREATE 60 CAPA V2 TEST RECORDS confirmation
+and LENOG_CAPA_V2_TEST_SEED_APPROVED=1. It is idempotent and CAPA-only. This approval
+switch is not set by the deployment command and was not enabled in Production.
+Do not copy Preview data into Production; data copying was neither enabled nor
+performed. Existing administrators, authentication and sessions remain in place.
+
+Exact next step
+The user may initiate one controlled Republish of the existing LENOG app with its
+current Production secrets unchanged. The assistant has not executed this step.
+Actual Production validation must follow, including target diagnostic/mismatch
+status, Ticketing baseline preservation, existence/constraints of six V2 tables,
+real Submit > Save > Register > Details behavior and administrator authority.
+Do not enable/execute the 60-record Production seed until V2 works and that seed
+has separate approval. If the platform presents destructive migration warnings,
+do not approve those changes. No new commissioning mechanism is required.

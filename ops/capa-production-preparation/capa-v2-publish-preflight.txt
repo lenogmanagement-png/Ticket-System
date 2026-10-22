@@ -118,3 +118,11 @@ No request for scripts, SQL, credential changes or new commissioning architectur
 Final local validation: 41 PASS, 0 FAIL, 0 SKIP. Full TAP evidence is saved in
 integration/capa-v2/phase2-tests.tap. Final preservation results are saved in
 integration/capa-v2/phase2-results.json. No Production connection or publish.
+
+Latest release status supersedes the earlier Phase 2 hold:
+See integration/capa-v2/final-release-readiness.txt. CAPA target mismatches now
+fail closed without switching Ticketing; startup logs safe database fingerprints.
+A trigger-free portable publishing profile is tested with application write
+retention/immutability and atomic audit protections. Accessible safety checks pass;
+ready for user-authorized controlled Republish, with generated platform migration
+and actual Production behavior still explicitly unverified before publication.

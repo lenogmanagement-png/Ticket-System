@@ -1,0 +1,98 @@
+{
+  "preview": {
+    "preExistingTablesChanged": [
+      "sessions"
+    ],
+    "sessionsRetained": true,
+    "testData": [
+      {
+        "status": "Closed",
+        "total": 20
+      },
+      {
+        "status": "Open",
+        "total": 40
+      }
+    ]
+  },
+  "managedDevelopment": {
+    "scope": "managed Development only",
+    "selectedSource": "DATABASE_URL",
+    "fingerprint": "b840a99f9283d31bae3fd63ff21e1245458df4ea2ed06bae814666dd6129b7dc",
+    "preExistingTablesChanged": [],
+    "constraints": [
+      {
+        "contype": "c",
+        "total": 14
+      },
+      {
+        "contype": "f",
+        "total": 8
+      },
+      {
+        "contype": "p",
+        "total": 6
+      },
+      {
+        "contype": "u",
+        "total": 2
+      }
+    ],
+    "indexes": [
+      {
+        "indexname": "capa_v2_actions_pkey"
+      },
+      {
+        "indexname": "capa_v2_comments_pkey"
+      },
+      {
+        "indexname": "capa_v2_counter_pkey"
+      },
+      {
+        "indexname": "capa_v2_events_pkey"
+      },
+      {
+        "indexname": "capa_v2_receipts_pkey"
+      },
+      {
+        "indexname": "capa_v2_records_capa_no_key"
+      },
+      {
+        "indexname": "capa_v2_records_pkey"
+      },
+      {
+        "indexname": "capa_v2_records_simulation_key_key"
+      },
+      {
+        "indexname": "idx_capa_v2_actions_owner"
+      },
+      {
+        "indexname": "idx_capa_v2_actions_record"
+      },
+      {
+        "indexname": "idx_capa_v2_comments_record"
+      },
+      {
+        "indexname": "idx_capa_v2_events_record"
+      },
+      {
+        "indexname": "idx_capa_v2_owner"
+      },
+      {
+        "indexname": "idx_capa_v2_status"
+      }
+    ]
+  },
+  "productionAccessed": false,
+  "productionBaselineSource": "User authenticated UI confirmation: 36 tickets, 24 attachments, 129 events, 36 receipts, 20 users, empty six V1 tables; Active; PITR seven days",
+  "republished": false,
+  "productionSecretsChanged": false,
+  "testDataCopied": false,
+  "platformMigrationPlan": "Not accessible; reviewed intended additive catalog, not verified generated operation",
+  "customFunctionsAndTriggers": "Unverified in Replit deployment; optional existing defense, not a V2 runtime dependency",
+  "tests": {
+    "regressionsPassed": 49,
+    "subsequentTargetAndIntegrityChecksPassed": 12,
+    "failures": 0
+  }
+}
