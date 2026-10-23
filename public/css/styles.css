@@ -666,3 +666,9 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 .capa-register-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .capa-retirement-dialog { width: min(32rem, calc(100% - 2rem)); max-height: 85vh; overflow: auto; border: 1px solid var(--border, #d1d5db); border-radius: 8px; padding: 1.5rem; }
 .capa-retirement-dialog::backdrop { background: rgb(0 0 0 / 40%); }
+
+/* One native calendar input with a stable day/month/year presentation. */
+.native-capa-date-control { display: block; position: relative; }
+.native-capa-date-control .native-capa-date-input { color: transparent; caret-color: transparent; }
+.native-capa-date-control .native-capa-date-input::-webkit-datetime-edit { opacity: 0; }
+.native-capa-date-display { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }

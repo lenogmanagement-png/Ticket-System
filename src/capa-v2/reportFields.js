@@ -4,6 +4,8 @@ export const REPORT_FIELDS = {
   errorDetectedBy: ['Error Detected By', 'text', 200],
   namesInvolved: ['Name Involved', 'textarea', 2000],
   occurrenceDate: ['Date of Occurrence', 'date'],
+  // Legacy person-name metadata remains accepted/readable for old records and clients.
+  // The forms and official PDF use identificationDate for the approved ISO date cell.
   identifiedBy: ['Problem Identified By', 'text', 200],
   identificationDate: ['Identification Date', 'date'],
   eventType: ['Event Type', 'text', 200],

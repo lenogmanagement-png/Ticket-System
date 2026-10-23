@@ -1,0 +1,18 @@
+CAPA V2 — MINOR TITLE AND IDENTIFICATION DATE CORRECTION
+
+FIXED
+The existing single title field is labelled CAPA Title. There is no separate Report Title / Event Title field. Its original required validation and shared saved title remain intact for the Register, Details and official PDF Event Title. Completely removing the only canonical title input would prevent valid new submissions; it remains the one shared CAPA title input.
+
+The legacy Problem Identified By person-name input and its new-record autofill have been removed from Submit/Edit. One shared Identification Date calendar input uses the existing identificationDate saved value. Legacy identifiedBy metadata remains accepted, stored and preserved on existing edits without being rendered as a date.
+
+Identification Date and Date of Occurrence show DD/MM/YYYY with the same calendar styling and one native date input per field. A display layer avoids browser-native month/day localization differences while retaining native calendar selection and ISO YYYY-MM-DD persistence. Calendar interaction and keyboard clearing are tested. There is no duplicated date input or separate date database field.
+
+PDF MAPPING
+Original ISO labels, coordinates, borders and header are unchanged. Problem Identified By displays only the saved identificationDate, formatted DD/MM/YYYY. Date of Occurrence is separately mapped and formatted DD/MM/YYYY. Event Title uses the saved shared CAPA title. Missing identification dates display Not recorded; legacy person names and registration/effective dates are not substituted. Retained issued PDF versions are untouched.
+
+VERIFICATION
+18 initial focused CAPA form/PDF/ISO and Ticketing tests passed. After the browser-locale display correction, 7 focused form/PDF checks passed, followed by 3 final field-mapping/native-calendar checks. Tests cover required title/date validation, new Open submissions, incomplete Draft compatibility, existing Draft edit/reload, independent occurrence/identification values, preserved legacy metadata, read-only PDF generation, older records with missing dates, desktop/mobile UI, native calendar selection, date clearing, and correct saved title/date PDF cells. Blank ISO visual comparison also passes.
+Evidence: generated-artifacts/capa-field-correction; saved-draft.pdf and report-1.png show the corrected official cells; date-controls-390.png shows the DD/MM/YYYY inputs; TAP files retain verification results.
+
+PRESERVATION / RELEASE
+No schema or route changes, migrations, numbering/action changes, user/session/permission changes, Ticketing changes or Production writes. Shared Development business tables retain their prior hash and all 60 CAPA records. Development only; no automatic Republish.

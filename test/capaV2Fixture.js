@@ -6,6 +6,7 @@ export const fields = { title:'Inspect lifting equipment',description:'Investiga
 export const isoFields = {sourceOfProblem:'Internal equipment check',errorDetectedBy:'Test Inspector',namesInvolved:'Test Employee',occurrenceDate:'2026-10-20',identifiedBy:'Test Inspector',identificationDate:'2026-10-21',eventType:'Process nonconformity',impact:'Inspection delayed',executiveSummary:'An inspection gap was identified and the equipment was isolated for follow-up.',issueSummary:'Backup ownership was missing.',preventiveRequired:'YES'};
 export async function fillIsoFields(form, values = isoFields) {
   for (const [name,value] of Object.entries(values)) {
+    if (name === 'identifiedBy') continue; // Preserved legacy metadata has no form input.
     if (name === 'namesInvolved') {
       const names=value.split('\n');for(let i=0;i<names.length;i++){if(i)await form.getByRole('button',{name:'Add person',exact:true}).click();await form.locator(`[name="personnel-${i}"]`).fill(names[i]);}
     } else if(name==='preventiveRequired') await form.locator(`[name="reportFields.${name}"]`).selectOption(value);

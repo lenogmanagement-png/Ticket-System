@@ -5,6 +5,10 @@ import fontkit from '@pdf-lib/fontkit';
 export const OFFICIAL_REPORT_DOCUMENT = 'LENOG-ISO-OPN-F06-012 — supplied blank control fields';
 export const displayCapaReference = value => String(value ?? '').replace(/^(TEST-)?CAPA-(?:V2-)?(\d+)$/, (_match, test, digits) => `${test || ''}CAPA-${digits.replace(/^0+(?=\d)/, '').padStart(3, '0')}`);
 const recorded=value=>value===null||value===undefined||String(value).trim()===''?'Not recorded':String(value);
+const reportDate = value => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) return null;
+  const [year,month,day] = value.split('-');return `${day}/${month}/${year}`;
+};
 export function reportDecisions(report) {
   const events=report.history||[];
   const decision=[...events].reverse().find(event=>['approve','reject'].includes(event.action));
@@ -104,8 +108,8 @@ async function render(report,{blankProof=false}={}) {
   await row('department',[cell(report.department,156,354)]);
   await row('detected',[cell(f.errorDetectedBy,150,360)]);
   await row('names',[cell(f.namesInvolved,108.02,402,19.02)]);
-  await row('occurrence',[cell(f.occurrenceDate,154,356)]);
-  await row('identified',[cell([f.identifiedBy,f.identificationDate].filter(Boolean).join(' / '),165,345)]);
+  await row('occurrence',[cell(reportDate(f.occurrenceDate),154,356)]);
+  await row('identified',[cell(reportDate(f.identificationDate),165,345)]);
   await row('title',[cell(report.title,122,388)]);
   await row('eventType',[cell(f.eventType,123,387)]);
   await row('impact',[cell(f.impact,72,438,19.02)]);

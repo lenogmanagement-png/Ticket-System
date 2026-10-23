@@ -29,7 +29,7 @@
     const baseNodes = new Map();
     if (isoRecord) element.noValidate = true;
     for (const [name, label, type = 'text', choices] of fields) {
-      const isoLabels = {title:'Report Title / Event Title',description:'Detailed Problem Description',department:'Impact Department',rootCause:'Root Cause(s) — one per line'};
+      const isoLabels = {title:'CAPA Title',description:'Detailed Problem Description',department:'Impact Department',rootCause:'Root Cause(s) — one per line'};
       const wrapper = node('label', `${isoRecord ? isoLabels[name] || label : label}${isoRecord ? ' *' : ''}`);
       const input = node(type === 'textarea' ? 'textarea' : choices ? 'select' : 'input');
       if (choices) for (const choice of choices) {
@@ -51,8 +51,10 @@
     }
     if (isoRecord) {
       const reportNodes = new Map();
-      if (key === 'create' && !draft.dirty) draft.values.reportFields = { errorDetectedBy:screen.config.currentPerson || '', identifiedBy:screen.config.currentPerson || '', ...draft.values.reportFields };
+      if (key === 'create' && !draft.dirty) draft.values.reportFields = { errorDetectedBy:screen.config.currentPerson || '', ...draft.values.reportFields };
       for (const [name, [label, type, max]] of Object.entries(screen.config.officialReportFields)) {
+        // Keep legacy person-name metadata in saved drafts without offering a duplicate date field.
+        if (name === 'identifiedBy') continue;
         const required = screen.config.requiredReportFields.includes(name);
         if (name === 'namesInvolved') {
           const group = node('fieldset', undefined, 'native-capa-personnel'); group.append(node('legend','Names of Personnel Involved *'));
@@ -74,17 +76,35 @@
         if (type === 'select') for (const value of ['','YES','NO']) { const option = node('option', value || 'Choose YES or NO'); option.value = value; input.append(option); }
         else if (type !== 'textarea') input.type = type;
         if (type === 'textarea') input.rows = 3;
+        if (type === 'date') input.lang = 'en-GB';
         if (max) input.maxLength = max;
         input.name = `reportFields.${name}`; input.value = draft.values.reportFields?.[name] || '';
         input.required = required;
         const update = () => { draft.values.reportFields = { ...draft.values.reportFields, [name]: input.value }; draft.dirty = true; draft.key = crypto.randomUUID(); };
         input.addEventListener('input', update); input.addEventListener('change', update);
-        wrapper.append(input); reportNodes.set(name,wrapper);
+        if (type === 'date' && typeof input.showPicker === 'function') {
+          // Native date segment order follows the browser's UI locale, not lang.
+          // Keep a single native date value/picker and present it consistently.
+          const control = node('span', undefined, 'native-capa-date-control');
+          const display = node('span', '', 'native-capa-date-display');display.setAttribute('aria-hidden','true');
+          input.classList.add('native-capa-date-input');input.title='Choose a date (DD/MM/YYYY)';
+          const paintDate = () => {const match=input.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);display.textContent=match?`${match[3]}/${match[2]}/${match[1]}`:'DD/MM/YYYY';};
+          const openPicker = () => {try{input.showPicker();}catch{control.classList.remove('native-capa-date-control');display.hidden=true;}};
+          input.addEventListener('click',openPicker);
+          input.addEventListener('keydown',event=>{
+            if (['Backspace','Delete'].includes(event.key)) {event.preventDefault();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}
+            else if (['Enter',' ','ArrowDown'].includes(event.key)) {event.preventDefault();openPicker();}
+            else if (!['Tab','Escape'].includes(event.key) && !event.ctrlKey && !event.metaKey) event.preventDefault();
+          });
+          input.addEventListener('input',paintDate);input.addEventListener('change',paintDate);paintDate();
+          control.append(input,display);wrapper.append(control);
+        } else wrapper.append(input);
+        reportNodes.set(name,wrapper);
       }
       const sectionGroup = (label, entries) => {const group=node('fieldset',undefined,'native-capa-iso-section');group.append(node('legend',label));for(const name of entries)group.append(baseNodes.get(name)||reportNodes.get(name));element.append(group);return group;};
       const general=sectionGroup('SECTION A — GENERAL INFORMATION',['dateIssued','sourceOfProblem','capaType','department','title']);
       const number=node('p',`CAPA Number: ${recordId ? reference(values.capaNo) : 'Automatically assigned when saved'}`,'muted');general.insertBefore(number,general.children[1]);
-      sectionGroup('SECTION B — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','identifiedBy','eventType','impact']);
+      sectionGroup('SECTION B — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact']);
       sectionGroup('SECTION C — EXECUTIVE SUMMARY AND ISSUE SUMMARY',['executiveSummary','issueSummary','rootCause']);
       const actions=sectionGroup('SECTION D — ACTION SUMMARY',['dueDate','preventiveRequired']);
       actions.append(node('p','Actions use the existing CAPA Action Tracking records. After submission, authorized Administrators can assign multiple corrective and preventive actions. Their saved status is included automatically in the next PDF.','muted'));
