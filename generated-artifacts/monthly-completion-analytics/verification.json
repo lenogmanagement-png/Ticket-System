@@ -1,0 +1,52 @@
+{
+  "scope": "Development only; isolated test fixtures for functional verification and screenshots",
+  "rootCause": "Stale development process started 2026-10-23 15:47 UTC before weekly-completions route was added at 16:09 UTC. Development runtime reloaded and source version verified.",
+  "endpoint": "GET /api/dashboard/weekly-completions",
+  "focusedTests": {
+    "pass": 21,
+    "fail": 0
+  },
+  "baselineAudit": {
+    "pass": 11,
+    "fail": 6,
+    "failures": [
+      "Three browser-sso VM tests: refreshSessionRole is not defined",
+      "One browser-sso VM test: removed chart source-marker causes extraction to include unrelated DOM code",
+      "CAPA browser expects retired Integration Pending wording",
+      "Ticketing theme test times out clicking collapsed navigation"
+    ]
+  },
+  "dataChecks": {
+    "businessHash": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+    "runningVersionMatchesSource": true,
+    "integrity": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeyErrors": 0
+  },
+  "businessRecordsUnchangedSinceStart": true,
+  "completionTimestamp": "tickets.completed_at, corroborated by latest completion/direct-close audit date, grouped in Asia/Kuching; estimates and unverified dates excluded with a notice",
+  "tieRule": "Earliest week wins ties; no winner for all-zero counts",
+  "modifiedFiles": [
+    "public/index.html",
+    "public/js/monthly-completions.js",
+    "public/css/dashboard.css",
+    "src/reports/monthlyCompletions.js",
+    "test/monthly-completions.test.js"
+  ],
+  "previewFixture": {
+    "weeklyCounts": [
+      3,
+      1,
+      5,
+      2
+    ],
+    "totalCompleted": 11,
+    "highestWeek": 3
+  },
+  "productionAccessed": false,
+  "published": false,
+  "deployed": false
+}

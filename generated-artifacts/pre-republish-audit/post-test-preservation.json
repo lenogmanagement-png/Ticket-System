@@ -1,0 +1,67 @@
+{
+  "legacy": {
+    "tickets": {
+      "baseline": 9,
+      "current": 9,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_events": {
+      "baseline": 29,
+      "current": 29,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_comments": {
+      "baseline": 0,
+      "current": 0,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_attachments": {
+      "baseline": 0,
+      "current": 0,
+      "missing": 0,
+      "changed": 0
+    }
+  },
+  "workspacePostgres": {
+    "tickets": {
+      "baseline": 9,
+      "current": 9,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_events": {
+      "baseline": 29,
+      "current": 29,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_comments": {
+      "baseline": 0,
+      "current": 0,
+      "missing": 0,
+      "changed": 0
+    },
+    "ticket_attachments": {
+      "baseline": 0,
+      "current": 0,
+      "missing": 0,
+      "changed": 0
+    }
+  },
+  "developmentBusinessHashUnchanged": true,
+  "integrity": [
+    {
+      "integrity_check": "ok"
+    }
+  ],
+  "foreignKeyErrors": 0,
+  "sourceCodeUnchanged": true,
+  "sourceVersion": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "8d91774e66e97f1ea0b86a53f59ee50e3386b32b8f52cda90e19ae3001dcb14b"
+  },
+  "productionVerified": false
+}

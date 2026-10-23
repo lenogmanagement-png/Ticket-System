@@ -1,0 +1,937 @@
+{
+  "checkedAt": "2026-10-23T17:54:03.348Z",
+  "scope": "Read-only accessible workspace inventory; production cannot be certified without verified live database and backup",
+  "sourceVersion": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "8d91774e66e97f1ea0b86a53f59ee50e3386b32b8f52cda90e19ae3001dcb14b"
+  },
+  "sqliteTargets": [
+    {
+      "path": "data/ticketing.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "data/development/ticketing.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "9102c29e63a92698f670115fa29a02e63057a57a14fc81c1af5f9d4cf65af834",
+      "businessHash": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+      "orphanOwners": 0
+    }
+  ],
+  "snapshotsInspected": 14,
+  "nonemptyHistoricalBaselines": 7,
+  "baselineInventory": [
+    {
+      "path": "backups/before-native-capa-1792468099106.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "0b476b289c1f8250bf430ed7adb71e3e4742dcb2007b0e89c570d2e912b4715e",
+      "businessHash": "266d3b4d095cf90450b51c583511e5fc575522bd129cd2ff948babfdc58f8dd2",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/capa-v2-final/development-preserved.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "9427d654a819304a15f79d91ec49bbd58abf7950d5b01ae198d6530aa765bcbd",
+      "businessHash": "16af8c71a5177ba54fd422fa6d48d8f68b31e527c18a566e7444cf840243a36d",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/capa-v2-phase1/development-before-v2.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "131942b02ad00ca93aec9c4c82f555368f5fea323fd06a037b52bfe4e1805c8e",
+      "businessHash": "735221d063d09f75892f3f40626acfb79ca53a74c485d67d924b01a2bfc91e3f",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/capa-v2-phase2/development-preserved.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "9427d654a819304a15f79d91ec49bbd58abf7950d5b01ae198d6530aa765bcbd",
+      "businessHash": "16af8c71a5177ba54fd422fa6d48d8f68b31e527c18a566e7444cf840243a36d",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/durability-work-20261012T025422Z/sqlite-consistent.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/fresh-launch-accounts-2026-10-12T02-27-33.592Z/preserved-source.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/postgres-import-2026-10-12T02-12-43-263Z/source-consistent.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/production-recovery-review-20261012T014505Z/workspace-consistent.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/restart-verification-20261012T005351Z/post-recovery-consistent.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/restart-verification-20261012T005351Z/pre-recovery.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "c37c6959320973eb18d3066f23ec1706e5dbe25ae369f77074c5d6722dcb9d11",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/startup-debug-20261012T010637Z/before.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "9ebc09bf2ed10dfebabc001200229e2877ce15105613c28b33080d92445d9785",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/ticket-investigation-20261012T004506Z/current-consistent.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "c37c6959320973eb18d3066f23ec1706e5dbe25ae369f77074c5d6722dcb9d11",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/ticket-investigation-20261012T004506Z/ticketing.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 0,
+        "ticket_events": 0,
+        "ticket_comments": 0,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [],
+      "schemaHash": "43e14e3eca6b0a1afee10450c953b1c1890771f24b933752929b7df52f6a8a3a",
+      "businessHash": "c37c6959320973eb18d3066f23ec1706e5dbe25ae369f77074c5d6722dcb9d11",
+      "orphanOwners": 0
+    },
+    {
+      "path": "backups/ticketing-pre-migration-20261006.db",
+      "integrity": [
+        "ok"
+      ],
+      "foreignKeyErrors": 0,
+      "counts": {
+        "tickets": 9,
+        "ticket_events": 29,
+        "ticket_attachments": 0
+      },
+      "ticketIds": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "schemaHash": "68435866257e91473f804cc726aeffb1ef34fda4beb7e213f960494dfccbfbef",
+      "businessHash": "99b22a720731597fb8d273e5b2fe7e8532ea2a85b79a15c68694a1d24348c2c6",
+      "orphanOwners": 0
+    }
+  ],
+  "unreadableSnapshots": [],
+  "postgres": {
+    "scope": "workspace editor PostgreSQL; NOT verified production",
+    "targetFingerprint": "b840a99f9283d31bae3fd63ff21e1245458df4ea2ed06bae814666dd6129b7dc",
+    "transactionReadOnly": "on",
+    "counts": {
+      "tickets": 9,
+      "ticket_events": 29,
+      "ticket_comments": 0,
+      "ticket_attachments": 0
+    },
+    "ticketIds": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "orphanChildRecords": {
+      "ticket_events": 0,
+      "ticket_comments": 0,
+      "ticket_attachments": 0
+    },
+    "orphanOwners": 0,
+    "removedTickets": 0,
+    "byStatus": {
+      "Done": 3,
+      "Closed": 4,
+      "In Progress": 2
+    }
+  },
+  "comparisons": [
+    {
+      "baseline": "backups/durability-work-20261012T025422Z/sqlite-consistent.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/fresh-launch-accounts-2026-10-12T02-27-33.592Z/preserved-source.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/postgres-import-2026-10-12T02-12-43-263Z/source-consistent.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/production-recovery-review-20261012T014505Z/workspace-consistent.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/restart-verification-20261012T005351Z/post-recovery-consistent.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/startup-debug-20261012T010637Z/before.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/ticketing-pre-migration-20261006.db",
+      "target": "data/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/before-native-capa-1792468099106.db",
+      "target": "data/development/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/capa-v2-final/development-preserved.db",
+      "target": "data/development/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/capa-v2-phase1/development-before-v2.db",
+      "target": "data/development/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/capa-v2-phase2/development-preserved.db",
+      "target": "data/development/ticketing.db",
+      "tables": {
+        "tickets": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/durability-work-20261012T025422Z/sqlite-consistent.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/fresh-launch-accounts-2026-10-12T02-27-33.592Z/preserved-source.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/postgres-import-2026-10-12T02-12-43-263Z/source-consistent.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/production-recovery-review-20261012T014505Z/workspace-consistent.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/restart-verification-20261012T005351Z/post-recovery-consistent.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/startup-debug-20261012T010637Z/before.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    },
+    {
+      "baseline": "backups/ticketing-pre-migration-20261006.db",
+      "target": "workspace PostgreSQL",
+      "tables": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missingIds": [],
+          "changedRows": []
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missingIds": [],
+          "changedRows": []
+        }
+      }
+    }
+  ],
+  "summary": {
+    "comparisonCount": 18,
+    "missingRecords": 0,
+    "changedHistoricalRows": 0,
+    "accessibleHistoricalDataPreserved": true,
+    "productionVerified": false
+  }
+}

@@ -1,0 +1,592 @@
+TAP version 13
+# Subtest: browser: an open ticket leaving a status filter still updates without discarding its comment draft
+ok 1 - browser: an open ticket leaving a status filter still updates without discarding its comment draft
+  ---
+  duration_ms: 4980.700377
+  ...
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 2 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 13481.546158
+  ...
+# Subtest: expired API sessions retain the working document without automatic navigation
+not ok 3 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 30.635345
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:55:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:55:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+not ok 4 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 1.276696
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:68:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:68:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+not ok 5 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.212332
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:79:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:79:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 6 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 1.19228
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 7 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.82587
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 8 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.352524
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 9 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 9.827431
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 10 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 2.631558
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 11 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 5.131382
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 12 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 1.057433
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 13 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 7.86005
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 14 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.716049
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 15 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.236129
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 16 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 3.729
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+not ok 17 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 2.24652
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:278:1'
+  failureType: 'testCodeFailure'
+  error: 'document.querySelectorAll is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    evalmachine.<anonymous>:105:10
+    Script.runInContext (node:vm:149:12)
+    Object.runInContext (node:vm:301:6)
+    TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/browser-sso.test.js:290:6)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+not ok 18 - CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+  ---
+  duration_ms: 4857.77234
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/capa-browser.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'CAPA awaiting activation'
+    - 'CAPA Integration Pending'
+            ^
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'CAPA Integration Pending'
+  actual: 'CAPA awaiting activation'
+  operator: 'strictEqual'
+  stack: |-
+    pendingMessage (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/capa-browser.test.js:29:14)
+    async TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/capa-browser.test.js:36:7)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 19 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 14250.72811
+  ...
+# Subtest: official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+ok 20 - official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+  ---
+  duration_ms: 945.219681
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 21 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 5522.09423
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 22 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 1354.934185
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 23 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 7761.657872
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 24 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 2163.833389
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 25 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 1140.305886
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 26 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1702.55337
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 27 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1522.792214
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 28 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 687.799197
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 29 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 727.514598
+  ...
+# Subtest: dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+ok 30 - dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+  ---
+  duration_ms: 8058.92116
+  ...
+# Subtest: recovering historical tickets fixes dashboard totals and retains ownership scopes
+ok 31 - recovering historical tickets fixes dashboard totals and retains ownership scopes
+  ---
+  duration_ms: 507.166829
+  ...
+# Subtest: dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+ok 32 - dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+  ---
+  duration_ms: 2908.291367
+  ...
+# Subtest: summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+ok 33 - summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+  ---
+  duration_ms: 475.332322
+  ...
+# Subtest: summary snapshots reject changed records or revoked roles before sending a PDF
+ok 34 - summary snapshots reject changed records or revoked roles before sending a PDF
+  ---
+  duration_ms: 1.170183
+  ...
+# Subtest: dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+ok 35 - dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+  ---
+  duration_ms: 8629.501047
+  ...
+# Subtest: production startup passes publishing probes even when LENOG is unavailable
+not ok 36 - production startup passes publishing probes even when LENOG is unavailable
+  ---
+  duration_ms: 46.496917
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/deployment-readiness.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+    - 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  actual: 'env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/deployment-readiness.test.js:30:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+ok 37 - preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+  ---
+  duration_ms: 14104.001688
+  ...
+# Subtest: staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+ok 38 - staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+  ---
+  duration_ms: 2664.775697
+  ...
+# Subtest: four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+ok 39 - four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+  ---
+  duration_ms: 28.915561
+  ...
+# Subtest: actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+ok 40 - actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+  ---
+  duration_ms: 2.642597
+  ...
+# Subtest: Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+ok 41 - Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+  ---
+  duration_ms: 1.915428
+  ...
+# Subtest: browser month/year filters, stale requests, mobile rendering, preserved register and exports
+ok 42 - browser month/year filters, stale requests, mobile rendering, preserved register and exports
+  ---
+  duration_ms: 5490.898506
+  ...
+# Subtest: real workflow preserves completion on closure, excludes reopen and counts recompletion once
+ok 43 - real workflow preserves completion on closure, excludes reopen and counts recompletion once
+  ---
+  duration_ms: 1043.932408
+  ...
+# Subtest: PostgreSQL executes the scoped completion query with identical four-group results
+ok 44 - PostgreSQL executes the scoped completion query with identical four-group results
+  ---
+  duration_ms: 1288.454666
+  ...
+# Subtest: monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+ok 45 - monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+  ---
+  duration_ms: 5158.343453
+  ...
+# Subtest: monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+ok 46 - monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+  ---
+  duration_ms: 3597.520091
+  ...
+# Subtest: backup planning is offline and never reveals the credential
+ok 47 - backup planning is offline and never reveals the credential
+  ---
+  duration_ms: 213.154957
+  ...
+# Subtest: backup execution refuses an unconfirmed target before attempting a connection
+ok 48 - backup execution refuses an unconfirmed target before attempting a connection
+  ---
+  duration_ms: 211.716396
+  ...
+# Subtest: recovery comparison identifies missing, conflicting and target-only records without merging
+ok 49 - recovery comparison identifies missing, conflicting and target-only records without merging
+  ---
+  duration_ms: 20.983692
+  ...
+# Subtest: binary attachments compare by content, and record digests ignore row order
+ok 50 - binary attachments compare by content, and record digests ignore row order
+  ---
+  duration_ms: 1.212813
+  ...
+# Subtest: session and external identity keys are hashed in reports
+ok 51 - session and external identity keys are hashed in reports
+  ---
+  duration_ms: 1.220154
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+not ok 52 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 69.740727
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/production-package.test.js:46:1'
+  failureType: 'testCodeFailure'
+  error: '.env.development.example remains in the development workspace'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/lenog-pre-republish-e2e-myay95ri/test/production-package.test.js:50:12)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:526:18)
+    node:internal/test_runner/harness:255:12
+    node:internal/process/task_queues:140:7
+    AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 53 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 108.182412
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 54 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 4149.22028
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 55 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2311.636442
+  ...
+# Subtest: production preflight identifies startup configuration errors without creating or changing records
+ok 56 - production preflight identifies startup configuration errors without creating or changing records
+  ---
+  duration_ms: 501.899744
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 57 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 1054.787088
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 58 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 1043.799876
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 59 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1406.489905
+  ...
+# Subtest: category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+ok 60 - category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+  ---
+  duration_ms: 5701.416714
+  ...
+# Subtest: category zero/single-category views have correct totals and no invalid donut values
+ok 61 - category zero/single-category views have correct totals and no invalid donut values
+  ---
+  duration_ms: 3476.712458
+  ...
+# Subtest: tickets, history and images are retained even when admins request deletion
+ok 62 - tickets, history and images are retained even when admins request deletion
+  ---
+  duration_ms: 1133.544513
+  ...
+# Subtest: API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+ok 63 - API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+  ---
+  duration_ms: 3197.925083
+  ...
+# Subtest: browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+ok 64 - browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+  ---
+  duration_ms: 14690.073315
+  ...
+# Subtest: production refuses unconfigured, relative or ephemeral-default database storage
+ok 65 - production refuses unconfigured, relative or ephemeral-default database storage
+  ---
+  duration_ms: 14.508967
+  ...
+# Subtest: insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+ok 66 - insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+  ---
+  duration_ms: 1211.774409
+  ...
+# Subtest: existing databases restart without schema migration or completion/history backfill
+ok 67 - existing databases restart without schema migration or completion/history backfill
+  ---
+  duration_ms: 693.387861
+  ...
+# Subtest: 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+ok 68 - 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+  ---
+  duration_ms: 20.058015
+  ...
+# Subtest: verified resolution evidence, missing dates/priorities, future dates and reopened records
+ok 69 - verified resolution evidence, missing dates/priorities, future dates and reopened records
+  ---
+  duration_ms: 1.174963
+  ...
+# Subtest: urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+ok 70 - urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+  ---
+  duration_ms: 10.053159
+  ...
+# Subtest: combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+ok 71 - combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+  ---
+  duration_ms: 1329.026165
+  ...
+# Subtest: All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+ok 72 - All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+  ---
+  duration_ms: 5930.195823
+  ...
+# Subtest: status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+ok 73 - status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+  ---
+  duration_ms: 5318.694113
+  ...
+# Subtest: empty, single-status and small-slice datasets retain five statuses and readable labels
+ok 74 - empty, single-status and small-slice datasets retain five statuses and readable labels
+  ---
+  duration_ms: 2133.264793
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 75 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 2003.36423
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 76 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 5518.725397
+  ...
+# Subtest: Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+not ok 77 - Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+  ---
+  duration_ms: 32976.009376
+  location: '/tmp/lenog-pre-republish-e2e-myay95ri/test/ticketing-theme.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#nav [data-view="dashboard"]')[22m
+    [2m    - locator resolved to <button type="button" class="nav-link" data-view="dashboard" title="Ticket Dashboard">…</button>[22m
+    [2m  - attempting click action[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m      - waiting 100ms[22m
+    [2m    58 × waiting for element to be visible, enabled and stable[22m
+    [2m       - element is not visible[22m
+    [2m     - retrying click action[22m
+    [2m       - waiting 500ms[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    navigate (/tmp/lenog-pre-republish-e2e-myay95ri/test/ticketing-theme.test.js:57:54)
+    async TestContext.<anonymous> (/tmp/lenog-pre-republish-e2e-myay95ri/test/ticketing-theme.test.js:68:9)
+  ...
+# Subtest: urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+ok 78 - urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+  ---
+  duration_ms: 959.871037
+  ...
+# Subtest: deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+ok 79 - deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+  ---
+  duration_ms: 540.587058
+  ...
+# Subtest: dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+ok 80 - dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+  ---
+  duration_ms: 2698.620652
+  ...
+# Subtest: ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+ok 81 - ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+  ---
+  duration_ms: 2130.620536
+  ...
+# Subtest: empty/error/retry states, hidden View All at five or fewer, and no fabricated all-within claim for missing dates
+ok 82 - empty/error/retry states, hidden View All at five or fewer, and no fabricated all-within claim for missing dates
+  ---
+  duration_ms: 1478.962636
+  ...
+# Subtest: all admins can delete accounts while preserving history and enforcing access
+ok 83 - all admins can delete accounts while preserving history and enforcing access
+  ---
+  duration_ms: 981.650745
+  ...
+1..83
+# tests 83
+# suites 0
+# pass 75
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76331.596507

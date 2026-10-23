@@ -1,0 +1,21 @@
+{
+  "dashboardValuesUnchanged": true,
+  "phase1ShellAndStylesUnchanged": true,
+  "runtimeErrors": [],
+  "desktopMobileThemeScreenshots": 18,
+  "focusedDashboardAndLosTests": {
+    "pass": 2,
+    "fail": 0
+  },
+  "layoutRegression": "PASS after adapting assertion for approved centered dashboards",
+  "knownBaselineFailures": [
+    "three browser-sso VM harness failures",
+    "ticketing-theme collapsed-navigation harness timeout"
+  ],
+  "additionalBaselineFailure": "capa-browser expects retired integration message; reproduced before Phase 2",
+  "newUnresolvedFailures": 0,
+  "existingDatabasesChanged": false,
+  "productionAccessed": false,
+  "packagesInstalled": false,
+  "historicalArtifactsRestored": 11
+}

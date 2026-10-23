@@ -1,0 +1,128 @@
+{
+  "scope": "Development only; functional tests and screenshots use isolated fixtures",
+  "implemented": [
+    "High 5 days, Medium 10 days, Low 30 days; each day is exactly 24 hours",
+    "Yellow at 80% through exact deadline; red strictly after deadline",
+    "Verified resolved-on-time / resolved-late monitoring; reopened tickets unresolved",
+    "Combined search, issue category, workflow status, resolution filter, removed records and reset",
+    "Global urgency/numeric/requested-date ordering before pagination",
+    "Monitoring CSV fields; legacy CSV requests keep existing columns",
+    "Draft preservation and explicit errors/retry"
+  ],
+  "deferred": {
+    "systemCategory": "No authoritative system field or ticket-to-system mapping exists. Separate system filter is deferred pending source mapping and any separately approved schema work.",
+    "historicalDates": "Unverified historical resolution dates receive no computed duration or performance rating. Authoritative completion evidence is required."
+  },
+  "calculation": "Requested date = tickets.created_at. Resolved date = tickets.completed_at only when it exactly matches the latest genuine completion/direct-closure audit timestamp. No updated_at substitution. Comparisons use epoch milliseconds; dates display Asia/Kuching. Unresolved duration uses server time.",
+  "modifiedFiles": [
+    "src/ticketResolution.js",
+    "src/routes/tickets.js",
+    "public/index.html",
+    "public/js/app.js",
+    "public/js/ticket-resolution.js",
+    "public/css/styles.css",
+    "test/ticket-resolution.test.js",
+    "test/ticket-number-order.test.js",
+    "test/ticket-status-filter.test.js",
+    "test/capa-v2-postgres.test.js"
+  ],
+  "testResults": {
+    "monitoringAndSorting": {
+      "pass": 10,
+      "fail": 0
+    },
+    "compatibility": {
+      "pass": 23,
+      "fail": 0
+    },
+    "baselineAudit": {
+      "pass": 11,
+      "fail": 6
+    },
+    "newRegressions": 0
+  },
+  "baselineFailures": [
+    "Three browser-sso VM tests: refreshSessionRole is not defined",
+    "One browser-sso VM test: stale chart source-marker extraction",
+    "CAPA browser: retired integration wording expectation",
+    "Ticketing theme: collapsed navigation click timeout"
+  ],
+  "preservationEvidence": [
+    {
+      "historicalSQLitePreservation": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missing": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "workspacePostgresPreservation": {
+        "tickets": {
+          "baseline": 9,
+          "current": 9,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_events": {
+          "baseline": 29,
+          "current": 29,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_comments": {
+          "baseline": 0,
+          "current": 0,
+          "missing": 0,
+          "changed": 0
+        },
+        "ticket_attachments": {
+          "baseline": 0,
+          "current": 0,
+          "missing": 0,
+          "changed": 0
+        }
+      },
+      "scope": "workspace editor; not production"
+    },
+    {
+      "developmentBusinessHash": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+      "versionMatches": true
+    }
+  ],
+  "finalDevelopmentCheck": {
+    "businessHash": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+    "runningSourceMatches": true,
+    "businessDataPreserved": true
+  },
+  "screenshots": [
+    "all-tickets-light-1440.png",
+    "all-tickets-light-390.png",
+    "all-tickets-dark-1440.png",
+    "all-tickets-dark-390.png",
+    "red-filter-light-1440.png"
+  ],
+  "productionChanged": false,
+  "published": false,
+  "deployed": false
+}

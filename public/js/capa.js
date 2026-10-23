@@ -78,6 +78,8 @@
     label.append(select); banner.append(label); screen.testControls.append(banner);
   }
   function state(screen, kind, title, message, retry = true) {
+    if (screen.view === 'capa-dashboard') window.LENOGDashboard?.setState(screen.panel,
+      kind === 'loading' ? 'Loading data' : kind === 'not-connected' ? 'Not connected' : kind === 'unauthorized' ? 'Sign in required' : 'Data unavailable');
     screen.body.replaceChildren();
     screen.body.dataset.state = kind;
     screen.body.setAttribute('aria-busy', String(kind === 'loading'));
@@ -190,6 +192,9 @@
   }
   function dashboard(screen, result) {
     screen.body.replaceChildren();
+    window.LENOGDashboard?.setState(screen.panel, screen.simulation ? 'TEST DATA' : 'Live data');
+    window.LENOGDashboard?.pdfAvailability(screen.panel, screen.native && screen.config?.version === 2,
+      'PDF unavailable: dashboard summaries require native CAPA V2 records; simulated or legacy sources are not exported.');
     const empty = Object.values(result.counts).every(value => value === 0);
     screen.body.dataset.state = empty ? 'empty' : 'ready';
     const card = node('section', undefined, 'card');
@@ -206,11 +211,13 @@
       }
       if (result.dataSets) card.append(node('p', `Real CAPA records: ${result.dataSets.real} · TEST DATA: ${result.dataSets.test}`));
       card.append(kpis, node('p', 'Live CAPA records from LENOG Management System, scoped to your access.', 'muted'));
+      window.LENOGDashboard?.kpis(card);
       screen.body.append(card); return;
     }
     card.append(kpis, node('p', screen.simulation ? 'Counts come from isolated in-memory TEST DATA only. Live OPS remains disconnected.'
       : 'Counts reflect the CAPA records available to your account.', 'muted'),
       node('p', 'Approval progress, linked attachments, discussions, and audit history are not available through this connection.', 'muted'));
+    window.LENOGDashboard?.kpis(card);
     screen.body.append(card);
   }
   function actions(value) {
@@ -411,6 +418,7 @@
     const heading = node('section', undefined, 'card list-header');
     heading.append(node('h1', ({'capa-dashboard':'CAPA Dashboard','capa-register':'CAPA Register','capa-submit':'Submit CAPA','capa-actions':'Action Tracking'})[view]), button('Refresh CAPA', () => load(screen)));
     panel.append(heading, screen.testControls);
+    if (view === 'capa-dashboard') window.LENOGDashboard?.header(panel, 'capa');
     if (view === 'capa-register' || view === 'capa-actions') {
       screen.filters = filters(screen);
       // V2-only controls are created after configuration loads. Restore only

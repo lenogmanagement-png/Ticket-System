@@ -68,6 +68,7 @@ test('browser: all filter combinations and pages stay descending; new arrivals l
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${app.origin}/?view=tickets`);
     await page.locator('.ticket').first().waitFor();
+    await page.locator('#ticket-sort').selectOption('number_desc');
     const ids = () => page.locator('#tickets > .ticket').evaluateAll(nodes => nodes.map(node => Number(node.dataset.ticketId)));
     for (const filters of combinations()) {
       await page.evaluate(async filters => {
@@ -80,8 +81,8 @@ test('browser: all filter combinations and pages stay descending; new arrivals l
       }, filters);
       const expected = app.expected(filters);
       const actual = await ids();
-      assert.deepEqual(actual, filters.status ? expected.slice(0, 50) : expected, JSON.stringify(filters));
-      if (filters.status) {
+      assert.deepEqual(actual, expected.slice(0, 50), JSON.stringify(filters));
+      if (expected.length > 50) {
         const allPages = [...actual];
         for (let offset = 50; offset < expected.length; offset += 50) {
           await page.locator('#ticket-pages button').last().click();
@@ -93,19 +94,22 @@ test('browser: all filter combinations and pages stay descending; new arrivals l
     }
     app.assertPreserved();
     await page.evaluate(async () => {
+      ticketPage = 1;
       document.querySelector('#status-filter').value = '';
       document.querySelector('#category-filter').value = '';
       document.querySelector('#ticket-search').value = '';
       document.querySelector('#include-removed').checked = false;
       await loadTickets();
     });
+    await page.evaluate(async()=>{ticketPage=2;await loadTickets();});
     const numbers = await ids();
     assert.ok(numbers.indexOf(100) < numbers.indexOf(99), '#100 precedes #99');
-    const card = page.locator('[data-ticket-id="100"]');
+    await page.evaluate(async()=>{ticketPage=1;await loadTickets();});
+    const card = page.locator('[data-ticket-id="150"]');
     await card.getByRole('button', { name: 'Comments (0)', exact: true }).click();
     await card.locator('.comment-form textarea').fill('Keep this unsaved comment');
     await card.locator('.comment-form textarea').focus();
-    await page.evaluate(() => window.originalOrderingCard = document.querySelector('[data-ticket-id="100"]'));
+    await page.evaluate(() => window.originalOrderingCard = document.querySelector('[data-ticket-id="150"]'));
     const result = await fetch(`${app.origin}/api/tickets`, { method: 'POST', headers: { Cookie: app.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Newest request', description: 'New arrival', department: 'HR', category: 'System Failure', priority: 'Medium' }) });
     assert.equal(result.status, 201);
     const newest = (await result.json()).ticket;
@@ -114,7 +118,7 @@ test('browser: all filter combinations and pages stay descending; new arrivals l
     assert.equal(refreshed[0], newest.id);
     assert.deepEqual(refreshed, [...refreshed].sort((a, b) => b - a));
     assert.equal(await card.locator('.comment-form textarea').inputValue(), 'Keep this unsaved comment');
-    assert.equal(await page.evaluate(() => document.querySelector('[data-ticket-id="100"]') === window.originalOrderingCard), true);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-ticket-id="150"]') === window.originalOrderingCard), true);
     assert.equal(await card.locator('.comment-form textarea').evaluate(node => document.activeElement === node), true);
     // A comment on an older ticket changes its updated_at without moving it up.
     const comment = await fetch(`${app.origin}/api/tickets/1/comments`, { method: 'POST', headers: { Cookie: app.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'Activity on an older ticket' }) });

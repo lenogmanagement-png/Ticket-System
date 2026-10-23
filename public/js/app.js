@@ -288,18 +288,24 @@ function showView(view) {
 
   window.CapaViews.unmount();
   currentView = view;
+  window.TicketResolutionUI?.setActive(view);
+  window.TicketUrgent?.prepareList(view);
   const target = new URL(location.href);
   target.searchParams.set('view', view);
   history.replaceState(null, '', target.pathname + target.search);
   TicketingShell.setActive(view);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
   $('#information-view').classList.add('hidden');
+  $('#information-view').classList.toggle('dashboard-page', view === 'capa-dashboard' || view === 'uauc-dashboard');
   if (VIEW_PANELS[view]) $(VIEW_PANELS[view]).classList.remove('hidden');
   else {
     if (window.CapaViews.supports(view)) {
       const user = currentUser;
       window.CapaViews.mount($('#information-view'), { view, api, userId: user.id, navigate: showView, isCurrent: () => currentUser === user && currentView === view });
-    } else TicketingShell.renderInformation(view, showView);
+    } else {
+      TicketingShell.renderInformation(view, showView);
+      if (view === 'uauc-dashboard') window.LENOGDashboard?.placeholder($('#information-view'));
+    }
     $('#information-view').classList.remove('hidden');
   }
 
@@ -387,6 +393,12 @@ function ticketQuery(paged = true) {
   if (status) params.set('status', status);
   if (category) params.set('category', category);
   if (q) params.set('q', q);
+  if (currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) {
+    params.set('monitor', '1');
+    params.set('sort', $('#ticket-sort').value);
+    if ($('#resolution-filter').value) params.set('resolution', $('#resolution-filter').value);
+  }
+  window.TicketUrgent?.applyListQuery(params);
   if (paged) params.set('page', ticketPage);
   const qs = params.toString();
   return qs ? `?${qs}` : '';
@@ -397,7 +409,8 @@ async function loadTickets(background = false) {
   const sequence = ++ticketLoadSequence;
   const user = currentUser;
   const params = new URLSearchParams(ticketQuery());
-  const allStatuses = !params.has('status');
+  const monitoring = params.get('monitor') === '1';
+  const allStatuses = !params.has('status') && !monitoring;
   // The all-status queue includes historical records beyond the API's default
   // first page. Keep the API bounded and collect every matching page instead.
   if (allStatuses) {
@@ -408,8 +421,9 @@ async function loadTickets(background = false) {
   const view = currentView;
   $('#export-tickets').href = `/api/tickets/export.csv${ticketQuery(false)}`;
   const container = $('#tickets');
+  container.setAttribute?.('aria-busy', 'true');
   try {
-    const { tickets, pagination } = await api(`/tickets${q}`);
+    const { tickets, pagination, monitoring: metadata } = await api(`/tickets${q}`);
     if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
     if (allStatuses) {
       for (let page = 2; page <= pagination.pages; page++) {
@@ -421,22 +435,37 @@ async function loadTickets(background = false) {
       // Present the complete queue using the existing count/pagination UI.
       Object.assign(pagination, { page: 1, pages: 1, limit: pagination.total });
     }
+    if (metadata) window.TicketResolutionUI?.options(metadata.categories);
+    window.TicketResolutionUI?.clearError();
+    let outside = [];
     if (background) {
       const returnedIds = new Set(tickets.map(ticket => String(ticket.id)));
       // An open/read ticket can leave the filter or page after a status update.
       // Revalidate it individually through the same permission-checked API.
-      const retained = [...container.querySelectorAll('.ticket')].filter(node => {
+      const retained = [...container.querySelectorAll('.ticket'), ...(monitoring ? $('#ticket-pinned-records').querySelectorAll('.ticket') : [])].filter(node => {
         if (returnedIds.has(node.dataset.ticketId)) return false;
         const rect = node.getBoundingClientRect();
         return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)')
-          || (rect.bottom > 0 && rect.top < innerHeight);
+          || (!monitoring && rect.bottom > 0 && rect.top < innerHeight);
       });
       const updates = await Promise.allSettled(retained.map(node => api(`/tickets/${node.dataset.ticketId}`)));
       if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
-      for (const update of updates) if (update.status === 'fulfilled') tickets.push(update.value.ticket);
+      for (const [index, update] of updates.entries()) {
+        if (update.status === 'fulfilled') {
+          if (monitoring) outside.push(update.value.ticket); else tickets.push(update.value.ticket);
+        } else if (monitoring && ![401, 403, 404].includes(update.reason?.status)) {
+          // Keep already-visible drafts during a transient outage; denied records are removed.
+          outside.push(JSON.parse(retained[index].ticketSnapshot));
+          window.TicketResolutionUI?.error('Open ticket context could not be refreshed. Its last loaded data and unsaved work are retained.');
+        }
+      }
     }
     ticketPage = pagination.page;
     renderPagination('#ticket-pages', pagination, (page) => { ticketPage = page; loadTickets(); });
+    if (monitoring && background) {
+      window.TicketContinuity.stable(() => window.TicketResolutionUI.reconcile(container, tickets, outside));
+      return;
+    }
     if (background) {
       window.TicketContinuity.stable(() => {
       const incoming = new Map(tickets.map(ticket => [String(ticket.id), ticket]));
@@ -465,6 +494,7 @@ async function loadTickets(background = false) {
       });
       return;
     }
+    window.TicketResolutionUI?.clearPinned();
     container.innerHTML = '';
     if (!tickets.length) {
       container.appendChild(el('<p class="empty">No tickets match.</p>'));
@@ -473,9 +503,15 @@ async function loadTickets(background = false) {
     tickets.forEach((t) => container.appendChild(renderTicket(t)));
   } catch (err) {
     if (sequence !== ticketLoadSequence || currentUser !== user || currentView !== view) return;
+    if (monitoring && err.status !== 401) {
+      window.TicketResolutionUI?.error(err.message);
+      if (!background) $('#ticket-pages').replaceChildren();
+    }
     if (background || err.status === 401 || window.TicketContinuity?.paused) return;
     container.innerHTML = '';
     container.appendChild(el(`<p class="error">${esc(err.message)}</p>`));
+  } finally {
+    if (sequence === ticketLoadSequence) container.setAttribute?.('aria-busy', 'false');
   }
 }
 
@@ -490,9 +526,9 @@ const NOTE_PROMPTS = {
 function renderTicket(t) {
   const badgeClass = t.status.replace(/\s+/g, ''); // "In Progress" -> "InProgress"
   const assigned = t.assigned_to_name ? `Assigned: ${esc(t.assigned_to_name)}` : 'Unassigned';
-  const completion = t.completed_at
+  const completion = t.completed_at && (!(currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) || ['Done', 'Closed'].includes(t.status))
     ? `<div class="resolution">
-         <strong>✓ Completed</strong> ${esc(fmtDate(t.completed_at))}${
+         <strong>✓ Completed</strong> ${esc((currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? t.resolution_monitor?.resolved_at || 'Unverified historical completion date' : fmtDate(t.completed_at))}${
            t.completed_by_name ? ` by ${esc(t.completed_by_name)}` : ''
          }
          ${t.resolution_note ? `<div class="resolution-note">${esc(t.resolution_note)}</div>` : ''}
@@ -515,11 +551,12 @@ function renderTicket(t) {
       <p class="ticket-desc">${esc(t.description)}</p>
       ${t.attachment ? AttachmentUI.html(t.attachment) : ''}
       ${completion}
+      ${(currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? window.TicketResolutionUI?.html(t) || '' : ''}
       <div class="ticket-meta">
         <span>By ${esc(t.created_by_name)}</span>
         <span>${assigned}</span>
-        <span>Submitted ${esc(fmtDate(t.created_at))}</span>
-        <span>Updated ${esc(fmtDate(t.updated_at))}</span>
+        <span>Submitted ${esc((currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? t.resolution_monitor?.requested_at || 'Unavailable' : fmtDate(t.created_at))}</span>
+        <span>Updated ${esc((currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? t.resolution_monitor?.updated_at_malaysia || 'Unavailable' : fmtDate(t.updated_at))}</span>
       </div>
       <div class="ticket-actions"></div>
       <div class="note-box hidden">
@@ -926,6 +963,12 @@ function renderUser(u) {
 let dashData = null;
 
 $('#dash-refresh').addEventListener('click', loadDashboard);
+window.LENOGDashboard?.header($('#dashboard-view'), 'dashboard');
+$('#register-reset').addEventListener('click', () => {
+  clearTimeout(registerSearchTimer);
+  $('#log-search').value = '';
+  $('#log-filter [data-filter="all"]').click();
+});
 let registerSearchTimer;
 $('#log-search').addEventListener('input', () => {
   clearTimeout(registerSearchTimer);
@@ -944,11 +987,14 @@ async function loadDashboard() {
     registerPage = data.pagination.page;
   } catch (err) {
     if (sequence !== dashboardLoadSequence || currentUser !== user) return;
+    window.LENOGDashboard?.setState($('#dashboard-view'), 'Data unavailable');
+    window.TicketUrgent?.unavailable('Dashboard data could not be refreshed. Please retry.');
     if (err.status !== 401 && !window.TicketContinuity?.paused) $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
     return;
   }
   const d = dashData;
   window.TicketContinuity.stable(() => {
+  window.LENOGDashboard?.setState($('#dashboard-view'), 'Live data');
   $('#dash-scope').textContent =
     d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
 
@@ -971,10 +1017,11 @@ async function loadDashboard() {
     )
     .join('');
 
-  renderWeeklyChart(d.weekly);
-  renderHBars($('#status-bars'), d.byStatus.map((s) => [s.status, s.count]));
-  renderCategoryTable(d.byCategory);
-  renderWorkload(d.byAssignee);
+  window.LENOGDashboard?.kpis($('#dashboard-view'));
+  window.TicketMonthlyCompletions?.refresh();
+  window.TicketStatusChart?.update(d.byStatus);
+  window.TicketCategoryChart?.update(d.byCategory);
+  window.TicketUrgent?.refresh();
   renderCompletedLog();
   renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });
   renderJobRecord();
@@ -1058,46 +1105,6 @@ async function renderJobRecord() {
   });
 }
 
-// Column chart of completions per week (single series, so no legend).
-function renderWeeklyChart(weeks) {
-  const box = $('#weekly-chart');
-  const W = 560, H = 220, padL = 32, padR = 8, padT = 12, padB = 28;
-  const max = Math.max(4, ...weeks.map((w) => w.completed));
-  const step = Math.ceil(max / 4);
-  const top = step * 4;
-  const plotW = W - padL - padR, plotH = H - padT - padB;
-  const slot = plotW / weeks.length;
-  const barW = Math.min(28, slot - 6);
-  const y = (v) => padT + plotH - (v / top) * plotH;
-  const short = (iso) =>
-    new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jobs completed per week">`;
-  for (let i = 0; i <= 4; i++) {
-    const v = step * i;
-    svg += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
-    svg += `<text class="axis" x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-  }
-  weeks.forEach((w, i) => {
-    const cx = padL + slot * i + slot / 2;
-    const h = (w.completed / top) * plotH;
-    if (w.completed > 0) {
-      // Rounded top, square base anchored to the baseline.
-      const x = cx - barW / 2, yTop = padT + plotH - h, r = Math.min(4, h);
-      svg += `<path class="bar" d="M${x},${padT + plotH} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${padT + plotH} Z"/>`;
-    }
-    if ((weeks.length - 1 - i) % 2 === 0) { // label every other week, always the latest
-      svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(short(w.week_start))}</text>`;
-    }
-    // Hit target spans the whole column, taller than the mark.
-    svg += `<rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${plotH}"
-              data-tip="Week of ${esc(short(w.week_start))}: ${w.completed} completed"/>`;
-  });
-  svg += `<line class="baseline" x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}"/></svg>`;
-  box.innerHTML = svg;
-  attachTooltips(box);
-}
-
 // Horizontal bars with the label and value as text (identity never by color).
 function renderHBars(box, rows) {
   const max = Math.max(1, ...rows.map(([, n]) => n));
@@ -1113,27 +1120,8 @@ function renderHBars(box, rows) {
   attachTooltips(box);
 }
 
-function renderCategoryTable(rows) {
-  if (!rows.length) {
-    $('#category-table').innerHTML = '<p class="empty">No tickets yet.</p>';
-    return;
-  }
-  $('#category-table').innerHTML = `<table class="data">
-    <thead><tr><th>Category</th><th class="num">Total</th><th class="num">Completed</th><th>Completion</th></tr></thead>
-    <tbody>${rows
-      .map((r) => {
-        const pct = r.total ? Math.round((r.completed / r.total) * 100) : 0;
-        return `<tr>
-          <td>${esc(r.category)}</td>
-          <td class="num">${r.total}</td>
-          <td class="num">${r.completed}</td>
-          <td><span class="meter"><span style="width:${pct}%"></span></span> <span class="muted">${pct}%</span></td>
-        </tr>`;
-      })
-      .join('')}</tbody></table>`;
-}
-
 function renderWorkload(rows) {
+  if (!$('#workload-table')) return;
   if (!rows.length) {
     $('#workload-table').innerHTML = '<p class="empty">No management or admin staff yet.</p>';
     return;

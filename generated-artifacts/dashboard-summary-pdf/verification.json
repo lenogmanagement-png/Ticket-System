@@ -1,0 +1,59 @@
+{
+  "pdfTests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "postgresAndPdfTests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "regressions": {
+    "passed": 30,
+    "failed": 5,
+    "allFailuresPreviouslyVerifiedBaseline": true
+  },
+  "pdfPrintBounds": {
+    "Ticketing-Safe-Fixture.pdf": {
+      "pages": 7,
+      "printBounds": "PASS"
+    },
+    "Ticketing-Filtered-Fixture.pdf": {
+      "pages": 3,
+      "printBounds": "PASS"
+    },
+    "Long-Row-Fixture.pdf": {
+      "pages": 11,
+      "printBounds": "PASS"
+    },
+    "Ticketing-Empty-Register.pdf": {
+      "pages": 3,
+      "printBounds": "PASS"
+    },
+    "CAPA-Safe-Fixture.pdf": {
+      "pages": 4,
+      "printBounds": "PASS"
+    },
+    "CAPA-No-Access-Records.pdf": {
+      "pages": 4,
+      "printBounds": "PASS"
+    },
+    "CAPA-Assigned-Scope.pdf": {
+      "pages": 4,
+      "printBounds": "PASS"
+    },
+    "Browser-Ticketing-Filtered.pdf": {
+      "pages": 3,
+      "printBounds": "PASS"
+    }
+  },
+  "phase1ShellUnchanged": true,
+  "dashboardCalculationsSharedWithoutDefinitionChanges": true,
+  "ticketCsvCodeUnchanged": true,
+  "individualCapaPdfAndExistingWorkflowCodeUnchanged": true,
+  "existingDatabaseSchemaOrRecordsChanged": false,
+  "productionAccessed": false,
+  "packagesChanged": false,
+  "reportTimezone": "UTC calculations and stored timestamps; UTC and Asia/Kuching generation timestamps",
+  "uauc": "No local source; export disabled; no integration created",
+  "historicalArtifactsRestored": 20
+}

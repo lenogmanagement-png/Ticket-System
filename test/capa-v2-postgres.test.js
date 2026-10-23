@@ -95,6 +95,26 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     assert.match(parsed.stdout,/Preventive Action/);
     assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`)).status,401);
   }
+  // All Tickets monitoring executes against the same isolated PostgreSQL schema.
+  const monitoring=await fetch(`${a.origin}/api/tickets?monitor=1&sort=urgency`,{headers:{Cookie:cookies.admin}});
+  assert.equal(monitoring.status,200);
+  const monitored=await monitoring.json();assert.equal(monitored.pagination.total,1);assert.equal(monitored.tickets[0].id,42);
+  assert.equal(monitored.tickets[0].resolution_monitor.indicator,'unavailable');
+  const monitoredCsv=await fetch(`${a.origin}/api/tickets/export.csv?monitor=1&sort=number_asc`,{headers:{Cookie:cookies.admin}});
+  assert.equal(monitoredCsv.status,200);assert.match(await monitoredCsv.text(),/Resolution duration \(exact\)/);
+  const urgentResponse=await fetch(`${a.origin}/api/dashboard/urgent-tickets`,{headers:{Cookie:cookies.admin}});
+  assert.equal(urgentResponse.status,200);assert.equal((await urgentResponse.json()).total,0,'resolved preserved ticket is not urgent');
+  // Dashboard summaries use the same isolated PostgreSQL connection and scopes.
+  for (const actor of ['owner','admin']) for (const module of ['dashboard','capa/dashboard']) {
+    const response=await fetch(`${a.origin}/api/${module}/summary.pdf`,{headers:{Cookie:cookies[actor]}});
+    assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^application\/pdf/);
+    const path=join(root,'dashboard-summary.pdf');writeFileSync(path,Buffer.from(await response.arrayBuffer()));
+    const parsed=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
+    assert.equal(parsed.status,0,parsed.stderr);assert.match(parsed.stdout,/Dashboard Summary/);
+    assert.match(parsed.stdout,/Asia\/Kuching/);assert.match(parsed.stdout,/Page 1 of/);
+    assert.doesNotMatch(parsed.stdout,/https:\/\/evidence.example\/verified/);
+    assert.equal((await fetch(`${a.origin}/api/${module}/summary.pdf`)).status,401);
+  }
   assert.deepEqual(await capaSnapshot(),capaBefore,'PDF exports leave all CAPA tables unchanged');
   assert.deepEqual(await snapshot(),before,'PDF exports preserve populated Ticketing records, comments, evidence, users and identities');
   r=(await request(a,`/reports/${r.id}`)).body.data;

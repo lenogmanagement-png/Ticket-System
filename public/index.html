@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LENOG Management System</title>
+  <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
   <link rel="stylesheet" href="/css/styles.css?v=20261022-capa-reference" />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261023-phase2" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
   <div id="auth-view" class="auth-wrap hidden">
     <div class="card auth-card">
-      <h1>LENOG Management System</h1>
+      <h1>Lenog AMPS</h1>
 
-      <p class="muted portal-hint">Access LENOG Management System with your LENOG Portal account. No separate registration or password is needed.</p>
+      <p class="muted portal-hint">Access Lenog AMPS with your LENOG Portal account. No separate registration or password is needed.</p>
       <a id="lenog-login" class="btn primary" href="/api/auth/lenog/login">Continue with LENOG Portal</a>
       <details id="staff-login" class="staff-login">
         <summary>Existing staff recovery login</summary>
@@ -104,9 +105,9 @@
           <h2 id="list-title">Tickets</h2>
           <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
         </div>
-        <div class="filters">
-          <input type="search" id="ticket-search" placeholder="Search title, description, department…" />
-          <select id="status-filter">
+        <div class="filters ticket-filter-toolbar">
+          <input aria-label="Search tickets" type="search" id="ticket-search" placeholder="Search title, description, department…" />
+          <select id="status-filter" aria-label="Ticket status">
             <option value="">All statuses</option>
             <option value="New">New</option>
             <option value="Acknowledged">Acknowledged</option>
@@ -114,13 +115,22 @@
             <option value="Done">Done</option>
             <option value="Closed">Closed</option>
           </select>
-          <select id="category-filter" class="category-options" data-all="All categories">
+          <select id="category-filter" class="category-options" data-all="All categories" aria-label="Issue category">
             <option value="">All categories</option>
           </select>
           <label id="retained-records-control" class="hidden"><input type="checkbox" id="include-removed" /> Include removed tickets</label>
         </div>
+        <div id="resolution-controls" class="resolution-filter-toolbar hidden">
+          <label>Resolution Indicator<select id="resolution-filter"><option value="">All Indicators</option><option value="red">Red — Overdue / Resolved Late</option><option value="yellow">Yellow — Near Due</option><option value="green">Green — On Track / Resolved on Time</option></select></label>
+          <label>Sort Tickets By<select id="ticket-sort"><option value="urgency">Red First — Most Urgent</option><option value="number_asc">Ticket Number — Oldest First</option><option value="number_desc">Ticket Number — Newest First</option><option value="requested_asc">Requested Date — Oldest First</option><option value="requested_desc">Requested Date — Newest First</option></select></label>
+          <button id="ticket-filter-reset" class="btn small ghost" type="button">Reset Filters</button>
+        </div>
+        <p id="ticket-monitoring-help" class="muted resolution-policy-note hidden">High: 5 days · Medium: 10 days · Low: 30 days. One day = 24 hours. Yellow starts at 80%; red starts strictly after the deadline. Dates use Malaysia time. System category filtering awaits an authorized ticket-to-system mapping.</p>
+        <div id="ticket-list-error" class="hidden" role="alert"><p id="ticket-list-error-text" class="error"></p><button id="ticket-list-retry" class="btn small ghost" type="button">Retry</button></div>
         <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts. Tickets are retained after completion and closure.</p>
+        <div id="urgent-list-context" class="urgent-list-context" hidden></div>
         <div id="tickets"></div>
+        <section id="ticket-pinned-records" class="ticket-pinned-records" hidden></section>
         <div id="ticket-pages" class="pagination" aria-label="Ticket pages"></div>
       </section>
     </main>
@@ -145,7 +155,7 @@
     </main>
 
     <!-- ----- Dashboard view ----- -->
-    <main id="dashboard-view" class="container wide hidden">
+    <main id="dashboard-view" class="container wide dashboard-page hidden">
       <div class="dash-header">
         <div>
           <h1 class="dash-title">Ticket Dashboard</h1>
@@ -159,22 +169,54 @@
       <section id="kpis" class="kpis"></section>
 
       <div class="dash-grid">
-        <section class="card">
-          <h2>Jobs completed per week</h2>
-          <p class="muted chart-sub">Last 12 weeks · by completion date</p>
-          <div id="weekly-chart" class="chart"></div>
+        <section id="completion-analytics" class="card weekly-analytics" aria-labelledby="weekly-title">
+          <div class="weekly-card-header">
+            <h2 id="weekly-title">Tickets Completed Per Week</h2>
+            <button id="weekly-view-toggle" class="status-view-toggle" type="button" aria-controls="weekly-chart weekly-table" aria-label="Show weekly completions as a table" disabled></button>
+          </div>
+          <p class="muted weekly-subtitle">Monthly ticket completion performance.</p>
+          <div class="weekly-filters">
+            <label for="completion-month">Month<select id="completion-month"></select></label>
+            <label for="completion-year">Year<select id="completion-year"></select></label>
+          </div>
+          <div id="weekly-summary" class="weekly-summary" hidden>
+            <div class="weekly-metric"><span class="weekly-metric-label">Total Completed</span><strong id="weekly-total">—</strong><small id="weekly-total-period"></small></div>
+            <div class="weekly-metric" title="When weeks tie, the earliest week is shown."><span class="weekly-metric-label">Highest Completion</span><strong id="weekly-highest">—</strong><small id="weekly-highest-count"></small></div>
+          </div>
+          <p id="weekly-notice" class="muted weekly-notice" role="status"></p>
+          <button id="weekly-retry" class="btn small ghost" type="button" hidden>Retry</button>
+          <div id="weekly-chart" class="chart" hidden></div>
+          <div id="weekly-table" hidden></div>
+          <p class="muted weekly-timezone">Malaysia time (Asia/Kuching) · Ties: earliest week.</p>
+          <p id="weekly-data-note" class="muted weekly-data-note" hidden></p>
         </section>
-        <section class="card">
-          <h2>Tickets by status</h2>
-          <div id="status-bars" class="hbars"></div>
+        <section id="ticket-status-card" class="card ticket-distribution">
+          <div class="status-card-header">
+            <h2 id="ticket-status-title">Tickets by status</h2>
+            <button id="ticket-status-toggle" class="status-view-toggle" type="button" aria-controls="ticket-status-chart ticket-status-table" aria-label="Show tickets by status as a table" disabled></button>
+          </div>
+          <div id="status-bars">
+            <div id="ticket-status-chart"></div>
+            <div id="ticket-status-table" hidden></div>
+          </div>
+          <p class="muted status-scope-note">All tickets in your permitted dashboard scope.</p>
         </section>
-        <section class="card">
-          <h2>Tickets by category</h2>
-          <div id="category-table"></div>
+        <section id="ticket-category-card" class="card ticket-distribution">
+          <div class="status-card-header">
+            <h2 id="ticket-category-title">Tickets by category</h2>
+            <button id="ticket-category-toggle" class="status-view-toggle" type="button" aria-controls="ticket-category-chart ticket-category-table" aria-label="Show tickets by category as a table" disabled></button>
+          </div>
+          <div id="category-table">
+            <div id="ticket-category-chart"></div>
+            <div id="ticket-category-table" hidden></div>
+          </div>
+          <p class="muted status-scope-note">All tickets in your permitted dashboard scope.</p>
         </section>
-        <section id="workload-card" class="card">
-          <h2>Staff workload</h2>
-          <div id="workload-table"></div>
+        <section id="urgent-tickets-card" class="card" aria-labelledby="urgent-tickets-title">
+          <div class="urgent-card-header"><h2 id="urgent-tickets-title">Urgent tickets</h2><span id="urgent-tickets-count" class="urgent-count" aria-label="Total unresolved overdue tickets">—</span></div>
+          <div id="urgent-tickets-content" aria-live="polite"></div>
+          <button id="urgent-tickets-retry" class="btn small ghost" type="button" hidden>Retry</button>
+          <a id="urgent-tickets-all" class="btn small ghost" hidden>View All Urgent Tickets</a>
         </section>
       </div>
 
@@ -184,14 +226,17 @@
           <a id="export-completed" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export all tickets (CSV)</a>
         </div>
         <p class="muted chart-sub">Every request and inquiry submitted, open and completed. Updates automatically.</p>
-        <div class="filters">
+        <div class="filters" aria-label="Request register filters">
+          <span class="filter-caption">Register filters</span>
           <div id="log-filter" class="segmented" role="group" aria-label="Show">
             <button data-filter="all" class="active">All</button>
             <button data-filter="open">Open</button>
             <button data-filter="completed">Completed</button>
           </div>
           <input type="search" id="log-search" placeholder="Search requests…" />
+          <button id="register-reset" class="btn small ghost" type="button">↺ Reset</button>
         </div>
+        <p class="muted filter-note">Filters apply to the request register. Summary cards and charts retain your full permitted scope.</p>
         <div id="completed-log" class="table-wrap"></div>
         <div id="register-pages" class="pagination" aria-label="Register pages"></div>
       </section>
@@ -204,12 +249,16 @@
 
   <script src="/js/continuity.js?v=20261023-capa-session"></script>
   <script src="/js/capa-draft-protection.js?v=20261023-capa-session"></script>
-  <script src="/js/system-switcher.js?v=20261013-system-switcher"></script>
   <script src="/js/modules.js?v=20261017-management"></script>
   <script src="/js/shell.js?v=20261022-branding-home"></script>
   <script src="/js/attachments.js?v=20261013-system-switcher"></script>
+  <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
   <script src="/js/capa-native.js?v=20261023-capa-session"></script>
   <script src="/js/capa.js?v=20261023-capa-session"></script>
+  <script src="/js/ticket-status.js?v=20261023"></script>
+  <script src="/js/monthly-completions.js?v=20261023"></script>
+  <script src="/js/ticket-resolution.js?v=20261023"></script>
+  <script src="/js/urgent-tickets.js?v=20261024"></script>
   <script src="/js/app.js?v=20261017-capa-simulation"></script>
 </body>
 </html>

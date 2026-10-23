@@ -1,0 +1,142 @@
+{
+  "checkedAt": "2026-10-23T17:57:18.071Z",
+  "scope": "Read-only verification of accessible workspace records; isolated fixtures for end-to-end tests. Actual production is not connected or verified.",
+  "preservation": {
+    "comparisonCount": 18,
+    "missingRecords": 0,
+    "changedHistoricalRows": 0,
+    "accessibleHistoricalDataPreserved": true,
+    "productionVerified": false
+  },
+  "postTestPreservation": {
+    "legacy": {
+      "tickets": {
+        "baseline": 9,
+        "current": 9,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_events": {
+        "baseline": 29,
+        "current": 29,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_comments": {
+        "baseline": 0,
+        "current": 0,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_attachments": {
+        "baseline": 0,
+        "current": 0,
+        "missing": 0,
+        "changed": 0
+      }
+    },
+    "workspacePostgres": {
+      "tickets": {
+        "baseline": 9,
+        "current": 9,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_events": {
+        "baseline": 29,
+        "current": 29,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_comments": {
+        "baseline": 0,
+        "current": 0,
+        "missing": 0,
+        "changed": 0
+      },
+      "ticket_attachments": {
+        "baseline": 0,
+        "current": 0,
+        "missing": 0,
+        "changed": 0
+      }
+    },
+    "developmentBusinessHashUnchanged": true,
+    "integrity": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeyErrors": 0,
+    "sourceCodeUnchanged": true,
+    "sourceVersion": {
+      "release": "durable-ticket-retention-v1",
+      "sourceSha256": "8d91774e66e97f1ea0b86a53f59ee50e3386b32b8f52cda90e19ae3001dcb14b"
+    },
+    "productionVerified": false
+  },
+  "initialTestRun": {
+    "tests": 83,
+    "pass": 75,
+    "fail": 8,
+    "cancelled": 0,
+    "skipped": 0,
+    "exit_code": 1,
+    "elapsed_seconds": 76.7,
+    "test_files": 31,
+    "failures": [
+      "expired API sessions retain the working document without automatic navigation",
+      "legacy login remains available when SSO is not configured",
+      "Preview password sessions recover through staff login even when SSO is configured",
+      "late account and focused-job results cannot restore a previous account or hidden record",
+      "CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes",
+      "production startup passes publishing probes even when LENOG is unavailable",
+      "release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source",
+      "Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light"
+    ]
+  },
+  "packagingRecheck": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "consolidatedTestResults": {
+    "tests": 83,
+    "pass": 76,
+    "fail": 7,
+    "skipped": 0,
+    "cancelled": 0,
+    "failures": [
+      "expired API sessions retain the working document without automatic navigation",
+      "legacy login remains available when SSO is not configured",
+      "Preview password sessions recover through staff login even when SSO is configured",
+      "late account and focused-job results cannot restore a previous account or hidden record",
+      "CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes",
+      "production startup passes publishing probes even when LENOG is unavailable",
+      "Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light"
+    ]
+  },
+  "auditCopyCorrection": "The initial disposable copy excluded .env.development.example with actual secret files. The non-secret example was included for the packaging recheck; all three packaging tests passed. No application/test code changed.",
+  "remainingFailures": {
+    "previouslyKnown": 6,
+    "additionalPreExisting": 1,
+    "additionalReason": "Deployment readiness asserts an older command without LENOG_CAPA_V2_ENABLED=1. Both .replit and that test are unchanged from HEAD. Actual configured-command PostgreSQL/payload tests passed."
+  },
+  "keyPassedChecks": [
+    "Chromium end-to-end sign-in, submission, workflow, comments, permissions, retained removal",
+    "Preserved PostgreSQL history/API/retention/backups/outages/clean deployment",
+    "Filtered production payload starts on temporary PostgreSQL and preserves Ticketing auth/data",
+    "Ticket ordering/filtering/pagination, urgent monitoring, resolution deadlines",
+    "CAPA individual PDF, dashboard PDF and CSV",
+    "SQLite integrity and foreign keys; read-only PostgreSQL row comparisons"
+  ],
+  "productionVerified": false,
+  "republishSignOff": "Pending: verify the actual live database identity and reconcile against a verified production backup. The regression suite still contains seven pre-existing failures.",
+  "sourceCodeChanged": false,
+  "existingRecordsChanged": false,
+  "settingsChanged": false,
+  "published": false,
+  "deployed": false
+}

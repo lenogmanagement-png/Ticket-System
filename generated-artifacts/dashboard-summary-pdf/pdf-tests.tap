@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+ok 1 - dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+  ---
+  duration_ms: 1421.041631
+  ...
+# Subtest: summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+ok 2 - summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+  ---
+  duration_ms: 208.326447
+  ...
+# Subtest: summary snapshots reject changed records or revoked roles before sending a PDF
+ok 3 - summary snapshots reject changed records or revoked roles before sending a PDF
+  ---
+  duration_ms: 1.090042
+  ...
+# Subtest: dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+ok 4 - dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+  ---
+  duration_ms: 4278.746723
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6542.087343

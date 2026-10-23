@@ -1,3 +1,5 @@
+import { stableSummary, sendSummary, reportError } from '../reports/snapshot.js';
+import { capaSummary, renderCapaSummary } from '../reports/capaSummary.js';
 import { seedCapaV2TestData } from './testData.js';
 import { generateCapaPdf, displayCapaReference, OFFICIAL_REPORT_DOCUMENT } from './pdf.js';
 import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, validateReportFields, parseReportFields, parseDraftInputs } from './reportFields.js';
@@ -210,15 +212,35 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
-  router.get('/dashboard', async (req, res) => {
-    const access = scope(req.capaUser);
+  const dashboardData = async user => {
+    const access = scope(user);
     const groups = await db.prepare(`SELECT r.status, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} AND ${active} GROUP BY r.status`).all(...access.params);
     const byStatus = Object.fromEntries(CAPA_STATUSES.map(status => [status, groups.find(group => group.status === status)?.total || 0]));
     const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
     const sets = await db.prepare(`SELECT r.is_test_data, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} AND ${active} GROUP BY r.is_test_data`).all(...access.params);
     const dataSets = { real: sets.find(set => set.is_test_data === 0)?.total || 0, test: sets.find(set => set.is_test_data === 1)?.total || 0 };
-    res.json({ dataSets, ...envelope(undefined), counts: { total, open: total - byStatus.Closed - byStatus.Draft, closed: byStatus.Closed }, byStatus, consistency: 'native_database', source: 'LENOG Management System' });
-  });
+    return { dataSets, ...envelope(undefined), counts: { total, open: total - byStatus.Closed - byStatus.Draft, closed: byStatus.Closed }, byStatus, consistency: 'native_database', source: 'LENOG Management System' };
+  };
+  router.get('/dashboard', async (req, res) => res.json(await dashboardData(req.capaUser)));
+  router.get('/dashboard/summary.pdf', (req, res) => sendSummary(res, async () => {
+    if (Object.keys(req.query).length) throw reportError(400, 'CAPA dashboard summary has no filters.');
+    const access = scope(req.capaUser);
+    const read = async () => ({
+      records: await db.prepare(`SELECT r.id, r.capa_no, r.title, r.capa_type, r.status, r.date_issued, r.due_date,
+        r.version, r.is_test_data, ${officialFieldsAvailable ? 'details.fields_json' : 'NULL AS fields_json'}
+        FROM capa_v2_records r ${officialFieldsAvailable ? 'LEFT JOIN capa_v2_report_details details ON details.capa_id = r.id' : ''}
+        WHERE ${access.sql} AND ${active} ORDER BY r.id`).all(...access.params),
+      actions: await db.prepare(`SELECT a.id, a.capa_id, a.status, a.progress, a.due_date, u.name AS assigned_name,
+        ${proposedActionsAvailable ? 'a.proposal_state' : "'Assigned' AS proposal_state"},
+        ${officialFieldsAvailable ? 'COALESCE(types.action_type, r.capa_type)' : 'r.capa_type'} AS action_type
+        FROM capa_v2_actions a JOIN capa_v2_records r ON r.id = a.capa_id JOIN users u ON u.id = a.assigned_to
+        ${officialFieldsAvailable ? 'LEFT JOIN capa_v2_action_types types ON types.action_id = a.id' : ''}
+        WHERE ${access.sql} AND ${active}${proposedActionsAvailable ? " AND a.proposal_state <> 'Withdrawn'" : ''} ORDER BY a.id`).all(...access.params),
+    });
+    return stableSummary({ db, user: req.capaUser, read,
+      summarize: async ({ records, actions }) => capaSummary(records, actions, await dashboardData(req.capaUser), req.capaUser, officialFieldsAvailable),
+      render: renderCapaSummary });
+  }, 'LENOG-CAPA-Dashboard-Summary.pdf'));
   router.get('/reports', async (req, res) => {
     const allowed = new Set(['page', 'pageSize', 'q', 'status', 'capaType', 'issuedBy', 'issuedTo', 'dateIssuedFrom', 'dateIssuedTo', 'dataSet']);
     for (const [key, value] of Object.entries(req.query)) if (!allowed.has(key) || typeof value !== 'string') fail(400, 'Invalid CAPA query.');

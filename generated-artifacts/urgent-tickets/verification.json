@@ -1,0 +1,76 @@
+{
+  "scope": "Development only; isolated fixtures for functional tests and previews",
+  "summary": "Staff Workload visual card replaced with Urgent Tickets; existing workload data and PDF content retained.",
+  "businessLogic": "Uses monitorTickets from src/ticketResolution.js; no new resolution limits or deadline calculations. Only authorized active unresolved red/overdue records; resolved-late records excluded. Same urgency ordering and numeric ticket-ID tie break.",
+  "refresh": "Existing dashboard refresh/BroadcastChannel/activity cycle only; no additional timer.",
+  "navigation": "Existing full ticket cards, comments, history, attachments and actions. Staff View All uses All Tickets; ordinary users use their own My Requests. Shared unresolved filter preserves CSV matching behavior without changing CSV/PDF generators.",
+  "limitations": [
+    "System category has no authoritative mapping; shown as Unavailable. Existing issue category is labeled separately.",
+    "Unassessable outstanding records produce a limitation notice rather than claiming every ticket is within deadline."
+  ],
+  "modifiedFiles": [
+    "public/index.html",
+    "public/js/app.js",
+    "public/js/urgent-tickets.js",
+    "public/js/ticket-resolution.js",
+    "public/css/dashboard.css",
+    "src/routes/dashboard.js",
+    "src/routes/tickets.js",
+    "src/ticketResolution.js",
+    "src/reports/urgentTickets.js",
+    "test/urgent-tickets.test.js",
+    "test/capa-v2-postgres.test.js"
+  ],
+  "tests": {
+    "urgentPanel": {
+      "pass": 5,
+      "fail": 0
+    },
+    "existingFunctionality": {
+      "pass": 33,
+      "fail": 0
+    },
+    "baselineAudit": {
+      "pass": 11,
+      "fail": 6
+    },
+    "total": {
+      "pass": 49,
+      "fail": 6
+    },
+    "newRegressions": 0
+  },
+  "baselineFailures": [
+    "Three refreshSessionRole VM harness failures",
+    "One stale chart comment/source extraction VM failure",
+    "CAPA integration wording expectation",
+    "Collapsed-navigation theme test timeout"
+  ],
+  "preservation": {
+    "hash": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+    "integrity": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeyErrors": 0,
+    "runningSourceMatches": true,
+    "existingDevelopmentDataUnchanged": true
+  },
+  "previews": {
+    "scope": "Isolated safe fixtures only",
+    "totalUrgent": 6,
+    "displayed": 5,
+    "files": [
+      "panel-light-1440.png",
+      "panel-light-390.png",
+      "panel-dark-1440.png",
+      "panel-dark-390.png",
+      "dashboard-light-1440.png"
+    ],
+    "allFiveRowsFitDesktopMobileBothThemes": true
+  },
+  "productionChanged": false,
+  "published": false,
+  "deployed": false
+}

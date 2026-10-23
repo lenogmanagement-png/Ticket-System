@@ -1,0 +1,20 @@
+{
+  "tests": 83,
+  "pass": 75,
+  "fail": 8,
+  "cancelled": 0,
+  "skipped": 0,
+  "exit_code": 1,
+  "elapsed_seconds": 76.7,
+  "test_files": 31,
+  "failures": [
+    "expired API sessions retain the working document without automatic navigation",
+    "legacy login remains available when SSO is not configured",
+    "Preview password sessions recover through staff login even when SSO is configured",
+    "late account and focused-job results cannot restore a previous account or hidden record",
+    "CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes",
+    "production startup passes publishing probes even when LENOG is unavailable",
+    "release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source",
+    "Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light"
+  ]
+}

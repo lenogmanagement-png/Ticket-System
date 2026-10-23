@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware.js';
 import { parseTicketUpload } from '../ticketUpload.js';
 import { canTransition, availableActions, STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 import { createHash } from 'node:crypto';
+import { ticketResolution, monitorTickets, monitoringRequested } from '../ticketResolution.js';
 import { ACTIVE_TICKETS, lockActiveTicket } from '../ticketRetention.js';
 import { objectBody, ticketId, pagination, resultPagination, queryText, dateFilter } from '../requestValidation.js';
 
@@ -14,6 +15,9 @@ router.param('id', ticketId);
 // Join tickets with creator/assignee/completer names and attach the current user's allowed actions.
 const SELECT_TICKET = `
   SELECT t.*,
+         (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND
+           ((e.action = 'complete' AND e.to_status = 'Done') OR
+            (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at,
          c.name AS created_by_name,
          a.name AS assigned_to_name,
          d.name AS completed_by_name,
@@ -33,6 +37,7 @@ async function decorate(ticket, user) {
     ? { name: ticket.attachment_name, mime_type: ticket.attachment_mime_type, size: ticket.attachment_size } : null;
   return {
     ...ticket,
+    resolution_monitor: ticket.resolution_monitor || ticketResolution(ticket),
     actions: ticket.removed ? [] : availableActions(ticket, user),
     attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
     comment_count: ticket.comment_count || 0,
@@ -49,6 +54,9 @@ const logEvent = db.prepare(
 // Plain users see only their own; personnel/admin see all.
 // Filters: status, category, q (text search), from/to (YYYY-MM-DD, on created_at).
 function buildFilters(req) {
+  if (req.query.system_category) throw Object.assign(new Error('System category filtering is unavailable: no authorized ticket-to-system mapping exists.'), { status: 400 });
+  const focusedId = queryText(req.query.ticket_id, 'ticket_id', 20);
+  if (focusedId && (!/^[1-9]\d*$/.test(focusedId) || !Number.isSafeInteger(Number(focusedId)))) throw Object.assign(new Error('Invalid ticket ID.'), { status: 400 });
   const status = queryText(req.query.status, 'status', 30);
   const category = queryText(req.query.category, 'category');
   const q = queryText(req.query.q, 'q');
@@ -65,6 +73,7 @@ function buildFilters(req) {
     clauses.push('t.created_by = ?');
     params.push(req.user.id);
   }
+  if (focusedId) { clauses.push('t.id = ?'); params.push(Number(focusedId)); }
   if (status && STATUSES.includes(status)) {
     clauses.push('t.status = ?');
     params.push(status);
@@ -96,6 +105,17 @@ function buildFilters(req) {
 router.get('/', async (req, res) => {
   const { where, params } = buildFilters(req);
   const requested = pagination(req.query);
+  if (monitoringRequested(req.query)) {
+    const now = Date.now();
+    const matching = monitorTickets(await db.prepare(`${SELECT_TICKET} ${where}`).all(...params), req.query, now);
+    const pageInfo = resultPagination(requested, matching.length);
+    const scope = buildFilters({ user: req.user, query: { mine: req.query.mine, include_removed: req.query.include_removed } });
+    const categories = await db.prepare(`SELECT DISTINCT t.category FROM tickets t ${scope.where} ORDER BY t.category`).all(...scope.params);
+    const rows = matching.slice(pageInfo.offset, pageInfo.offset + pageInfo.limit);
+    return res.json({ tickets: await Promise.all(rows.map(t => decorate(t, req.user))),
+      pagination: { page: pageInfo.page, limit: pageInfo.limit, total: matching.length, pages: pageInfo.pages },
+      monitoring: { as_of: new Date(now).toISOString(), categories: categories.map(r => r.category).filter(Boolean), system_categories_available: false } });
+  }
   const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
   const { page, limit, offset, pages } = resultPagination(requested, total);
   const rows = await db
@@ -108,7 +128,9 @@ router.get('/', async (req, res) => {
 // Download the (filtered) ticket list as a spreadsheet-friendly CSV.
 router.get('/export.csv', async (req, res) => {
   const { where, params } = buildFilters(req);
-  const rows = await db.prepare(`${SELECT_TICKET} ${where} ORDER BY t.id`).all(...params);
+  let rows = await db.prepare(`${SELECT_TICKET} ${where} ORDER BY t.id`).all(...params);
+  const monitoring = monitoringRequested(req.query);
+  if (monitoring) rows = monitorTickets(rows, req.query);
 
   const columns = [
     ['ID', 'id'],
@@ -127,6 +149,16 @@ router.get('/export.csv', async (req, res) => {
     ['Resolution note', 'resolution_note'],
     ['Last updated (UTC)', 'updated_at'],
   ];
+  if (monitoring) {
+    columns.push(['Requested at (Asia/Kuching)', 'monitor_requested'], ['Verified resolved at (Asia/Kuching)', 'monitor_resolved'],
+      ['Resolution duration (days)', 'monitor_days'], ['Resolution duration (exact)', 'monitor_duration'],
+      ['Allowed resolution (days)', 'monitor_allowed'], ['Resolution indicator', 'monitor_indicator'],
+      ['Resolution deadline (Asia/Kuching)', 'monitor_deadline'], ['Resolution data limitation', 'monitor_limitation']);
+    rows = rows.map(row => ({ ...row, monitor_requested: row.resolution_monitor.requested_at, monitor_resolved: row.resolution_monitor.resolved_at,
+      monitor_days: row.resolution_monitor.elapsed_days, monitor_duration: row.resolution_monitor.duration,
+      monitor_allowed: row.resolution_monitor.allowed_days, monitor_indicator: `${row.resolution_monitor.indicator.toUpperCase()} — ${row.resolution_monitor.label}`,
+      monitor_deadline: row.resolution_monitor.deadline_at, monitor_limitation: row.resolution_monitor.limitation }));
+  }
   const cell = (v) => {
     if (v === null || v === undefined) return '';
     let s = String(v);

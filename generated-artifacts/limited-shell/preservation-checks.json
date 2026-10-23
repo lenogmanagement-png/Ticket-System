@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "shellElementIdsUnchanged": true,
+  "eventHandlersAndNavigationLogicUnchanged": true,
+  "officialLogoByteIdentical": true,
+  "applicationFilesChanged": [
+    "public/js/shell.js",
+    "public/css/styles.css"
+  ],
+  "applicationFilesAdded": [
+    "public/images/lenog-shell-logo.png"
+  ],
+  "productionAccessed": false,
+  "existingDatabasesAccessed": false,
+  "isolatedFixtureDatabasesOnly": true
+}

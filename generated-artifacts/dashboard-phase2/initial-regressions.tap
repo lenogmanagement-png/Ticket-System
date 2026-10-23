@@ -1,0 +1,290 @@
+TAP version 13
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 1 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 15746.115816
+  ...
+# Subtest: expired API sessions retain the working document without automatic navigation
+not ok 2 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 24.217203
+  location: '/home/runner/workspace/test/browser-sso.test.js:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:55:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:55:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+not ok 3 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 1.750291
+  location: '/home/runner/workspace/test/browser-sso.test.js:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:68:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:68:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+not ok 4 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.456092
+  location: '/home/runner/workspace/test/browser-sso.test.js:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Not authenticated/. Input:
+    
+    'ReferenceError: refreshSessionRole is not defined'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'refreshSessionRole is not defined'
+  name: 'ReferenceError'
+  stack: |-
+    Object.api (evalmachine.<anonymous>:28:22)
+    async waitForActual (node:assert:533:5)
+    async Function.rejects (node:assert:654:25)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:79:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/browser-sso.test.js:79:3)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 5 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.934427
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 6 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.600324
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 7 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.159973
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 8 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 9.300477
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 9 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.696191
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 10 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.946759
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 11 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 1.25497
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 12 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 26.701024
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 13 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.993929
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 14 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.044577
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 15 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 3.83141
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 16 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 4.160646
+  ...
+# Subtest: CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+not ok 17 - CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+  ---
+  duration_ms: 3884.166047
+  location: '/home/runner/workspace/test/capa-browser.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'CAPA AWAITING ACTIVATION'
+    - 'CAPA Integration Pending'
+            ^
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'CAPA Integration Pending'
+  actual: 'CAPA AWAITING ACTIVATION'
+  operator: 'strictEqual'
+  stack: |-
+    pendingMessage (file:///home/runner/workspace/test/capa-browser.test.js:29:14)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/capa-browser.test.js:36:7)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 18 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1906.620106
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 19 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 39905.753793
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 20 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 8007.379287
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 21 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 1788.617909
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 22 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 4749.299554
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 23 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 4011.591469
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 24 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 1822.678502
+  ...
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 25 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 3815.489705
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 26 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 1010.039344
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 27 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 5018.120392
+  ...
+# Subtest: Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+not ok 28 - Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+  ---
+  duration_ms: 2272.738534
+  location: '/home/runner/workspace/test/ticketing-layout.test.js:10:1'
+  failureType: 'testCodeFailure'
+  error: 'dashboard sidebar gap at 2560'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/workspace/test/ticketing-layout.test.js:79:18)
+    runNextTicks (node:internal/process/task_queues:60:5)
+    process.processImmediate (node:internal/timers:454:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+not ok 29 - Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+  ---
+  duration_ms: 46611.659782
+  location: '/home/runner/workspace/test/ticketing-theme.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#nav [data-view="dashboard"]')[22m
+    [2m    - locator resolved to <button type="button" class="nav-link" data-view="dashboard" title="Ticket Dashboard">…</button>[22m
+    [2m  - attempting click action[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m      - waiting 100ms[22m
+    [2m    58 × waiting for element to be visible, enabled and stable[22m
+    [2m       - element is not visible[22m
+    [2m     - retrying click action[22m
+    [2m       - waiting 500ms[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    navigate (/home/runner/workspace/test/ticketing-theme.test.js:57:54)
+    async TestContext.<anonymous> (/home/runner/workspace/test/ticketing-theme.test.js:68:9)
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 23
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70662.052608

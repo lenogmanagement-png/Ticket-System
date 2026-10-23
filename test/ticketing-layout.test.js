@@ -34,10 +34,12 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.goto(app.origin);
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
-    assert.equal(await page.locator('.brand-copy strong').textContent(), 'LENOG Management System');
+    assert.equal(await page.locator('.brand-copy strong').textContent(), 'Lenog AMPS');
     assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
     assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
     assert.equal(await page.locator('.module-header #home-btn').count(), 1);
+    assert.equal(await page.locator('#sidebar-collapse').count(), 0);
+    assert.equal(await page.locator('#system-switcher, .system-switcher').count(), 0);
     assert.equal(await page.locator('.sidebar-footer #home-btn').count(), 0);
     assert.equal(await page.locator('.logo-tile img').evaluate(img => img.complete && img.naturalWidth > 0), true);
     for (const width of [2560, 1920, 1440, 900, 768, 760, 390, 320]) {
@@ -76,14 +78,21 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${role}/${view} overflow at ${width}`);
         if (width > 760) {
           const sidebar = await page.locator('#module-sidebar').boundingBox();
-          assert.ok(Math.abs(bounds.x - (sidebar.x + sidebar.width) - 20) < 1, `${view} sidebar gap at ${width}`);
+          if (view === 'dashboard' || view === 'capa-dashboard' || view === 'uauc-dashboard') {
+            const leftGap = bounds.x - (sidebar.x + sidebar.width);
+            const rightGap = width - (bounds.x + bounds.width);
+            assert.ok(leftGap >= 19 && Math.abs(leftGap - rightGap) < 1, `${view} centered dashboard at ${width}`);
+          } else assert.ok(Math.abs(bounds.x - (sidebar.x + sidebar.width) - 20) < 1, `${view} sidebar gap at ${width}`);
         }
         if (width <= 760) assert.equal(await page.locator('#module-sidebar').evaluate(node => node.inert), true);
       }
     }
     await page.locator('#sidebar-toggle').click();
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.closest('.system-switcher') !== null), true);
+    assert.equal(await page.evaluate(() => {
+      const targets = [...document.querySelectorAll('#module-sidebar a, #module-sidebar button, #module-sidebar summary')].filter(node => node.getClientRects().length);
+      return document.activeElement === targets[targets.length - 1];
+    }), true);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.className), 'sidebar-brand');
     await page.keyboard.press('Escape');
@@ -91,19 +100,19 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'false');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('#sidebar-toggle').click();
-    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'false');
     await page.locator('#sidebar-toggle').click();
-    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+    await page.locator('#sidebar-toggle').click();
     assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 80);
     await page.reload();
     await page.locator('#app-view:not(.hidden)').waitFor();
-    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'false');
-    await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+    assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'false');
+    await page.locator('#sidebar-toggle').click();
     assert.equal(await page.locator('#module-sidebar').evaluate(node => node.getBoundingClientRect().width), 240);
     // A collapsed module icon opens its section and restores the full sidebar.
-    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+    await page.locator('#sidebar-toggle').click();
     await page.locator('[data-module="ticketing"] summary').click();
-    assert.equal(await page.locator('#sidebar-collapse').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'), 'true');
     assert.equal(await page.locator('[data-module="ticketing"]').evaluate(node => node.open), true);
     await page.locator('#nav [data-view="dashboard"]').click();
     // Confirmation page uses the same role-aware shell, deep links and print layout.
