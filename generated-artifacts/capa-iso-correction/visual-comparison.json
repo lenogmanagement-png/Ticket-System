@@ -1,0 +1,16 @@
+{
+  "referencePages": 1,
+  "pageSize": [
+    595.44,
+    841.68
+  ],
+  "dpi": 120,
+  "differingPixelFraction": 0.000445273,
+  "matchingPixelPercentage": 99.9554727,
+  "intentionalDifferences": [
+    "Removed sample NC closed assertion",
+    "Dynamic page counter, original position",
+    "Border endpoints at exact measured cell boundaries"
+  ],
+  "documentControlValues": "Blank in supplied master; preserved blank"
+}

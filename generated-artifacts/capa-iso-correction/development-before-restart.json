@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "total": 60,
+    "testRecords": 60
+  },
+  "tables": {
+    "capa_actions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_counter": "474629d941f996de9fd3f770b88d0985960f75f523cc01e24145cfc584305925",
+    "capa_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_records": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_v2_action_types": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_v2_actions": "743e4f6da79ecf7a61a4860525442c93221384af30a4bbda78705d3950a938fd",
+    "capa_v2_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_v2_counter": "474629d941f996de9fd3f770b88d0985960f75f523cc01e24145cfc584305925",
+    "capa_v2_events": "f893c22b0c7f053689d6044505ce8601fe89251866934ef7cdbdbb126f533e2e",
+    "capa_v2_issued_reports": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_v2_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "capa_v2_records": "5bb31ef097f1c3638614bd9e40b3745226c158d32f572ae7c124d6ce853db6ba",
+    "capa_v2_report_details": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sso_identities": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "submission_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "ticket_attachments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "ticket_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "ticket_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "tickets": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "users": "56043663a75a1f4999c454251f0f4f03d8e67fa21b632be98cddfea5148dc805"
+  },
+  "productionAccessed": false
+}

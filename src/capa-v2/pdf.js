@@ -1,195 +1,150 @@
-import PDFDocument from 'pdfkit';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { PDFDocument, PDFName, decodePDFRawStream, StandardFonts, rgb } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 
-export const OFFICIAL_REPORT_DOCUMENT = 'LENOG-OPN-DOC-10';
+export const OFFICIAL_REPORT_DOCUMENT = 'LENOG-ISO-OPN-F06-012 — supplied blank control fields';
 export const displayCapaReference = value => String(value ?? '').replace(/^(TEST-)?CAPA-(?:V2-)?(\d+)$/, (_match, test, digits) => `${test || ''}CAPA-${digits.replace(/^0+(?=\d)/, '').padStart(3, '0')}`);
-const recorded = value => value === null || value === undefined || String(value).trim() === '' ? 'Not recorded' : String(value);
-const parse = value => { try { return JSON.parse(value); } catch { return null; } };
+const recorded=value=>value===null||value===undefined||String(value).trim()===''?'Not recorded':String(value);
 export function reportDecisions(report) {
-  const events = report.history || [];
-  const decision = [...events].reverse().find(event => ['approve','reject'].includes(event.action));
-  const reset = [...events].reverse().find(event => ['reopen','submitReview'].includes(event.action));
-  const current = decision && (!reset || decision.id > reset.id) ? decision : null;
-  const approval = current?.action === 'approve' && ['Approved','Closed'].includes(report.status) ? current : null;
-  const closure = report.status === 'Closed' ? [...events].reverse().find(event => event.action === 'close') : null;
-  return { approval, closure, current,
-    status: current ? (current.action === 'approve' ? 'Approved' : 'Rejected / Returned for changes') : report.status === 'Pending Review' ? 'Pending review' : 'Not recorded' };
+  const events=report.history||[];
+  const decision=[...events].reverse().find(event=>['approve','reject'].includes(event.action));
+  const reset=[...events].reverse().find(event=>['reopen','submitReview'].includes(event.action));
+  const current=decision&&(!reset||decision.id>reset.id)?decision:null;
+  const approval=current?.action==='approve'&&['Approved','Closed'].includes(report.status)?current:null;
+  const closure=report.status==='Closed'?[...events].reverse().find(event=>event.action==='close'):null;
+  return{approval,closure,current,status:current?(current.action==='approve'?'Approved':'Rejected / Returned for changes'):report.status==='Pending Review'?'Pending review':'Not recorded'};
 }
+const MASTER=readFileSync(new URL('./template/iso-master.pdf',import.meta.url));
+// Coordinates are measured from the supplied ISO master, in PDF points.
+const W=595.44,H=841.68,L=66.36,R=516.34,TOP=93.12,BOTTOM=742.60,LH=10.38,SIZE=9;
+const ranges={source:[93.12,120.78],problemHeading:[120.78,141.66],description:[141.66,163.56],department:[163.56,186.38],detected:[186.38,197.48],names:[197.48,218.72],occurrence:[218.72,229.82],identified:[229.82,240.92],title:[240.92,252.02],eventType:[252.02,263.12],impact:[263.12,296.18],executiveHeading:[296.18,314.78],executive:[314.78,342.68],issueHeading:[342.68,365.48],issue:[365.48,400.88],root:[400.88,434.72],actionHeading:[434.72,452.78],correctiveHeader:[452.78,463.64],corrective:[463.64,489.02],correctiveSecond:[489.02,514.34],required:[514.34,525.20],preventiveHeader:[525.20,538.66],preventive:[538.66,551.08],preventiveSecond:[551.08,563.50],preventiveThird:[563.50,575.98],closure:[575.98,607.54],approval:[607.54,742.60]};
 
-// Maintained drawing template transcribed from the uploaded two-page
-// LENOG-OPN-DOC-10, Rev 0 report. No completed-example data or stamp is used.
-// Document-control values absent from that source are deliberately not invented.
-export async function generateCapaPdf(report) {
-  const ref = displayCapaReference(report.capa_no), f = report.reportFields || {};
-  const doc = new PDFDocument({size:'A4',margin:0,bufferPages:true,
-    info:{Title:`${ref} — Official CAPA Report`,Author:'LENOG',Subject:`${OFFICIAL_REPORT_DOCUMENT} Rev 0`} });
-  const chunks=[];
-  const finished=new Promise((resolve,reject)=>{
-    doc.on('data',chunk=>chunks.push(chunk));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);
+// Original vector row fragments retain the approved labels, fonts, columns,
+// borders and minimum heights. Only occupied cells grow; fonts never shrink.
+async function render(report,{blankProof=false}={}) {
+  const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
+  const master=await PDFDocument.load(MASTER),source=master.getPage(0);
+  const body=await pdf.embedFont(StandardFonts.TimesRoman),bold=await pdf.embedFont(StandardFonts.TimesRomanBold),counter=await pdf.embedFont(StandardFonts.Helvetica);
+  let unicode;
+  const fontFor=async value=>{try{body.encodeText(value);return body;}catch{unicode ||= await pdf.embedFont(readFileSync(new URL('./fonts/DejaVuSerif.ttf',import.meta.url)),{subset:true});return unicode;}};
+  const content=Buffer.from(decodePDFRawStream(source.node.lookup(PDFName.of('Contents'))).decode()).toString('latin1');
+  const definitions=[['header',0,87,0,W],...Object.entries(ranges).map(([key,[a,b]])=>[key,a,b,L,R])];
+  const fragmentPages=definitions.map(([key,a,b])=>{
+    const part=master.addPage([W,H]);part.node.set(PDFName.of('Resources'),source.node.get(PDFName.of('Resources'))||source.node.Resources());
+    // Remove invisible out-of-cell text as well as clipping visually. This
+    // preserves a clean searchable PDF and avoids duplicated hidden labels.
+    const filtered=content.replace(/BT[^]*?ET/g,block=>{
+      const match=block.match(/1 0 0 1 ([\d.]+) ([\d.]+) Tm/);
+      if(!match)return block;
+      if(+match[2]<H-b||+match[2]>H-a)return '';
+      if(!blankProof&&key==='required'&&+match[1]>370)return '';
+      if(!blankProof&&['corrective','correctiveSecond','preventive','preventiveSecond','preventiveThird'].includes(key)&&+match[1]<(key.startsWith('corrective')?98.58:94.56))return '';
+      return block;
+    });
+    part.node.set(PDFName.of('Contents'),master.context.register(master.context.flateStream(Buffer.from(filtered,'latin1'))));return part;
   });
-  doc.registerFont('Body',fileURLToPath(new URL('./fonts/DejaVuSerif.ttf',import.meta.url)));
-  doc.registerFont('Bold',fileURLToPath(new URL('./fonts/DejaVuSerif-Bold.ttf',import.meta.url)));
-  const left=72,width=462,bottom=800,bodyTop=107,lineHeight=10.7,fontSize=8.3;
-  let y=bodyTop;
-  const visible=value=>recorded(value).replace(/(?:TEST-)?CAPA-V2-\d+/g,displayCapaReference);
-  function text(value,x,top,w,{font='Body',size=fontSize,align='left'}={}) {
-    doc.font(font).fontSize(size).fillColor('black').text(value,x,top,{width:w,lineBreak:false,align});
+  // One batch shares the original embedded fonts/logo instead of copying them
+  // once per row, keeping completed reports compact.
+  const embedded=await pdf.embedPages(fragmentPages,definitions.map(([,a,b,left,right])=>({left,right,bottom:H-b,top:H-a})));
+  const header=embedded[0],fragments=Object.fromEntries(definitions.slice(1).map(([key],i)=>[key,embedded[i+1]]));
+  let page,y,repeat=null;
+  const visible=value=>blankProof?'':recorded(value).replace(/(?:TEST-)?CAPA-V2-\d+/g,displayCapaReference);
+  function newPage(){page=pdf.addPage([W,H]);page.drawPage(header,{x:0,y:H-87,width:W,height:87});y=TOP;}
+  function line(x1,x2,top){page.drawRectangle({x:x1,y:H-top-.24,width:x2-x1,height:.48,color:rgb(0,0,0)});}
+  function vertical(x,top,height){page.drawRectangle({x,y:H-top-height,width:.48,height,color:rgb(0,0,0)});}
+  function fragment(key,height=ranges[key][1]-ranges[key][0],columns=[]) {
+    const base=ranges[key][1]-ranges[key][0],start=y;
+    page.drawPage(fragments[key],{x:L,y:H-start-base,width:R-L,height:base});
+    if(height>base+.01){
+      page.drawRectangle({x:L+.48,y:H-start-base-.26,width:R-L-.96,height:.52,color:rgb(1,1,1)});
+      for(const x of [L,...columns,R-.48])vertical(x,start+base-.24,height-base+.24);
+      line(L,R,start+height);
+    }
+    y+=height;return start;
   }
-  function box(x,top,w,h,fill='white') {
-    doc.rect(x,top,w,h).fillAndStroke(fill,'black');
+  async function wrapped(value,width){
+    const text=visible(value),font=await fontFor(text),out=[];
+    if(!text)return{font,lines:[]};
+    for(const paragraph of text.replace(/\r\n?/g,'\n').split('\n')){
+      let current='';for(const word of paragraph.match(/\S+\s*|\s+/g)||[]){
+        if(current&&font.widthOfTextAtSize(current+word.trimEnd(),SIZE)>width){out.push(current.trimEnd());current='';}
+        for(const char of word){if(current&&font.widthOfTextAtSize(current+char,SIZE)>width){out.push(current.trimEnd());current='';}current+=char;}
+      }out.push(current.trimEnd());
+    }return{font,lines:out};
   }
-  function lines(value,w,font='Body') {
-    if(value===' ')return [''];
-    doc.font(font).fontSize(fontSize);
-    const result=[];
-    for(const paragraph of visible(value).replace(/\r\n?/g,'\n').split('\n')) {
-      let line='';
-      for(const token of paragraph.match(/\S+\s*|\s+/g)||[]) {
-        if(line&&doc.widthOfString(line+token.trimEnd())>w) {result.push(line.trimEnd());line='';}
-        for(const char of token) {
-          if(line&&doc.widthOfString(line+char)>w) {result.push(line.trimEnd());line='';}
-          line+=char;
+  async function heading(key){const h=ranges[key][1]-ranges[key][0];if(y+h+12>BOTTOM)newPage();fragment(key);}
+  async function row(key,cells=[],{columns=[],clear=[],onSplit=repeat}={}){
+    const base=ranges[key][1]-ranges[key][0];
+    const parts=await Promise.all(cells.map(async cell=>({...cell,...await wrapped(cell.value,cell.width)})));
+    const maxOffset=Math.max(8.7,...parts.map(p=>p.offset??8.7));
+    const count=Math.max(1,...parts.map(p=>p.lines.length));
+    const needed=Math.max(base,maxOffset+(count-1)*LH+2.1);
+    if(needed<=BOTTOM-TOP-45&&y+needed>BOTTOM){newPage();if(onSplit)await onSplit();}
+    let index=0;
+    while(index<count){
+      if(y+Math.max(base,maxOffset+2.1)>BOTTOM){newPage();if(onSplit)await onSplit();}
+      const take=Math.min(count-index,Math.max(1,Math.floor((BOTTOM-y-maxOffset-2.1)/LH)+1));
+      const height=Math.max(base,maxOffset+(take-1)*LH+2.1),top=fragment(key,height,columns);
+      for(const region of clear)page.drawRectangle({x:region.x,y:H-top-region.bottom,width:region.width,height:region.bottom-region.top,color:rgb(1,1,1)});
+      for(const cell of parts){
+        for(let j=0;j<take;j++){
+          const value=cell.lines[index+j]??(index&&j===0&&cell.repeat?cell.lines[0]:'');
+          if(value)page.drawText(value,{x:cell.x,y:H-top-(cell.offset??8.7)-j*LH,size:SIZE,font:cell.font,color:rgb(0,0,0)});
         }
       }
-      result.push(line.trimEnd());
-    }
-    return result;
-  }
-  function header() {
-    doc.lineWidth(.45);
-    box(left,7,93,87);box(left+93,7,297,43);box(left+390,7,72,43);
-    box(left+93,50,297,21);box(left+93,71,297,23);box(left+390,50,72,44);
-    doc.image(fileURLToPath(new URL('./template/lenog-logo.jpg',import.meta.url)),left+11,21,{width:72,height:58.68});
-    text('CORRECTIVE AND PREVENTIVE (CAPA) REPORT',left+97,24,289,{font:'Bold',size:9,align:'center'});
-    text('Rev 0',left+390,24,72,{size:9,align:'center'});
-    text('DOC NO:',left+124,56,72,{size:9});
-    text(ref,left+204,56,180,{size:8.5});
-    text('DEPARTMENT:',left+104,77,91,{size:9});
-    // The header value is bounded; the full department is always in Section 1.
-    const dept=lines(report.department,187).slice(0,1)[0];
-    text(dept,left+204,77,182);
-    text('Doc No:',left+390,58,72,{size:8,align:'center'});
-    text('LENOG-OPN-',left+390,68,72,{size:8,align:'center'});
-    text('DOC-10',left+390,78,72,{size:8,align:'center'});
-    y=bodyTop;
-    if(report.isTestData) {
-      box(left,y,width,16,'#eeeeee');text('TEST DATA — TEST REPORT',left+5,y+3,width-10,{font:'Bold'});y+=21;
+      index+=take;if(index<count){newPage();if(onSplit)await onSplit();}
     }
   }
-  function page() {doc.addPage();header();}
-  function ensure(height,repeat) {if(y+height>bottom){page();if(repeat)repeat();}}
-  function row(values,widths,{fonts=[],minHeight=17,fill='white',repeat,aligns=[]}={}) {
-    const wrapped=values.map((value,i)=>lines(value,widths[i]-10,fonts[i]||'Body'));
-    const count=Math.max(...wrapped.map(value=>value.length));
-    const full=Math.max(minHeight,count*lineHeight+7);
-    // Keep normal rows together; exceptionally long cells split without loss.
-    const availablePage=bottom-bodyTop-(report.isTestData?21:0)-(repeat?35:0);
-    if(full<=availablePage)ensure(full,repeat);
-    let start=0;
-    while(start<count) {
-      ensure(lineHeight+7,repeat);
-      const take=Math.min(count-start,Math.floor((bottom-y-7)/lineHeight));
-      let height=take*lineHeight+7;
-      if(start===0&&take===count)height=Math.max(height,minHeight);
-      let x=left;
-      for(let i=0;i<widths.length;i++) {
-        box(x,y,widths[i],height,fill);
-        for(let line=0;line<take;line++)text(wrapped[i][start+line]||'',x+5,y+3+line*lineHeight,widths[i]-10,{font:fonts[i]||'Body',align:aligns[i]||'left'});
-        x+=widths[i];
-      }
-      y+=height;start+=take;
-      if(start<count){page();if(repeat)repeat();}
-    }
-  }
-  function heading(label) {row([label],[width],{fonts:['Bold'],minHeight:19,fill:'#f2f2f2'});}
-  function narrative(label,value,minHeight=25) {
-    ensure(40);heading(label);
-    row([value],[width],{minHeight,repeat:()=>heading(`${label} (continued)`)});
-  }
-  function detail(label,value,minHeight=16) {
-    row([label,value],[145,width-145],{fonts:['Bold','Body'],minHeight,repeat:()=>heading(`${label} (continued)`)});
-  }
-  function actionTable(title,items) {
-    const widths=[28,227,71,71,65];
-    const head=()=>row(['No.',title,'By Whom','By Date','Status'],widths,{fonts:['Body','Body','Body','Body','Body'],aligns:['center','left','center','center','center'],minHeight:16});
-    const continued=()=>{heading('4. Action Summary (continued)');head();};
-    ensure(55);head();
-    for(let i=0;i<Math.max(5,items.length);i++) {
+  const cell=(value,x=72,width=438,offset=8.64)=>({value,x,width,offset});
+  newPage();line(L,R,TOP);
+  const f=report.reportFields||{},actions=report.nativeActions||[],review=reportDecisions(report);
+  await row('source',[cell(f.sourceOfProblem,168.44,117,17.10),cell(displayCapaReference(report.capa_no),337.64,43,17.1),cell(report.date_issued,417.64,93,17.1)],{columns:[162.8,291.14,332,386.08,412]});
+  await heading('problemHeading');repeat=()=>heading('problemHeading');
+  await row('description',[cell(report.description)]);
+  await row('department',[cell(report.department,156,354)]);
+  await row('detected',[cell(f.errorDetectedBy,150,360)]);
+  await row('names',[cell(f.namesInvolved,108.02,402,19.02)]);
+  await row('occurrence',[cell(f.occurrenceDate,154,356)]);
+  await row('identified',[cell([f.identifiedBy,f.identificationDate].filter(Boolean).join(' / '),165,345)]);
+  await row('title',[cell(report.title,122,388)]);
+  await row('eventType',[cell(f.eventType,123,387)]);
+  await row('impact',[cell(f.impact,72,438,19.02)]);
+  await heading('executiveHeading');repeat=()=>heading('executiveHeading');await row('executive',[cell(f.executiveSummary)]);
+  await heading('issueHeading');repeat=()=>heading('issueHeading');await row('issue',[cell(f.issueSummary,108.02,402,19.74)]);
+  await row('root',[cell(report.root_cause,108.02,402,30.12)]);
+  await heading('actionHeading');
+  async function table(kind,items){
+    const headerKey=kind==='Corrective'?'correctiveHeader':'preventiveHeader';
+    const continued=async()=>{await heading('actionHeading');await heading(headerKey);};
+    repeat=continued;await heading(headerKey);
+    const count=Math.max(kind==='Corrective'?2:3,items.length);
+    for(let i=0;i<count;i++){
+      const key=kind==='Corrective'?(i===1?'correctiveSecond':'corrective'):(i===1?'preventiveSecond':i===2?'preventiveThird':'preventive');
       const action=items[i];
-      // Empty template rows must never force a nearly blank continuation page.
-      if(!action&&i>0&&y+43>bottom)break;
-      row(action?[`${i+1}.`,action.description,action.assigned_name,action.due_date,action.status]:[' ',i===0?'Not recorded':' ',' ',' ',' '],widths,
-        {minHeight:43,repeat:continued,aligns:['center','left','center','center','center']});
+      if(!action){await row(key,blankProof?[]:[cell(`${i+1}${kind==='Preventive'?'.':''}`,kind==='Corrective'?80.46:77.34,16),...(i===0?[cell('Not recorded',kind==='Corrective'?104.22:100.2,239)]:[])],{onSplit:continued});continue;}
+      const x=kind==='Corrective'?104.22:100.2,numberX=kind==='Corrective'?80.46:77.34;
+      await row(key,[{...cell(`${i+1}${kind==='Preventive'?'.':''}`,numberX,16),repeat:true},cell(action.description,x,348.28-x-5),{...cell(action.assigned_name,353.86,53),repeat:true},{...cell(action.due_date,417,46),repeat:true},{...cell(action.status,474.34,41.2),repeat:true}],
+        {columns:[kind==='Corrective'?98.58:94.56,348.28,412,468.7],clear:[{x:70,y:0,top:.6,bottom:ranges[key][1]-ranges[key][0]-.6,width:24}],onSplit:continued});
     }
   }
-  header();
-  text('CORRECTIVE AND PREVENTIVE (CAPA) REPORT',left,y,width,{font:'Bold',size:10});
-  doc.moveTo(left,y+12).lineTo(left+318,y+12).stroke();y+=25;
-  row(['Source of Problem:',f.sourceOfProblem,'CAPA No.',ref,'Date',report.date_issued],[97,128,59,60,35,83],{minHeight:28});
-  narrative('1. Problem Description',report.description,37);
-  detail('Impacted Department:',report.department,12);
-  detail('Error Detected By:',f.errorDetectedBy,12);
-  detail('Name Involved:',f.namesInvolved,38);
-  detail('Date of Occurrence:',f.occurrenceDate,12);
-  detail('Problem Identified By / Identification Date:',[recorded(f.identifiedBy),recorded(f.identificationDate)].join(' / '),23);
-  detail('Event Title:',report.title,12);
-  detail('Event Type:',f.eventType,12);
-  narrative('Impact:',f.impact,27);
-  narrative('2. Executive Summary',f.executiveSummary,47);
-  narrative('3. Issue Summary',f.issueSummary,38);
-  narrative('Root Cause:',report.root_cause,29);
-  ensure(70);heading('4. Action Summary');
-  const assigned=report.nativeActions||[];
-  const corrective=assigned.filter(action=>(action.action_type||report.capa_type)!=='Preventive');
-  const preventive=assigned.filter(action=>(action.action_type||report.capa_type)==='Preventive');
-  actionTable('Corrective Action',corrective);
-  page();
-  row(['Whether Preventive Action Is Required',preventive.length?'YES':f.preventiveRequired],[310,152],{fonts:['Bold','Bold']});
-  actionTable('Preventive Action',preventive);
-  const review=reportDecisions(report);
-  narrative('Closure Remarks:',review.closure?.note,95);
-  const approval=review.approval?`${review.approval.actor_name}\n${review.approval.created_at} UTC`:'Not recorded';
-  ensure(115);
-  row(['Approved By and Date:','Comments:'],[225,237],{minHeight:18});
-  row([approval,review.approval?.note],[225,237],{minHeight:92,repeat:()=>row(['Approved By and Date: (continued)','Comments: (continued)'],[225,237])});
-  // Supplementary records retain evidence, action completion and audit context
-  // without changing the official form's section sequence or approval fields.
-  page();heading('Supporting Information — Saved CAPA Record');
-  detail('CAPA number',ref);detail('CAPA title',report.title);detail('CAPA type',report.capa_type);
-  detail('Status',report.status);detail('Issued by',report.creator_name);detail('Due date',report.due_date);
-  detail('Saved version / Last saved',`${recorded(report.version)} / ${recorded(report.updated_at)}`);
-  detail('Review status',review.status);
-  detail('CAPA closure date',review.closure?.created_at||(report.status==='Closed'?'Not recorded':'Not applicable'));
-  for(const [index,action] of assigned.entries()) {
-    ensure(80);heading(`Action ${index+1} — ${action.action_type||report.capa_type||'Corrective'}`);
-    detail('Action description',action.description);detail('Progress',`${action.status} / ${action.progress}%`);
-    detail('Completion remarks',action.completion_note);
-    const completed=action.status==='Completed'?[...(report.history||[])].reverse().find(event=>{
-      const after=parse(event.after_json)?.action,before=parse(event.before_json)?.action;
-      return event.action==='update_action'&&after?.id===action.id&&after.status==='Completed'&&before?.status!=='Completed';
-    }):null;
-    detail('Completion date',completed?.created_at||(action.status==='Completed'?'Not recorded':'Not applicable'));
-    detail('Supporting evidence',action.evidence_url);detail('Evidence exception',action.evidence_exception||'Not applicable');
+  await table('Corrective',actions.filter(a=>(a.action_type||report.capa_type)!=='Preventive'));
+  const preventive=actions.filter(a=>(a.action_type||report.capa_type)==='Preventive');
+  repeat=null;
+  // Clear the printed YES/NO choice only when a saved answer exists.
+  if(blankProof)await row('required');
+  else await row('required',[cell(preventive.length?'YES':f.preventiveRequired,375.58,130)],{clear:[{x:374,top:.6,bottom:10.2,width:40}]});
+  await table('Preventive',preventive);
+  repeat=null;
+  await row('closure',[cell(review.closure?.note,72,438,24.18)]);
+  await row('approval',[cell(review.approval?`${review.approval.actor_name}\n${review.approval.created_at} UTC`:null,72,213,18.96),cell(review.approval?.note,296.78,213,18.96)],{columns:[291.14]});
+  line(L,R,y);
+  const pages=pdf.getPages();for(let i=0;i<pages.length;i++){
+    pages[i].drawText(`Page ${i+1} of ${pages.length}`,{x:461.98,y:768.06,size:7.98,font:counter});
+    if(report.isTestData)pages[i].drawText('TEST DATA — TEST REPORT',{x:72,y:80,size:9,font:bold});
   }
-  ensure(45);heading('Saved CAPA Comments');
-  if(!report.comments?.length)detail('Comments','Not recorded');
-  for(const comment of report.comments||[])detail(`${comment.author_name}\n${comment.created_at} UTC`,comment.body);
-  ensure(45);heading('Relevant Status and Action History');
-  if(!report.history?.length)detail('Audit history','Not recorded');
-  for(const event of report.history||[]) {
-    const before=parse(event.before_json),after=parse(event.after_json);
-    let change='';
-    if(['approve','reject','close','reopen','submit','submitReview'].includes(event.action))change=`${recorded(before?.status)} → ${recorded(after?.status)}`;
-    else if(event.action==='update_action')change=`Action ${recorded(after?.action?.id)}: ${recorded(before?.action?.status)} → ${recorded(after?.action?.status)}`;
-    else if(['edit','edit_assignment'].includes(event.action)&&before&&after)change=Object.keys({...before,...after}).filter(key=>!['version','updated_at'].includes(key)&&JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=>`${key}: ${typeof after[key]==='object'?JSON.stringify(after[key]):recorded(after[key])}`).join('\n');
-    else if(event.action==='assign_action')change=`Action ${recorded(after?.id)}: ${recorded(after?.description)}`;
-    detail(`Event ${event.id}\n${event.actor_name}\n${event.created_at} UTC`,`${event.action}\n${change}\nRemarks: ${recorded(event.note)}`);
-  }
-  const range=doc.bufferedPageRange();
-  for(let i=0;i<range.count;i++) {
-    doc.switchToPage(i);
-    text(`${ref} | ${recorded(report.status)}${report.isTestData?' | TEST DATA':''}`,left,815,325,{size:7});
-    text(`Page ${i+1} of ${range.count}`,left+325,815,width-325,{size:7,align:'right'});
-  }
-  doc.end();return finished;
+  pdf.setTitle(`${displayCapaReference(report.capa_no)} — LENOG ISO CAPA Report`);pdf.setAuthor('LENOG SDN BHD');pdf.setSubject(OFFICIAL_REPORT_DOCUMENT);
+  return Buffer.from(await pdf.save());
 }
+export const generateCapaPdf=report=>render(report);
+// Development-only proof uses the same renderer to compare unfilled form geometry.
+export const generateIsoFormProof=()=>render({}, {blankProof:true});

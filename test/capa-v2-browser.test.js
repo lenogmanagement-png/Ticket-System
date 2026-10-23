@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
-import { capaV2App,fields } from './capaV2Fixture.js';
+import { capaV2App,fields,fillIsoFields } from './capaV2Fixture.js';
 const executablePath=process.env.CHROMIUM_PATH || spawnSync('which',['chromium'],{encoding:'utf8'}).stdout.trim();
 test('V2 restores dynamic filters on repeated register and action navigation without runtime errors',
   {timeout:60000,skip:!executablePath}, async t=>{
@@ -50,7 +50,7 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
     if(name==='capaType') await form.locator(`[name="${name}"]`).selectOption(value);
     else await form.locator(`[name="${name}"]`).fill(value);
   }
-  await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
+  await fillIsoFields(form);await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
   await page.locator('.capa-report').waitFor();
   assert.match(await page.locator('.capa-report').innerText(),/CAPA-001/);
   assert.equal(await page.locator('.capa-detail-reference').innerText(),'CAPA-001');
@@ -68,7 +68,7 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
     if(name==='capaType') await form.locator(`[name="${name}"]`).selectOption(value);
     else await form.locator(`[name="${name}"]`).fill(value);
   }
-  await form.getByRole('checkbox').check();await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
+  await form.getByRole('checkbox').check();await fillIsoFields(form);await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
   await page.locator('#information-view').getByRole('button',{name:'Submit CAPA',exact:true}).click();
   await page.locator('[data-capa-draft="workflow-submit"]').getByRole('button',{name:'Save',exact:true}).click();

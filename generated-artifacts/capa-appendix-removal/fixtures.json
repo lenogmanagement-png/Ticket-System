@@ -1,0 +1,214 @@
+{
+  "open": {
+    "capa_no": "CAPA-V2-000003",
+    "title": "Equipment inspection",
+    "description": "Inspection control requires follow-up.",
+    "department": "Operations",
+    "date_issued": "2026-10-22",
+    "capa_type": "Corrective",
+    "root_cause": "Missing backup ownership.",
+    "status": "Open",
+    "reportFields": {
+      "sourceOfProblem": "Internal inspection",
+      "errorDetectedBy": "Inspector",
+      "namesInvolved": "Operator\nSupervisor",
+      "occurrenceDate": "2026-10-20",
+      "identifiedBy": "Inspector",
+      "identificationDate": "2026-10-21",
+      "eventType": "Process nonconformity",
+      "impact": "Inspection delayed.",
+      "executiveSummary": "Equipment isolated pending follow-up.",
+      "issueSummary": "Backup ownership was missing.",
+      "preventiveRequired": "YES"
+    },
+    "nativeActions": [
+      {
+        "id": 1,
+        "action_type": "Corrective",
+        "description": "Inspect equipment.",
+        "assigned_name": "Inspector",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      },
+      {
+        "id": 2,
+        "action_type": "Preventive",
+        "description": "Assign backup owner.",
+        "assigned_name": "Supervisor",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      }
+    ],
+    "comments": [
+      {
+        "author_name": "Employee",
+        "body": "APPENDIX_ONLY_COMMENT",
+        "created_at": "2026-10-22"
+      }
+    ],
+    "history": []
+  },
+  "closed": {
+    "capa_no": "CAPA-V2-000003",
+    "title": "Equipment inspection",
+    "description": "Inspection control requires follow-up.",
+    "department": "Operations",
+    "date_issued": "2026-10-22",
+    "capa_type": "Corrective",
+    "root_cause": "Missing backup ownership.",
+    "status": "Closed",
+    "reportFields": {
+      "sourceOfProblem": "Internal inspection",
+      "errorDetectedBy": "Inspector",
+      "namesInvolved": "Operator\nSupervisor",
+      "occurrenceDate": "2026-10-20",
+      "identifiedBy": "Inspector",
+      "identificationDate": "2026-10-21",
+      "eventType": "Process nonconformity",
+      "impact": "Inspection delayed.",
+      "executiveSummary": "Equipment isolated pending follow-up.",
+      "issueSummary": "Backup ownership was missing.",
+      "preventiveRequired": "YES"
+    },
+    "nativeActions": [
+      {
+        "id": 1,
+        "action_type": "Corrective",
+        "description": "Inspect equipment.",
+        "assigned_name": "Inspector",
+        "due_date": "2026-11-22",
+        "status": "Completed"
+      },
+      {
+        "id": 2,
+        "action_type": "Preventive",
+        "description": "Assign backup owner.",
+        "assigned_name": "Supervisor",
+        "due_date": "2026-11-22",
+        "status": "Completed"
+      }
+    ],
+    "comments": [
+      {
+        "author_name": "Employee",
+        "body": "APPENDIX_ONLY_COMMENT",
+        "created_at": "2026-10-22"
+      }
+    ],
+    "history": [
+      {
+        "id": 1,
+        "action": "approve",
+        "actor_name": "Administrator",
+        "created_at": "2026-10-22 12:00:00",
+        "note": "Controls verified."
+      },
+      {
+        "id": 2,
+        "action": "close",
+        "actor_name": "Administrator",
+        "created_at": "2026-10-22 12:01:00",
+        "note": "All actions completed."
+      }
+    ]
+  },
+  "test": {
+    "capa_no": "TEST-CAPA-V2-001",
+    "title": "Equipment inspection",
+    "description": "Inspection control requires follow-up.",
+    "department": "Operations",
+    "date_issued": "2026-10-22",
+    "capa_type": "Corrective",
+    "root_cause": "Missing backup ownership.",
+    "status": "Open",
+    "reportFields": {
+      "sourceOfProblem": "Internal inspection",
+      "errorDetectedBy": "Inspector",
+      "namesInvolved": "Operator\nSupervisor",
+      "occurrenceDate": "2026-10-20",
+      "identifiedBy": "Inspector",
+      "identificationDate": "2026-10-21",
+      "eventType": "Process nonconformity",
+      "impact": "Inspection delayed.",
+      "executiveSummary": "Equipment isolated pending follow-up.",
+      "issueSummary": "Backup ownership was missing.",
+      "preventiveRequired": "YES"
+    },
+    "nativeActions": [
+      {
+        "id": 1,
+        "action_type": "Corrective",
+        "description": "Inspect equipment.",
+        "assigned_name": "Inspector",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      },
+      {
+        "id": 2,
+        "action_type": "Preventive",
+        "description": "Assign backup owner.",
+        "assigned_name": "Supervisor",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      }
+    ],
+    "comments": [
+      {
+        "author_name": "Employee",
+        "body": "APPENDIX_ONLY_COMMENT",
+        "created_at": "2026-10-22"
+      }
+    ],
+    "history": [],
+    "isTestData": true
+  },
+  "long": {
+    "capa_no": "CAPA-V2-000003",
+    "title": "Equipment inspection",
+    "description": "Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. Long actual finding requiring continuation. END_FINDING",
+    "department": "Operations",
+    "date_issued": "2026-10-22",
+    "capa_type": "Corrective",
+    "root_cause": "Missing backup ownership.",
+    "status": "Open",
+    "reportFields": {
+      "sourceOfProblem": "Internal inspection",
+      "errorDetectedBy": "Inspector",
+      "namesInvolved": "Operator\nSupervisor",
+      "occurrenceDate": "2026-10-20",
+      "identifiedBy": "Inspector",
+      "identificationDate": "2026-10-21",
+      "eventType": "Process nonconformity",
+      "impact": "Inspection delayed.",
+      "executiveSummary": "Equipment isolated pending follow-up.",
+      "issueSummary": "Backup ownership was missing.",
+      "preventiveRequired": "YES"
+    },
+    "nativeActions": [
+      {
+        "id": 1,
+        "action_type": "Corrective",
+        "description": "Inspect equipment.",
+        "assigned_name": "Inspector",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      },
+      {
+        "id": 2,
+        "action_type": "Preventive",
+        "description": "Assign backup owner.",
+        "assigned_name": "Supervisor",
+        "due_date": "2026-11-22",
+        "status": "Pending"
+      }
+    ],
+    "comments": [
+      {
+        "author_name": "Employee",
+        "body": "APPENDIX_ONLY_COMMENT",
+        "created_at": "2026-10-22"
+      }
+    ],
+    "history": []
+  }
+}

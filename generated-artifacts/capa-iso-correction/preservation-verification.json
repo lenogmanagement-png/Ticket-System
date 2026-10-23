@@ -1,0 +1,10 @@
+{
+  "productionAccessed": false,
+  "changedBusinessTables": [],
+  "counts": {
+    "total": 60,
+    "testRecords": 60
+  },
+  "sessionImplementationChanged": false,
+  "databaseSchemaChanged": false
+}

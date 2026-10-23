@@ -1,0 +1,143 @@
+LENOG CAPA V2 — ISO TEMPLATE CORRECTION / DEVELOPMENT VERIFICATION
+
+1. ORIGINAL ISO TEMPLATE: Located
+2. PDF VISUAL MATCH: Verified
+3. SUBMISSION FORM: All applicable ISO fields added
+4. DATABASE MAPPING: Pass
+5. CORRECTIVE & PREVENTIVE ACTION TABLES: Pass
+6. PDF GENERATION: Pass
+7. CAPA DATA PRESERVATION: Pass
+8. TICKETING REGRESSION: Pass
+9. READY TO REPUBLISH: YES
+
+PRIMARY MASTER AND CONTROLLED VALUES
+The new uploaded blank master is:
+capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf
+It has ONE A4 page, 595.44 x 841.68 PDF points. There is no second ISO master
+page in that file. The earlier completed LENOG-OPN-DOC-10 example has two pages;
+it is no longer the formatting source. The blank ISO master takes precedence.
+The original LENOG SDN BHD header, Company No. 202201045674, title, logo,
+labels, borders, columns and minimum row heights are retained directly as PDF
+vectors with the original embedded fonts. This is not a redesigned header.
+The four printed Doc No / Effective Date / Issue No / Rev No VALUES are blank
+in this supplied ISO master. They remain blank: no document number, effective
+date, issue or revision was invented or copied from the older example.
+The source filename identifies the template but is not substituted for an
+approved printed control value. Approved values were requested separately.
+
+The uploaded original is unchanged. A prepared runtime asset removes only the
+literal example assertion 'NC closed' and the fixed page-count text; the
+Closure Remarks label and its original area remain. Page n of n is rendered
+in the original position with the same point size and convention.
+Source SHA256/provenance: src/capa-v2/template/provenance.json.
+Prepared runtime asset: src/capa-v2/template/iso-master.pdf.
+
+VISUAL REPLICATION AND PAGINATION
+Source and proof were rendered at the SAME 120 DPI. Original measured grid
+boundaries and columns are preserved, including the differently sized
+corrective/preventive number columns and 0.48-point borders. The original
+header, logo proportions, company details and static labels are embedded
+unchanged. Entered text uses the master's 9-point Times hierarchy; text is not
+shrunk to fit. The default form geometry is unchanged; occupied cells grow
+when needed, with later sections flowing in the original order.
+Continuation pages repeat the original header and page-number convention.
+Problem/summary and action-table headings repeat as needed. Long action rows
+can continue across pages, with the correct action number/person/date/status.
+The original closure/approval/comments areas retain their minimum dimensions.
+Supplemental evidence, completion details, comments and audit context follow
+the main ISO form, as in the existing export behavior. TEST DATA is marked
+outside the controlled form grid on every test report page.
+
+The blank geometry proof matches 99.9554727% of reference raster pixels.
+Differences include removal of the example 'NC closed', the dynamic page
+counter and border endpoints. This metric concerns static form geometry;
+filled reports naturally differ where saved information is inserted.
+Both blank and populated comparisons were visually inspected, as were long
+text and action continuation pages. Text extraction/bounding checks verify
+saved text is complete and not clipped. Invisible out-of-fragment text and
+replaced choice/number placeholders are removed from generated text streams.
+
+Evidence:
+generated-artifacts/capa-iso-correction/side-by-side.png
+generated-artifacts/capa-iso-correction/filled-side-by-side.png
+generated-artifacts/capa-iso-correction/difference.png
+generated-artifacts/capa-iso-correction/visual-comparison.json
+generated-artifacts/capa-iso-correction/expanded-1.png
+generated-artifacts/capa-iso-correction/expanded-2.png
+
+VISIBLE SUBMIT / EDIT FORM
+SECTION A: Automatic CAPA number, Date Issued, Source of Problem, CAPA Type,
+Impact Department and Report/Event Title.
+SECTION B: Detailed Problem Description, Error Detected By, repeatable personnel
+entries, Date of Occurrence, Identification Date, optional Identified By,
+Event Type and Impact/Consequences.
+SECTION C: Executive Summary, Issue Summary and multiline Root Cause(s).
+SECTION D: Existing Due Date, Preventive Action Required YES/NO, and clearly
+identified Corrective/Preventive Action Tracking information. Authorized
+Administrators continue to assign/update multiple actions through the existing
+CAPA action routes; no duplicate action store or employee assignment bypass
+was introduced.
+SECTION E: Closure Remarks, Approved By, Approval Date and Administrator
+Comments are shown as unavailable until the authorized workflow stage. They
+are populated only by actual Administrator approval/closure events.
+No essential fields are hidden in an optional disclosure. Required fields are
+marked with *. Available signed-in identity is used as an editable default
+for detection/identification on new submissions. CAPA numbers are generated
+by the unchanged existing counter/identity mechanism.
+
+DRAFTS, VALIDATION AND PERSISTENCE
+Incomplete drafts are supported, including blank title, description, dates,
+department, root causes and ISO details. The exact incomplete inputs persist
+in a SERVER-OWNED _draftInputs entry within the existing report metadata JSON;
+Draft responses, editing and PDFs use those exact values. Existing base-table
+non-null/length/date constraints are preserved through internal backing values,
+which are never presented as entered Draft information in the form or PDF.
+No new database table or schema change was necessary for this correction.
+Clients cannot submit _draftInputs or fabricated approval metadata.
+Final submission validates base fields and all applicable initial ISO fields,
+including date order; missing ISO information cannot be bypassed by removing
+the reportFields object from the request. Identified By is optional where not
+applicable. Incomplete Draft saves bypass final form-required checks. On an
+authorized Draft-to-Open submission the validated values become the normal
+saved CAPA fields, and internal draft metadata is removed.
+Existing submission locks, version conflicts, administrator permissions,
+action permissions and workflow statuses remain intact. Existing non-Draft
+records with empty newer fields remain readable/exportable; missing fields
+show Not recorded/Not applicable rather than fabricated information.
+
+CURRENT REPORTS AND RETAINED VERSIONS
+Preview PDF and Generate PDF both use the latest saved record and actions,
+with existing visibility/version checks around generation. Neither operation
+writes a report record, changes workflow status or adds an audit event.
+Approval/closure still capture immutable issued PDF bytes through the existing
+retention implementation. Already issued versions are NOT regenerated or
+rewritten to look like the new template. Reopening clears current approval
+from the live report while leaving prior issued PDF bytes unchanged.
+The archive metadata for new issues identifies the new ISO source without
+inventing printed document-control values.
+
+VALIDATION AND PRESERVATION
+34 combined tests passed; 0 failed; 0 skipped:
+generated-artifacts/capa-iso-correction/test-results.tap
+Coverage includes geometry proof, field mapping, empty/incomplete drafts,
+required-field bypass attempts, edit/restart persistence, repeated personnel,
+multiline roots, long descriptions, multiple corrective/preventive actions,
+continuation headers, real approval/closure and immutable historical reports,
+unauthorized exports, SQLite and two-instance PostgreSQL behavior, existing
+CAPA references/visibility and desktop/mobile PDF preview/download.
+Ticketing attachment/status/filter, session persistence/continuity, and filtered
+release-package checks passed. Runtime packaging retains the verified ISO
+master and renderer; uploaded examples and Development preparation scripts
+remain excluded. No deployment startup or commissioning runner was changed.
+
+Development business-table snapshots across the updated runtime reload are
+identical. All 60 existing TEST DATA CAPAs remain present; no records, numbers,
+actions, attachments, comments, users or audit history were changed by this work.
+Evidence: generated-artifacts/capa-iso-correction/preservation-verification.json.
+Session implementation, session secrets, database connections and unrelated
+modules were not changed. No OPS synchronization or data transfer was added.
+No Production database was accessed or modified. No Development data was copied
+to Production. No schema application, seeding or commissioning step was run.
+
+The Development server is running the corrected implementation; health is 200
+and unauthenticated PDF preview requests return 401. No Republish was performed.

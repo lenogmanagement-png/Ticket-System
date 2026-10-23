@@ -1,6 +1,6 @@
 import { seedCapaV2TestData } from './testData.js';
-import { generateCapaPdf, displayCapaReference } from './pdf.js';
-import { REPORT_FIELDS, validateReportFields, parseReportFields } from './reportFields.js';
+import { generateCapaPdf, displayCapaReference, OFFICIAL_REPORT_DOCUMENT } from './pdf.js';
+import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, validateReportFields, parseReportFields, parseDraftInputs } from './reportFields.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
@@ -19,16 +19,22 @@ const text = (value, name, max = 5000, required = true) => {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) fail(400, `${name} is required and must contain at most ${max} characters.`);
   return value.trim();
 };
-function fields(body) {
-  const title = text(body.title, 'Title', 200);
-  const description = text(body.description, 'Description', 20000);
-  const department = text(body.department, 'Department', 100);
-  if (!TYPES.includes(body.capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
+function fields(body, incomplete = false) {
+  const title = text(body.title ?? '', 'Title', 200, !incomplete);
+  const description = text(body.description ?? '', 'Description', 20000, !incomplete);
+  const department = text(body.department ?? '', 'Department', 100, !incomplete);
+  const capaType = body.capaType || (incomplete ? 'Corrective' : undefined);
+  if (!TYPES.includes(capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
   const dateIssued = dateFilter(body.dateIssued, 'Date issued');
   const dueDate = dateFilter(body.dueDate, 'Due date');
-  if (!dateIssued || !dueDate || dueDate < dateIssued) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
+  if ((!incomplete && (!dateIssued || !dueDate)) || (dateIssued && dueDate && dueDate < dateIssued)) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
   const rootCause = text(body.rootCause ?? '', 'Root cause', 5000, false);
-  return { title, description, department, capaType: body.capaType, dateIssued, dueDate, rootCause };
+  const values = { title, description, department, capaType, dateIssued: dateIssued || '', dueDate: dueDate || '', rootCause };
+  if (!incomplete) return values;
+  // Existing non-null/length/date constraints remain intact. The exact incomplete
+  // inputs are saved separately, and always used for Draft forms and PDFs.
+  const issued = dateIssued || dueDate || new Date().toISOString().slice(0,10);
+  return { ...values, title: title || ' ', description: description || ' ', dateIssued: issued, dueDate: dueDate || issued, draftInputs: values };
 }
 
 export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false }) {
@@ -57,10 +63,10 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const actions = recordId => db.prepare(officialFieldsAvailable
     ? 'SELECT a.*, u.name AS assigned_name, t.action_type FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to LEFT JOIN capa_v2_action_types t ON t.action_id = a.id WHERE a.capa_id = ? ORDER BY a.id'
     : 'SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
-  const saveDetails = async (recordId, value) => {
+  const saveDetails = async (recordId, value, draftInputs) => {
     if (value === undefined) return;
     if (!officialFieldsAvailable) fail(503, 'Official report fields are not available yet. Existing CAPA functions remain available.');
-    const json = JSON.stringify(validateReportFields(value));
+    const json = JSON.stringify({ ...validateReportFields(value), ...(draftInputs ? { _draftInputs: draftInputs } : {}) });
     const previous = await db.prepare('SELECT capa_id FROM capa_v2_report_details WHERE capa_id = ?').get(recordId);
     if (previous) await db.prepare('UPDATE capa_v2_report_details SET fields_json = ? WHERE capa_id = ?').run(json, recordId);
     else await db.prepare('INSERT INTO capa_v2_report_details(capa_id,fields_json) VALUES (?,?)').run(recordId, json);
@@ -89,6 +95,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const decorate = async (record, user, full = false) => {
     const assigned = await actions(record.id);
     const details = officialFieldsAvailable ? await db.prepare('SELECT fields_json FROM capa_v2_report_details WHERE capa_id = ?').get(record.id) : null;
+    const draftInputs = record.status === 'Draft' ? parseDraftInputs(details?.fields_json) : null;
     const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
       issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
       responsiblePersonnel: [...new Set(assigned.map(action => action.assigned_name))].join(', '),
@@ -97,6 +104,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       reportFields: parseReportFields(details?.fields_json),
       nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
       permissions: permissions(record, user, assigned) };
+    if (draftInputs) Object.assign(result, draftInputs, { capaType:draftInputs.capaType, dateIssued:draftInputs.dateIssued, date_issued:draftInputs.dateIssued, due_date:draftInputs.dueDate, issuedTo:draftInputs.department, nonconformityDescription:draftInputs.description, rootCause:draftInputs.rootCause, root_cause:draftInputs.rootCause });
     if (full) {
       result.comments = await db.prepare('SELECT c.*, u.name AS author_name FROM capa_v2_comments c JOIN users u ON u.id = c.author_id WHERE c.capa_id = ? ORDER BY c.id').all(record.id);
       result.history = await db.prepare('SELECT e.*, u.name AS actor_name FROM capa_v2_events e JOIN users u ON u.id = e.actor_id WHERE e.capa_id = ? ORDER BY e.id').all(record.id);
@@ -142,7 +150,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (_req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
   router.get('/dashboard', async (req, res) => {
@@ -220,9 +228,10 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     res.set('Content-Disposition', `inline; filename="${reference}_Version-${req.params.version}.pdf"`).send(Buffer.from(issued.pdf_base64, 'base64'));
   });
   router.post('/reports', objectBody, async (req, res) => {
-    const values = { ...fields(req.body), draft: req.body.draft === true,
+    const values = { ...fields(req.body, officialFieldsAvailable && req.body.draft === true), draft: req.body.draft === true,
       ...(req.body.reportFields !== undefined ? { reportFields: validateReportFields(req.body.reportFields) } : {}) };
     if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');
+    if (!values.draft && officialFieldsAvailable) requireInitialReportFields(values.reportFields);
     const recordId = await db.transaction(() => once(req, 'create', values, async () => {
       const sequence = await db.prepare(db.kind === 'postgres'
         ? "SELECT nextval(pg_get_serial_sequence('public.capa_v2_records', 'id')) AS allocated_number"
@@ -238,21 +247,21 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
         : 'INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?)')
         .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
       const record = await row(result.lastInsertRowid, req.capaUser);
-      await saveDetails(record.id, values.reportFields);
-      await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}) });
+      await saveDetails(record.id, values.reportFields || (values.draftInputs ? {} : undefined), values.draftInputs);
+      await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}), ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
       return record.id;
     }))();
     res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
   });
   update('/reports/:id', async (req, record) => {
     if (!permissions(record, req.capaUser, []).edit) fail(403, 'CAPA details cannot be edited by this account or in this status.');
-    const values = fields(req.body);
+    const values = fields(req.body, officialFieldsAvailable);
     const before = await decorate(record, req.capaUser, true);
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
       .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
-    await saveDetails(record.id, req.body.reportFields);
+    await saveDetails(record.id, req.body.reportFields ?? before.reportFields, values.draftInputs);
     const after = await row(record.id, req.capaUser);
-    await audit(record.id, req.capaUser, 'edit', { ...record, reportFields: before.reportFields }, { ...after, reportFields: (await decorate(after, req.capaUser)).reportFields });
+    await audit(record.id, req.capaUser, 'edit', { ...record, reportFields: before.reportFields, draftInputs:{title:before.title,description:before.description,department:before.department,capaType:before.capaType,dateIssued:before.dateIssued,dueDate:before.due_date,rootCause:before.rootCause} }, { ...after, reportFields: (await decorate(after, req.capaUser)).reportFields, ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
   });
   router.post('/reports/:id/actions', objectBody, async (req, res) => {
     const recordId = id(req.params.id);
@@ -335,13 +344,21 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!Object.hasOwn(transition, action) || !allowed[action]) fail(403, 'This CAPA workflow action is not permitted.');
     const note = text(req.body.note ?? '', 'Workflow note', 5000, ['reject', 'reopen'].includes(action));
     if (['submit', 'submitReview'].includes(action) && !record.root_cause.trim()) fail(400, 'Record the root cause before submitting for review.');
+    if (action === 'submit' && officialFieldsAvailable) {
+      const draft = await decorate(record, req.capaUser, true);
+      const values = fields({ title:draft.title, description:draft.description, department:draft.department, capaType:draft.capaType, dateIssued:draft.dateIssued, dueDate:draft.due_date, rootCause:draft.rootCause });
+      if (!values.rootCause) fail(400, 'Root cause is required before submitting.');
+      requireInitialReportFields(draft.reportFields);
+      await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?').run(values.title,values.description,values.capaType,values.department,values.dateIssued,values.dueDate,values.rootCause,record.id);
+      await saveDetails(record.id,draft.reportFields);
+    }
     await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
     await audit(record.id, req.capaUser, action, record, await row(record.id, req.capaUser), note);
     if (officialFieldsAvailable && ['approve', 'close'].includes(action)) {
       const saved = await decorate(await row(record.id, req.capaUser), req.capaUser, true);
       const pdf = await generateCapaPdf(saved);
       await db.prepare('INSERT INTO capa_v2_issued_reports(capa_id,record_version,issued_by,issued_at,issue_event,template_document,pdf_base64) VALUES (?,?,?,?,?,?,?)')
-        .run(record.id, saved.version, req.capaUser.id, saved.history.at(-1).created_at, action, 'LENOG-OPN-DOC-10 Rev 0', pdf.toString('base64'));
+        .run(record.id, saved.version, req.capaUser.id, saved.history.at(-1).created_at, action, OFFICIAL_REPORT_DOCUMENT, pdf.toString('base64'));
     }
   });
   router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));

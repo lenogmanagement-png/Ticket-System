@@ -12,6 +12,13 @@ export const REPORT_FIELDS = {
   issueSummary: ['Issue Summary / Identified issues', 'textarea', 5000],
   preventiveRequired: ['Whether Preventive Action Is Required', 'select'],
 };
+export const REQUIRED_REPORT_FIELDS = ['sourceOfProblem','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact','executiveSummary','issueSummary','preventiveRequired'];
+export function requireInitialReportFields(value) {
+  const result = validateReportFields(value || {});
+  for (const key of REQUIRED_REPORT_FIELDS) if (!result[key]) invalid(`${REPORT_FIELDS[key][0]} is required before submission. Save as Draft to complete it later.`);
+  if (result.identificationDate < result.occurrenceDate) invalid('Identification date cannot precede the occurrence date.');
+  return result;
+}
 const invalid = message => { throw new CapaError(400, 'CAPA_REPORT_FIELDS_INVALID', message); };
 export function validateReportFields(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('Official report details must be an object.');
@@ -29,7 +36,10 @@ export function validateReportFields(value) {
   return result;
 }
 export function parseReportFields(value) {
-  try { return validateReportFields(JSON.parse(value)); } catch { return {}; }
+  try { const { _draftInputs, ...fields } = JSON.parse(value); return validateReportFields(fields); } catch { return {}; }
+}
+export function parseDraftInputs(value) {
+  try { const input=JSON.parse(value)._draftInputs; return input && typeof input==='object' && ['title','description','department','capaType','dateIssued','dueDate','rootCause'].every(key=>typeof input[key]==='string') ? input : null; } catch { return null; }
 }
 export async function reportDetailsReady(db) {
   try {

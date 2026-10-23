@@ -1,10 +1,17 @@
 {
-  "source": "capa-report-templates/LENOG-OPN-DOC-10 CAPA Report.pdf",
-  "sha256": "38a9f6e2790deb17e53a8bb807c980df06213d8922e86d27a3d3e35dbab3b66f",
-  "documentNumber": "LENOG-OPN-DOC-10",
-  "revision": "0",
+  "source": "capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf",
+  "sha256": "4fac182d73c37208468d609d4818fadd1d3789084d3b68d6492ce641c0cdec7d",
+  "pages": 1,
+  "pageSize": [
+    595.44,
+    841.68
+  ],
+  "documentNumber": null,
   "effectiveDate": null,
   "issueNumber": null,
-  "companyRegistrationText": null,
-  "logoSource": "Page 1 image object 329; extracted without modification. No incident content or approval stamp is included in the drawing template."
+  "revision": null,
+  "company": "LENOG SDN BHD",
+  "registration": "202201045674",
+  "asset": "iso-master.pdf",
+  "preparation": "Original PDF vectors, embedded fonts and logo retained. Only NC closed sample assertion and fixed page-counter text removed. Original source is unchanged. All four document-control values are blank in the supplied master."
 }

@@ -37,4 +37,5 @@ scripts/install-capa-v2-development.js
 scripts/seed-capa-v2-development.js
 schema/capa-v2-development.sql
 scripts/apply-capa-report-schema-development.js
+scripts/prepare-capa-iso-master.js
 capa-report-templates/

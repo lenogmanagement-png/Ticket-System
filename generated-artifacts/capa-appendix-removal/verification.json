@@ -1,0 +1,41 @@
+{
+  "open": {
+    "beforePages": 3,
+    "afterPages": 2,
+    "noAppendix": true,
+    "matchingMainPagePixels": [
+      "0 (0)",
+      "0 (0)"
+    ]
+  },
+  "closed": {
+    "beforePages": 3,
+    "afterPages": 2,
+    "noAppendix": true,
+    "matchingMainPagePixels": [
+      "0 (0)",
+      "0 (0)"
+    ]
+  },
+  "test": {
+    "beforePages": 3,
+    "afterPages": 2,
+    "noAppendix": true,
+    "matchingMainPagePixels": [
+      "0 (0)",
+      "0 (0)"
+    ]
+  },
+  "long": {
+    "beforePages": 6,
+    "afterPages": 5,
+    "noAppendix": true,
+    "matchingMainPagePixels": [
+      "0 (0)",
+      "0 (0)",
+      "0 (0)",
+      "0 (0)",
+      "0 (0)"
+    ]
+  }
+}

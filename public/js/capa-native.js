@@ -15,7 +15,7 @@
   const visibleHistory = (screen, value) => screen.config.version === 2
     ? String(value).replace(/(?:TEST-)?CAPA-V2-\d+/g, reference) : value;
   const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty);
-  function form(screen, host, { key, title, values, fields, save, recordId }) {
+  function form(screen, host, { key, title, values, fields, save, recordId, assignedActions = [] }) {
     let draft = screen.nativeDrafts.get(key);
     if (!draft) {
       draft = { values: { ...values }, dirty: false, key: crypto.randomUUID(), version: values.version };
@@ -25,8 +25,12 @@
     const section = node('section', undefined, 'card native-capa-editor');
     section.append(node('h3', title));
     const element = node('form', undefined, 'ticket-form'); element.dataset.capaDraft = key;
+    const isoRecord = screen.config.officialReportFields && ['create','edit'].includes(key);
+    const baseNodes = new Map();
+    if (isoRecord) element.noValidate = true;
     for (const [name, label, type = 'text', choices] of fields) {
-      const wrapper = node('label', label);
+      const isoLabels = {title:'Report Title / Event Title',description:'Detailed Problem Description',department:'Impact Department',rootCause:'Root Cause(s) — one per line'};
+      const wrapper = node('label', `${isoRecord ? isoLabels[name] || label : label}${isoRecord ? ' *' : ''}`);
       const input = node(type === 'textarea' ? 'textarea' : choices ? 'select' : 'input');
       if (choices) for (const choice of choices) {
         const option = node('option', typeof choice === 'object' ? choice.name : choice);
@@ -37,28 +41,58 @@
       input.name = name;
       input.value = draft.values[name] ?? '';
       input.required = !['rootCause','note','evidence','evidenceException'].includes(name);
+      if (isoRecord) input.required = true;
       if (type === 'number') { input.min = '0'; input.max = '100'; }
       if (type === 'textarea') { input.rows = 3; input.maxLength = name === 'description' ? 20000 : 5000; }
       if (type === 'text') input.maxLength = name === 'evidence' ? 2000 : name === 'title' ? 200 : 100;
       const update = () => { draft.values[name] = input.value; draft.dirty = true; draft.key = crypto.randomUUID(); };
       input.addEventListener('input', update); input.addEventListener('change', update);
-      wrapper.append(input); element.append(wrapper);
+      wrapper.append(input); element.append(wrapper); baseNodes.set(name, wrapper);
     }
-    if (screen.config.officialReportFields && ['create','edit'].includes(key)) {
-      const group = node('details', undefined, 'native-capa-report-fields');
-      group.append(node('summary', 'Official report details (optional)'), node('p', 'Title, problem description, department, dates and root cause use the information above. Approval and closure come from the Administrator workflow.', 'muted'));
+    if (isoRecord) {
+      const reportNodes = new Map();
+      if (key === 'create' && !draft.dirty) draft.values.reportFields = { errorDetectedBy:screen.config.currentPerson || '', identifiedBy:screen.config.currentPerson || '', ...draft.values.reportFields };
       for (const [name, [label, type, max]] of Object.entries(screen.config.officialReportFields)) {
-        const wrapper = node('label', label), input = node(type === 'textarea' ? 'textarea' : type === 'select' ? 'select' : 'input');
-        if (type === 'select') for (const value of ['','YES','NO']) { const option = node('option', value || 'Not recorded'); option.value = value; input.append(option); }
+        const required = screen.config.requiredReportFields.includes(name);
+        if (name === 'namesInvolved') {
+          const group = node('fieldset', undefined, 'native-capa-personnel'); group.append(node('legend','Names of Personnel Involved *'));
+          let people = (draft.values.reportFields?.namesInvolved || '').split('\n');
+          const list = node('div');
+          const sync = () => { draft.values.reportFields = {...draft.values.reportFields,namesInvolved:people.join('\n')}; draft.dirty = true; draft.key = crypto.randomUUID(); };
+          const paint = () => {
+            list.replaceChildren(); people.forEach((person,index) => {
+              const entry = node('div',undefined,'native-capa-personnel-entry');
+              const input = node('input'); input.name = `personnel-${index}`; input.setAttribute('aria-label',`Personnel involved ${index+1}`); input.value = person; input.maxLength = 200; input.required = true;
+              input.addEventListener('input',()=>{people[index]=input.value;sync();});
+              const remove = button('Remove person',()=>{people.splice(index,1);if(!people.length)people=[''];sync();paint();}); entry.append(input,remove);list.append(entry);
+            });
+          };
+          paint();group.append(list,button('Add person',()=>{people.push('');sync();paint();list.lastElementChild.querySelector('input').focus();}));
+          reportNodes.set(name,group);continue;
+        }
+        const wrapper = node('label', `${label}${required ? ' *' : ' (if applicable)'}`), input = node(type === 'textarea' ? 'textarea' : type === 'select' ? 'select' : 'input');
+        if (type === 'select') for (const value of ['','YES','NO']) { const option = node('option', value || 'Choose YES or NO'); option.value = value; input.append(option); }
         else if (type !== 'textarea') input.type = type;
         if (type === 'textarea') input.rows = 3;
         if (max) input.maxLength = max;
         input.name = `reportFields.${name}`; input.value = draft.values.reportFields?.[name] || '';
+        input.required = required;
         const update = () => { draft.values.reportFields = { ...draft.values.reportFields, [name]: input.value }; draft.dirty = true; draft.key = crypto.randomUUID(); };
         input.addEventListener('input', update); input.addEventListener('change', update);
-        wrapper.append(input); group.append(wrapper);
+        wrapper.append(input); reportNodes.set(name,wrapper);
       }
-      element.append(group);
+      const sectionGroup = (label, entries) => {const group=node('fieldset',undefined,'native-capa-iso-section');group.append(node('legend',label));for(const name of entries)group.append(baseNodes.get(name)||reportNodes.get(name));element.append(group);return group;};
+      const general=sectionGroup('SECTION A — GENERAL INFORMATION',['dateIssued','sourceOfProblem','capaType','department','title']);
+      const number=node('p',`CAPA Number: ${recordId ? reference(values.capaNo) : 'Automatically assigned when saved'}`,'muted');general.insertBefore(number,general.children[1]);
+      sectionGroup('SECTION B — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','identifiedBy','eventType','impact']);
+      sectionGroup('SECTION C — EXECUTIVE SUMMARY AND ISSUE SUMMARY',['executiveSummary','issueSummary','rootCause']);
+      const actions=sectionGroup('SECTION D — ACTION SUMMARY',['dueDate','preventiveRequired']);
+      actions.append(node('p','Actions use the existing CAPA Action Tracking records. After submission, authorized Administrators can assign multiple corrective and preventive actions. Their saved status is included automatically in the next PDF.','muted'));
+      for(const type of ['Corrective','Preventive']){actions.append(node('h4',`${type} Actions`));const entries=assignedActions.filter(a=>a.action_type===type);if(!entries.length)actions.append(node('p','No actions assigned.','muted'));for(const action of entries)actions.append(node('p',`${action.description} · ${action.assigned_name} · ${action.due_date} · ${action.status}`));}
+      const approval=sectionGroup('SECTION E — CLOSURE AND APPROVAL',[]);
+      approval.append(node('p','Closure Remarks, Approved By, Approval Date and Administrator Comments are recorded only through the authorized Administrator workflow. They are not required at initial submission.','muted'));
+      const workflowFields=node('dl',undefined,'native-capa-workflow-fields');for(const label of ['Closure Remarks','Approved By','Approval Date','Administrator Comments']){const field=node('div');field.append(node('dt',label),node('dd','Not recorded — Administrator workflow'));workflowFields.append(field);}approval.append(workflowFields);
+      const note=node('p','* Required before final submission. Save as Draft allows incomplete information.');element.prepend(note);
     }
     const error = node('p', '', 'error'); error.setAttribute('role','alert');
     let saveDraft;
@@ -71,6 +105,8 @@
     element.append(error, submit);
     element.addEventListener('submit', async event => {
       event.preventDefault(); if (submit.disabled) return;
+      const incomplete = isoRecord && (key === 'edit' || saveDraft?.checked);
+      if (isoRecord && !incomplete && !element.reportValidity()) { error.textContent = 'Complete the required ISO fields, or choose Save as draft.'; return; }
       if (!screen.isCurrent() || window.TicketContinuity.paused) { error.textContent = 'Sign in with the original account to save. Your draft is retained.'; return; }
       submit.disabled = true; error.textContent = '';
       draft.dirty = true;
@@ -108,7 +144,7 @@
     ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
     ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
   const recordValues = record => ({ title: record?.title || '', description: record?.description || '', department: record?.department || '',
-    capaType: record?.capaType || 'Corrective', dateIssued: record?.dateIssued || new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', reportFields: record?.reportFields || {}, version: record?.version });
+    capaNo:record?.capaNo, capaType: record?.capaType || 'Corrective', dateIssued: record ? record.dateIssued : new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', reportFields: record?.reportFields || {}, version: record?.version });
   function submit(screen) {
     screen.body.replaceChildren(); screen.body.dataset.state='ready'; screen.body.setAttribute('aria-busy','false');
     form(screen, screen.body, { key:'create', title:'Submit CAPA', values:recordValues(), fields:recordFields,
@@ -120,7 +156,7 @@
     const editing = key => !!draftHost.querySelector(`[data-capa-draft="${key}"]`);
     const openEdit = () => {
       if (editing('edit')) return;
-      form(screen,draftHost,{key:'edit',title:'Edit CAPA',recordId:record.id,values:recordValues(record),fields:recordFields,
+      form(screen,draftHost,{key:'edit',title:'Edit CAPA',recordId:record.id,values:recordValues(record),fields:recordFields,assignedActions:record.nativeActions,
         save:body=>screen.api(`/capa/reports/${record.id}`,{method:'PATCH',body})});
     };
     if (record.permissions.edit) commands.append(button('Edit CAPA',openEdit));

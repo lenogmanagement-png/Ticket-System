@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
-import { capaV2App, fields } from './capaV2Fixture.js';
+import { capaV2App, fields, isoFields } from './capaV2Fixture.js';
+import { generateCapaPdf } from '../src/capa-v2/pdf.js';
 
 const artifacts = new URL('../generated-artifacts/capa-pdf/', import.meta.url);
 mkdirSync(artifacts, { recursive: true });
@@ -40,13 +41,13 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
   closed = await mutate(app, closed, '/workflow', { action: 'submitReview' });
   closed = await mutate(app, closed, '/workflow', { action: 'reject', note: 'Independent reviewer requested clarification' }, 'reviewer');
   let response = await download(app, 3), text = extract(Buffer.from(await response.arrayBuffer()), 'CAPA-003_Rejected_Report.pdf');
-  assert.match(text, /Rejected \/ Returned for changes/);
-  assert.match(text, /Independent reviewer requested clarification/);
+  assert.match(text.split('Approved By and Date:')[1], /Not recorded/);
+  assert.doesNotMatch(text, /Independent reviewer requested clarification|Supporting Information/);
   closed = await mutate(app, closed, '/workflow', { action: 'submitReview' });
   text = extract(Buffer.from(await (await download(app, 3)).arrayBuffer()), 'CAPA-003_Pending_Report.pdf');
-  assert.match(text, /Pending review/);
+  assert.doesNotMatch(text, /Supporting Information/);
   // Old decisions are retained in history, but never presented as current approval.
-  const reviewSection = text.split('Approved By and Date:')[1].split('Supporting Information')[0];
+  const reviewSection = text.split('Approved By and Date:')[1];
   assert.match(reviewSection, /Not recorded/);
   closed = await mutate(app, closed, '/workflow', { action: 'approve', note: 'Independent approval recorded' }, 'reviewer');
   closed = await mutate(app, closed, '/workflow', { action: 'close' }, 'reviewer');
@@ -62,15 +63,16 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
     assert.match(response.headers.get('cache-control'), /private, no-store/);
     const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(bytes.subarray(0,5).toString(), '%PDF-');
     text = extract(bytes, filename);
-    assert.match(text, new RegExp(expected));
-    assert.match(text, /CORRECTIVE AND PREVENTIVE \(CAPA\) REPORT/);
+    assert.equal(record.status, expected);
+    assert.doesNotMatch(text, /Supporting Information|Relevant Audit History|Saved CAPA Comments|inspection-[12]|Saved comment/);
+    assert.match(text, /CORRECTIVE AND PREVENTIVE REPORT/);
     for (const label of ['1. Problem Description','2. Executive Summary','3. Issue Summary','4. Action Summary','Approved By and Date:']) assert.ok(text.includes(label));
     assert.doesNotMatch(text, /CAPA-V2-/);
     assert.match(text, /Page 1 of \d+/);
     if (record.id === 3) {
-      for (const value of ['END_OF_LONG_FINDING', 'Verification action 1', 'Verification action 2', 'inspection-1', 'inspection-2', 'Independent approval recorded', 'Saved comment', 'café', 'approve', 'close']) assert.ok(text.includes(value), value);
+      for (const value of ['END_OF_LONG_FINDING', 'Verification action 1', 'Verification action 2', 'Independent approval recorded', 'Completed']) assert.ok(text.includes(value), value);
       assert.match(text, /reviewer/);
-      const pages = text.split('\f').filter(p => p.trim()); assert.ok(pages.length > 3);
+      const pages = text.split('\f').filter(p => p.trim()); assert.ok(pages.length > 2);
       for (const [i, page] of pages.entries()) assert.ok(page.includes(`Page ${i + 1} of ${pages.length}`));
       // Poppler parses every page; all word boxes remain within the A4 margins.
       const bbox = execFileSync('pdftotext', ['-bbox', new URL(filename, artifacts).pathname, '-'], { encoding:'utf8' });
@@ -79,12 +81,15 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
         assert.ok(Number(match[2]) >= 6 && Number(match[4]) <= 832, `vertical clipping: ${match[0]}`);
       }
     } else {
-      const section = text.split('Approved By and Date:')[1].split('Supporting Information')[0];
+      assert.ok(text.split('\f').filter(p => p.trim()).length <= 2, 'normal reports have no appendix page');
+      const section = text.split('Approved By and Date:')[1];
       assert.match(section, /Not recorded/); assert.doesNotMatch(section, /reviewer/);
     }
   }
   text = extract(Buffer.from(await (await download(app, 4)).arrayBuffer()), 'TEST-CAPA-001_Report.pdf');
   assert.match(text, /TEST DATA — TEST REPORT/);
+  assert.doesNotMatch(text, /Supporting Information/);
+  assert.ok(text.split('\f').filter(p => p.trim()).length <= 2);
   for (const actor of [null, 'outsider', 'manager']) {
     response = await download(app, 3, actor); assert.equal(response.status, actor ? 404 : 401);
     assert.doesNotMatch(await response.text(), /END_OF_LONG_FINDING|Independent approval/);
@@ -96,6 +101,26 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
   draft = await mutate(app, draft, '', { ...fields, title: 'Latest saved draft title' });
   text = extract(Buffer.from(await (await download(app, draft.id)).arrayBuffer()), 'Latest_Draft_Report.pdf');
   assert.match(text, /Latest saved draft title/);
+});
+
+test('official reports omit supporting information even when saved comments, evidence and audit history are lengthy', async () => {
+  const report = { capa_no:'CAPA-V2-000003', title:fields.title, description:fields.description,
+    department:fields.department, date_issued:fields.dateIssued, capa_type:fields.capaType,
+    root_cause:fields.rootCause, status:'Open', reportFields:isoFields, nativeActions:[], history:[], comments:[] };
+  const baseline = extract(await generateCapaPdf(report), 'Without_Appendix.pdf');
+  const baselinePages = baseline.split('\f').filter(p => p.trim());
+  assert.ok(baselinePages.length <= 2);
+  const savedContext = { ...report,
+    nativeActions:[],
+    comments:Array.from({length:100}, (_,i) => ({author_name:'Employee',body:`APPENDIX_ONLY_COMMENT_${i} `.repeat(100),created_at:'2026-10-22'})),
+    history:Array.from({length:100}, (_,i) => ({id:i+1,action:'edit',actor_name:'Employee',note:'APPENDIX_ONLY_HISTORY',created_at:'2026-10-22'})),
+  };
+  const before = JSON.stringify(savedContext);
+  const text = extract(await generateCapaPdf(savedContext), 'Lengthy_Saved_Context.pdf');
+  assert.equal(text, baseline, 'saved supporting context must not add PDF rows or pages');
+  assert.equal(JSON.stringify(savedContext), before, 'renderer preserves its saved source data');
+  assert.doesNotMatch(text, /Supporting Information|APPENDIX_ONLY|Saved version|Last saved|Relevant Audit History/);
+  for (const [i,page] of baselinePages.entries()) assert.ok(page.includes(`Page ${i+1} of ${baselinePages.length}`));
 });
 
 const executablePath = process.env.CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding:'utf8' }).stdout.trim();

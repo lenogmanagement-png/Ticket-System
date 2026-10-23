@@ -11,6 +11,7 @@ import { isolatedApp } from './isolatedApp.js';
 import { isolatedTestEnvironment } from './isolatedEnvironment.js';
 import { freePort } from './mockLenog.js';
 import { sessionFixture } from './fixtureSession.js';
+import { isoFields } from './capaV2Fixture.js';
 import { png } from './attachmentFixtures.js';
 
 const source = resolve('.');
@@ -54,7 +55,7 @@ test('release exclusions remove simulator, synthetic fixtures and development to
     'src/routes/auth.js', 'src/routes/sso.js', 'src/routes/tickets.js', 'src/routes/capa.js',
     'src/integrations/capa/runtime.js', 'src/integrations/capa/adapter.js', 'src/integrations/capa/ops-contract.schema.json',
     'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
-    'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/lenog-logo.jpg',
+    'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/iso-master.pdf',
     'public/vendor/pdfjs/pdf.mjs', 'public/vendor/pdfjs/pdf.worker.mjs']) {
     assert.ok(existsSync(join(app, file)), `${file} retained`);
   }
@@ -170,7 +171,7 @@ test('filtered production payload boots with the configured V2 plain startup on 
       assert.equal((await request(path)).status,status);
     }
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,0,'no startup test seeding');
-    const capa = await fetch(origin + '/api/capa/reports', {method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':'production-shaped-capa-key-001'},body:JSON.stringify({title:'Published package CAPA',description:'Disposable fixture only',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
+    const capa = await fetch(origin + '/api/capa/reports', {method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':'production-shaped-capa-key-001'},body:JSON.stringify({reportFields:isoFields,title:'Published package CAPA',description:'Disposable fixture only',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
     assert.equal(capa.status,201);
     const capaId=(await capa.json()).data.id;
     assert.equal((await (await request(`/api/capa/reports/${capaId}`)).json()).data.title,'Published package CAPA');

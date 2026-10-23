@@ -10,7 +10,7 @@ import pg from 'pg';
 import { freePort } from './mockLenog.js';
 import { sessionFixture } from './fixtureSession.js';
 import { isolatedTestEnvironment } from './isolatedEnvironment.js';
-import { fields } from './capaV2Fixture.js';
+import { fields, isoFields } from './capaV2Fixture.js';
 const available=spawnSync('initdb',['--version']).status===0;
 test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability',
  {timeout:120000,skip:!available},async t=>{
@@ -51,7 +51,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     const response=await fetch(app.origin+'/api/capa'+path,{method,headers:{Cookie:cookies[actor],'Content-Type':'application/json','Idempotency-Key':key},body:body?JSON.stringify(body):undefined});return {status:response.status,body:await response.json()};
   };
   const key=randomUUID();
-  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:{...fields,reportFields:{sourceOfProblem:'Managed PostgreSQL saved source'}}})));
+  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:{...fields,reportFields:{...isoFields,sourceOfProblem:'Managed PostgreSQL saved source'}}})));
   assert.ok(responses.every(r=>r.status===201),JSON.stringify(responses));
   assert.equal(new Set(responses.map(r=>r.body.data.id)).size,1);
   let r=responses[0].body.data;assert.equal(r.dateIssued,fields.dateIssued);assert.equal(r.isTestData,false);
@@ -89,9 +89,9 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     const path=join(root,'postgres-report.pdf');writeFileSync(path,Buffer.from(await pdf.arrayBuffer()));
     const parsed=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
     assert.equal(parsed.status,0,parsed.stderr);
-    assert.match(parsed.stdout,/Inspection verified/);assert.match(parsed.stdout,/https:\/\/evidence.example\/verified/);
-    assert.match(parsed.stdout,/Pending review/);
-    assert.match(parsed.stdout,/Managed PostgreSQL/);assert.match(parsed.stdout,/saved source/);
+    assert.match(parsed.stdout,/Completed/);assert.doesNotMatch(parsed.stdout,/Supporting Information|https:\/\/evidence.example\/verified/);
+    assert.match(parsed.stdout.split('Approved By and Date:')[1],/Not recorded/);
+    assert.match(parsed.stdout,/Managed PostgreSQL/);assert.match(parsed.stdout,/saved/);assert.match(parsed.stdout,/source/);
     assert.match(parsed.stdout,/Preventive Action/);
     assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`)).status,401);
   }

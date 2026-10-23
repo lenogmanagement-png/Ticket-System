@@ -632,6 +632,16 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 
 /* Native CAPA extends the existing cards, forms and report layouts. */
 .native-capa-editor { margin-top: 1rem; }
+.native-capa-iso-section { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 6px; margin: 8px 0; }
+.native-capa-iso-section > legend { padding: 0 6px; font-weight: 600; color: var(--heading); }
+.native-capa-iso-section > label { display: grid; gap: 4px; }
+.native-capa-personnel { min-width: 0; padding: 12px; border: 1px solid var(--border); }
+.native-capa-personnel-entry { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+.native-capa-personnel-entry input { min-width: 0; flex: 1; }
+.native-capa-personnel-entry .btn { flex-shrink: 0; }
+.native-capa-workflow-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.native-capa-workflow-fields dt { font-weight: 600; }
+.native-capa-workflow-fields dd { margin: 4px 0 12px; }
 .native-capa-report-fields { display: grid; gap: 12px; }
 .native-capa-report-fields > label { display: grid; gap: 4px; margin-top: 12px; }
 .native-capa-report-fields > summary { cursor: pointer; font-weight: 600; }
