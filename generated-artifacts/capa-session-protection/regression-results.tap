@@ -1,0 +1,192 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 2903.30618
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 2807.415665
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 655.892056
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 973.091846
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 1612.513021
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 8275.593264
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 7 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 6436.67431
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 8 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1129.808737
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 9 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1322.085721
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 10 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 376.432563
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 11 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 7972.098724
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 12 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1785.793139
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 13 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 38583.659848
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 14 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 8115.323402
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 15 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 1776.10437
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 16 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 3165.730523
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 17 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 4105.475716
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 18 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 2094.633375
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 19 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 1310.709139
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 20 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 825.299835
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 21 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1222.670493
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 22 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1168.09582
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 23 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 561.971612
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 24 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 723.94124
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 25 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 173.380213
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 26 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 46.253537
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 27 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 3596.02436
+  ...
+# Continuity browser elapsed 6s; documents=0
+# {"elapsedSeconds":6.742,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 28 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 10203.00732
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 29 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 1248.371916
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 30 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 936.385353
+  ...
+# Subtest: background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+ok 31 - background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+  ---
+  duration_ms: 937.112106
+  ...
+# Subtest: browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+ok 32 - browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+  ---
+  duration_ms: 22661.26091
+  ...
+# Subtest: missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+ok 33 - missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+  ---
+  duration_ms: 2205.430365
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 34 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 809.827564
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 35 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 648.458412
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 36 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 4459.387234
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 56942.190419

@@ -1,7 +1,7 @@
 import { Router } from '../asyncRouter.js';
 import bcrypt from 'bcryptjs';
 import db from '../runtimeDb.js';
-import { SESSION_COOKIE, clearSessionCookie } from '../sessionStore.js';
+import { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from '../sessionStore.js';
 import { ssoLoginUrl, SSO_SESSION_MAX_AGE } from './sso.js';
 import { createHmac } from 'node:crypto';
 import { objectBody } from '../requestValidation.js';
@@ -113,6 +113,27 @@ router.get('/me', (req, res) => {
       absoluteExpiresAt: req.session.ssoLoginAt + SSO_SESSION_MAX_AGE,
     } } : {}),
   });
+});
+
+// A visible CAPA editor calls this only after recent human interaction. It
+// renews the existing cookie/store entry, never an expired Portal credential or
+// the absolute SSO deadline. Normal Portal revalidation middleware still runs.
+router.post('/activity', objectBody, (req,res) => {
+  if(!req.user)return res.status(401).json({error:'Session expired — please sign in again.',loginUrl:ssoLoginUrl()});
+  if(req.body.scope!=='capa'||req.body.userId!==req.user.id)return res.status(403).json({error:'Activity must belong to the authenticated account.'});
+  const now=Date.now(),remaining=req.session.ssoLoginAt?req.session.ssoLoginAt+SSO_SESSION_MAX_AGE-now:sessionCookieOptions.maxAge;
+  if(remaining<=0)return res.status(401).json({error:'Session expired — please sign in again.',loginUrl:ssoLoginUrl()});
+  // Avoid repeatedly resetting cookies when several active tabs send a heartbeat.
+  const changed=!req.session.activeWorkAt||now-req.session.activeWorkAt>=15000;
+  if(changed){
+    req.session.activeWorkAt=now;req.session.cookie.maxAge=Math.min(sessionCookieOptions.maxAge,remaining);
+  }
+  const respond=error=>{
+    if(error)return res.status(503).json({error:'Could not renew the session. Your work remains on this page.'});
+    res.json({user:publicUser(req.user),expiresAt:new Date(req.session.cookie.expires).getTime(),
+      ...(req.session.portal?{renewal:{expiresAt:req.session.portal.expiresAt,absoluteExpiresAt:req.session.ssoLoginAt+SSO_SESSION_MAX_AGE}}:{})});
+  };
+  if(changed)req.session.save(respond);else respond();
 });
 
 export default router;

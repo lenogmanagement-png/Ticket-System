@@ -14,7 +14,7 @@
   const reference = value => String(value ?? '').replace(/^(TEST-)?CAPA-(?:V2-)?(\d+)$/, (_match, test, digits) => `${test || ''}CAPA-${digits.replace(/^0+(?=\d)/, '').padStart(3, '0')}`);
   const visibleHistory = (screen, value) => screen.config.version === 2
     ? String(value).replace(/(?:TEST-)?CAPA-V2-\d+/g, reference) : value;
-  const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty);
+  const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty||draft.persistence);
   function form(screen, host, { key, title, values, fields, save, recordId, assignedActions = [], requiredFields }) {
     let draft = screen.nativeDrafts.get(key);
     if (!draft) {
@@ -174,6 +174,12 @@
       saveDraft.checked = draft.values.draft === true; saveDraft.addEventListener('change', () => { draft.values.draft = saveDraft.checked; draft.dirty = true; draft.key = crypto.randomUUID(); });
       label.append(saveDraft); element.append(label);
     }
+    let protection;
+    if(isoRecord&&screen.config.version===2&&window.CapaDraftProtection){
+      const status=node('p','','muted capa-draft-status');status.setAttribute('role','status');element.append(status);
+      protection=window.CapaDraftProtection.attach(screen,draft,element,status,{kind:key,recordId,restored:Boolean(values.restoredDraft)});
+      element.append(button('Save Draft now',()=>protection.flush(true).catch(failure=>{error.textContent=failure.message;})));
+    }
     const submit = node('button', key === 'create' && screen.config.version === 2 ? 'Save CAPA' : 'Save', 'btn primary'); submit.type = 'submit';
     element.append(error, submit);
     element.addEventListener('submit', async event => {
@@ -182,33 +188,38 @@
       if (isoRecord && !incomplete && !element.reportValidity()) { error.textContent = 'Complete the required ISO fields, or choose Save as draft.'; return; }
       if (!screen.isCurrent() || window.TicketContinuity.paused) { error.textContent = 'Sign in with the original account to save. Your draft is retained.'; return; }
       submit.disabled = true; error.textContent = '';
+      const disabled=protection?[...element.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]):[];
+      if(protection)for(const[input]of disabled)input.disabled=true;
       draft.dirty = true;
       try {
         const { reportFields, ...values } = draft.values;
-        const result = await save({ ...values, ...(screen.config.officialReportFields && ['create','edit'].includes(key) ? { reportFields: reportFields || {} } : {}), version: draft.version }, draft.key);
+        const result = protection?await protection.commit(incomplete):await save({ ...values, ...(screen.config.officialReportFields && ['create','edit'].includes(key) ? { reportFields: reportFields || {} } : {}), version: draft.version }, draft.key);
         if (!screen.isCurrent()) return;
         screen.nativeDrafts.delete(key);
+        protection?.stop();
         screen.nativeNotice = result?.data?.capaNo ? `${screen.config.version === 2 ? reference(result.data.capaNo) : result.data.capaNo} saved successfully.` : 'Saved successfully.';
         if (result?.data?.id) screen.detailId = result.data.id;
         await screen.reload();
       } catch (failure) {
         error.textContent = failure.message;
-        if (failure.status === 409 && recordId && !section.querySelector('[data-rebase]')) {
+        const targetId=recordId||protection?.recordId;
+        if (failure.status === 409 && targetId && !section.querySelector('[data-rebase]')) {
           const review = button('Review latest record version', async () => {
             try {
-              const latest = (await screen.api(`/capa/reports/${recordId}`)).data;
+              const latest = (await screen.api(`/capa/reports/${targetId}`)).data;
               error.textContent = `Current record: ${latest.title}; status ${latest.status}; version ${latest.version}. Your draft is unchanged.`;
               const apply = button('Use this version and keep my draft', () => {
-                draft.version = latest.version; error.textContent = 'Version updated. Review your draft before saving.'; apply.remove();
+                draft.version = latest.version;protection?.acceptVersion(latest.version); error.textContent = 'Version updated. Review your draft before saving.'; apply.remove();
               }); section.append(apply);
             } catch (failure) { error.textContent = failure.message; }
           });
           review.dataset.rebase = 'true'; section.append(review);
         }
-      } finally { submit.disabled = false; }
+      } finally { for(const[input,wasDisabled]of disabled)input.disabled=wasDisabled;submit.disabled = false; }
     });
     section.append(element, button('Cancel editing', () => {
       screen.nativeDrafts.delete(key); section.remove();
+      protection?.stop();
       if (screen.view === 'capa-submit' && !screen.detailId) screen.reload();
     }));
     host.append(section);
@@ -295,11 +306,14 @@
     ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
     ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
   const recordValues = record => ({ title: record?.title || '', description: record?.description || '', department: record?.department || '',
-    capaNo:record?.capaNo, capaType: record?.capaType || 'Corrective', dateIssued: record ? record.dateIssued : new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', reportFields: record?.reportFields || {}, version: record?.version,
+    capaNo:record?.capaNo, capaType: record?.capaType || 'Corrective', dateIssued: record ? record.dateIssued : new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', reportFields: record?.reportFields || {}, version: record?.version,updatedAt:record?.updatedAt,
     ...(record?.nativeActions?.some(a=>a.proposal_state==='Proposed')?{proposedActions:(record.nativeActions||[]).filter(a=>a.proposal_state==='Proposed').map(a=>({id:a.id,clientKey:a.proposal_key,actionType:a.action_type,description:a.description,proposedPersonnel:a.proposed_personnel,dueDate:a.due_date}))}:{}) });
-  function submit(screen) {
+  async function submit(screen) {
+    let recovered;
+    if(screen.config.version===2&&!screen.nativeDrafts.has('create'))recovered=await window.CapaDraftProtection?.restoreCreate(screen);
+    if(!screen.isCurrent())return;
     screen.body.replaceChildren(); screen.body.dataset.state='ready'; screen.body.setAttribute('aria-busy','false');
-    form(screen, screen.body, { key:'create', title:'Submit CAPA', values:recordValues(), fields:recordFields,
+    form(screen, screen.body, { key:'create', title:'Submit CAPA',recordId:recovered?.record.id, values:{...recordValues(recovered?.record),restoredDraft:Boolean(recovered)}, fields:recordFields,
       save:(body,key)=>screen.api('/capa/reports',{method:'POST',body,headers:{'Idempotency-Key':key}}) });
   }
   function controls(screen, record, card) {
@@ -312,6 +326,7 @@
         save:body=>screen.api(`/capa/reports/${record.id}`,{method:'PATCH',body})});
     };
     if (record.permissions.edit) commands.append(button('Edit CAPA',openEdit));
+    if(screen.autoRestoreEdit&&record.permissions.edit){screen.autoRestoreEdit=false;openEdit();}
     const openAssign = () => {
       if (editing('assign')) return;
       form(screen,draftHost,{key:'assign',title:'Assign action',recordId:record.id,values:{description:'',assignedTo:screen.people[0]?.id,dueDate:record.due_date,version:record.version,...(screen.config.officialReportFields ? {actionType:record.capaType} : {})},

@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 1 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1856.997486
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 2 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 37835.124014
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 3 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 7865.928103
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 4 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2038.368299
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50526.277821

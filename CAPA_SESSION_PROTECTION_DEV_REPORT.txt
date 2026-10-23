@@ -1,0 +1,140 @@
+LENOG CAPA V2 — ACTIVE SESSION RENEWAL AND DRAFT PROTECTION
+
+ROOT CAUSE:
+LENOG access-token expiry is enforced independently of the persistent session
+cookie. Tokens issued for the systems catalog are capped at ten minutes; the
+SSO session itself retains its existing one-day absolute sign-in limit. Reading
+or touching a database session does not refresh the Portal access token. The
+existing visible-page poll attempted silent OIDC renewal within only one minute
+of token expiry. Missed polls, blocked frames, network interruptions or a Portal
+requiring interaction could therefore result in a real server-side 401 while an
+employee was typing, despite a cookie that had not expired.
+
+CAPA had no activity-specific heartbeat or authenticated automatic Draft backup.
+Entered CAPA content existed only in the working document's memory. Some load/
+authentication error paths could replace the editor with an access-error state;
+refreshing or leaving that document could then lose work. This is not merely a
+display problem. The actual session/token expiration and recovery paths were
+reproduced against the real app, its database session store and an OIDC provider
+fixture using authorization-code/PKCE, signed tokens and normal callbacks.
+
+SESSION RENEWAL: PASS
+CAPA DRAFT PROTECTION: PASS
+EXTENDED FORM SESSION TEST: PASS
+TICKETING AUTHENTICATION: PASS
+READY TO REPUBLISH: YES
+
+SESSION FIX
+Recent trusted keyboard, pointer and input activity on a visible CAPA page can
+send an owner-bound activity heartbeat at most every 20 seconds. Activity stops
+qualifying after 90 seconds without interaction or when the document is hidden.
+The existing authenticated cookie/store entry is renewed securely; an expired
+session is never revived. Existing HttpOnly, SameSite, Secure-auto and origin
+checks remain in force. The heartbeat coordinates with existing OIDC renewal
+through Web Locks where available, including across tabs.
+
+Active CAPA work requests the existing identity-bound silent OIDC flow with a
+three-minute lead, providing more room for network delays. This uses the current
+LENOG authorization-code/PKCE mechanism and prompt=none. It does not invent a
+refresh-token grant, mint local authentication tokens, bypass the Portal or
+extend ssoLoginAt. The 24-hour SSO absolute deadline remains enforced, including
+during active work. Normal Portal account/access revalidation also remains.
+Ticketing's existing default renewal window and authentication flow are retained.
+
+If the Portal requires sign-in, blocks a frame or the absolute limit is reached,
+the existing sign-in popup is used. The working document remains mounted and
+shows: Session expired — please sign in again. Network failures retain work and
+retry without treating a temporary outage as an intentional logout.
+
+DRAFT PROTECTION
+Submit/Edit CAPA now automatically save incomplete work into the existing CAPA
+Draft records. The controller checks every five seconds and saves after a typing
+pause or a continuous-edit interval; network/renewal time can add to that delay.
+A Save Draft now button is also available. The status displays the actual server
+last-saved time and indicates pending edits, disconnection or a version conflict.
+An untouched empty form does not create a Draft merely by being visited.
+
+The protected content includes general fields, names/personnel, occurrence and
+identification dates, descriptions, summaries, root causes, overall due date,
+YES/NO, multiple corrective/preventive proposals, their target dates and removals.
+Incomplete Draft date ordering is retained in the existing server-owned draft
+metadata while backing database constraints remain valid. Final submission still
+validates the real entered dates and required fields.
+
+Autosave only writes Draft content. It never submits, assigns, approves or closes
+a CAPA. The explicit Save CAPA action reuses the autosaved record and performs the
+existing validated submission transition only when the employee requests it.
+Existing action IDs and proposal keys are reused. An immutable first-create
+request/key and the existing receipt table recover unknown network outcomes
+without creating another record. Version conflicts stop automatic writes rather
+than silently overwriting another editor's changes. No generic Ticketing write
+request is automatically replayed.
+
+Drafts recover after a refresh and ordinary CAPA navigation, with all sections
+and repeatable entries restored from the authenticated server record. Same-user
+sign-in resumes retained in-memory edits and saves them when access returns.
+Only a non-authorizing owner-scoped recovery pointer (opaque request key, record
+ID, form kind and view) is stored in sessionStorage. No CAPA text, personnel,
+dates, actions, passwords or tokens are written to browser persistent storage.
+
+The latest unacknowledged edits during an outage remain in the open document.
+The existing before-unload warning covers unsaved changes. Refresh recovery uses
+the last successfully saved server Draft; it cannot recover edits never received
+by the server if the user discards the open document during a total outage.
+
+IDENTITY / PERMISSIONS
+Every protected Draft request pins the original authenticated owner through a
+server-checked header. This prevents a cookie/account switch between validation
+and writing from saving one employee's CAPA information under another account.
+Recovery is authenticated and scoped to the original user's existing creation
+receipt and editable Draft. Another account cannot read that recovery reference.
+If another user signs in, the original CAPA panel is hidden/inert and writes stop.
+Returning to the original account is required to continue that work.
+
+Ordinary CAPA, Administrator assignment, approval, closure, retirement and action
+permissions remain unchanged. Finalized findings are not made editable. No new
+database table/column, authentication architecture, account, credential, session
+secret or Production configuration was introduced or changed.
+
+VERIFICATION
+36 combined tests passed, 0 failed, 0 skipped. These include actual password
+login/cookie/store renewal, expired-session denial, wrong-owner/origin rejection,
+real OIDC silent renewal and identity binding, absolute expiry, reauthentication,
+refresh/navigation recovery, offline editing, unknown-response retries, four
+saved actions, final CAPA submission, existing CAPA workflows, Ticketing auth/
+session persistence and reauthorization, attachments/status filters and filtered
+release packaging.
+
+The extended browser test used real app authentication responses, real server
+expiry checks and shortened token deadlines in a disposable database. Its active
+form exercise took about 39 seconds, including multiple polling intervals and a
+real network-offline interval. It completed three OIDC authorization cycles,
+rotated session IDs, preserved the original absolute sign-in deadline, restored
+every section/four actions after an intentional refresh, and submitted one CAPA
+record. There were zero automatic main-document navigations. These are shortened
+expiry tests, not a claim that a Production token was left running for ten minutes.
+
+The lost-response test lets the actual server commit before aborting the browser
+response; retry/recovery still leaves exactly one report and the correct counter.
+The expiry test verifies actual unauthenticated saving returns 401. The separate
+account test signs in through OIDC as another person and verifies panel masking,
+owner-bound 403 responses, record 404 responses and zero leaked/copied CAPAs.
+The populated form/last-saved indicator was visually inspected.
+
+EVIDENCE
+generated-artifacts/capa-session-protection/final-results.tap
+generated-artifacts/capa-session-protection/focused-results.tap
+generated-artifacts/capa-session-protection/regression-results.tap
+generated-artifacts/capa-session-protection/renewal-evidence.json
+generated-artifacts/capa-session-protection/active-saved.png
+
+SAFETY / DEVELOPMENT STATUS
+All session manipulation, expiry shortening, logins, account switches and saves
+in tests used disposable Development applications and databases. No shared
+Ticketing record, attachment, history, account or session was altered by this
+work. Production credentials/configuration were not accessed or modified. No
+OPS synchronization or Development-to-Production transfer was introduced.
+
+The changes are saved and tested in Development source. No automatic Republish
+was performed. The managed Development Preview process must be restarted to load
+the new server code; reload the page after preserving any work in the older UI.

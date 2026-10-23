@@ -4,11 +4,11 @@
   let paused = false, identity = null, popup = null, loginUrl = null;
   let draftCheck = () => false;
   let renewalInFlight = null, lastRenewalAttempt = 0, lastRenewalResult = null;
-  const due = renewal => renewal && renewal.absoluteExpiresAt > Date.now()
+  const due = (renewal,leadMs=60000) => renewal && renewal.absoluteExpiresAt > Date.now()
     && (renewal.recoverable || (Number.isFinite(renewal.expiresAt)
-      && renewal.expiresAt > Date.now() && renewal.expiresAt - Date.now() <= 60000));
-  async function renew(renewal) {
-    if (identity === null || document.hidden || !due(renewal)) return null;
+      && renewal.expiresAt > Date.now() && renewal.expiresAt - Date.now() <= leadMs));
+  async function renew(renewal,{leadMs=60000}={}) {
+    if (identity === null || document.hidden || !due(renewal,leadMs)) return null;
     if (renewalInFlight) return renewalInFlight;
     // A newly expired token after a successful pre-expiry attempt needs its
     // own recovery attempt; a cached success must never authorize a request.
@@ -24,9 +24,9 @@
       const current = await response.json();
       if (identity !== originalIdentity) return false;
       if (response.status === 401) {
-        if (!current.renewal?.recoverable || current.renewal.userId !== originalIdentity || !due(current.renewal)) return false;
+        if (!current.renewal?.recoverable || current.renewal.userId !== originalIdentity || !due(current.renewal,leadMs)) return false;
       } else if (current.user?.id !== originalIdentity) return false;
-      if (!due(current.renewal)) return true;
+      if (!due(current.renewal,leadMs)) return true;
       return new Promise(resolve => {
         const frame = document.createElement('iframe');
         frame.hidden = true;
@@ -88,6 +88,7 @@
   window.TicketContinuity = {
     renew,
     get paused() { return paused; },
+    get userId() { return identity; },
     remember(user) { identity = user.id; },
     setDraftCheck(check) { draftCheck = check; },
     stable(update) {
@@ -115,18 +116,20 @@
     expire(url) {
       paused = true;
       loginUrl = url;
-      message.textContent = 'Your session ended. Sign in to continue; your current page and unsaved work are retained. ';
+      message.textContent = 'Session expired — please sign in again. Your current page and unsaved work are retained. ';
       banner.classList.remove('hidden');
     },
     validate(user) {
       if (identity !== null && user.id !== identity) {
         paused = true;
+        window.CapaViews?.lockIdentity(true);
         message.textContent = 'A different account signed in. Return to the original account to continue this work. ';
         banner.classList.remove('hidden');
         return false;
       }
       identity = user.id;
       paused = false;
+      window.CapaViews?.lockIdentity(false);
       banner.classList.add('hidden');
       return true;
     },

@@ -34,6 +34,7 @@
   const actionLabels = { action: 'Action', byWhom: 'Responsible party', byDate: 'Target date', specific: 'Specific', measurable: 'Measurable',
     achievable: 'Achievable', relevant: 'Relevant', timeBound: 'Time bound' };
   function unmount() {
+    window.CapaDraftProtection?.unbind();
     if (mounted) {
       mounted.pdfPreview?.close();
       mounted.retirementDialog?.close();
@@ -92,6 +93,11 @@
       'Standalone LENOG CAPA is awaiting approved Production commissioning.');
   }
   function failure(screen, error) {
+    if(screen.body.querySelector('[data-capa-draft]')){
+      let notice=screen.body.querySelector('.capa-form-alert');if(!notice){notice=node('p','','error capa-form-alert');notice.setAttribute('role','alert');screen.body.prepend(notice);}
+      notice.textContent=error.status===401?'Session expired — please sign in again. Your CAPA work is retained.':`${error.message} Your CAPA work is retained on this page.`;
+      screen.body.setAttribute('aria-busy','false');return;
+    }
     screen.integrationDisabled = error.code === 'CAPA_NOT_CONNECTED';
     if (screen.integrationDisabled) integrationPending(screen);
     else if (screen.native) state(screen, [401, 403].includes(error.status) ? 'unauthorized' : 'connection-error',
@@ -323,7 +329,7 @@
     if (screen.native && !scopeChanged && !force && window.NativeCapa.dirty(screen)) return;
     screen.controller?.abort();
     const controller = new AbortController(); screen.controller = controller;
-    if (!background) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
+    if (!background&&!screen.body.querySelector('[data-capa-draft]')) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
     try {
       if (!screen.config) {
         screen.config = await screen.api('/capa/config', { signal: controller.signal });
@@ -347,7 +353,7 @@
       }
       if (mounted !== screen || screen.controller !== controller || !screen.isCurrent()) return;
       if (screen.view === 'capa-submit' && !screen.detailId) {
-        if (screen.native) window.NativeCapa.submit(screen);
+        if (screen.native) await window.NativeCapa.submit(screen);
         else state(screen, 'not-connected', 'CAPA submission unavailable', 'CAPA submission will be available after approved native activation.', false);
         return;
       }
@@ -388,11 +394,12 @@
   }
   function mount(panel, { view, api, isCurrent, userId, navigate }) {
     unmount(); panel.replaceChildren();
+    if(!window.TicketContinuity.paused){panel.hidden=false;panel.inert=false;}
     if (ownerId !== userId) { viewState.clear(); ownerId = userId; }
-    const saved = viewState.get(view);
-    const screen = { view, api, isCurrent, navigate, body: node('div'), testControls: node('div'),
+    const saved = viewState.get(view),recovery=window.CapaDraftProtection?.pointer(userId);
+    const screen = { view, api, isCurrent, navigate,userId,panel, body: node('div'), testControls: node('div'),
       scenario: saved?.scenario || 'normal', query: new URLSearchParams(saved?.query || { page: '1', pageSize: '25' }),
-      detailId: saved?.detailId, restoreScroll: saved?.scroll, restoreTables: saved?.tables,
+      detailId: saved?.detailId||(recovery?.kind==='edit'&&recovery.view===view?recovery.recordId:undefined),autoRestoreEdit:!saved&&recovery?.kind==='edit'&&recovery.view===view, restoreScroll: saved?.scroll, restoreTables: saved?.tables,
       savedFields: new Map(saved?.fields || []) };
     screen.nativeDrafts = saved?.nativeDrafts || new Map();
     screen.nativeDraftGroups = saved?.nativeDraftGroups || new Map();
@@ -400,6 +407,7 @@
     // A saved scenario must also be sent on the first request after navigation.
     screen.simulation = screen.scenario !== 'normal';
     mounted = screen;
+    window.CapaDraftProtection?.bind(screen);
     const heading = node('section', undefined, 'card list-header');
     heading.append(node('h1', ({'capa-dashboard':'CAPA Dashboard','capa-register':'CAPA Register','capa-submit':'Submit CAPA','capa-actions':'Action Tracking'})[view]), button('Refresh CAPA', () => load(screen)));
     panel.append(heading, screen.testControls);
@@ -421,13 +429,14 @@
     mounted.controller?.abort(); mounted.controller = null;
     mounted.restoreScroll ||= [scrollX, scrollY];
     mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);
-    if (mounted.native && window.NativeCapa.dirty(mounted)) { mounted.body.setAttribute('aria-busy', 'false'); return; }
+    if (mounted.native && (mounted.body.querySelector('[data-capa-draft]')||window.NativeCapa.dirty(mounted))) { mounted.body.setAttribute('aria-busy', 'false'); return; }
     if (mounted.integrationDisabled) { integrationPending(mounted); return; }
     state(mounted, 'unauthorized', mounted.native ? 'CAPA Access Unavailable' : 'CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
   }
   function refresh() { if (mounted && !mounted.controller && !window.TicketContinuity.paused) return load(mounted, { background: true }); }
-  const dirtyGroups = groups => [...(groups?.values() || [])].some(drafts => [...drafts.values()].some(draft => draft.dirty));
+  const dirtyGroups = groups => [...(groups?.values() || [])].some(drafts => [...drafts.values()].some(draft => draft.dirty&&(!draft.persistence||draft.persistence.unsaved)));
   const hasDrafts = () => (mounted && dirtyGroups(mounted.nativeDraftGroups))
     || [...viewState.values()].some(saved => dirtyGroups(saved.nativeDraftGroups));
-  window.CapaViews = { supports, mount, unmount, suspend, refresh, hasDrafts };
+  const lockIdentity=locked=>{if(mounted){mounted.panel.hidden=locked;mounted.panel.inert=locked;}};
+  window.CapaViews = { supports, mount, unmount, suspend, refresh, hasDrafts,lockIdentity };
 })();

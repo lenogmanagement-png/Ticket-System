@@ -54,7 +54,7 @@ test('release exclusions remove simulator, synthetic fixtures and development to
   for (const file of ['server.js', 'package.json', 'package-lock.json', 'src/runtimeDb.js', 'src/sessionStore.js',
     'src/routes/auth.js', 'src/routes/sso.js', 'src/routes/tickets.js', 'src/routes/capa.js',
     'src/integrations/capa/runtime.js', 'src/integrations/capa/adapter.js', 'src/integrations/capa/ops-contract.schema.json',
-    'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
+    'public/index.html', 'public/js/capa.js', 'public/js/capa-draft-protection.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
     'src/capa-v2/routes.js', 'src/capa-v2/store.js', 'public/js/capa-native.js', 'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/iso-master.pdf',
     'src/capa-v2/actionProposals.js', 'src/capa-v2/reviewDetails.js', 'schema/capa-v2-action-proposals.sql',
     'src/capa-v2/pdfFonts.js', 'src/capa-v2/fonts/microsoft-core/times32/Times.TTF', 'src/capa-v2/fonts/microsoft-core/times32/Timesbd.TTF',

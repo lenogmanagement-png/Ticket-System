@@ -37,14 +37,14 @@ function fields(body, incomplete = false) {
   if (!TYPES.includes(capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
   const dateIssued = dateFilter(body.dateIssued, 'Date issued');
   const dueDate = dateFilter(body.dueDate, 'Due date');
-  if ((!incomplete && (!dateIssued || !dueDate)) || (dateIssued && dueDate && dueDate < dateIssued)) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
+  if (!incomplete && (!dateIssued || !dueDate || dueDate < dateIssued)) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
   const rootCause = text(body.rootCause ?? '', 'Root cause', 5000, false);
   const values = { title, description, department, capaType, dateIssued: dateIssued || '', dueDate: dueDate || '', rootCause };
   if (!incomplete) return values;
   // Existing non-null/length/date constraints remain intact. The exact incomplete
   // inputs are saved separately, and always used for Draft forms and PDFs.
   const issued = dateIssued || dueDate || new Date().toISOString().slice(0,10);
-  return { ...values, title: title || ' ', description: description || ' ', dateIssued: issued, dueDate: dueDate || issued, draftInputs: values };
+  return { ...values, title: title || ' ', description: description || ' ', dateIssued: issued, dueDate: dueDate&&dueDate>=issued?dueDate:issued, draftInputs: values };
 }
 
 export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false, proposedActionsAvailable = false }) {
@@ -55,6 +55,8 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.get('X-LENOG-CAPA-Test-Scenario')) return res.status(400).json({ error: 'Simulation scenarios are unavailable in native CAPA.' });
     req.capaUser = await resolveUser(req.user);
     if (!req.capaUser) return res.status(403).json({ code: 'CAPA_ACCOUNT_UNMAPPED', error: 'Your Management account has no unambiguous CAPA database identity. Contact an administrator.' });
+    const owner=req.get('X-LENOG-CAPA-Owner');
+    if(owner!==undefined&&String(req.capaUser.id)!==owner)return res.status(403).json({code:'CAPA_IDENTITY_CHANGED',error:'This CAPA work belongs to the original account. Sign in with that account to continue.'});
     next();
   }));
   const scope = (user, alias = 'r') => staff(user)
@@ -279,6 +281,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       await audit(record.id, req.capaUser, 'retire_test', { retired:false, version:record.version }, { retired:true, version:record.version+1, capaNo:record.capa_no, isTestData:true }, reason);
     })();
     res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true)));
+  });
+  router.get('/draft-recovery/:key', async (req,res)=>{
+    if(!/^[A-Za-z0-9_-]{16,100}$/.test(req.params.key))fail(400,'Invalid draft recovery reference.');
+    const receipt=await db.prepare('SELECT * FROM capa_v2_receipts WHERE user_id = ? AND request_key = ?').get(req.capaUser.id,req.params.key);
+    if(!receipt||receipt.operation!=='create')fail(404,'No saved draft is available for this account.');
+    const record=await row(receipt.resource_id,req.capaUser);
+    if(record.created_by!==req.capaUser.id||record.status!=='Draft'||record.retired===1)fail(404,'No editable saved draft is available for this account.');
+    res.json(envelope(await decorate(record,req.capaUser,true)));
   });
   router.get('/reports/:id', async (req, res) => res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true))));
   router.get('/reports/:id/pdf', async (req, res) => {
