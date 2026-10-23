@@ -632,11 +632,14 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 
 /* Native CAPA extends the existing cards, forms and report layouts. */
 .native-capa-editor { margin-top: 1rem; }
+.native-capa-editor > .btn,
+.native-capa-action > .btn { display: block; width: fit-content; max-width: 100%; margin-top: 12px; }
+.capa-report ~ .ticket-actions { gap: 12px; }
 .native-capa-actions .native-capa-action { margin-top: .75rem; }
 .native-capa-history { margin-top: 1rem; }
 .native-capa-history pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .native-capa-history details { margin: .5rem 0; }
 
 /* Keep CAPA navigation and its reference aligned with a consistent 18px gap. */
-.capa-detail-navigation { display: flex; align-items: flex-start; }
+.capa-detail-navigation { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .card .capa-detail-reference { margin: 18px 0 12px; }

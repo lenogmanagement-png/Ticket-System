@@ -1,0 +1,54 @@
+LENOG CAPA V2 PDF EXPORT — DEVELOPMENT VERIFICATION
+
+PDF EXPORT: Implemented
+PDF CONTENT: Verified
+TEST RESULTS: Pass
+TICKETING SAFETY: Pass
+READY TO REPUBLISH: YES
+
+Development implementation only. No Republish, deployment, schema changes,
+number changes, commissioning changes, or writes to existing CAPA records.
+The existing Development preview was restarted to load the new endpoint.
+
+Implementation:
+- Generate PDF beside Back to CAPA Register, using existing button styling.
+- Server-side PDFKit export from freshly queried, saved CAPA V2 data.
+- Existing authenticated session, mapped account and per-record scope checks.
+- Version/visibility checks before and after rendering; changing reports return
+  a retry message instead of a stale or mixed-version download.
+- Private no-store response and downloadable CAPA-003_Report.pdf naming.
+- A4 portrait, original logo, LENOG name, green section headings, tables,
+  wrapped text, page numbers, repeated headers and TEST DATA markings.
+- All five requested sections, all saved actions/comments, and relevant audit
+  changes. No fabricated review, approval, closure or completion dates.
+- Completion dates come from saved completion-transition audit events.
+  Review/closure fields use saved workflow audit events. Missing information
+  is identified as Not recorded or Not applicable.
+- Existing numbering remains untouched; display references match the UI.
+- Bundled licensed DejaVu fonts support readable text and common Unicode.
+
+Validation:
+17 tests passed; 0 failed; 0 skipped. Full TAP evidence:
+generated-artifacts/capa-pdf/test-results.tap
+
+Coverage includes saved CAPA-003 in an isolated Development fixture; Draft,
+Open, Closed, rejected and pending review reports; multiple actions; long
+finding text; comments, evidence references and recorded review remarks;
+missing data and TEST DATA reports; current saved data vs unsaved edits;
+browser download filename and valid PDF parsing; unauthorized, out-of-scope,
+nonexistent and malformed record attempts; changed versions and revoked
+visibility; SQLite and two-instance PostgreSQL read-only exports.
+
+PDFs were parsed with Poppler; extracted text, A4 dimensions, page numbering,
+and word boundaries were checked. Representative pages were visually reviewed.
+The long CAPA-003 fixture report spans 11 pages. Sample PDFs and browser
+screenshot are in generated-artifacts/capa-pdf/.
+
+Safety:
+Before/after snapshots verified unchanged CAPA tables, counters, audit events,
+Ticketing records, comments, attachments, users and identities during export.
+Populated Ticketing data was verified in the isolated PostgreSQL fixture.
+Existing Ticketing attachment, status/filter and session-persistence tests pass.
+The running Development endpoint rejects unauthenticated PDF requests with 401.
+No production data or deployed application was changed. CAPA-003 test coverage
+uses disposable Development fixtures, not the production record.

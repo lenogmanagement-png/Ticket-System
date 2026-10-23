@@ -222,6 +222,31 @@
       if (screen.view === 'capa-submit' && screen.navigate) screen.navigate('capa-register');
       else { screen.detailId = null; load(screen); }
     }));
+    if (screen.native && screen.config.version === 2) {
+      const notice = node('p', '', 'muted'); notice.setAttribute('role', 'status');
+      const exportButton = button('Generate PDF', async () => {
+        exportButton.disabled = true; exportButton.textContent = 'Generating PDF…'; notice.textContent = '';
+        try {
+          if (window.TicketContinuity.paused) throw new Error('Sign in to generate this report.');
+          const response = await fetch(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf`, { credentials: 'same-origin', cache: 'no-store' });
+          if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || 'Unable to generate PDF. Please try again.');
+          }
+          if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new Error('Unable to generate a valid PDF. Please try again.');
+          const blob = await response.blob();
+          if (mounted !== screen || !screen.isCurrent() || window.TicketContinuity.paused) return;
+          const url = URL.createObjectURL(blob), link = node('a');
+          link.href = url;
+          link.download = `${reference(screen, result.data).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
+          document.body.append(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          notice.textContent = 'PDF downloaded from the latest saved CAPA information.';
+        } catch (error) { notice.textContent = error.message; }
+        finally { exportButton.disabled = false; exportButton.textContent = 'Generate PDF'; }
+      });
+      navigation.append(exportButton); card.append(notice);
+    }
     card.append(navigation, node('h2', `${reference(screen, result.data)}${result.data.isTestData ? ' — TEST DATA' : ''}`, 'capa-detail-reference'));
     const dl = node('dl', undefined, 'capa-report');
     if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));

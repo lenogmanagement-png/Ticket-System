@@ -1,4 +1,5 @@
 import { seedCapaV2TestData } from './testData.js';
+import { generateCapaPdf, displayCapaReference } from './pdf.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
@@ -157,6 +158,29 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     res.json({ ...envelope(await Promise.all(rows.map(record => decorate(record, req.capaUser)))), pagination: { page: actualPage, pageSize, total, totalPages } });
   });
   router.get('/reports/:id', async (req, res) => res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true))));
+  router.get('/reports/:id/pdf', async (req, res) => {
+    // Every CAPA mutation increments version in its transaction. Recheck both
+    // version and visibility after the reads, avoiding a mixed-version export
+    // without locking or writing records, receipts, or audit events.
+    let report;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const record = await row(req.params.id, req.capaUser);
+      const candidate = await decorate(record, req.capaUser, true);
+      const latest = await row(req.params.id, req.capaUser);
+      if (latest.version === record.version) { report = candidate; break; }
+    }
+    if (!report) fail(409, 'CAPA is being updated. Please generate the report again.');
+    let pdf;
+    try { pdf = await generateCapaPdf(report); }
+    catch { fail(503, 'Unable to generate the CAPA PDF. Please try again.'); }
+    // Visibility or saved content may have changed while rendering a long report.
+    const latest = await row(req.params.id, req.capaUser);
+    if (latest.version !== report.version) fail(409, 'CAPA changed while generating the PDF. Please generate it again.');
+    const filename = `${displayCapaReference(report.capa_no).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
+    res.set('Content-Type', 'application/pdf');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.attachment(filename).send(pdf);
+  });
   router.post('/reports', objectBody, async (req, res) => {
     const values = { ...fields(req.body), draft: req.body.draft === true };
     if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');

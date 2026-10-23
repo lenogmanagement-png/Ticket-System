@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync,readFileSync,cpSync,symlinkSync,rmSync } from 'node:fs';
+import { mkdtempSync,readFileSync,writeFileSync,cpSync,symlinkSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn,spawnSync } from 'node:child_process';
@@ -78,5 +78,21 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   await stop(a.server);a=await start();
   assert.equal((await request(a,`/reports/${r.id}`)).body.data.nativeActions[0].evidence_url,'https://evidence.example/verified');
   assert.equal((await request(a,'/reports?dataSet=test',{actor:'admin'})).body.pagination.total,60);
+  const capaSnapshot=async()=>{
+    const rows={};for(const name of ['records','actions','comments','events','receipts','counter']) rows[name]=(await pool.query(`SELECT to_jsonb(t)::text AS row FROM capa_v2_${name} t ORDER BY to_jsonb(t)::text`)).rows;return rows;
+  };
+  const capaBefore=await capaSnapshot();
+  for(const app of [a,b]) {
+    const pdf=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`,{headers:{Cookie:cookies.owner}});
+    assert.equal(pdf.status,200);assert.match(pdf.headers.get('content-type'),/^application\/pdf/);
+    const path=join(root,'postgres-report.pdf');writeFileSync(path,Buffer.from(await pdf.arrayBuffer()));
+    const parsed=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
+    assert.equal(parsed.status,0,parsed.stderr);
+    assert.match(parsed.stdout,/Inspection verified/);assert.match(parsed.stdout,/https:\/\/evidence.example\/verified/);
+    assert.match(parsed.stdout,/Pending review/);
+    assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`)).status,401);
+  }
+  assert.deepEqual(await capaSnapshot(),capaBefore,'PDF exports leave all CAPA tables unchanged');
+  assert.deepEqual(await snapshot(),before,'PDF exports preserve populated Ticketing records, comments, evidence, users and identities');
   assert.equal((await fetch(a.origin+'/healthz')).status,200);
 });
