@@ -86,14 +86,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     else await db.prepare('INSERT INTO capa_v2_action_types(action_id,action_type) VALUES (?,?)').run(actionId, type);
   };
   const permissions = (record, user, assigned) => {
-    if (record.retired === 1) return Object.fromEntries(['submit','edit','assign','submitReview','approve','reject','close','reopen','comment','retire'].map(key => [key,false]));
+    if (record.retired === 1) return Object.fromEntries(['submit','edit','assign','submitReview','approve','reject','close','reopen','comment','retire','classifyTest'].map(key => [key,false]));
     const writable = ['Open', 'In Progress'].includes(record.status);
     const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.assigned_to === user.id);
     return { submit: record.status === 'Draft' && record.created_by === user.id, edit: record.status === 'Draft' && record.created_by === user.id, assign: writable && staff(user),
       submitReview: writable && (staff(user) || record.created_by === user.id) && assigned.length > 0 && assigned.every(action => action.status === 'Completed'),
       approve: independent && record.status === 'Pending Review', reject: independent && record.status === 'Pending Review',
       close: independent && record.status === 'Approved', reopen: user.role === 'admin' && record.status === 'Closed',
-      comment: record.status !== 'Closed', retire: staff(user) && record.is_test_data === 1 };
+      comment: record.status !== 'Closed', retire: staff(user) && record.is_test_data === 1, classifyTest: staff(user) && record.is_test_data === 0 };
   };
   const decorate = async (record, user, full = false) => {
     const assigned = await actions(record.id);
@@ -195,11 +195,30 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const rows = await db.prepare(`SELECT r.*, u.name AS creator_name, 0 AS retired FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
     res.json({ ...envelope(await Promise.all(rows.map(record => decorate(record, req.capaUser)))), pagination: { page: actualPage, pageSize, total, totalPages } });
   });
+  router.patch('/reports/:id/classify-test', objectBody, async (req, res) => {
+    if (!staff(req.capaUser)) fail(403, 'Only System Administrators may verify test CAPAs.');
+    await db.transaction(async () => {
+      const record = await row(req.params.id, req.capaUser, true);
+      requireActive(record);
+      version(record, req.body);
+      if (record.is_test_data !== 0) fail(409, 'This CAPA is already classified as TEST DATA.');
+      if (req.body.confirm !== displayCapaReference(record.capa_no) || req.body.confirmedTestData !== true) fail(400, 'Explicit verification of this CAPA as test data is required.');
+      const reviewed = await decorate(record, req.capaUser);
+      if (req.body.reviewedTitle !== reviewed.title || req.body.reviewedOwnerId !== record.created_by) fail(409, 'CAPA title or ownership changed. Review the saved record again.');
+      const reason = text(req.body.reason, 'Test classification reason', 1000);
+      await db.prepare('UPDATE capa_v2_records SET is_test_data = 1 WHERE id = ? AND is_test_data = 0').run(record.id);
+      await bump(record.id);
+      await audit(record.id, req.capaUser, 'classify_test',
+        { isTestData:false, version:record.version },
+        { isTestData:true, version:record.version+1, recordId:record.id, capaNo:record.capa_no, reviewedTitle:reviewed.title, reviewedOwnerId:record.created_by, reviewedOwnerName:record.creator_name }, reason);
+    })();
+    res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true)));
+  });
   router.patch('/reports/:id/retire', objectBody, async (req, res) => {
     if (!staff(req.capaUser)) fail(403, 'Only System Administrators may retire test CAPAs.');
     await db.transaction(async () => {
       const record = await row(req.params.id, req.capaUser, true);
-      // Eligibility comes exclusively from the saved, immutable test-data flag.
+      // Eligibility comes exclusively from the saved, explicitly verified test-data flag.
       if (record.is_test_data !== 1) fail(403, 'Only verified TEST DATA CAPAs may be retired.');
       requireActive(record);
       version(record, req.body);

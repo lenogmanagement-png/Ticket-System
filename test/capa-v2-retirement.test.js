@@ -97,3 +97,59 @@ test('Register Delete is administrator-only, Cancel preserves data, Confirm Dele
     await context.close();
   }
 });
+
+test('manually created CAPA-001/002/003 require an explicit administrator identity/title/owner review before test retirement',async t=>{
+  const app=await capaV2App(t),records=[];
+  for(let i=0;i<4;i++)records.push((await app.request('/reports',{method:'POST',body:{...fields,title:i===3?'TEST mentioned in genuine incident':`Manual training record ${i+1}`}})).body.data);
+  const classify=(r,body={},actor='admin')=>app.request(`/reports/${r.id}/classify-test`,{actor,method:'PATCH',body:{version:r.version,confirm:displayCapaReference(r.capaNo),confirmedTestData:true,reviewedTitle:r.title,reviewedOwnerId:r.created_by,reason:'Reviewed training-only exercise with record owner',...body}});
+  for(const r of records){assert.equal(r.isTestData,false);assert.equal(r.permissions.retire,false);assert.equal(r.permissions.classifyTest,false);assert.equal((await retire(app,r)).status,403);}
+  const before=snapshot(app),ticketing=snapshot(app,false),r=records[0];
+  for(const actor of ['owner','assignee','manager','outsider',null])assert.equal((await classify(r,{},actor)).status,actor?403:401);
+  for(const body of [{confirmedTestData:false},{confirmedTestData:'true'},{confirm:'CAPA-002'},{reason:''}])assert.equal((await classify(r,body)).status,400);
+  for(const body of [{reviewedTitle:'Wrong title'},{reviewedOwnerId:app.users.admin.id},{version:0}])assert.equal((await classify(r,body)).status,409);
+  assert.equal(snapshot(app),before,'unverified records remain operational and all data remains untouched');
+  app.db.exec("CREATE TRIGGER fixture_classification_audit_failure BEFORE INSERT ON capa_v2_events WHEN NEW.action='classify_test' BEGIN SELECT RAISE(ABORT, 'Fixture audit failure'); END;");
+  assert.equal((await classify(r)).status,500);
+  assert.equal(snapshot(app),before,'classification rolls back if its audit write fails');
+  app.db.exec('DROP TRIGGER fixture_classification_audit_failure');
+  const counter=app.db.prepare('SELECT next_number FROM capa_v2_counter').get();
+  for(const record of records.slice(0,3)){
+    const result=await classify(record);assert.equal(result.status,200,JSON.stringify(result));const saved=result.body.data;
+    assert.equal(saved.isTestData,true);assert.equal(saved.retired,0);assert.equal(saved.permissions.retire,true);assert.equal(saved.permissions.classifyTest,false);
+    assert.equal(saved.capaNo,record.capaNo);assert.equal(saved.status,record.status);assert.equal(saved.title,record.title);
+    const event=saved.history.at(-1);assert.equal(event.action,'classify_test');assert.equal(event.actor_id,app.users.admin.id);assert.ok(event.created_at);assert.match(event.note,/Reviewed training/);
+    const review=JSON.parse(event.after_json);assert.equal(review.recordId,record.id);assert.equal(review.reviewedTitle,record.title);assert.equal(review.reviewedOwnerId,record.created_by);
+    assert.equal((await retire(app,record)).status,409,'old version cannot retire newly classified record');
+    assert.equal((await retire(app,saved)).status,200);
+  }
+  assert.deepEqual(app.db.prepare('SELECT next_number FROM capa_v2_counter').get(),counter);
+  const active=(await app.request('/reports',{actor:'admin'})).body;assert.equal(active.pagination.total,1);assert.equal(active.data[0].id,records[3].id);assert.equal(active.data[0].isTestData,false);assert.equal(active.data[0].permissions.retire,false);
+  assert.equal((await app.request('/dashboard',{actor:'admin'})).body.dataSets.real,1);
+  assert.equal(snapshot(app,false),ticketing);
+  const draft=(await app.request('/reports',{method:'POST',body:{draft:true,reportFields:{}}})).body.data;
+  assert.equal(draft.title,'');
+  const classifiedDraft=await classify(draft);assert.equal(classifiedDraft.status,200,JSON.stringify(classifiedDraft));assert.equal(classifiedDraft.body.data.title,'');assert.equal(classifiedDraft.body.data.status,'Draft');
+});
+
+test('Administrator verifies a manual record in the Register; Cancel and incomplete review never classify or retire',{timeout:60000,skip:!executablePath},async t=>{
+  const app=await capaV2App(t);const record=(await app.request('/reports',{method:'POST',body:fields})).body.data;
+  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+  for(const actor of ['owner','admin']){
+    const context=await browser.newContext({viewport:{width:390,height:900}});await context.addCookies([{name:'connect.sid',value:app.users[actor].cookie.slice('connect.sid='.length),url:app.origin}]);const page=await context.newPage();
+    await page.goto(app.origin+'/?login=admin&view=capa-register');const row=page.locator(`[data-capa-id="${record.id}"]`);await row.waitFor();
+    assert.equal(await row.getByRole('button',{name:'Delete',exact:true}).count(),0);
+    if(actor==='owner'){assert.equal(await row.getByRole('button',{name:'Verify test data',exact:true}).count(),0);await context.close();continue;}
+    const before=snapshot(app);await row.getByRole('button',{name:'Verify test data',exact:true}).click();let dialog=page.getByRole('dialog');await dialog.locator('[name="confirm"]').waitFor();
+    const review=await dialog.textContent();for(const value of ['CAPA-001','Record ID','CAPA Title',record.title,'owner','User ID'])assert.ok(review.includes(value),value);
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(snapshot(app),before);
+    await row.getByRole('button',{name:'Verify test data',exact:true}).click();dialog=page.getByRole('dialog');await dialog.locator('[name="confirm"]').waitFor();
+    await dialog.getByRole('button',{name:'Confirm Test Classification',exact:true}).click();assert.equal(snapshot(app),before);
+    await dialog.locator('[name="confirmedTestData"]').check();await dialog.locator('[name="confirm"]').fill('CAPA-001');await dialog.locator('[name="reason"]').fill('Manually reviewed training-only CAPA');
+    await page.screenshot({path:new URL('../generated-artifacts/capa-retirement/classification-390.png',import.meta.url).pathname,fullPage:true});
+    await dialog.getByRole('button',{name:'Confirm Test Classification',exact:true}).click();await row.getByRole('button',{name:'Delete',exact:true}).waitFor();
+    assert.equal(app.db.prepare("SELECT count(*) AS n FROM capa_v2_events WHERE action='retire_test'").get().n,0,'classification never retires automatically');
+    await row.getByRole('button',{name:'Delete',exact:true}).click();dialog=page.getByRole('dialog');await dialog.locator('[name="reason"]').fill('Exercise no longer required');await dialog.getByRole('button',{name:'Confirm Delete',exact:true}).click();await row.waitFor({state:'detached'});
+    assert.equal(app.db.prepare('SELECT count(*) AS n FROM capa_v2_records').get().n,1);
+    await context.close();
+  }
+});

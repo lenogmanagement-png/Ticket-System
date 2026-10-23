@@ -37,6 +37,7 @@
     if (mounted) {
       mounted.pdfPreview?.close();
       mounted.retirementDialog?.close();
+      mounted.classificationDialog?.close();
       viewState.set(mounted.view, {
         query: mounted.query.toString(), scenario: mounted.scenario, detailId: mounted.detailId,
         fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
@@ -163,9 +164,12 @@
         const tr = node('tr'); tr.dataset.capaId = report.id;
         for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : key === 'capaNo' ? `${reference(screen, report)}${report.isTestData ? ' — TEST DATA' : ''}` : report[key]));
         const action = node('td'); action.append(button('View report', () => { screen.detailId = report.id; load(screen); }));
-        if (screen.config?.version === 2 && screen.view === 'capa-register' && report.permissions?.retire) {
+        if (screen.config?.version === 2 && screen.view === 'capa-register' && (report.permissions?.retire || report.permissions?.classifyTest)) {
           const commands = node('div',undefined,'capa-register-actions');
-          commands.append(...action.childNodes,button('Delete',()=>window.NativeCapa.retire(screen,report)));action.append(commands);
+          commands.append(...action.childNodes);
+          if(report.permissions.retire) commands.append(button('Delete',()=>window.NativeCapa.retire(screen,report)));
+          else if(report.permissions.classifyTest) commands.append(button('Verify test data',()=>window.NativeCapa.classifyTest(screen,report)));
+          action.append(commands);
         }
         tr.append(action); body.append(tr);
       }

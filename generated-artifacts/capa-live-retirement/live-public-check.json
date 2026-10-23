@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-10-23T03:00:36.221Z",
+  "origin": "https://lenogticketingsys.replit.app",
+  "resources": {
+    "/versionz": {
+      "status": 200,
+      "version": {
+        "release": "durable-ticket-retention-v1",
+        "sourceSha256": "e872ae31ac29c372bc6a38a7a6590a5c0a6d3cdf52d262b6f0cba5e683ea381f"
+      }
+    },
+    "/js/capa.js": {
+      "status": 200,
+      "hasRetirementButton": true,
+      "hasRetirementEndpoint": false,
+      "hasClassification": false
+    },
+    "/js/capa-native.js": {
+      "status": 200,
+      "hasRetirementButton": true,
+      "hasRetirementEndpoint": true,
+      "hasClassification": false
+    }
+  }
+}

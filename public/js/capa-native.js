@@ -177,6 +177,47 @@
     });
     document.body.append(dialog);dialog.showModal();cancel.focus();
   }
+  async function classifyTest(screen, report) {
+    if(!report.permissions?.classifyTest || !screen.isCurrent() || window.TicketContinuity.paused || screen.classificationDialog) return;
+    const dialog=node('dialog',undefined,'capa-retirement-dialog');screen.classificationDialog=dialog;
+    const heading=node('h2','Verify CAPA as test data');heading.id='capa-classification-heading';dialog.setAttribute('aria-labelledby',heading.id);
+    const content=node('div','Loading the latest saved CAPA…');dialog.append(heading,content);
+    const cancel=button('Cancel',()=>dialog.close());dialog.append(cancel);
+    let pending=false;
+    dialog.addEventListener('cancel',event=>{if(pending)event.preventDefault();});
+    dialog.addEventListener('close',()=>{dialog.remove();if(screen.classificationDialog===dialog)screen.classificationDialog=null;},{once:true});
+    document.body.append(dialog);dialog.showModal();cancel.focus();
+    try {
+      const latest=(await screen.api(`/capa/reports/${report.id}`)).data;
+      if(!dialog.open || !screen.isCurrent())return;
+      if(!latest.permissions?.classifyTest)throw new Error('This CAPA is no longer eligible for test-data verification. Refresh the Register.');
+      content.replaceChildren();
+      const details=node('dl',undefined,'capa-classification-details');
+      for(const [label,value] of [['CAPA Number',reference(latest.capaNo)],['Record ID',latest.id],['CAPA Title',latest.title],['Owner',`${latest.issuedBy} (User ID ${latest.created_by})`],['Status',latest.status],['Problem Description',latest.description]])details.append(node('dt',label),node('dd',value));
+      content.append(details,node('p','Review this saved record before continuing. Genuine operational CAPAs must not be classified as test data. Verification records your decision in audit history; retirement requires a separate Delete confirmation.'));
+      const element=node('form',undefined,'ticket-form');
+      const attestation=node('label','I reviewed the record ID, title and ownership and confirm this is test data, not a genuine operational CAPA.');
+      const checked=node('input');checked.type='checkbox';checked.name='confirmedTestData';checked.required=true;attestation.prepend(checked);
+      const confirmation=node('label',`Type ${reference(latest.capaNo)} to confirm`),confirm=node('input');confirm.name='confirm';confirm.required=true;confirm.maxLength=100;confirmation.append(confirm);
+      const reasonLabel=node('label','Test classification reason *'),reason=node('textarea');reason.name='reason';reason.required=true;reason.maxLength=1000;reason.rows=3;reasonLabel.append(reason);
+      const error=node('p','','error');error.setAttribute('role','alert');
+      const commands=node('div',undefined,'ticket-actions'),save=node('button','Confirm Test Classification','btn primary');save.type='submit';commands.append(cancel,save);
+      element.append(attestation,confirmation,reasonLabel,error,commands);content.append(element);
+      element.addEventListener('submit',async event=>{
+        event.preventDefault();if(pending)return;
+        if(!screen.isCurrent() || window.TicketContinuity.paused){error.textContent='Sign in with the original Administrator account to continue.';return;}
+        if(!checked.checked || confirm.value.trim()!==reference(latest.capaNo) || !reason.value.trim()){error.textContent='Confirm this is test data, enter the CAPA number exactly and provide a reason.';return;}
+        pending=true;cancel.disabled=true;save.disabled=true;error.textContent='';
+        try {
+          await screen.api(`/capa/reports/${latest.id}/classify-test`,{method:'PATCH',body:{version:latest.version,confirm:confirm.value.trim(),confirmedTestData:true,reviewedTitle:latest.title,reviewedOwnerId:latest.created_by,reason:reason.value.trim()}});
+          dialog.close();if(!screen.isCurrent())return;
+          screen.nativeNotice=`${reference(latest.capaNo)} explicitly verified as TEST DATA. Delete is now available; the record remains active until separately confirmed.`;
+          await screen.reload();
+        } catch(failure){error.textContent=failure.message;}
+        finally {pending=false;cancel.disabled=false;save.disabled=false;}
+      });
+    } catch(failure){if(dialog.open)content.textContent=failure.message;}
+  }
   const recordFields = [ ['title','Title'], ['description','Description','textarea'], ['department','Department'],
     ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
     ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
@@ -271,5 +312,5 @@
       if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submit:'Submit CAPA',submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
     }
   }
-  window.NativeCapa={dirty,submit,controls,reference,retire};
+  window.NativeCapa={dirty,submit,controls,reference,retire,classifyTest};
 })();

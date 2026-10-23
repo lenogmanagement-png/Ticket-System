@@ -11,6 +11,8 @@ export function assertCapaV2Statement(sql) {
   if (/[;]|--|\/\*/.test(plain)) throw new Error('CAPA V2 permits one parameterized statement.');
   if (/^\s*SELECT\b/i.test(plain)) return;
   if (/^\s*INSERT\s+INTO\s+capa_v2_(records|actions|comments|events|receipts|report_details|action_types|issued_reports)\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\)\s*VALUES\s*\(\s*\?(?:\s*,\s*\?)*\s*\)\s*$/i.test(plain)) return;
+  // Explicit, one-way Administrator classification; generic test-flag updates remain forbidden.
+  if (/^UPDATE capa_v2_records SET is_test_data = 1 WHERE id = \? AND is_test_data = 0$/.test(plain)) return;
   if (/^\s*UPDATE capa_v2_report_details SET fields_json\s*=\s*\? WHERE capa_id\s*=\s*\?\s*$/i.test(plain)) return;
   if (/^\s*UPDATE capa_v2_action_types SET action_type\s*=\s*\? WHERE action_id\s*=\s*\?\s*$/i.test(plain)) return;
   const update = plain.match(/^\s*UPDATE\s+capa_v2_(records|actions|counter)\s+SET\s+([\s\S]+?)\s+WHERE\s+(?:id\s*=\s*\?|singleton\s*=\s*1)\s*$/i);

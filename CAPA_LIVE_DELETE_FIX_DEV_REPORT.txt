@@ -1,0 +1,23 @@
+CAPA V2 — LIVE DELETE ELIGIBILITY FIX, PREPARED IN DEVELOPMENT
+
+ROOT CAUSE / OBSERVATIONS
+Read-only public checks of https://lenogticketingsys.replit.app on 2026-10-23 confirmed the published capa.js already contains the Administrator Delete eligibility check and capa-native.js already contains the retirement endpoint. Neither contains a test-classification workflow. Public source version: e872ae31ac29c372bc6a38a7a6590a5c0a6d3cdf52d262b6f0cba5e683ea381f.
+Manual CAPA creation deliberately defaults is_test_data to 0. Consequently manually entered training records do not qualify for Delete, even for Administrators. A TEST prefix or title is never treated as proof. Protected Production records, classifications and the user's live session were not accessed; their precise saved flags and current role cannot be independently certified from public JavaScript. The missing review/classification workflow is now implemented.
+
+CHANGE
+The Register offers Verify test data for existing active, unclassified CAPAs only to the existing Ticketing System Administrator role. The dialog retrieves the latest saved record and displays its reference, database record ID, title, owner name/ID, status and description. Classification requires an explicit test-only attestation, exact CAPA reference and reason. Cancel does nothing. Classification and retirement remain separate steps.
+PATCH /api/capa/reports/:id/classify-test independently checks the authenticated Administrator, current version, reviewed title/owner and explicit confirmation. It promotes the existing flag from 0 to 1 and appends a classify_test audit event in one transaction. The event preserves actor, timestamp, reason and reviewed identity/ownership. No schema changes, counter changes, record renumbering, startup changes, bulk classification or seeding.
+After verification, Delete appears beside View report. The existing confirmed retirement excludes records from active Register/Dashboard/Action Tracking while preserving all records, relationships, comments, evidence, history and issued PDFs. General flag edits and downgrades remain forbidden by the store. Incomplete Draft compatibility is retained.
+
+VALIDATION
+Eight final classification/retirement and release-package tests pass. Additional focused PDF, store/target, Ticketing attachment/filter and session checks passed. Production-shaped testing uses the actual filtered release payload, configured plain Production startup and disposable PostgreSQL, with no seed approval or Development services. It verifies manual CAPA-001/002/003 begin unclassified, require explicit review, then become individually eligible; an unverified genuine fourth record stays active. Employee requests are denied by the backend. Audit failure rolls classification back. Frontend Cancel/incomplete confirmation cannot classify; classification never retires automatically. Files/routes for classification and retirement are retained in the publish payload.
+Production package tests preserve Ticketing roles, records and attachments. Runtime uses the same req.user and role === 'admin' as Ticketing; no additional Administrator identity store or permission mapping was introduced.
+
+DEVELOPMENT AND RELEASE
+Existing launcher restarted in Development only. Shared business-table hash unchanged: 5166cda7b8ca8280fc8244b5a46f0c7c903329acb2e1d66be13ba14de2c74e34. All 60 shared Development CAPAs remain present and active. All classification/retirement writes were performed only in disposable fixtures. No Production connection, records, users, sessions, permissions or PDFs were changed. No automatic Republish.
+
+CAPA-001/002/003 IN PRODUCTION
+Not automatically classified. After controlled Republish, an authorized System Administrator must review and individually confirm each actual record through Verify test data. No assumption is made about their database IDs, titles or ownership. Delete then becomes available for separate confirmation.
+
+NEXT ACTION
+Republish the reviewed Development version through the existing Replit Publishing flow. No new database migration or commissioning step is needed for this change. After publication, review each actual CAPA in the Register and classify only verified test records.

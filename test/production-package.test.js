@@ -55,7 +55,7 @@ test('release exclusions remove simulator, synthetic fixtures and development to
     'src/routes/auth.js', 'src/routes/sso.js', 'src/routes/tickets.js', 'src/routes/capa.js',
     'src/integrations/capa/runtime.js', 'src/integrations/capa/adapter.js', 'src/integrations/capa/ops-contract.schema.json',
     'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
-    'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/iso-master.pdf',
+    'src/capa-v2/routes.js', 'src/capa-v2/store.js', 'public/js/capa-native.js', 'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/iso-master.pdf',
     'public/vendor/pdfjs/pdf.mjs', 'public/vendor/pdfjs/pdf.worker.mjs']) {
     assert.ok(existsSync(join(app, file)), `${file} retained`);
   }
@@ -176,6 +176,40 @@ test('filtered production payload boots with the configured V2 plain startup on 
     const capaId=(await capa.json()).data.id;
     assert.equal((await (await request(`/api/capa/reports/${capaId}`)).json()).data.title,'Published package CAPA');
     assert.equal((await request(`/api/capa/reports/${capaId}`,other.cookie)).status,404);
+    // Manually entered reports in the actual Production payload start unclassified.
+    const mutateCapa=async(path,body,cookie=owner.cookie)=>{
+      const response=await fetch(origin+'/api/capa'+path,{method:'PATCH',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
+      return {status:response.status,body:await response.json()};
+    };
+    const manual=[(await (await request(`/api/capa/reports/${capaId}`)).json()).data];
+    for(let i=2;i<=4;i++){
+      const response=await fetch(origin+'/api/capa/reports',{method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':`production-manual-capa-${i}`},body:JSON.stringify({reportFields:isoFields,title:i===4?'TEST word in genuine operational record':`Manually entered training report ${i}`,description:'Disposable Production-shaped fixture',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
+      assert.equal(response.status,201);manual.push((await response.json()).data);
+    }
+    for(const r of manual){assert.equal(r.isTestData,false);assert.equal(r.permissions.retire,false);assert.equal(r.permissions.classifyTest,true);}
+    const retirement=r=>({version:r.version,confirm:`CAPA-${String(r.id).padStart(3,'0')}`,reason:'Finished training exercise'});
+    for(const r of manual)assert.equal((await mutateCapa(`/reports/${r.id}/retire`,retirement(r))).status,403,'unverified manual record cannot be retired');
+    const adminRows=await pool.query('SELECT id,role FROM users ORDER BY id');
+    const ticketBefore=(await pool.query('SELECT to_jsonb(t)::text AS row FROM tickets t ORDER BY id')).rows;
+    const attachmentsBefore=(await pool.query("SELECT encode(data,'hex') AS data FROM ticket_attachments ORDER BY ticket_id")).rows;
+    for(const r of manual.slice(0,3)){
+      const review={version:r.version,confirm:`CAPA-${String(r.id).padStart(3,'0')}`,confirmedTestData:true,reviewedTitle:r.title,reviewedOwnerId:r.created_by,reason:'Administrator reviewed ID, title, owner: training only'};
+      assert.equal((await mutateCapa(`/reports/${r.id}/classify-test`,review,other.cookie)).status,403);
+      assert.equal((await mutateCapa(`/reports/${r.id}/classify-test`,{...review,confirmedTestData:false})).status,400);
+      const classified=await mutateCapa(`/reports/${r.id}/classify-test`,review);assert.equal(classified.status,200,JSON.stringify(classified.body));
+      assert.equal(classified.body.data.permissions.retire,true);assert.equal(classified.body.data.retired,0);
+      assert.equal((await mutateCapa(`/reports/${r.id}/retire`,retirement(classified.body.data))).status,200);
+      assert.equal((await request(`/api/capa/reports/${r.id}/pdf`)).status,200,'retired CAPA PDF stays available');
+    }
+    const remaining=await (await request('/api/capa/reports')).json();assert.equal(remaining.pagination.total,1);assert.equal(remaining.data[0].id,manual[3].id);assert.equal(remaining.data[0].isTestData,false);
+    const counts=await (await request('/api/capa/dashboard')).json();assert.equal(counts.counts.total,1);assert.deepEqual(counts.dataSets,{real:1,test:0});
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,4);
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM capa_v2_events WHERE action='classify_test'")).rows[0].n,3);
+    assert.deepEqual((await pool.query('SELECT id,role FROM users ORDER BY id')).rows,adminRows.rows);
+    assert.deepEqual((await pool.query('SELECT to_jsonb(t)::text AS row FROM tickets t ORDER BY id')).rows,ticketBefore);
+    assert.deepEqual((await pool.query("SELECT encode(data,'hex') AS data FROM ticket_attachments ORDER BY ticket_id")).rows,attachmentsBefore);
+    const shippedNative=await (await request('/js/capa-native.js')).text();assert.ok(shippedNative.includes('/classify-test'));assert.ok(shippedNative.includes('/retire'));
+    const shippedRegister=await (await request('/js/capa.js')).text();assert.ok(shippedRegister.includes('Verify test data'));assert.ok(shippedRegister.includes("button('Delete'"));
     assert.equal((await fetch(origin+'/api/capa/test-data/seed',{method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json'},body:JSON.stringify({confirm:'CREATE 60 CAPA V2 TEST RECORDS'})})).status,403,'Production seed remains disabled pending separate approval');
     for (const path of ['/development-setup.html', '/js/development-setup.js', '/api/development/config', '/api/uauc/reports']) {
       assert.equal((await request(path)).status, 404);
