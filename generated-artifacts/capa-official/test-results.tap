@@ -1,0 +1,169 @@
+TAP version 13
+# Subtest: official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+ok 1 - official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+  ---
+  duration_ms: 2517.252087
+  ...
+# Subtest: official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+ok 2 - official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+  ---
+  duration_ms: 2637.081079
+  ...
+# Subtest: official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+ok 3 - official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+  ---
+  duration_ms: 8986.243828
+  ...
+# Subtest: CAPA remains operational before additive report tables are available; legacy saved records still export
+ok 4 - CAPA remains operational before additive report tables are available; legacy saved records still export
+  ---
+  duration_ms: 1507.004677
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 5 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 5146.271523
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 6 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 5512.608047
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 7 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 3026.961156
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 8 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 4371.357652
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 9 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 4017.763465
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 10 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 918.395518
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 11 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 5788.921782
+  ...
+# (node:11925) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V2 target requires the existing pool to match managed Production without switching Ticketing
+ok 12 - V2 target requires the existing pool to match managed Production without switching Ticketing
+  ---
+  duration_ms: 9.864585
+  ...
+# Subtest: target fingerprints follow pg query overrides and never expose credentials
+ok 13 - target fingerprints follow pg query overrides and never expose credentials
+  ---
+  duration_ms: 1.28754
+  ...
+# Subtest: CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+ok 14 - CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+  ---
+  duration_ms: 3.061555
+  ...
+# Subtest: V2 write boundary retains identities and audit history without custom database triggers
+ok 15 - V2 write boundary retains identities and audit history without custom database triggers
+  ---
+  duration_ms: 2.692766
+  ...
+# Subtest: real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+ok 16 - real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+  ---
+  duration_ms: 1328.370024
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 17 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 1291.718303
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 18 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 506.372181
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 19 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1469.317723
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 20 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1427.811121
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 21 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 511.757365
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 22 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 445.871035
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 23 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 53.716791
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 24 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 78.595853
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 25 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 2219.440254
+  ...
+# Continuity browser elapsed 6s; documents=0
+# {"elapsedSeconds":6.833,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 26 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 10748.251173
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 27 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 1586.636203
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 28 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1208.645684
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 29 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 607.646563
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 30 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 4438.198233
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28993.386854

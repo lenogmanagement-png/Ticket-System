@@ -75,3 +75,24 @@ CREATE TRIGGER IF NOT EXISTS capa_v2_actions_no_delete BEFORE DELETE ON capa_v2_
 CREATE TRIGGER IF NOT EXISTS capa_v2_comments_no_delete BEFORE DELETE ON capa_v2_comments BEGIN SELECT RAISE(ABORT, 'CAPA comments are retained'); END;
 CREATE TRIGGER IF NOT EXISTS capa_v2_receipts_no_delete BEFORE DELETE ON capa_v2_receipts BEGIN SELECT RAISE(ABORT, 'CAPA receipts are retained'); END;
 CREATE TRIGGER IF NOT EXISTS capa_v2_number_immutable BEFORE UPDATE OF capa_no ON capa_v2_records WHEN NEW.capa_no != OLD.capa_no BEGIN SELECT RAISE(ABORT, 'CAPA numbers are immutable'); END;
+
+-- Additive report metadata only. No existing record, action, user or session is rewritten.
+-- Apply to Development; Replit Publishing synchronizes the managed schema.
+CREATE TABLE IF NOT EXISTS capa_v2_report_details (
+  capa_id INTEGER PRIMARY KEY REFERENCES capa_v2_records(id),
+  fields_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS capa_v2_action_types (
+  action_id INTEGER PRIMARY KEY REFERENCES capa_v2_actions(id),
+  action_type TEXT NOT NULL CHECK (action_type IN ('Corrective','Preventive'))
+);
+CREATE TABLE IF NOT EXISTS capa_v2_issued_reports (
+  capa_id INTEGER NOT NULL REFERENCES capa_v2_records(id),
+  record_version INTEGER NOT NULL,
+  issued_by INTEGER NOT NULL REFERENCES users(id),
+  issued_at TEXT NOT NULL,
+  issue_event TEXT NOT NULL CHECK (issue_event IN ('approve','close')),
+  template_document TEXT NOT NULL,
+  pdf_base64 TEXT NOT NULL,
+  PRIMARY KEY(capa_id,record_version)
+);

@@ -632,6 +632,15 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 
 /* Native CAPA extends the existing cards, forms and report layouts. */
 .native-capa-editor { margin-top: 1rem; }
+.native-capa-report-fields { display: grid; gap: 12px; }
+.native-capa-report-fields > label { display: grid; gap: 4px; margin-top: 12px; }
+.native-capa-report-fields > summary { cursor: pointer; font-weight: 600; }
+.capa-pdf-preview { width: min(1000px, 96vw); height: 90vh; max-width: 96vw; max-height: 90vh; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--ink); }
+.capa-pdf-preview[open] { display: flex; flex-direction: column; gap: 12px; }
+.capa-pdf-preview::backdrop { background: #001c1880; }
+.capa-pdf-pages { flex: 1; min-height: 0; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); }
+.capa-pdf-pages canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; background: #fff; }
+.capa-pdf-preview .btn { align-self: flex-start; }
 .native-capa-editor > .btn,
 .native-capa-action > .btn { display: block; width: fit-content; max-width: 100%; margin-top: 12px; }
 .capa-report ~ .ticket-actions { gap: 12px; }

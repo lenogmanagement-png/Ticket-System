@@ -1,0 +1,142 @@
+LENOG CAPA V2 — OFFICIAL REPORT TEMPLATE / DEVELOPMENT HANDOVER
+
+REFERENCE PDF: Located
+TEMPLATE REPLICATION: Complete
+FORM FIELD MAPPING: Complete
+AUTOMATIC PDF GENERATION: Pass
+PDF VISUAL VERIFICATION: Pass
+EXISTING CAPA DATA: Preserved
+TICKETING SAFETY: Pass
+READY TO REPUBLISH: YES
+NEXT ACTION: Manually Republish the tested Development changes in Replit.
+
+REFERENCE AND DOCUMENT CONTROL
+The actual uploaded file is:
+capa-report-templates/LENOG-OPN-DOC-10 CAPA Report.pdf
+The requested filename LENOG-ISO-OPN-F06-012 CAPA Report.pdf is not present.
+The uploaded document itself specifies LENOG-OPN-DOC-10, Rev 0; these values
+were preserved, including its title CORRECTIVE AND PREVENTIVE (CAPA) REPORT.
+Both reference pages were rendered and examined before implementation.
+There is no separate printed effective date, issue number, or company
+registration text outside the completed example's stamp. No such values were
+invented, and no sample incident or approval stamp was copied into reports.
+The original logo image was extracted unchanged from PDF object 329.
+Source checksum and asset provenance: src/capa-v2/template/provenance.json.
+
+REPORT TEMPLATE
+src/capa-v2/pdf.js replaces the earlier generic green export with a maintained
+A4 drawing template following the supplied black table layout, serif text,
+boxed logo/document-control header, four original sections, corrective and
+preventive tables, closure remarks and approval/comments cells.
+Headers and page numbers repeat. Long text/action rows continue without
+truncation; relevant action table headings repeat on continuation pages.
+Empty template rows never create an extra blank continuation page.
+Supporting information follows the main form for completion/evidence details,
+saved comments, record/version/status information and relevant audit changes.
+TEST DATA banners repeat on every simulated report page.
+
+FIELD MAPPING
+Official field                         Saved source / capture
+Source of Problem                      Optional reportFields.sourceOfProblem
+CAPA Number / header DOC NO             Existing capa_no, displayed CAPA-001
+Date                                   Existing date_issued
+Problem Description                    Existing description
+Impacted Department / header department Existing department
+Error Detected By                       Optional reportFields.errorDetectedBy
+Name Involved                          Optional reportFields.namesInvolved
+Date of Occurrence                     Optional reportFields.occurrenceDate
+Problem Identified By                   Optional reportFields.identifiedBy
+Identification Date                     Optional reportFields.identificationDate
+Event Title                            Existing title (no duplicate input)
+Event Type                             Optional reportFields.eventType
+Impact                                 Optional reportFields.impact
+Executive Summary / background/actions  Optional reportFields.executiveSummary
+Issue Summary / identified issues       Optional reportFields.issueSummary
+Root Cause                              Existing root_cause
+Corrective / Preventive action tables   Existing actions + saved action category
+No. / description / By Whom / By Date   Action order / description / assignee / due_date
+Action status                           Existing saved action status
+Preventive Action Required              YES when preventive actions exist;
+                                       otherwise optional preventiveRequired
+Closure Remarks                         Actual close workflow audit note
+Approved By and Date                    Actual active approve audit actor/date
+Administrator Comments                  Actual active approve workflow note
+Missing fields                          Not recorded / Not applicable
+
+The optional fields are grouped in Submit/Edit CAPA. Existing title,
+description, department, dates, root cause and workflow notes are reused.
+Existing Draft-only editing, submission locks, action permissions, independent
+System Administrator approval and closure rules remain unchanged. Action
+assignment supports explicit Corrective/Preventive categories. Legacy actions
+inherit their CAPA type for display without rewriting their saved contents.
+
+PERSISTENCE AND ISSUED VERSIONS
+Only three additive CAPA tables were introduced:
+- capa_v2_report_details: optional form fields keyed by the existing CAPA ID.
+- capa_v2_action_types: action category keyed by the existing action ID.
+- capa_v2_issued_reports: immutable PDF bytes/version/issuer for actual new
+  Administrator approve and close transitions, saved atomically with workflow.
+No existing table columns or records were rewritten. Existing numbers,
+counters, audit events and test records were retained. No historical approval
+or issued version was fabricated/backfilled.
+Approved/closed PDFs can be opened from Retained approved / closed reports.
+Later reopening or editing does not overwrite retained PDF contents.
+
+PREVIEW / DOWNLOAD / AUTHORIZATION
+Preview PDF and Generate PDF sit beside Back to CAPA Register with 12px gaps
+and wrapping on smaller screens. Both use the latest saved database record.
+Preview uses a self-hosted PDF.js canvas renderer in a responsive dialog;
+it works under the existing CSP without weakening Ticketing security headers.
+Generate PDF downloads CAPA-003_Report.pdf (or the matching TEST reference).
+Both operations, and retained report downloads, reuse existing session,
+identity and row-visibility checks. Generation reads only; it creates no audit
+or status changes. Saved version and visibility are checked around rendering
+to avoid mixed-version exports or disclosure after assignment changes.
+PDF data is not persisted in browser storage. Preview resources are destroyed
+on close, navigation or session suspension.
+
+DEVELOPMENT SCHEMA / PRESERVATION
+The guarded Development-only command was run successfully:
+node scripts/apply-capa-report-schema-development.js --managed-postgres
+It created only the additive tables in local Development SQLite and the
+verified Editor managed Development PostgreSQL database. In-transaction
+snapshots verified ALL pre-existing table contents unchanged, including
+sessions, users, Ticketing records, attachments/comments, CAPA and audit tables.
+Evidence: generated-artifacts/capa-official/schema-preservation.json.
+A later read-only recheck found all 60 local TEST DATA CAPAs intact and no
+changes to pre-existing business tables. The running SQLite application's
+session table hash changed between checks; the feature introduces no session
+writes and the migration itself preserved that table. Existing session code
+and secrets are unchanged and session persistence/continuity tests passed.
+Managed Development PostgreSQL has no CAPA data to transfer; no database
+contents were copied anywhere. Production was never accessed or changed.
+If the additive tables are not yet available, CAPA retains its existing
+workflow and can export legacy saved records with missing optional fields.
+There are no startup migrations, OPS connections, seeds, or commissioning steps.
+
+TESTING AND VISUAL EVIDENCE
+30 combined tests passed, 0 failed, 0 skipped:
+generated-artifacts/capa-official/test-results.tap
+Additional final UI checks are recorded in final-ui-checks.tap.
+Coverage includes Draft/Open/Closed and reopened records, CAPA-003 fixtures,
+multiple corrective/preventive actions, a long action spanning pages, long
+finding text, optional empty fields, saved-field updates, action completion,
+real administrator approval/closure, immutable issued bytes after reopening,
+unauthorized/malformed/nonexistent PDF access, persistence across restart,
+old-schema operation, SQLite and two-instance PostgreSQL behavior.
+Ticketing attachment/status/filter, session persistence/continuity, and
+filtered release-package regressions passed. The package retains PDF fonts,
+logo and local renderer assets; excludes the completed reference and the
+Development migration command. npm reported zero dependency vulnerabilities.
+Generated PDFs were parsed with Poppler; A4 dimensions, content, page numbers,
+continuation headings and word boundaries were checked. Reference and output
+pages were rendered and visually inspected. Desktop/mobile previews were
+verified to render actual report pixels (not a blocked PDF frame).
+Representative output, rendered pages and screenshots:
+generated-artifacts/capa-official/
+
+RELEASE STATE
+The Development preview was restarted with the updated V2 runtime and is
+healthy (200). Unauthenticated current preview and retained report requests
+return 401. No Republish or deployment was performed. Replit Publishing should
+synchronize schema changes only; do not copy Development data to Production.

@@ -35,6 +35,7 @@
     achievable: 'Achievable', relevant: 'Relevant', timeBound: 'Time bound' };
   function unmount() {
     if (mounted) {
+      mounted.pdfPreview?.close();
       viewState.set(mounted.view, {
         query: mounted.query.toString(), scenario: mounted.scenario, detailId: mounted.detailId,
         fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
@@ -214,6 +215,7 @@
     return box;
   }
   function detail(screen, result) {
+    screen.pdfPreview?.close();
     screen.body.replaceChildren();
     screen.body.dataset.state = 'ready';
     const card = node('section', undefined, 'card');
@@ -224,11 +226,13 @@
     }));
     if (screen.native && screen.config.version === 2) {
       const notice = node('p', '', 'muted'); notice.setAttribute('role', 'status');
-      const exportButton = button('Generate PDF', async () => {
-        exportButton.disabled = true; exportButton.textContent = 'Generating PDF…'; notice.textContent = '';
+      for (const preview of [true, false]) {
+      const label = preview ? 'Preview PDF' : 'Generate PDF';
+      const exportButton = button(label, async () => {
+        exportButton.disabled = true; exportButton.textContent = 'Preparing PDF…'; notice.textContent = '';
         try {
           if (window.TicketContinuity.paused) throw new Error('Sign in to generate this report.');
-          const response = await fetch(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf`, { credentials: 'same-origin', cache: 'no-store' });
+          const response = await fetch(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf${preview ? '?preview=1' : ''}`, { credentials: 'same-origin', cache: 'no-store' });
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || 'Unable to generate PDF. Please try again.');
@@ -236,16 +240,52 @@
           if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new Error('Unable to generate a valid PDF. Please try again.');
           const blob = await response.blob();
           if (mounted !== screen || !screen.isCurrent() || window.TicketContinuity.paused) return;
-          const url = URL.createObjectURL(blob), link = node('a');
+          const url = URL.createObjectURL(blob);
+          if (preview) {
+            screen.pdfPreview?.close();
+            const dialog = node('dialog', undefined, 'capa-pdf-preview');
+            dialog.setAttribute('aria-label', 'Official CAPA PDF preview');
+            const close = button('Close preview', () => dialog.close());
+            const pages = node('div', undefined, 'capa-pdf-pages'); pages.setAttribute('aria-label', 'Official LENOG CAPA report');
+            const progress = node('p', 'Rendering report…', 'muted'); progress.setAttribute('role', 'status');
+            dialog.append(close, progress, pages); document.body.append(dialog); screen.pdfPreview = dialog;
+            let documentTask;
+            dialog.addEventListener('close', () => { documentTask?.destroy().catch(() => {}); URL.revokeObjectURL(url); dialog.remove(); if (screen.pdfPreview === dialog) screen.pdfPreview = null; }, { once: true });
+            dialog.showModal(); notice.textContent = 'Preview of the latest saved official report.';
+            try {
+              const pdfjs = await import('/vendor/pdfjs/pdf.mjs');
+              if (!dialog.open) return;
+              pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.mjs';
+              documentTask = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), disableFontFace: true, isEvalSupported: false });
+              const pdf = await documentTask.promise;
+              for (let i = 1; i <= pdf.numPages && dialog.open; i++) {
+                const page = await pdf.getPage(i);
+                const base = page.getViewport({ scale: 1 });
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                const viewport = page.getViewport({ scale: (pages.clientWidth - 2) / base.width * ratio });
+                const canvas = node('canvas'); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+                canvas.style.width = `${viewport.width / ratio}px`; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `Report page ${i} of ${pdf.numPages}`);
+                pages.append(canvas);
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                progress.textContent = `Page ${i} of ${pdf.numPages}`;
+              }
+            } catch (error) {
+              if (dialog.open) { progress.textContent = 'Unable to display the preview. Close it and try again.'; notice.textContent = progress.textContent; }
+            }
+            return;
+          }
+          const link = node('a');
           link.href = url;
           link.download = `${reference(screen, result.data).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
           document.body.append(link); link.click(); link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
           notice.textContent = 'PDF downloaded from the latest saved CAPA information.';
         } catch (error) { notice.textContent = error.message; }
-        finally { exportButton.disabled = false; exportButton.textContent = 'Generate PDF'; }
+        finally { exportButton.disabled = false; exportButton.textContent = label; }
       });
-      navigation.append(exportButton); card.append(notice);
+      navigation.append(exportButton);
+      }
+      card.append(notice);
     }
     card.append(navigation, node('h2', `${reference(screen, result.data)}${result.data.isTestData ? ' — TEST DATA' : ''}`, 'capa-detail-reference'));
     const dl = node('dl', undefined, 'capa-report');
@@ -367,6 +407,7 @@
   }
   function suspend() {
     if (!mounted) return;
+    mounted.pdfPreview?.close();
     mounted.controller?.abort(); mounted.controller = null;
     mounted.restoreScroll ||= [scrollX, scrollY];
     mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);

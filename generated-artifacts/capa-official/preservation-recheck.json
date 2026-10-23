@@ -1,0 +1,19 @@
+{
+  "productionAccessed": false,
+  "sqlite": {
+    "counts": {
+      "total": 60,
+      "testRecords": 60
+    },
+    "changedPreexistingTables": [
+      "sessions"
+    ]
+  },
+  "managedDevelopmentPostgres": {
+    "counts": {
+      "total": 0,
+      "testRecords": null
+    },
+    "changedPreexistingTables": []
+  }
+}

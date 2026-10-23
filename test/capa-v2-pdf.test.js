@@ -46,7 +46,7 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
   text = extract(Buffer.from(await (await download(app, 3)).arrayBuffer()), 'CAPA-003_Pending_Report.pdf');
   assert.match(text, /Pending review/);
   // Old decisions are retained in history, but never presented as current approval.
-  const reviewSection = text.split('SECTION 4')[1].split('SECTION 5')[0];
+  const reviewSection = text.split('Approved By and Date:')[1].split('Supporting Information')[0];
   assert.match(reviewSection, /Not recorded/);
   closed = await mutate(app, closed, '/workflow', { action: 'approve', note: 'Independent approval recorded' }, 'reviewer');
   closed = await mutate(app, closed, '/workflow', { action: 'close' }, 'reviewer');
@@ -63,8 +63,8 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
     const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(bytes.subarray(0,5).toString(), '%PDF-');
     text = extract(bytes, filename);
     assert.match(text, new RegExp(expected));
-    assert.match(text, /CORRECTIVE & PREVENTIVE ACTION REPORT/);
-    for (let i = 1; i <= 5; i++) assert.match(text, new RegExp(`SECTION ${i}`));
+    assert.match(text, /CORRECTIVE AND PREVENTIVE \(CAPA\) REPORT/);
+    for (const label of ['1. Problem Description','2. Executive Summary','3. Issue Summary','4. Action Summary','Approved By and Date:']) assert.ok(text.includes(label));
     assert.doesNotMatch(text, /CAPA-V2-/);
     assert.match(text, /Page 1 of \d+/);
     if (record.id === 3) {
@@ -75,11 +75,11 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
       // Poppler parses every page; all word boxes remain within the A4 margins.
       const bbox = execFileSync('pdftotext', ['-bbox', new URL(filename, artifacts).pathname, '-'], { encoding:'utf8' });
       for (const match of bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/g)) {
-        assert.ok(Number(match[1]) >= 39 && Number(match[3]) <= 557, `horizontal clipping: ${match[0]}`);
-        assert.ok(Number(match[2]) >= 29 && Number(match[4]) <= 820, `vertical clipping: ${match[0]}`);
+        assert.ok(Number(match[1]) >= 71 && Number(match[3]) <= 535, `horizontal clipping: ${match[0]}`);
+        assert.ok(Number(match[2]) >= 6 && Number(match[4]) <= 832, `vertical clipping: ${match[0]}`);
       }
     } else {
-      const section = text.split('SECTION 4')[1].split('SECTION 5')[0];
+      const section = text.split('Approved By and Date:')[1].split('Supporting Information')[0];
       assert.match(section, /Not recorded/); assert.doesNotMatch(section, /reviewer/);
     }
   }
@@ -110,7 +110,7 @@ test('CAPA Details Generate PDF downloads the current saved report beside Back, 
   await page.locator(`[data-capa-id="${record.id}"]`).getByRole('button', { name:'View report', exact:true }).click();
   const button = page.getByRole('button', { name:'Generate PDF', exact:true });
   await button.waitFor();
-  assert.deepEqual(await page.locator('.capa-detail-navigation button').allTextContents(), ['Back to CAPA Register', 'Generate PDF']);
+  assert.deepEqual(await page.locator('.capa-detail-navigation button').allTextContents(), ['Back to CAPA Register', 'Preview PDF', 'Generate PDF']);
   await page.getByRole('button', { name:'Edit CAPA', exact:true }).click();
   await page.locator('[data-capa-draft="edit"] [name="title"]').fill('UNSAVED_BROWSER_TITLE');
   const before = snapshot(app);

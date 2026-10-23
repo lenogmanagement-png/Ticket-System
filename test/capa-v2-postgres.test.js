@@ -51,10 +51,11 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     const response=await fetch(app.origin+'/api/capa'+path,{method,headers:{Cookie:cookies[actor],'Content-Type':'application/json','Idempotency-Key':key},body:body?JSON.stringify(body):undefined});return {status:response.status,body:await response.json()};
   };
   const key=randomUUID();
-  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:fields})));
+  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:{...fields,reportFields:{sourceOfProblem:'Managed PostgreSQL saved source'}}})));
   assert.ok(responses.every(r=>r.status===201),JSON.stringify(responses));
   assert.equal(new Set(responses.map(r=>r.body.data.id)).size,1);
   let r=responses[0].body.data;assert.equal(r.dateIssued,fields.dateIssued);assert.equal(r.isTestData,false);
+  assert.equal(r.reportFields.sourceOfProblem,'Managed PostgreSQL saved source');
   // Disposable fixture only: force an audit constraint failure and verify that
   // no business write commits without its history, with no custom trigger.
   await pool.query("ALTER TABLE capa_v2_events ADD CONSTRAINT fixture_audit_failure CHECK (action <> 'comment')");
@@ -64,7 +65,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   assert.equal((await pool.query('SELECT version FROM capa_v2_records WHERE id=$1',[r.id])).rows[0].version,r.version);
   await pool.query('ALTER TABLE capa_v2_events DROP CONSTRAINT fixture_audit_failure');
 
-  const assigned=await request(a,`/reports/${r.id}/actions`,{actor:'admin',method:'POST',body:{version:r.version,description:'Verify inspection',assignedTo:1,dueDate:fields.dueDate}});
+  const assigned=await request(a,`/reports/${r.id}/actions`,{actor:'admin',method:'POST',body:{version:r.version,description:'Verify inspection',actionType:'Preventive',assignedTo:1,dueDate:fields.dueDate}});
   assert.equal(assigned.status,201,JSON.stringify(assigned.body));r=assigned.body.data;
   const completed=await request(b,`/reports/${r.id}/actions/${r.nativeActions[0].id}`,{method:'PATCH',body:{version:r.version,status:'Completed',progress:100,note:'Inspection verified',evidence:'https://evidence.example/verified'}});
   assert.equal(completed.status,200,JSON.stringify(completed.body));r=completed.body.data;
@@ -79,7 +80,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   assert.equal((await request(a,`/reports/${r.id}`)).body.data.nativeActions[0].evidence_url,'https://evidence.example/verified');
   assert.equal((await request(a,'/reports?dataSet=test',{actor:'admin'})).body.pagination.total,60);
   const capaSnapshot=async()=>{
-    const rows={};for(const name of ['records','actions','comments','events','receipts','counter']) rows[name]=(await pool.query(`SELECT to_jsonb(t)::text AS row FROM capa_v2_${name} t ORDER BY to_jsonb(t)::text`)).rows;return rows;
+    const rows={};for(const name of ['records','actions','comments','events','receipts','counter','report_details','action_types','issued_reports']) rows[name]=(await pool.query(`SELECT to_jsonb(t)::text AS row FROM capa_v2_${name} t ORDER BY to_jsonb(t)::text`)).rows;return rows;
   };
   const capaBefore=await capaSnapshot();
   for(const app of [a,b]) {
@@ -90,9 +91,22 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     assert.equal(parsed.status,0,parsed.stderr);
     assert.match(parsed.stdout,/Inspection verified/);assert.match(parsed.stdout,/https:\/\/evidence.example\/verified/);
     assert.match(parsed.stdout,/Pending review/);
+    assert.match(parsed.stdout,/Managed PostgreSQL/);assert.match(parsed.stdout,/saved source/);
+    assert.match(parsed.stdout,/Preventive Action/);
     assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`)).status,401);
   }
   assert.deepEqual(await capaSnapshot(),capaBefore,'PDF exports leave all CAPA tables unchanged');
   assert.deepEqual(await snapshot(),before,'PDF exports preserve populated Ticketing records, comments, evidence, users and identities');
+  r=(await request(a,`/reports/${r.id}`)).body.data;
+  r=(await request(a,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'approve',note:'PostgreSQL independent approval'}})).body.data;
+  assert.equal(r.issuedReports.length,1);
+  r=(await request(b,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'close',note:'PostgreSQL closure verified'}})).body.data;
+  assert.equal(r.issuedReports.length,2);
+  const issuedUrl=`${a.origin}/api/capa/reports/${r.id}/issued/${r.version}/pdf`;
+  const issued=await fetch(issuedUrl,{headers:{Cookie:cookies.owner}});assert.equal(issued.status,200);
+  const issuedBytes=Buffer.from(await issued.arrayBuffer());assert.equal(issuedBytes.subarray(0,5).toString(),'%PDF-');
+  r=(await request(b,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'reopen',note:'PostgreSQL follow-up'}})).body.data;
+  assert.deepEqual(Buffer.from(await (await fetch(issuedUrl,{headers:{Cookie:cookies.owner}})).arrayBuffer()),issuedBytes);
+  assert.deepEqual(await snapshot(),before,'approval and immutable report retention preserve all Ticketing data');
   assert.equal((await fetch(a.origin+'/healthz')).status,200);
 });

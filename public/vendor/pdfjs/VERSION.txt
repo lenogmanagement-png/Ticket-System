@@ -1,0 +1,2 @@
+PDF.js 5.4.624 — Mozilla Foundation
+Self-hosted pdfjs-dist/build/pdf.mjs and pdf.worker.mjs; see LICENSE.

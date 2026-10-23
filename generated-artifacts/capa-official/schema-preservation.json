@@ -1,0 +1,54 @@
+{
+  "productionAccessed": false,
+  "existingDataPreserved": true,
+  "sqlite": {
+    "preservedTables": {
+      "capa_actions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_counter": "474629d941f996de9fd3f770b88d0985960f75f523cc01e24145cfc584305925",
+      "capa_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_records": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_actions": "743e4f6da79ecf7a61a4860525442c93221384af30a4bbda78705d3950a938fd",
+      "capa_v2_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_counter": "474629d941f996de9fd3f770b88d0985960f75f523cc01e24145cfc584305925",
+      "capa_v2_events": "f893c22b0c7f053689d6044505ce8601fe89251866934ef7cdbdbb126f533e2e",
+      "capa_v2_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_records": "5bb31ef097f1c3638614bd9e40b3745226c158d32f572ae7c124d6ce853db6ba",
+      "login_attempts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sessions": "b7a8bb96ae2a138748e9617b2460ab7d868b07ac73230167844a5d1142762c30",
+      "sso_identities": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "submission_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_attachments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "tickets": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "users": "56043663a75a1f4999c454251f0f4f03d8e67fa21b632be98cddfea5148dc805"
+    }
+  },
+  "managedDevelopmentPostgres": {
+    "preservedTables": {
+      "capa_actions": "15b1a683c913f70bcab03b9428d8d898faef9ee23d0bc010dea331f96170d58a",
+      "capa_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_counter": "d29b95025d95cee047b4caedaafb5a5ec8055f8f895d2c3850a0cc6da1d8a5e6",
+      "capa_events": "38d624bfe6ea02a8eb884c8c0671e67dfabacc5b0231e1af2a52158ea0735140",
+      "capa_receipts": "334a3debce6589e580b67ecf552da4abe37a8b410c4362a26f4cb3bea56bf4d6",
+      "capa_records": "8e254c31c380a8238030691acdb0b42f292c824dd4cac71093c23cbf4b4b9c9d",
+      "capa_v2_actions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_counter": "bb0e8b4cdc5e01b7559f7f4d177aab8c8471dfa1d3a59cd121f6a3c2555d9338",
+      "capa_v2_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "capa_v2_records": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "login_attempts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sessions": "59975b50473a266dc61d2ecd197115faaf577f092a5e047cda912193b4eba979",
+      "sso_identities": "46936c6bcb5e31cc3deed4d229be88b0147aff82ed6c1ecf4567b38d981b4a79",
+      "submission_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_attachments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_comments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "ticket_events": "2b4c0f792d7106c7883e9b7cd2a355fee31fb30405cde07e80ab6d353427770b",
+      "tickets": "cc2f07a552025eedde3a96df84271f29d89deed42099c62dc09bee4c3b363d3d",
+      "users": "c71139498745b71b4df615c6a1905ca94d4bddd4794433e4b04c50db77d79999"
+    }
+  }
+}

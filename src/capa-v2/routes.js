@@ -1,5 +1,6 @@
 import { seedCapaV2TestData } from './testData.js';
 import { generateCapaPdf, displayCapaReference } from './pdf.js';
+import { REPORT_FIELDS, validateReportFields, parseReportFields } from './reportFields.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
@@ -30,7 +31,7 @@ function fields(body) {
   return { title, description, department, capaType: body.capaType, dateIssued, dueDate, rootCause };
 }
 
-export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false }) {
+export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false }) {
   const router = Router();
   router.use(asyncHandler(async (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
@@ -53,7 +54,29 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!record) fail(404, 'CAPA record not found.');
     return record;
   };
-  const actions = recordId => db.prepare('SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
+  const actions = recordId => db.prepare(officialFieldsAvailable
+    ? 'SELECT a.*, u.name AS assigned_name, t.action_type FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to LEFT JOIN capa_v2_action_types t ON t.action_id = a.id WHERE a.capa_id = ? ORDER BY a.id'
+    : 'SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
+  const saveDetails = async (recordId, value) => {
+    if (value === undefined) return;
+    if (!officialFieldsAvailable) fail(503, 'Official report fields are not available yet. Existing CAPA functions remain available.');
+    const json = JSON.stringify(validateReportFields(value));
+    const previous = await db.prepare('SELECT capa_id FROM capa_v2_report_details WHERE capa_id = ?').get(recordId);
+    if (previous) await db.prepare('UPDATE capa_v2_report_details SET fields_json = ? WHERE capa_id = ?').run(json, recordId);
+    else await db.prepare('INSERT INTO capa_v2_report_details(capa_id,fields_json) VALUES (?,?)').run(recordId, json);
+  };
+  const actionType = (value, fallback) => {
+    if (value === undefined) return fallback;
+    if (!officialFieldsAvailable) fail(503, 'Action categories are not available yet.');
+    if (!TYPES.includes(value)) fail(400, 'Choose Corrective or Preventive action.');
+    return value;
+  };
+  const saveActionType = async (actionId, type) => {
+    if (!officialFieldsAvailable) return;
+    const previous = await db.prepare('SELECT action_id FROM capa_v2_action_types WHERE action_id = ?').get(actionId);
+    if (previous) await db.prepare('UPDATE capa_v2_action_types SET action_type = ? WHERE action_id = ?').run(type, actionId);
+    else await db.prepare('INSERT INTO capa_v2_action_types(action_id,action_type) VALUES (?,?)').run(actionId, type);
+  };
   const permissions = (record, user, assigned) => {
     const writable = ['Open', 'In Progress'].includes(record.status);
     const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.assigned_to === user.id);
@@ -65,16 +88,19 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   };
   const decorate = async (record, user, full = false) => {
     const assigned = await actions(record.id);
+    const details = officialFieldsAvailable ? await db.prepare('SELECT fields_json FROM capa_v2_report_details WHERE capa_id = ?').get(record.id) : null;
     const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
       issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
       responsiblePersonnel: [...new Set(assigned.map(action => action.assigned_name))].join(', '),
       rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
       correctiveActions: assigned.map(action => ({ action: action.description, byWhom: action.assigned_name, byDate: action.due_date })),
-      nativeActions: assigned.map(action => ({ ...action, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
+      reportFields: parseReportFields(details?.fields_json),
+      nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
       permissions: permissions(record, user, assigned) };
     if (full) {
       result.comments = await db.prepare('SELECT c.*, u.name AS author_name FROM capa_v2_comments c JOIN users u ON u.id = c.author_id WHERE c.capa_id = ? ORDER BY c.id').all(record.id);
       result.history = await db.prepare('SELECT e.*, u.name AS actor_name FROM capa_v2_events e JOIN users u ON u.id = e.actor_id WHERE e.capa_id = ? ORDER BY e.id').all(record.id);
+      result.issuedReports = officialFieldsAvailable ? await db.prepare('SELECT record_version, issued_at, issue_event FROM capa_v2_issued_reports WHERE capa_id = ? ORDER BY record_version').all(record.id) : [];
     }
     return result;
   };
@@ -116,7 +142,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (_req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES }));
+  router.get('/config', (_req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
   router.get('/dashboard', async (req, res) => {
@@ -159,6 +185,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   });
   router.get('/reports/:id', async (req, res) => res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true))));
   router.get('/reports/:id/pdf', async (req, res) => {
+    if (Object.keys(req.query).some(key => key !== 'preview') || (req.query.preview !== undefined && req.query.preview !== '1')) fail(400, 'Invalid PDF request.');
     // Every CAPA mutation increments version in its transaction. Recheck both
     // version and visibility after the reads, avoiding a mixed-version export
     // without locking or writing records, receipts, or audit events.
@@ -179,10 +206,22 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const filename = `${displayCapaReference(report.capa_no).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
     res.set('Content-Type', 'application/pdf');
     res.set('X-Content-Type-Options', 'nosniff');
-    res.attachment(filename).send(pdf);
+    res.set('Content-Disposition', `${req.query.preview === '1' ? 'inline' : 'attachment'}; filename="${filename}"`).send(pdf);
+  });
+  router.get('/reports/:id/issued/:version/pdf', async (req, res) => {
+    const record = await row(req.params.id, req.capaUser);
+    if (!officialFieldsAvailable) fail(404, 'Issued CAPA report not found.');
+    const issued = await db.prepare('SELECT pdf_base64 FROM capa_v2_issued_reports WHERE capa_id = ? AND record_version = ?').get(id(req.params.id), id(req.params.version));
+    if (!issued) fail(404, 'Issued CAPA report not found.');
+    await row(req.params.id, req.capaUser);
+    res.set('Content-Type', 'application/pdf');
+    res.set('X-Content-Type-Options', 'nosniff');
+    const reference = displayCapaReference(record.capa_no).replace(/[^A-Za-z0-9_-]/g, '_');
+    res.set('Content-Disposition', `inline; filename="${reference}_Version-${req.params.version}.pdf"`).send(Buffer.from(issued.pdf_base64, 'base64'));
   });
   router.post('/reports', objectBody, async (req, res) => {
-    const values = { ...fields(req.body), draft: req.body.draft === true };
+    const values = { ...fields(req.body), draft: req.body.draft === true,
+      ...(req.body.reportFields !== undefined ? { reportFields: validateReportFields(req.body.reportFields) } : {}) };
     if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');
     const recordId = await db.transaction(() => once(req, 'create', values, async () => {
       const sequence = await db.prepare(db.kind === 'postgres'
@@ -199,7 +238,8 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
         : 'INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?)')
         .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
       const record = await row(result.lastInsertRowid, req.capaUser);
-      await audit(record.id, req.capaUser, 'create', null, record);
+      await saveDetails(record.id, values.reportFields);
+      await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}) });
       return record.id;
     }))();
     res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
@@ -207,9 +247,12 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   update('/reports/:id', async (req, record) => {
     if (!permissions(record, req.capaUser, []).edit) fail(403, 'CAPA details cannot be edited by this account or in this status.');
     const values = fields(req.body);
+    const before = await decorate(record, req.capaUser, true);
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
       .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
-    await audit(record.id, req.capaUser, 'edit', record, await row(record.id, req.capaUser));
+    await saveDetails(record.id, req.body.reportFields);
+    const after = await row(record.id, req.capaUser);
+    await audit(record.id, req.capaUser, 'edit', { ...record, reportFields: before.reportFields }, { ...after, reportFields: (await decorate(after, req.capaUser)).reportFields });
   });
   router.post('/reports/:id/actions', objectBody, async (req, res) => {
     const recordId = id(req.params.id);
@@ -217,16 +260,18 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       const record = await row(recordId, req.capaUser, true);
       if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must assign actions on an open CAPA.');
       const description = text(req.body.description, 'Action description');
+      const type = actionType(req.body.actionType, record.capa_type);
       const dueDate = dateFilter(req.body.dueDate, 'Action due date');
       if (!dueDate || dueDate < record.date_issued) fail(400, 'A valid action due date is required.');
       const assignedTo = id(req.body.assignedTo);
       const person = activePerson ? await activePerson(assignedTo) : await db.prepare("SELECT id FROM users WHERE id=? AND status='active' AND deleted_at IS NULL").get(assignedTo);
       if (!person) fail(400, 'Choose an active responsible person.');
-      await once(req, `action:${recordId}`, { description, dueDate, assignedTo }, async () => {
+      await once(req, `action:${recordId}`, { description, dueDate, assignedTo, ...(officialFieldsAvailable ? { actionType: type } : {}) }, async () => {
         version(record, req.body);
         const result = await db.prepare('INSERT INTO capa_v2_actions(capa_id,description,assigned_to,due_date) VALUES (?,?,?,?)').run(recordId, description, assignedTo, dueDate);
         const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(result.lastInsertRowid);
-        await audit(recordId, req.capaUser, 'assign_action', null, action);
+        await saveActionType(action.id, type);
+        await audit(recordId, req.capaUser, 'assign_action', null, { ...action, ...(officialFieldsAvailable ? { action_type: type } : {}) });
         await bump(recordId);
         return action.id;
       });
@@ -260,11 +305,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!action) fail(404, 'CAPA action not found.');
     if (action.status === 'Completed') fail(409, 'Completed assignments are retained. Reopen action progress before reassigning.');
     const description = text(req.body.description, 'Action description');
+    const priorType = (await actions(record.id)).find(item => item.id === action.id)?.action_type || record.capa_type;
+    const type = actionType(req.body.actionType, priorType);
     const dueDate = dateFilter(req.body.dueDate, 'Action due date'), assignedTo = id(req.body.assignedTo);
     if (!dueDate || dueDate < record.date_issued) fail(400, 'A valid action due date is required.');
     if (!(activePerson ? await activePerson(assignedTo) : await db.prepare("SELECT id FROM users WHERE id=? AND status='active' AND deleted_at IS NULL").get(assignedTo))) fail(400, 'Choose an active responsible person.');
     await db.prepare("UPDATE capa_v2_actions SET description=?, assigned_to=?, due_date=?, updated_at=datetime('now') WHERE id=?").run(description, assignedTo, dueDate, action.id);
-    await audit(record.id, req.capaUser, 'edit_assignment', action, await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id));
+    await saveActionType(action.id, type);
+    await audit(record.id, req.capaUser, 'edit_assignment', { ...action, action_type: priorType }, { ...await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), action_type: type });
   });
   router.post('/reports/:id/comments', objectBody, async (req, res) => {
     const recordId = id(req.params.id), body = text(req.body.body, 'Comment');
@@ -289,6 +337,12 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (['submit', 'submitReview'].includes(action) && !record.root_cause.trim()) fail(400, 'Record the root cause before submitting for review.');
     await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
     await audit(record.id, req.capaUser, action, record, await row(record.id, req.capaUser), note);
+    if (officialFieldsAvailable && ['approve', 'close'].includes(action)) {
+      const saved = await decorate(await row(record.id, req.capaUser), req.capaUser, true);
+      const pdf = await generateCapaPdf(saved);
+      await db.prepare('INSERT INTO capa_v2_issued_reports(capa_id,record_version,issued_by,issued_at,issue_event,template_document,pdf_base64) VALUES (?,?,?,?,?,?,?)')
+        .run(record.id, saved.version, req.capaUser.id, saved.history.at(-1).created_at, action, 'LENOG-OPN-DOC-10 Rev 0', pdf.toString('base64'));
+    }
   });
   router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));
   router.use((error, _req, res, _next) => {

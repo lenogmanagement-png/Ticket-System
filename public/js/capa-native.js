@@ -44,6 +44,22 @@
       input.addEventListener('input', update); input.addEventListener('change', update);
       wrapper.append(input); element.append(wrapper);
     }
+    if (screen.config.officialReportFields && ['create','edit'].includes(key)) {
+      const group = node('details', undefined, 'native-capa-report-fields');
+      group.append(node('summary', 'Official report details (optional)'), node('p', 'Title, problem description, department, dates and root cause use the information above. Approval and closure come from the Administrator workflow.', 'muted'));
+      for (const [name, [label, type, max]] of Object.entries(screen.config.officialReportFields)) {
+        const wrapper = node('label', label), input = node(type === 'textarea' ? 'textarea' : type === 'select' ? 'select' : 'input');
+        if (type === 'select') for (const value of ['','YES','NO']) { const option = node('option', value || 'Not recorded'); option.value = value; input.append(option); }
+        else if (type !== 'textarea') input.type = type;
+        if (type === 'textarea') input.rows = 3;
+        if (max) input.maxLength = max;
+        input.name = `reportFields.${name}`; input.value = draft.values.reportFields?.[name] || '';
+        const update = () => { draft.values.reportFields = { ...draft.values.reportFields, [name]: input.value }; draft.dirty = true; draft.key = crypto.randomUUID(); };
+        input.addEventListener('input', update); input.addEventListener('change', update);
+        wrapper.append(input); group.append(wrapper);
+      }
+      element.append(group);
+    }
     const error = node('p', '', 'error'); error.setAttribute('role','alert');
     let saveDraft;
     if (key === 'create' && screen.config.version === 2) {
@@ -59,7 +75,8 @@
       submit.disabled = true; error.textContent = '';
       draft.dirty = true;
       try {
-        const result = await save({ ...draft.values, version: draft.version }, draft.key);
+        const { reportFields, ...values } = draft.values;
+        const result = await save({ ...values, ...(screen.config.officialReportFields && ['create','edit'].includes(key) ? { reportFields: reportFields || {} } : {}), version: draft.version }, draft.key);
         if (!screen.isCurrent()) return;
         screen.nativeDrafts.delete(key);
         screen.nativeNotice = result?.data?.capaNo ? `${screen.config.version === 2 ? reference(result.data.capaNo) : result.data.capaNo} saved successfully.` : 'Saved successfully.';
@@ -91,7 +108,7 @@
     ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
     ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
   const recordValues = record => ({ title: record?.title || '', description: record?.description || '', department: record?.department || '',
-    capaType: record?.capaType || 'Corrective', dateIssued: record?.dateIssued || new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', version: record?.version });
+    capaType: record?.capaType || 'Corrective', dateIssued: record?.dateIssued || new Date().toISOString().slice(0,10), dueDate: record?.due_date || '', rootCause: record?.rootCause || '', reportFields: record?.reportFields || {}, version: record?.version });
   function submit(screen) {
     screen.body.replaceChildren(); screen.body.dataset.state='ready'; screen.body.setAttribute('aria-busy','false');
     form(screen, screen.body, { key:'create', title:'Submit CAPA', values:recordValues(), fields:recordFields,
@@ -109,8 +126,8 @@
     if (record.permissions.edit) commands.append(button('Edit CAPA',openEdit));
     const openAssign = () => {
       if (editing('assign')) return;
-      form(screen,draftHost,{key:'assign',title:'Assign corrective action',recordId:record.id,values:{description:'',assignedTo:screen.people[0]?.id,dueDate:record.due_date,version:record.version},
-        fields:[['description','Action description','textarea'],['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
+      form(screen,draftHost,{key:'assign',title:'Assign action',recordId:record.id,values:{description:'',assignedTo:screen.people[0]?.id,dueDate:record.due_date,version:record.version,...(screen.config.officialReportFields ? {actionType:record.capaType} : {})},
+        fields:[['description','Action description','textarea'],...(screen.config.officialReportFields ? [['actionType','Action category','select',['Corrective','Preventive']]] : []),['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
         save:(body,key)=>screen.api(`/capa/reports/${record.id}/actions`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
     };
     if (record.permissions.assign) commands.append(button('Assign action',openAssign));
@@ -118,7 +135,7 @@
       if (!record.permissions[action]) continue;
       commands.append(button(label,()=> {
         const key=`workflow-${action}`; if(editing(key)) return;
-        form(screen,draftHost,{key,title:label,recordId:record.id,values:{note:'',version:record.version},fields:[['note','Workflow note','textarea']],
+        form(screen,draftHost,{key,title:label,recordId:record.id,values:{note:'',version:record.version},fields:[['note',action === 'close' ? 'Closure remarks' : action === 'approve' ? 'Administrator comments' : 'Workflow note','textarea']],
           save:body=>screen.api(`/capa/reports/${record.id}/workflow`,{method:'PATCH',body:{...body,action}})});
       }));
     }
@@ -129,15 +146,15 @@
     const actionBox=node('section',undefined,'native-capa-actions'); actionBox.append(node('h3','CAPA actions'));
     for(const action of record.nativeActions) {
       const item=node('section',undefined,'card native-capa-action');
-      item.append(node('h4',action.description),node('p',`${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
+      item.append(node('h4',action.description),node('p',`${screen.config.officialReportFields ? `${action.action_type || record.capaType} · ` : ''}${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
       if(action.completion_note) item.append(node('p',action.completion_note));
       if(action.evidence_url) { const link=node('a','Supporting evidence'); link.href=action.evidence_url; link.target='_blank'; link.rel='noopener noreferrer'; item.append(link); }
       if(action.evidence_exception) item.append(node('p', `Administrator evidence exception: ${action.evidence_exception}`));
       const openAssignment = () => {
         const key = `assignment-${action.id}`; if (editing(key)) return;
         form(screen,draftHost,{key,title:'Edit action assignment',recordId:record.id,
-          values:{description:action.description,assignedTo:action.assigned_to,dueDate:action.due_date,version:record.version},
-          fields:[['description','Action description','textarea'],['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
+          values:{description:action.description,assignedTo:action.assigned_to,dueDate:action.due_date,version:record.version,...(screen.config.officialReportFields ? {actionType:action.action_type || record.capaType} : {})},
+          fields:[['description','Action description','textarea'],...(screen.config.officialReportFields ? [['actionType','Action category','select',['Corrective','Preventive']]] : []),['assignedTo','Responsible person','select',screen.people],['dueDate','Action due date','date']],
           save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}/assignment`,{method:'PATCH',body})});
       };
       if(record.permissions.assign && action.status !== 'Completed') item.append(button('Edit assignment',openAssignment));
@@ -166,6 +183,15 @@
       entry.append(node('pre',`Before: ${visibleHistory(screen, event.before_json || 'None')}\nAfter: ${visibleHistory(screen, event.after_json)}`));history.append(entry);
     }
     card.append(history);
+    if (record.issuedReports?.length) {
+      const issued = node('details', undefined, 'native-capa-history'); issued.append(node('summary', 'Retained approved / closed reports'));
+      for (const report of record.issuedReports) {
+        const link = node('a', `Version ${report.record_version} · ${report.issue_event === 'close' ? 'Closed' : 'Approved'} · ${report.issued_at}`);
+        link.href = `/api/capa/reports/${encodeURIComponent(record.id)}/issued/${report.record_version}/pdf`; link.target = '_blank'; link.rel = 'noopener';
+        const entry = node('p'); entry.append(link); issued.append(entry);
+      }
+      card.append(issued);
+    }
     // Workflow editors are restored after an authorization pause without losing drafts.
     for(const [key] of screen.nativeDrafts) if(key.startsWith('workflow-')) {
       const action=key.slice('workflow-'.length);

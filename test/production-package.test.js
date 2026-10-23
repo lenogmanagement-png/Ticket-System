@@ -20,7 +20,7 @@ const rules = readFileSync('.replitignore', 'utf8').split('\n').map(line => line
 const excluded = file => rules.some(rule => file === rule || file.startsWith(rule + '/'));
 const omitted = ['src/integrations/capa/development/simulator.js', 'src/integrations/capa/development/fixtures.js',
   'test/capaFixtures.js', 'test/fixtures/capa/list-response.json', 'test/capaSessionBridgeFixture.js',
-  'scripts/start-development.js', 'scripts/development-account.js', 'scripts/import-sqlite-development.js',
+  'scripts/start-development.js', 'scripts/development-account.js', 'scripts/import-sqlite-development.js', 'scripts/apply-capa-report-schema-development.js',
   'scripts/run-isolated-tests.js', 'src/developmentPreview.js', 'src/developmentServerPort.js',
   'public/development-setup.html', 'public/js/development-setup.js', '.env.development.example',
   'integration/capa-development.example.json', 'integration/ticketing-development-client-request.json',
@@ -53,9 +53,12 @@ test('release exclusions remove simulator, synthetic fixtures and development to
   for (const file of ['server.js', 'package.json', 'package-lock.json', 'src/runtimeDb.js', 'src/sessionStore.js',
     'src/routes/auth.js', 'src/routes/sso.js', 'src/routes/tickets.js', 'src/routes/capa.js',
     'src/integrations/capa/runtime.js', 'src/integrations/capa/adapter.js', 'src/integrations/capa/ops-contract.schema.json',
-    'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql']) {
+    'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
+    'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/lenog-logo.jpg',
+    'public/vendor/pdfjs/pdf.mjs', 'public/vendor/pdfjs/pdf.worker.mjs']) {
     assert.ok(existsSync(join(app, file)), `${file} retained`);
   }
+  assert.equal(excluded('capa-report-templates/LENOG-OPN-DOC-10 CAPA Report.pdf'),true,'completed example stays in Development only');
   for (const file of ['data/development/ticketing.db', 'data/development/.session-secret', 'backups/example', 'generated-artifacts/example',
     '.git/config', '.env', '.env.development', '.env.production.local']) {
     assert.equal(excluded(file), true);
