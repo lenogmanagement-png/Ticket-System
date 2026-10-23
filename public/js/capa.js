@@ -36,6 +36,7 @@
   function unmount() {
     if (mounted) {
       mounted.pdfPreview?.close();
+      mounted.retirementDialog?.close();
       viewState.set(mounted.view, {
         query: mounted.query.toString(), scenario: mounted.scenario, detailId: mounted.detailId,
         fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
@@ -155,13 +156,17 @@
       const wrap = node('div', undefined, 'table-wrap');
       const table = node('table', undefined, 'data capa-table');
       const head = node('thead'); const row = node('tr');
-    for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', ...(screen.native ? ['Responsible personnel'] : []), 'Status', 'Report']) row.append(node('th', title));
+    for (const title of ['CAPA number', 'Date issued', 'Type', 'Issued by', 'Issued to', ...(screen.native ? ['Responsible personnel'] : []), 'Status', screen.config?.version === 2 ? 'Action' : 'Report']) row.append(node('th', title));
       head.append(row); table.append(head);
       const body = node('tbody');
       for (const report of result.data) {
         const tr = node('tr'); tr.dataset.capaId = report.id;
         for (const key of ['capaNo', 'dateIssued', 'capaType', 'issuedBy', 'issuedTo', ...(screen.native ? ['responsiblePersonnel'] : []), 'status']) tr.append(node('td', key === 'responsiblePersonnel' ? report[key] || 'Unassigned' : key === 'capaNo' ? `${reference(screen, report)}${report.isTestData ? ' — TEST DATA' : ''}` : report[key]));
         const action = node('td'); action.append(button('View report', () => { screen.detailId = report.id; load(screen); }));
+        if (screen.config?.version === 2 && screen.view === 'capa-register' && report.permissions?.retire) {
+          const commands = node('div',undefined,'capa-register-actions');
+          commands.append(...action.childNodes,button('Delete',()=>window.NativeCapa.retire(screen,report)));action.append(commands);
+        }
         tr.append(action); body.append(tr);
       }
       table.append(body); wrap.append(table); card.append(wrap);
@@ -218,6 +223,7 @@
     screen.pdfPreview?.close();
     screen.body.replaceChildren();
     screen.body.dataset.state = 'ready';
+    if (result.data?.retired === 1) screen.body.append(node('p','Retired TEST DATA CAPA — retained for reference. This record is read-only.','muted'));
     const card = node('section', undefined, 'card');
     const navigation = node('div', undefined, 'capa-detail-navigation');
     navigation.append(button('Back to CAPA Register', () => {

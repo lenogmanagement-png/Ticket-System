@@ -662,3 +662,7 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 /* Keep CAPA navigation and its reference aligned with a consistent 18px gap. */
 .capa-detail-navigation { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .card .capa-detail-reference { margin: 18px 0 12px; }
+
+.capa-register-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.capa-retirement-dialog { width: min(32rem, calc(100% - 2rem)); max-height: 85vh; overflow: auto; border: 1px solid var(--border, #d1d5db); border-radius: 8px; padding: 1.5rem; }
+.capa-retirement-dialog::backdrop { background: rgb(0 0 0 / 40%); }

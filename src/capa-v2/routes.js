@@ -50,9 +50,11 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const scope = (user, alias = 'r') => staff(user)
     ? { sql: '1 = 1', params: [] }
     : { sql: `(${alias}.created_by = ? OR EXISTS (SELECT 1 FROM capa_v2_actions scoped WHERE scoped.capa_id = ${alias}.id AND scoped.assigned_to = ?))`, params: [user.id, user.id] };
+  const active = "NOT EXISTS (SELECT 1 FROM capa_v2_events retirement WHERE retirement.capa_id = r.id AND retirement.action = 'retire_test')";
+  const requireActive = record => { if (record.retired === 1) fail(409, 'This test CAPA has been retired and is read-only.'); };
   const row = async (recordId, user, lock = false) => {
     const access = scope(user);
-    const sql = `SELECT r.*, u.name AS creator_name FROM capa_v2_records r JOIN users u ON u.id = r.created_by WHERE r.id = ? AND ${access.sql}`;
+    const sql = `SELECT r.*, u.name AS creator_name, CASE WHEN ${active} THEN 0 ELSE 1 END AS retired FROM capa_v2_records r JOIN users u ON u.id = r.created_by WHERE r.id = ? AND ${access.sql}`;
     let record = await db.prepare(`${sql}${lock && db.kind === 'postgres' ? ' FOR UPDATE OF r' : ''}`).get(id(recordId), ...access.params);
     // A waiting writer rechecks visibility against the committed assignment,
     // as well as the current version, after acquiring the PostgreSQL row lock.
@@ -84,13 +86,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     else await db.prepare('INSERT INTO capa_v2_action_types(action_id,action_type) VALUES (?,?)').run(actionId, type);
   };
   const permissions = (record, user, assigned) => {
+    if (record.retired === 1) return Object.fromEntries(['submit','edit','assign','submitReview','approve','reject','close','reopen','comment','retire'].map(key => [key,false]));
     const writable = ['Open', 'In Progress'].includes(record.status);
     const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.assigned_to === user.id);
     return { submit: record.status === 'Draft' && record.created_by === user.id, edit: record.status === 'Draft' && record.created_by === user.id, assign: writable && staff(user),
       submitReview: writable && (staff(user) || record.created_by === user.id) && assigned.length > 0 && assigned.every(action => action.status === 'Completed'),
       approve: independent && record.status === 'Pending Review', reject: independent && record.status === 'Pending Review',
       close: independent && record.status === 'Approved', reopen: user.role === 'admin' && record.status === 'Closed',
-      comment: record.status !== 'Closed' };
+      comment: record.status !== 'Closed', retire: staff(user) && record.is_test_data === 1 };
   };
   const decorate = async (record, user, full = false) => {
     const assigned = await actions(record.id);
@@ -102,7 +105,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
       correctiveActions: assigned.map(action => ({ action: action.description, byWhom: action.assigned_name, byDate: action.due_date })),
       reportFields: parseReportFields(details?.fields_json),
-      nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
+      nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: record.retired !== 1 && ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
       permissions: permissions(record, user, assigned) };
     if (draftInputs) Object.assign(result, draftInputs, { capaType:draftInputs.capaType, dateIssued:draftInputs.dateIssued, date_issued:draftInputs.dateIssued, due_date:draftInputs.dueDate, issuedTo:draftInputs.department, nonconformityDescription:draftInputs.description, rootCause:draftInputs.rootCause, root_cause:draftInputs.rootCause });
     if (full) {
@@ -139,6 +142,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const update = (path, operation) => router.patch(path, objectBody, async (req, res) => {
     await db.transaction(async () => {
       const record = await row(req.params.id, req.capaUser, true);
+      requireActive(record);
       version(record, req.body);
       await bump(record.id);
       await operation(req, record);
@@ -155,10 +159,10 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
   router.get('/dashboard', async (req, res) => {
     const access = scope(req.capaUser);
-    const groups = await db.prepare(`SELECT r.status, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} GROUP BY r.status`).all(...access.params);
+    const groups = await db.prepare(`SELECT r.status, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} AND ${active} GROUP BY r.status`).all(...access.params);
     const byStatus = Object.fromEntries(CAPA_STATUSES.map(status => [status, groups.find(group => group.status === status)?.total || 0]));
     const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
-    const sets = await db.prepare(`SELECT r.is_test_data, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} GROUP BY r.is_test_data`).all(...access.params);
+    const sets = await db.prepare(`SELECT r.is_test_data, count(*) AS total FROM capa_v2_records r WHERE ${access.sql} AND ${active} GROUP BY r.is_test_data`).all(...access.params);
     const dataSets = { real: sets.find(set => set.is_test_data === 0)?.total || 0, test: sets.find(set => set.is_test_data === 1)?.total || 0 };
     res.json({ dataSets, ...envelope(undefined), counts: { total, open: total - byStatus.Closed - byStatus.Draft, closed: byStatus.Closed }, byStatus, consistency: 'native_database', source: 'LENOG Management System' });
   });
@@ -168,7 +172,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const page = req.query.page === undefined ? 1 : id(req.query.page);
     const pageSize = req.query.pageSize === undefined ? 25 : id(req.query.pageSize);
     if (pageSize > 100 || page > 100000) fail(400, 'Invalid CAPA page size or page number.');
-    const access = scope(req.capaUser), clauses = [access.sql], params = [...access.params];
+    const access = scope(req.capaUser), clauses = [access.sql, active], params = [...access.params];
     if (req.query.dataSet) {
       if (!['real', 'test'].includes(req.query.dataSet)) fail(400, 'Invalid data set.');
       clauses.push('r.is_test_data = ?'); params.push(req.query.dataSet === 'test' ? 1 : 0);
@@ -188,8 +192,23 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const where = clauses.join(' AND ');
     const { total } = await db.prepare(`SELECT count(*) AS total FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where}`).get(...params);
     const totalPages = Math.ceil(total / pageSize), actualPage = Math.min(page, Math.max(1, totalPages));
-    const rows = await db.prepare(`SELECT r.*, u.name AS creator_name FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
+    const rows = await db.prepare(`SELECT r.*, u.name AS creator_name, 0 AS retired FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
     res.json({ ...envelope(await Promise.all(rows.map(record => decorate(record, req.capaUser)))), pagination: { page: actualPage, pageSize, total, totalPages } });
+  });
+  router.patch('/reports/:id/retire', objectBody, async (req, res) => {
+    if (!staff(req.capaUser)) fail(403, 'Only System Administrators may retire test CAPAs.');
+    await db.transaction(async () => {
+      const record = await row(req.params.id, req.capaUser, true);
+      // Eligibility comes exclusively from the saved, immutable test-data flag.
+      if (record.is_test_data !== 1) fail(403, 'Only verified TEST DATA CAPAs may be retired.');
+      requireActive(record);
+      version(record, req.body);
+      if (req.body.confirm !== displayCapaReference(record.capa_no)) fail(400, 'Explicit confirmation for this CAPA is required.');
+      const reason = text(req.body.reason, 'Retirement reason', 1000);
+      await bump(record.id);
+      await audit(record.id, req.capaUser, 'retire_test', { retired:false, version:record.version }, { retired:true, version:record.version+1, capaNo:record.capa_no, isTestData:true }, reason);
+    })();
+    res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true)));
   });
   router.get('/reports/:id', async (req, res) => res.json(envelope(await decorate(await row(req.params.id, req.capaUser), req.capaUser, true))));
   router.get('/reports/:id/pdf', async (req, res) => {
@@ -267,6 +286,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const recordId = id(req.params.id);
     await db.transaction(async () => {
       const record = await row(recordId, req.capaUser, true);
+      requireActive(record);
       if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must assign actions on an open CAPA.');
       const description = text(req.body.description, 'Action description');
       const type = actionType(req.body.actionType, record.capa_type);
@@ -327,6 +347,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const recordId = id(req.params.id), body = text(req.body.body, 'Comment');
     await db.transaction(async () => {
       const record = await row(recordId, req.capaUser, true);
+      requireActive(record);
       if (record.status === 'Closed') fail(409, 'Reopen this CAPA before commenting.');
       await once(req, `comment:${recordId}`, { body }, async () => {
         const result = await db.prepare('INSERT INTO capa_v2_comments(capa_id,author_id,body) VALUES (?,?,?)').run(recordId, req.capaUser.id, body);

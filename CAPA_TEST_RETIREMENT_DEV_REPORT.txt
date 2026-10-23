@@ -1,0 +1,11 @@
+CAPA V2 TEST RECORD RETIREMENT — DEVELOPMENT
+
+Delete is shown beside View report in the CAPA Register only when the server grants permissions.retire to the existing System Administrator and the saved is_test_data flag is 1. Titles and reference prefixes do not establish eligibility.
+
+The modal identifies the report, explains removal from active views, and requires a retirement reason plus Confirm Delete. Cancel and Escape before submission leave all data unchanged. The backend independently checks Administrator role, saved test flag, current version and report-specific confirmation.
+
+PATCH /api/capa/reports/:id/retire writes a retire_test event and increments the saved version atomically. Actor, database timestamp and reason are retained in the existing append-only audit history. No schema changes, hard deletes or counter resets. Existing report statuses, records, actions, evidence, comments, relationships and issued PDFs remain intact. Authorized direct details/PDF links remain available; retired reports are read-only. Active Register, Dashboard and Action Tracking exclude retirement events consistently.
+
+Verification: new API/browser retirement tests pass for employee/assigned-personnel denial, genuine titles containing TEST, flagged ordinary reference numbers, missing confirmation/reason, stale version, Cancel, desktop/mobile confirmation, read-only retired records, correct Dashboard counts, all 60 seed examples, Open and Closed test retirement, retained numbering and reseeding without restoration. PostgreSQL tests pass for concurrent retirement and transaction rollback after audit failure. Existing CAPA workflow/PDF, Ticketing attachment/filter and session persistence checks pass.
+
+Development restarted using the existing launcher. Health 200; unauthenticated retirement 401. Shared Development business-table hash unchanged, all 60 test CAPAs preserved and zero actual retirements performed. All retirement mutations occurred only in disposable test fixtures. No Production changes or republish performed.

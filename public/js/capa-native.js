@@ -140,6 +140,43 @@
     }));
     host.append(section);
   }
+  function retire(screen, report) {
+    if (!report.permissions?.retire || !screen.isCurrent() || window.TicketContinuity.paused) return;
+    if (screen.retirementDialog) return;
+    const dialog = node('dialog', undefined, 'capa-retirement-dialog');
+    screen.retirementDialog = dialog;
+    const heading = node('h2','Delete test CAPA'); heading.id = 'capa-retirement-heading';
+    dialog.setAttribute('aria-labelledby', heading.id);
+    dialog.append(heading, node('p',`${reference(report.capaNo)} — ${report.title}`),
+      node('p','This TEST DATA record will be removed from the active CAPA Register, Dashboard statistics and Action Tracking. Its saved information and audit history will be retained.'));
+    const element = node('form', undefined, 'ticket-form');
+    const label = node('label','Retirement reason *'), reason = node('textarea');
+    reason.name = 'reason'; reason.required = true; reason.maxLength = 1000; reason.rows = 3;
+    label.append(reason);
+    const error = node('p','','error'); error.setAttribute('role','alert');
+    const commands = node('div',undefined,'ticket-actions');
+    let pending = false;
+    const cancel = button('Cancel',()=>dialog.close());
+    const confirm = node('button','Confirm Delete','btn primary'); confirm.type = 'submit';
+    commands.append(cancel,confirm); element.append(label,error,commands);dialog.append(element);
+    dialog.addEventListener('cancel',event=>{if(pending)event.preventDefault();});
+    dialog.addEventListener('close',()=>{dialog.remove();if(screen.retirementDialog===dialog)screen.retirementDialog=null;},{once:true});
+    element.addEventListener('submit',async event=>{
+      event.preventDefault(); if(pending)return;
+      if(!screen.isCurrent() || window.TicketContinuity.paused){error.textContent='Sign in with the original Administrator account to continue.';return;}
+      if(!reason.value.trim()){error.textContent='Enter a retirement reason.';return;}
+      pending=true;cancel.disabled=true;confirm.disabled=true;error.textContent='';
+      try {
+        await screen.api(`/capa/reports/${report.id}/retire`,{method:'PATCH',body:{version:report.version,confirm:reference(report.capaNo),reason:reason.value.trim()}});
+        dialog.close();
+        if(!screen.isCurrent())return;
+        screen.nativeNotice=`${reference(report.capaNo)} retired from the active CAPA Register.`;
+        await screen.reload();
+      } catch(failure){error.textContent=failure.message;}
+      finally {pending=false;cancel.disabled=false;confirm.disabled=false;}
+    });
+    document.body.append(dialog);dialog.showModal();cancel.focus();
+  }
   const recordFields = [ ['title','Title'], ['description','Description','textarea'], ['department','Department'],
     ['capaType','CAPA type','select',['Corrective','Preventive']], ['dateIssued','Date issued','date'],
     ['dueDate','Due date','date'], ['rootCause','Root cause','textarea'] ];
@@ -234,5 +271,5 @@
       if(record.permissions[action]) [...commands.querySelectorAll('button')].find(button=>button.textContent===({submit:'Submit CAPA',submitReview:'Submit for review',approve:'Approve CAPA',reject:'Return for changes',close:'Close CAPA',reopen:'Reopen CAPA'}[action]))?.click();
     }
   }
-  window.NativeCapa={dirty,submit,controls,reference};
+  window.NativeCapa={dirty,submit,controls,reference,retire};
 })();

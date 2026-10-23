@@ -1,0 +1,9 @@
+{
+  "developmentHealth": 200,
+  "unauthenticatedRetirement": 401,
+  "businessDataUnchanged": true,
+  "sharedDevelopmentCapas": 60,
+  "sharedDevelopmentRetirements": 0,
+  "databaseSchemaChanges": false,
+  "republished": false
+}
