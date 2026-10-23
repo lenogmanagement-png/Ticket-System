@@ -56,6 +56,10 @@ test('release exclusions remove simulator, synthetic fixtures and development to
     'src/integrations/capa/runtime.js', 'src/integrations/capa/adapter.js', 'src/integrations/capa/ops-contract.schema.json',
     'public/index.html', 'public/js/capa.js', 'public/js/continuity.js', 'public/js/modules.js', 'schema/postgres.sql',
     'src/capa-v2/routes.js', 'src/capa-v2/store.js', 'public/js/capa-native.js', 'src/capa-v2/pdf.js', 'src/capa-v2/fonts/DejaVuSerif.ttf', 'src/capa-v2/fonts/DejaVuSerif-Bold.ttf', 'src/capa-v2/template/iso-master.pdf',
+    'src/capa-v2/actionProposals.js', 'src/capa-v2/reviewDetails.js', 'schema/capa-v2-action-proposals.sql',
+    'src/capa-v2/pdfFonts.js', 'src/capa-v2/fonts/microsoft-core/times32/Times.TTF', 'src/capa-v2/fonts/microsoft-core/times32/Timesbd.TTF',
+    'src/capa-v2/fonts/microsoft-core/arial32/Arial.TTF', 'src/capa-v2/fonts/microsoft-core/times32/times32.exe',
+    'src/capa-v2/fonts/microsoft-core/arial32/arial32.exe', 'src/capa-v2/fonts/microsoft-core/EULA.html',
     'public/vendor/pdfjs/pdf.mjs', 'public/vendor/pdfjs/pdf.worker.mjs']) {
     assert.ok(existsSync(join(app, file)), `${file} retained`);
   }

@@ -1,6 +1,6 @@
 const writableColumns = {
   records: new Set(['title','description','capa_type','department','date_issued','due_date','root_cause','status','version','updated_at']),
-  actions: new Set(['description','assigned_to','due_date','status','progress','completion_note','evidence_url','evidence_exception','updated_at']),
+  actions: new Set(['description','assigned_to','due_date','status','progress','completion_note','evidence_url','evidence_exception','updated_at','proposal_state','proposed_personnel','proposed_due_date']),
   counter: new Set(['next_number']),
 };
 

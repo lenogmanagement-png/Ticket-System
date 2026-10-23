@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+ok 1 - official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+  ---
+  duration_ms: 2457.784931
+  ...
+# Subtest: older reports without an identification date retain their saved legacy field without inventing a PDF date
+ok 2 - older reports without an identification date retain their saved legacy field without inventing a PDF date
+  ---
+  duration_ms: 470.855184
+  ...
+# Subtest: Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+ok 3 - Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+  ---
+  duration_ms: 8200.284449
+  ...
+# Subtest: measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+ok 4 - measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+  ---
+  duration_ms: 2013.901133
+  ...
+# Subtest: incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+ok 5 - incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+  ---
+  duration_ms: 1863.659193
+  ...
+# Subtest: ISO cells expand in section order with readable original-size text and repeat action headers
+ok 6 - ISO cells expand in section order with readable original-size text and repeat action headers
+  ---
+  duration_ms: 2197.858428
+  ...
+# Subtest: A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+ok 7 - A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+  ---
+  duration_ms: 7048.684157
+  ...
+# Subtest: official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+ok 8 - official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+  ---
+  duration_ms: 2264.283125
+  ...
+# Subtest: official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+ok 9 - official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+  ---
+  duration_ms: 4276.17375
+  ...
+# Subtest: official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+ok 10 - official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+  ---
+  duration_ms: 9469.284832
+  ...
+# Subtest: CAPA remains operational before additive report tables are available; legacy saved records still export
+ok 11 - CAPA remains operational before additive report tables are available; legacy saved records still export
+  ---
+  duration_ms: 1715.64567
+  ...
+# Subtest: official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+ok 12 - official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+  ---
+  duration_ms: 1261.307275
+  ...
+# Subtest: long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+ok 13 - long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+  ---
+  duration_ms: 3090.685153
+  ...
+# Subtest: missing dates stay missing and unsupported characters fail explicitly without substitutions
+ok 14 - missing dates stay missing and unsupported characters fail explicitly without substitutions
+  ---
+  duration_ms: 903.430726
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 15 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 4444.249578
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 16 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1044.163055
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 17 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1183.138109
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 18 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 306.806038
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 19 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 4966.740009
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 20 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 12520.512676
+  ...
+# Subtest: official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+ok 21 - official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+  ---
+  duration_ms: 490.885739
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 22 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 2132.730508
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 23 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 532.502123
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34526.978182

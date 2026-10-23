@@ -42,7 +42,8 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
   closed = await mutate(app, closed, '/workflow', { action: 'reject', note: 'Independent reviewer requested clarification' }, 'reviewer');
   let response = await download(app, 3), text = extract(Buffer.from(await response.arrayBuffer()), 'CAPA-003_Rejected_Report.pdf');
   assert.match(text.split('Approved By and Date:')[1], /Not recorded/);
-  assert.doesNotMatch(text, /Independent reviewer requested clarification|Supporting Information/);
+  assert.match(text, /Independent reviewer requested clarification/);
+  assert.doesNotMatch(text, /Supporting Information/);
   closed = await mutate(app, closed, '/workflow', { action: 'submitReview' });
   text = extract(Buffer.from(await (await download(app, 3)).arrayBuffer()), 'CAPA-003_Pending_Report.pdf');
   assert.doesNotMatch(text, /Supporting Information/);
@@ -50,7 +51,7 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
   const reviewSection = text.split('Approved By and Date:')[1];
   assert.match(reviewSection, /Not recorded/);
   closed = await mutate(app, closed, '/workflow', { action: 'approve', note: 'Independent approval recorded' }, 'reviewer');
-  closed = await mutate(app, closed, '/workflow', { action: 'close' }, 'reviewer');
+  closed = await mutate(app, closed, '/workflow', { action: 'close', closureRemarks:'Final controls verified' }, 'reviewer');
   // A distinct TEST DATA fixture; no existing record is relabelled.
   app.db.prepare('INSERT INTO capa_v2_records(capa_no,is_test_data,title,description,capa_type,department,date_issued,due_date,root_cause,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
     .run('TEST-CAPA-V2-001', 1, 'Test report', fields.description, fields.capaType, fields.department, fields.dateIssued, fields.dueDate, fields.rootCause, app.users.owner.id);
@@ -77,7 +78,9 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
       // Poppler parses every page; all word boxes remain within the A4 margins.
       const bbox = execFileSync('pdftotext', ['-bbox', new URL(filename, artifacts).pathname, '-'], { encoding:'utf8' });
       for (const match of bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/g)) {
-        assert.ok(Number(match[1]) >= 71 && Number(match[3]) <= 535, `horizontal clipping: ${match[0]}`);
+        // The official document-control area extends beyond the body grid.
+        const right = Number(match[2]) < 87 ? 570.48 : 516.34;
+        assert.ok(Number(match[1]) >= 66.36 && Number(match[3]) <= right, `horizontal clipping: ${match[0]}`);
         assert.ok(Number(match[2]) >= 6 && Number(match[4]) <= 832, `vertical clipping: ${match[0]}`);
       }
     } else {

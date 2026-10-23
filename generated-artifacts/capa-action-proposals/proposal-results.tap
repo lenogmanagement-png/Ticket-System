@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 1283.908604
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 1590.698693
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 506.970744
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 813.322441
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 1279.874066
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 5467.541172
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11470.336013

@@ -59,7 +59,7 @@ test('V2 multiple actions, evidence requirements, admin-only review and self-app
   assert.equal((await app.request(`${path}/workflow`,{actor:'assignee',method:'PATCH',body:{version:r.version,action:'approve'}})).status,403);
   result=await app.request(`${path}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'approve'}});
   assert.equal(result.status,200);r=result.body.data;
-  result=await app.request(`${path}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'close'}});
+  result=await app.request(`${path}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'close',closureRemarks:'All controls verified before closure'}});
   assert.equal(result.status,200);r=result.body.data;assert.equal(r.status,'Closed');
   assert.equal((await app.request(`${path}/workflow`,{actor:'assignee',method:'PATCH',body:{version:r.version,action:'reopen',note:'retry'}})).status,403);
   result=await app.request(`${path}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'reopen',note:'Follow up'}});

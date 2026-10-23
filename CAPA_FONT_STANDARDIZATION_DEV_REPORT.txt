@@ -1,0 +1,106 @@
+LENOG CAPA V2 — OFFICIAL ISO FONT STANDARDIZATION
+
+FONT STANDARDIZATION: PASS
+ORIGINAL TEMPLATE TYPOGRAPHY: MATCHED
+TEXT ALIGNMENT AND SPACING: PASS
+BULLET FORMATTING: PASS
+PDF VISUAL COMPARISON: PASS
+TICKETING SAFETY: PASS
+READY TO REPUBLISH: YES
+
+IMPLEMENTATION
+Changes are confined to the CAPA PDF renderer, its font assets and verification
+tests. No routes, schema, saved report fields, approvals, numbering, permissions,
+Ticketing implementation, authentication or session implementation were changed.
+
+Header: original Arial Black outlines at exactly 14 pt / 8 pt; original Arial
+Bold title at exactly 11 pt; Arial Regular document controls/page counter at
+8 pt. Original logo, column positions, 0.48 pt grid borders, margins and section
+order are retained. The uploaded PDF and prepared ISO master are unchanged.
+
+Body: actual Times New Roman Regular 9 pt; section headings, field labels and
+table headers use actual Times New Roman Bold 9 pt. Genuine full fonts are
+available to the generator and embedded in generated reports. The former
+unembedded Times Roman / Helvetica and conditional DejaVu substitutions are no
+longer used. Font identity, embedding permissions and character coverage are
+checked explicitly. Unsupported characters produce a clear generation error;
+the generator never silently substitutes another face or loses a character.
+
+Microsoft's original times32.exe and arial32.exe packages, all unmodified
+installed package contents, and the accompanying EULA are retained under
+src/capa-v2/fonts/microsoft-core/. They are internal assets, not public web fonts.
+Source and licensing notes are in that directory's PROVENANCE.txt and EULA.html.
+
+Descriptions and headings are left aligned. Action dates and short statuses
+are centered within their own columns. Completed fits at 9 pt without splitting.
+The narrow Date label is rendered on one line. Paragraphs use consistent
+10.38 pt baseline spacing; cells reserve bottom padding and expand as needed.
+The final signature area's unused whitespace accommodates modest row growth,
+keeping an ordinary populated report on one page within the original margins.
+Long content continues with repeated section/table headings and action metadata.
+
+Bullets use one Times New Roman bullet and a 10.8 pt hanging indent. Wrapped
+lines keep the content indent across page breaks. Repeated/adjacent markers
+and blank template bullet placeholders are removed from presentation. Numbered
+user lists retain their entered numbers. Empty lines and excess visual spacing
+are normalized without changing entered wording. CAPA-V2 references inside
+user descriptions are now preserved verbatim. The saved report object is never
+modified by generation.
+
+DATES
+Header Effective Date = saved registration/submission date (date_issued).
+Date beside CAPA No. = saved occurrenceDate.
+Date of Occurrence = saved occurrenceDate.
+Problem Identified By = saved identificationDate, never a legacy person name.
+Action due dates and approval dates also display DD/MM/YYYY.
+Missing dates display Not recorded rather than an invented or substituted date.
+
+VERIFICATION
+22 combined tests passed, 0 failed, 0 skipped. Coverage includes actual embedded
+font identities and rendered point sizes, bold labels, separate date locations,
+long descriptions, multiple roots, eight actions, wrapping, page counters,
+unsupported characters, missing dates, source object preservation, PDF read-only
+behavior, immutable issued PDF retention, saved drafts, desktop/mobile preview
+and downloads, Ticketing attachments, status filters and persistent sessions.
+
+One additional focused packaging test passed: the filtered release payload
+retains the renderer, font loader, required fonts, complete original packages
+and license. Two unrelated tests in that file were deliberately not selected;
+no Production startup or Production database test was run.
+
+Original and generated PDFs were rendered at the same 120 DPI. Short populated
+report: 1 page. Stress report: 11 pages, preserving all 1,800 finding tokens,
+1,200 action tokens, three roots, eight actions and all terminal markers.
+Rendered short and continuation pages were visually inspected. Independent
+PDF text-span checks confirm embedded fonts, 9 pt body text, and containment
+inside the official grid. No clipping or overlap was observed.
+
+REFERENCE
+The uploaded reference available in this workspace has the suffix " ref":
+capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf
+SHA256: 4fac182d73c37208468d609d4818fadd1d3789084d3b68d6492ce641c0cdec7d
+It is the established official blank ISO master, not the older completed sample.
+
+EVIDENCE
+generated-artifacts/capa-font-standardization/short.pdf
+generated-artifacts/capa-font-standardization/long.pdf
+generated-artifacts/capa-font-standardization/side-by-side.png
+generated-artifacts/capa-font-standardization/reference.png
+generated-artifacts/capa-font-standardization/short.png
+generated-artifacts/capa-font-standardization/long-01.png through long-11.png
+generated-artifacts/capa-font-standardization/visual-verification.json
+generated-artifacts/capa-font-standardization/embedded-fonts.txt
+generated-artifacts/capa-font-standardization/test-results.tap
+generated-artifacts/capa-font-standardization/font-package-test.tap
+
+SAFETY / DEVELOPMENT STATUS
+Tests ran against disposable Development fixtures and application copies.
+No shared database was accessed or changed by this work; no saved CAPA records,
+Ticketing records, attachments, users or sessions were modified. Existing issued
+reports are not regenerated. Previous verification artifacts remain untouched;
+new evidence is in its own directory. No schema installer, seeder, commissioning,
+database migration, Production operation or Republish was performed.
+
+Development source changes are saved and verified in isolated runtimes. The
+existing managed Preview process was not restarted and will load these changes
+on its next Development restart. Readiness refers to the verified source.

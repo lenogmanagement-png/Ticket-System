@@ -4,6 +4,8 @@ import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, vali
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
+import { validateProposals, requireCompleteActions } from './actionProposals.js';
+import { reportDecisions } from './reviewDetails.js';
 import { objectBody, dateFilter, queryText } from '../requestValidation.js';
 
 export const CAPA_STATUSES = ['Draft', 'Open', 'In Progress', 'Pending Review', 'Approved', 'Closed'];
@@ -18,6 +20,14 @@ const id = value => {
 const text = (value, name, max = 5000, required = true) => {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) fail(400, `${name} is required and must contain at most ${max} characters.`);
   return value.trim();
+};
+const manualApprovalFields=['approvedBy','approvedById','approvalDate','approvalTimestamp','approvalDecision','approverName','approverId','review','reviewDetails'];
+const rejectManualApproval = body => {
+  if(manualApprovalFields.some(key=>Object.hasOwn(body,key)))fail(403,'Approval identity, date and decision are recorded only by the authenticated Administrator workflow.');
+};
+const rejectReviewFields = body => {
+  rejectManualApproval(body);
+  if(['closureRemarks','approverComments'].some(key=>Object.hasOwn(body,key)))fail(403,'Only the authorized Administrator review workflow may save closure remarks and approver comments.');
 };
 function fields(body, incomplete = false) {
   const title = text(body.title ?? '', 'Title', 200, !incomplete);
@@ -37,7 +47,7 @@ function fields(body, incomplete = false) {
   return { ...values, title: title || ' ', description: description || ' ', dateIssued: issued, dueDate: dueDate || issued, draftInputs: values };
 }
 
-export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false }) {
+export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false, proposedActionsAvailable = false }) {
   const router = Router();
   router.use(asyncHandler(async (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
@@ -49,7 +59,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   }));
   const scope = (user, alias = 'r') => staff(user)
     ? { sql: '1 = 1', params: [] }
-    : { sql: `(${alias}.created_by = ? OR EXISTS (SELECT 1 FROM capa_v2_actions scoped WHERE scoped.capa_id = ${alias}.id AND scoped.assigned_to = ?))`, params: [user.id, user.id] };
+    : { sql: `(${alias}.created_by = ? OR EXISTS (SELECT 1 FROM capa_v2_actions scoped WHERE scoped.capa_id = ${alias}.id AND scoped.assigned_to = ?${proposedActionsAvailable ? " AND scoped.proposal_state = 'Assigned'" : ''}))`, params: [user.id, user.id] };
   const active = "NOT EXISTS (SELECT 1 FROM capa_v2_events retirement WHERE retirement.capa_id = r.id AND retirement.action = 'retire_test')";
   const requireActive = record => { if (record.retired === 1) fail(409, 'This test CAPA has been retired and is read-only.'); };
   const row = async (recordId, user, lock = false) => {
@@ -62,9 +72,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!record) fail(404, 'CAPA record not found.');
     return record;
   };
-  const actions = recordId => db.prepare(officialFieldsAvailable
-    ? 'SELECT a.*, u.name AS assigned_name, t.action_type FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to LEFT JOIN capa_v2_action_types t ON t.action_id = a.id WHERE a.capa_id = ? ORDER BY a.id'
-    : 'SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
+  const actions = async recordId => {
+    const list=await db.prepare(officialFieldsAvailable
+      ? 'SELECT a.*, u.name AS assigned_name, COALESCE(t.action_type,r.capa_type) AS action_type FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to JOIN capa_v2_records r ON r.id = a.capa_id LEFT JOIN capa_v2_action_types t ON t.action_id = a.id WHERE a.capa_id = ? ORDER BY a.id'
+      : 'SELECT a.*, u.name AS assigned_name FROM capa_v2_actions a JOIN users u ON u.id = a.assigned_to WHERE a.capa_id = ? ORDER BY a.id').all(recordId);
+    // Count retained withdrawn rows too: removing a draft proposal never
+    // renumbers the already-saved actions that follow it in the ISO table.
+    const numbers={};return list.map(action=>({...action,action_number:numbers[action.action_type]=(numbers[action.action_type]||0)+1})).filter(action=>action.proposal_state!=='Withdrawn');
+  };
   const saveDetails = async (recordId, value, draftInputs) => {
     if (value === undefined) return;
     if (!officialFieldsAvailable) fail(503, 'Official report fields are not available yet. Existing CAPA functions remain available.');
@@ -86,31 +101,34 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     else await db.prepare('INSERT INTO capa_v2_action_types(action_id,action_type) VALUES (?,?)').run(actionId, type);
   };
   const permissions = (record, user, assigned) => {
-    if (record.retired === 1) return Object.fromEntries(['submit','edit','assign','submitReview','approve','reject','close','reopen','comment','retire','classifyTest'].map(key => [key,false]));
+    if (record.retired === 1) return Object.fromEntries(['submit','edit','assign','submitReview','approve','reject','close','reopen','editReview','comment','retire','classifyTest'].map(key => [key,false]));
     const writable = ['Open', 'In Progress'].includes(record.status);
-    const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.assigned_to === user.id);
+    const independent = staff(user) && record.created_by !== user.id && !assigned.some(action => action.proposal_state!=='Proposed'&&action.assigned_to === user.id);
     return { submit: record.status === 'Draft' && record.created_by === user.id, edit: record.status === 'Draft' && record.created_by === user.id, assign: writable && staff(user),
-      submitReview: writable && (staff(user) || record.created_by === user.id) && assigned.length > 0 && assigned.every(action => action.status === 'Completed'),
+      submitReview: writable && (staff(user) || record.created_by === user.id) && assigned.length > 0 && assigned.every(action => action.proposal_state!=='Proposed'&&action.status === 'Completed'),
       approve: independent && record.status === 'Pending Review', reject: independent && record.status === 'Pending Review',
       close: independent && record.status === 'Approved', reopen: user.role === 'admin' && record.status === 'Closed',
+      editReview: independent && ['Approved','Closed'].includes(record.status),
       comment: record.status !== 'Closed', retire: staff(user) && record.is_test_data === 1, classifyTest: staff(user) && record.is_test_data === 0 };
   };
   const decorate = async (record, user, full = false) => {
-    const assigned = await actions(record.id);
+    const assigned = (await actions(record.id)).map(action=>action.proposal_state==='Proposed'?{...action,assigned_to:null,assigned_name:action.proposed_personnel,description:action.description.trim(),due_date:action.proposed_due_date,status:'Proposed'}:action);
     const details = officialFieldsAvailable ? await db.prepare('SELECT fields_json FROM capa_v2_report_details WHERE capa_id = ?').get(record.id) : null;
     const draftInputs = record.status === 'Draft' ? parseDraftInputs(details?.fields_json) : null;
     const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
       issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
-      responsiblePersonnel: [...new Set(assigned.map(action => action.assigned_name))].join(', '),
+      responsiblePersonnel: [...new Set(assigned.map(action => `${action.assigned_name||'Not recorded'}${action.proposal_state==='Proposed'?' (proposed)':''}`))].join(', '),
       rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
       correctiveActions: assigned.map(action => ({ action: action.description, byWhom: action.assigned_name, byDate: action.due_date })),
       reportFields: parseReportFields(details?.fields_json),
-      nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: record.retired !== 1 && ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
+      nativeActions: assigned.map(action => ({ ...action, action_type: action.action_type || record.capa_type, canUpdate: action.proposal_state!=='Proposed'&&record.retired !== 1 && ['Open', 'In Progress'].includes(record.status) && (action.assigned_to === user.id || user.role === 'admin') })),
       permissions: permissions(record, user, assigned) };
     if (draftInputs) Object.assign(result, draftInputs, { capaType:draftInputs.capaType, dateIssued:draftInputs.dateIssued, date_issued:draftInputs.dateIssued, due_date:draftInputs.dueDate, issuedTo:draftInputs.department, nonconformityDescription:draftInputs.description, rootCause:draftInputs.rootCause, root_cause:draftInputs.rootCause });
     if (full) {
       result.comments = await db.prepare('SELECT c.*, u.name AS author_name FROM capa_v2_comments c JOIN users u ON u.id = c.author_id WHERE c.capa_id = ? ORDER BY c.id').all(record.id);
       result.history = await db.prepare('SELECT e.*, u.name AS actor_name FROM capa_v2_events e JOIN users u ON u.id = e.actor_id WHERE e.capa_id = ? ORDER BY e.id').all(record.id);
+      const review=reportDecisions(result);
+      result.reviewDetails={closureRemarks:review.closureRemarks,approverComments:review.approverComments,approvedBy:review.approvedBy,approvedById:review.approvedById,approvalDate:review.approvalDate,approvalTimestamp:review.approvalTimestamp,decision:review.decision,decisionBy:review.decisionBy,decisionTimestamp:review.decisionTimestamp};
       result.issuedReports = officialFieldsAvailable ? await db.prepare('SELECT record_version, issued_at, issue_event FROM capa_v2_issued_reports WHERE capa_id = ? ORDER BY record_version').all(record.id) : [];
     }
     return result;
@@ -118,6 +136,39 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const envelope = data => ({ data, integration: { mode: 'native' }, capabilities: { native: true, version: 2 } });
   const audit = (recordId, user, action, before, after, note = '') => db.prepare('INSERT INTO capa_v2_events(capa_id,actor_id,action,before_json,after_json,note) VALUES (?,?,?,?,?,?)')
     .run(recordId, user.id, action, before === null ? null : JSON.stringify(before), JSON.stringify(after), note);
+  const saveProposals = async (record, user, body, previousFields={}) => {
+    if(proposedActionsAvailable&&body.reportFields?.preventiveRequired==='NO'&&previousFields.preventiveRequired!=='NO'&&(await actions(record.id)).some(a=>a.action_type==='Preventive')&&body.confirmPreventiveNo!==true)fail(409,'Confirm that existing preventive actions will be retained when choosing NO.');
+    if(body.proposedActions===undefined&&body.removedActionIds===undefined)return;
+    if(!proposedActionsAvailable||!officialFieldsAvailable)fail(503,'Proposed action entry is not available until the additive CAPA schema is installed.');
+    const proposals=validateProposals(body.proposedActions??[]), existing=await actions(record.id);
+    const removals=body.removedActionIds??[];
+    if(!Array.isArray(removals)||removals.length>100||removals.some(actionId=>!Number.isSafeInteger(actionId)||actionId<1)||new Set(removals).size!==removals.length)fail(400,'Invalid removed action IDs.');
+    for(const proposal of proposals){
+      const prior=existing.find(a=>proposal.id!==undefined?a.id===proposal.id:a.proposal_key===proposal.clientKey);
+      if(proposal.id!==undefined&&!prior)fail(404,'Proposed action not found on this CAPA.');
+      if(prior&&(prior.proposal_state!=='Proposed'||prior.proposal_key!==proposal.clientKey))fail(403,'Only unconfirmed proposed actions can be edited with a draft.');
+      if(prior&&removals.includes(prior.id))fail(400,'An action cannot be edited and removed in the same save.');
+      // Existing schemas require an assigned_to FK and a valid DATE. Until an
+      // Administrator confirms assignment these backing values confer NO access:
+      // all authorization checks require proposal_state=Assigned, and responses
+      // expose assigned_to=null and the separately saved proposed target date.
+      let actionId=prior?.id;
+      if(prior)await db.prepare("UPDATE capa_v2_actions SET description=?, proposed_personnel=?, proposed_due_date=?, updated_at=datetime('now') WHERE id=?").run(proposal.description||' ',proposal.proposedPersonnel,proposal.dueDate,prior.id);
+      else actionId=(await db.prepare('INSERT INTO capa_v2_actions(capa_id,description,assigned_to,due_date,proposal_state,proposed_personnel,proposed_due_date,proposal_key) VALUES (?,?,?,?,?,?,?,?)').run(record.id,proposal.description||' ',record.created_by,record.date_issued,'Proposed',proposal.proposedPersonnel,proposal.dueDate,proposal.clientKey)).lastInsertRowid;
+      await saveActionType(actionId,proposal.actionType);
+      const after=await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(actionId);
+      if(!prior||prior.description!==after.description||prior.proposed_personnel!==after.proposed_personnel||prior.proposed_due_date!==after.proposed_due_date||prior.action_type!==proposal.actionType)await audit(record.id,user,prior?'edit_proposed_action':'propose_action',prior??null,{...after,action_type:proposal.actionType});
+    }
+    for(const actionId of removals){
+      const prior=existing.find(action=>action.id===actionId);
+      if(!prior||prior.proposal_state!=='Proposed')fail(403,'Only unconfirmed proposed actions on this draft may be removed.');
+      await db.prepare("UPDATE capa_v2_actions SET proposal_state='Withdrawn', updated_at=datetime('now') WHERE id=?").run(actionId);
+      await audit(record.id,user,'withdraw_proposed_action',prior,{...prior,proposal_state:'Withdrawn'});
+    }
+  };
+  const validateSavedActions = async (record, reportFields) => {
+    if(proposedActionsAvailable)requireCompleteActions((await actions(record.id)).map(action=>({...action,action_type:action.action_type||record.capa_type})),reportFields,record.date_issued);
+  };
   const version = (record, body) => {
     if (!Number.isSafeInteger(body.version) || body.version !== record.version) fail(409, 'CAPA changed. Refresh its details before saving; your draft is retained.');
   };
@@ -154,7 +205,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
   router.get('/dashboard', async (req, res) => {
@@ -266,8 +317,11 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     res.set('Content-Disposition', `inline; filename="${reference}_Version-${req.params.version}.pdf"`).send(Buffer.from(issued.pdf_base64, 'base64'));
   });
   router.post('/reports', objectBody, async (req, res) => {
+    rejectReviewFields(req.body);
     const values = { ...fields(req.body, officialFieldsAvailable && req.body.draft === true), draft: req.body.draft === true,
+      ...(req.body.proposedActions!==undefined?{proposedActions:validateProposals(req.body.proposedActions)}:{}),
       ...(req.body.reportFields !== undefined ? { reportFields: validateReportFields(req.body.reportFields) } : {}) };
+    if(req.body.removedActionIds?.length)fail(400,'New CAPAs cannot remove saved actions.');
     if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');
     if (!values.draft && officialFieldsAvailable) requireInitialReportFields(values.reportFields);
     const recordId = await db.transaction(() => once(req, 'create', values, async () => {
@@ -286,18 +340,22 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
         .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
       const record = await row(result.lastInsertRowid, req.capaUser);
       await saveDetails(record.id, values.reportFields || (values.draftInputs ? {} : undefined), values.draftInputs);
+      await saveProposals(record,req.capaUser,values);
+      if(!values.draft)await validateSavedActions(record,values.reportFields||{});
       await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}), ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
       return record.id;
     }))();
     res.status(201).json(envelope(await decorate(await row(recordId, req.capaUser), req.capaUser, true)));
   });
   update('/reports/:id', async (req, record) => {
+    rejectReviewFields(req.body);
     if (!permissions(record, req.capaUser, []).edit) fail(403, 'CAPA details cannot be edited by this account or in this status.');
     const values = fields(req.body, officialFieldsAvailable);
     const before = await decorate(record, req.capaUser, true);
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
       .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
     await saveDetails(record.id, req.body.reportFields ?? before.reportFields, values.draftInputs);
+    await saveProposals(record,req.capaUser,req.body,before.reportFields);
     const after = await row(record.id, req.capaUser);
     await audit(record.id, req.capaUser, 'edit', { ...record, reportFields: before.reportFields, draftInputs:{title:before.title,description:before.description,department:before.department,capaType:before.capaType,dateIssued:before.dateIssued,dueDate:before.due_date,rootCause:before.rootCause} }, { ...after, reportFields: (await decorate(after, req.capaUser)).reportFields, ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
   });
@@ -329,6 +387,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   update('/reports/:id/actions/:actionId', async (req, record) => {
     const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=? AND capa_id=?').get(id(req.params.actionId), record.id);
     if (!action) fail(404, 'CAPA action not found.');
+    if(action.proposal_state==='Proposed'||action.proposal_state==='Withdrawn')fail(403,'An Administrator must confirm the action assignment before progress can be updated.');
     if (!['Open', 'In Progress'].includes(record.status) || (action.assigned_to !== req.capaUser.id && req.capaUser.role !== 'admin')) fail(403, 'Only the responsible person or Admin may update an open action.');
     if (!ACTION_STATUSES.includes(req.body.status) || !Number.isInteger(req.body.progress) || req.body.progress < 0 || req.body.progress > 100) fail(400, 'Choose a valid action status and progress from 0 to 100.');
     const note = text(req.body.note ?? '', 'Completion note', 5000, req.body.status === 'Completed');
@@ -351,6 +410,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must edit assignments on an open CAPA.');
     const action = await db.prepare('SELECT * FROM capa_v2_actions WHERE id=? AND capa_id=?').get(id(req.params.actionId), record.id);
     if (!action) fail(404, 'CAPA action not found.');
+    if(action.proposal_state==='Withdrawn')fail(409,'Withdrawn proposals are retained as history and cannot be assigned.');
     if (action.status === 'Completed') fail(409, 'Completed assignments are retained. Reopen action progress before reassigning.');
     const description = text(req.body.description, 'Action description');
     const priorType = (await actions(record.id)).find(item => item.id === action.id)?.action_type || record.capa_type;
@@ -359,8 +419,9 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!dueDate || dueDate < record.date_issued) fail(400, 'A valid action due date is required.');
     if (!(activePerson ? await activePerson(assignedTo) : await db.prepare("SELECT id FROM users WHERE id=? AND status='active' AND deleted_at IS NULL").get(assignedTo))) fail(400, 'Choose an active responsible person.');
     await db.prepare("UPDATE capa_v2_actions SET description=?, assigned_to=?, due_date=?, updated_at=datetime('now') WHERE id=?").run(description, assignedTo, dueDate, action.id);
+    if(proposedActionsAvailable)await db.prepare("UPDATE capa_v2_actions SET proposal_state='Assigned' WHERE id=?").run(action.id);
     await saveActionType(action.id, type);
-    await audit(record.id, req.capaUser, 'edit_assignment', { ...action, action_type: priorType }, { ...await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), action_type: type });
+    await audit(record.id, req.capaUser, action.proposal_state==='Proposed'?'confirm_assignment':'edit_assignment', { ...action, action_type: priorType }, { ...await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), action_type: type });
   });
   router.post('/reports/:id/comments', objectBody, async (req, res) => {
     const recordId = id(req.params.id), body = text(req.body.body, 'Comment');
@@ -379,21 +440,40 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   });
   update('/reports/:id/workflow', async (req, record) => {
     const assigned = await actions(record.id), allowed = permissions(record, req.capaUser, assigned);
-    const transition = { submit: 'Open', submitReview: 'Pending Review', approve: 'Approved', reject: 'In Progress', close: 'Closed', reopen: 'In Progress' };
+    const transition = { submit: 'Open', submitReview: 'Pending Review', approve: 'Approved', reject: 'In Progress', close: 'Closed', reopen: 'In Progress', editReview:record.status };
     const action = req.body.action;
     if (!Object.hasOwn(transition, action) || !allowed[action]) fail(403, 'This CAPA workflow action is not permitted.');
-    const note = text(req.body.note ?? '', 'Workflow note', 5000, ['reject', 'reopen'].includes(action));
+    rejectManualApproval(req.body);
+    const reviewing=['approve','reject','close','editReview'].includes(action);
+    if(!reviewing)rejectReviewFields(req.body);
+    let note = text(req.body.note ?? '', 'Workflow note', 5000, action==='reopen');
+    let review;
+    if(reviewing){
+      const previous=reportDecisions(await decorate(record,req.capaUser,true));
+      const comments=text(req.body.approverComments??(['approve','reject'].includes(action)?note:previous.approverComments),'Approver Comments',5000,action==='reject');
+      const closureRemarks=text(req.body.closureRemarks??(action==='close'?(note||previous.closureRemarks):previous.closureRemarks),'Closure Remarks',5000,action==='close'||action==='editReview'&&record.status==='Closed');
+      if(['approve','close'].includes(action)){
+        if(!assigned.length||assigned.some(item=>item.proposal_state==='Proposed'||item.status!=='Completed'||item.progress!==100||!item.completion_note.trim()||(!item.evidence_url&&!item.evidence_exception)))fail(400,'All mandatory corrective and preventive actions must have confirmed assignments, completed progress and accepted completion evidence before approval or closure.');
+        const details=(await decorate(record,req.capaUser)).reportFields;
+        if(details.preventiveRequired==='YES'&&!assigned.some(item=>item.action_type==='Preventive'))fail(400,'A completed preventive action is required before approval or closure.');
+        if(action==='close'&&!previous.approval)fail(400,'An actual Administrator approval is required before final closure.');
+      }
+      const actor=await db.prepare('SELECT name FROM users WHERE id=?').get(req.capaUser.id);
+      review={closureRemarks:action==='reject'?'':closureRemarks,approverComments:comments,actorName:actor.name,actorId:req.capaUser.id,decision:action==='approve'?'Approved':action==='reject'?'Rejected':previous.decision};
+      note=['close','editReview'].includes(action)?closureRemarks:comments;
+    }
     if (['submit', 'submitReview'].includes(action) && !record.root_cause.trim()) fail(400, 'Record the root cause before submitting for review.');
     if (action === 'submit' && officialFieldsAvailable) {
       const draft = await decorate(record, req.capaUser, true);
       const values = fields({ title:draft.title, description:draft.description, department:draft.department, capaType:draft.capaType, dateIssued:draft.dateIssued, dueDate:draft.due_date, rootCause:draft.rootCause });
       if (!values.rootCause) fail(400, 'Root cause is required before submitting.');
       requireInitialReportFields(draft.reportFields);
+      await validateSavedActions(record,draft.reportFields);
       await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?').run(values.title,values.description,values.capaType,values.department,values.dateIssued,values.dueDate,values.rootCause,record.id);
       await saveDetails(record.id,draft.reportFields);
     }
     await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
-    await audit(record.id, req.capaUser, action, record, await row(record.id, req.capaUser), note);
+    await audit(record.id, req.capaUser, action, record, {...await row(record.id, req.capaUser),...(review?{review}:{})}, note);
     if (officialFieldsAvailable && ['approve', 'close'].includes(action)) {
       const saved = await decorate(await row(record.id, req.capaUser), req.capaUser, true);
       const pdf = await generateCapaPdf(saved);

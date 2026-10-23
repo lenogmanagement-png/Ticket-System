@@ -8,7 +8,7 @@ import { capaV2App, fields, fillIsoFields } from './capaV2Fixture.js';
 import { assertCapaV2Statement } from '../src/capa-v2/store.js';
 const folder = new URL('../generated-artifacts/capa-official/',import.meta.url);mkdirSync(folder,{recursive:true});
 const hash = value => createHash('sha256').update(value).digest('hex');
-const info = {sourceOfProblem:'Internal equipment check',errorDetectedBy:'Inspection officer',namesInvolved:'Test Operator\nTest Supervisor',occurrenceDate:'2026-10-20',identifiedBy:'Inspection officer',identificationDate:'2026-10-21',eventType:'Internal process nonconformity',impact:'Inspection delayed',executiveSummary:'The routine check found an inspection gap. Equipment was isolated and follow-up actions assigned.',issueSummary:'Backup ownership was missing.',preventiveRequired:'YES'};
+const info = {sourceOfProblem:'Internal equipment check',errorDetectedBy:'Inspection officer',namesInvolved:'Test Operator\nTest Supervisor',occurrenceDate:'2026-10-20',identifiedBy:'Inspection officer',identificationDate:'2026-10-21',eventType:'Internal process nonconformity',impact:'Inspection delayed',executiveSummary:'The routine check found an inspection gap. Equipment was isolated and follow-up actions assigned.',issueSummary:'Backup ownership was missing.',preventiveRequired:'NO'};
 async function pdf(app,id,{preview=false,actor='owner',issued}={}) {
  const path=issued?`/issued/${issued}/pdf`:`/pdf${preview?'?preview=1':''}`;
  const response=await fetch(`${app.origin}/api/capa/reports/${id}${path}`,{headers:actor?{Cookie:app.users[actor].cookie}:{}});

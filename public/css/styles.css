@@ -639,6 +639,18 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 .native-capa-personnel-entry { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
 .native-capa-personnel-entry input { min-width: 0; flex: 1; }
 .native-capa-personnel-entry .btn { flex-shrink: 0; }
+.native-capa-proposal-group { display: grid; gap: 12px; min-width: 0; }
+.native-capa-proposal-group[hidden] { display: none; }
+.native-capa-proposed-action { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 6px; }
+.native-capa-proposed-action label { display: grid; gap: 4px; min-width: 0; }
+.native-capa-proposed-action textarea, .native-capa-proposed-action input { width: 100%; min-width: 0; box-sizing: border-box; }
+.native-capa-proposed-action .btn { justify-self: start; }
+.native-capa-preventive-choice { display: flex; flex-wrap: wrap; gap: 20px; padding: 12px; border: 1px solid var(--border); }
+.native-capa-preventive-choice label { display: inline-flex; gap: 8px; align-items: center; }
+.native-capa-preventive-choice input[type="radio"] { width: auto; margin: 0; }
+.native-capa-review-details dl { display: grid; gap: 12px; }
+.native-capa-review-details dt { font-weight: 600; }
+.native-capa-review-details dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .native-capa-workflow-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .native-capa-workflow-fields dt { font-weight: 600; }
 .native-capa-workflow-fields dd { margin: 4px 0 12px; }

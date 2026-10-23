@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 1 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 3377.525342
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 2 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 852.593669
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 3 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 979.295431
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 4 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 290.358073
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 5 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 5942.836173
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12133.131534

@@ -1,0 +1,11 @@
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+ArialMT-9316                         CID TrueType      Identity-H       yes no  yes      6  0
+TimesNewRomanPS-BoldMT-1812          CID TrueType      Identity-H       yes no  yes      5  0
+TimesNewRomanPSMT-773                CID TrueType      Identity-H       yes no  yes      4  0
+BCDEEE+ArialMT                       TrueType          WinAnsi          yes yes no      11  0
+BCDFEE+Arial-Black                   TrueType          WinAnsi          yes yes no      15  0
+BCDGEE+Arial-BoldMT                  TrueType          WinAnsi          yes yes no      19  0
+BCDHEE+TimesNewRomanPSMT             TrueType          WinAnsi          yes yes no      23  0
+BCDIEE+TimesNewRomanPS-BoldMT        TrueType          WinAnsi          yes yes no      27  0
+BCDJEE+SymbolMT                      CID TrueType      Identity-H       yes yes yes     31  0

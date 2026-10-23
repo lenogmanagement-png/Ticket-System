@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+ok 1 - official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+  ---
+  duration_ms: 2375.70672
+  ...
+# Subtest: older reports without an identification date retain their saved legacy field without inventing a PDF date
+ok 2 - older reports without an identification date retain their saved legacy field without inventing a PDF date
+  ---
+  duration_ms: 402.716957
+  ...
+# Subtest: Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+ok 3 - Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+  ---
+  duration_ms: 7647.910158
+  ...
+# Subtest: measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+ok 4 - measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+  ---
+  duration_ms: 2169.532557
+  ...
+# Subtest: incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+ok 5 - incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+  ---
+  duration_ms: 1664.190404
+  ...
+# Subtest: ISO cells expand in section order with readable original-size text and repeat action headers
+ok 6 - ISO cells expand in section order with readable original-size text and repeat action headers
+  ---
+  duration_ms: 2028.986703
+  ...
+# Subtest: A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+ok 7 - A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+  ---
+  duration_ms: 5915.341437
+  ...
+# Subtest: official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+ok 8 - official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+  ---
+  duration_ms: 2193.514876
+  ...
+# Subtest: official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+ok 9 - official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+  ---
+  duration_ms: 3773.500474
+  ...
+# Subtest: official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+ok 10 - official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+  ---
+  duration_ms: 9074.801981
+  ...
+# Subtest: CAPA remains operational before additive report tables are available; legacy saved records still export
+ok 11 - CAPA remains operational before additive report tables are available; legacy saved records still export
+  ---
+  duration_ms: 1958.950706
+  ...
+# Subtest: official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+ok 12 - official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+  ---
+  duration_ms: 1172.22524
+  ...
+# Subtest: long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+ok 13 - long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+  ---
+  duration_ms: 3185.477292
+  ...
+# Subtest: missing dates stay missing and unsupported characters fail explicitly without substitutions
+ok 14 - missing dates stay missing and unsupported characters fail explicitly without substitutions
+  ---
+  duration_ms: 896.128931
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 15 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 10446.444046
+  ...
+# Subtest: official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+ok 16 - official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+  ---
+  duration_ms: 471.529979
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 17 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 2051.955039
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 18 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 471.532797
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 19 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 1570.860848
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 20 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1061.076316
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 21 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 756.482062
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 22 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 4702.475659
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27268.678139

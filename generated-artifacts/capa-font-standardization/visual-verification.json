@@ -1,0 +1,88 @@
+{
+  "source": "capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf",
+  "sourceSha256": "4fac182d73c37208468d609d4818fadd1d3789084d3b68d6492ce641c0cdec7d",
+  "renderDpi": 120,
+  "pageSizePoints": [
+    595.44,
+    841.68
+  ],
+  "reports": {
+    "short": {
+      "pages": 1,
+      "nonemptyTextSpans": 89,
+      "bodyFaceAndSize": "Times New Roman Regular/Bold, 9 pt",
+      "allFontsEmbedded": true,
+      "bodyBoundsCheck": "PASS"
+    },
+    "long": {
+      "pages": 11,
+      "nonemptyTextSpans": 869,
+      "bodyFaceAndSize": "Times New Roman Regular/Bold, 9 pt",
+      "allFontsEmbedded": true,
+      "bodyBoundsCheck": "PASS"
+    },
+    "missing-dates": {
+      "pages": 1,
+      "nonemptyTextSpans": 89,
+      "bodyFaceAndSize": "Times New Roman Regular/Bold, 9 pt",
+      "allFontsEmbedded": true,
+      "bodyBoundsCheck": "PASS"
+    }
+  },
+  "blankProofRaster": {
+    "dimensions": [
+      993,
+      1403
+    ],
+    "changedPixels": 1742,
+    "matchingPercent": 99.87496222667727,
+    "expectedDifferences": [
+      "Removed sample closure assertion",
+      "Dynamic Arial page count",
+      "Measured border endpoints"
+    ]
+  },
+  "filledVisualReview": {
+    "sameScaleComparison": "side-by-side.png",
+    "reviewedReports": [
+      "short.pdf",
+      "long.pdf"
+    ],
+    "reviewedLongPages": [
+      1,
+      5,
+      6,
+      10,
+      11
+    ],
+    "gridColumnsAndBorderWeight": "Preserved",
+    "overflowOrClippingObserved": false,
+    "pagination": "Short report 1 page; long report 11 pages with repeated headers and action metadata",
+    "headerTypography": "Arial Black 14/8 pt; Arial Bold 11 pt; Arial Regular 8 pt",
+    "labelTypography": "Times New Roman Bold 9 pt",
+    "bulletPresentation": "One Times New Roman bullet; 10.8 pt hanging indent; 10.38 pt baseline spacing"
+  },
+  "tests": {
+    "combined": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "fontPackaging": {
+      "passed": 1,
+      "failed": 0,
+      "unselected": 2
+    }
+  },
+  "safety": {
+    "sharedDatabaseAccess": false,
+    "savedRecordsChanged": false,
+    "productionAccess": false,
+    "republished": false,
+    "managedPreviewRestarted": false
+  },
+  "fontPackages": {
+    "times32": "db56595ec6ef5d3de5c24994f001f03b2a13e37cee27bc25c58f6f43e8f807ab",
+    "arial32": "85297a4d146e9c87ac6f74822734bdee5f4b2a722d7eaa584b7f2cbf76f478f6"
+  }
+}

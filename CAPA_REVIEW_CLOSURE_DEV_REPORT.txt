@@ -1,0 +1,113 @@
+LENOG CAPA V2 — CLOSURE REMARKS / APPROVER COMMENTS / APPROVAL DATE
+
+CLOSURE REMARKS: PASS
+APPROVER COMMENTS: PASS
+AUTOMATIC APPROVAL DATE: PASS
+ISO PDF INTEGRATION: PASS
+ADMINISTRATOR PERMISSIONS: PASS
+TICKETING SAFETY: PASS
+READY TO REPUBLISH: YES
+
+ADMINISTRATOR INTERFACE
+Approve CAPA provides separate multiline Closure Remarks and Approver Comments
+fields; both are optional at approval. Return for changes requires Approver
+Comments. Close CAPA prefills saved remarks/comments and requires nonblank
+Closure Remarks. Saved values appear in the CAPA Details Closure and approval
+section, alongside approving name, approval date, actual UTC approval timestamp
+and approval decision. Rejections show the actual reviewer and decision time.
+
+Authorized independent System Administrators can use Edit closure and approver
+comments on Approved/Closed records. A correction adds an audit event; it never
+alters an original approval, its identity/timestamp, or a retained issued PDF.
+Closure remarks cannot be cleared on a Closed record. Findings stay locked.
+
+PERSISTENCE / PERMISSIONS
+No new table, column, schema migration or parallel approval store was needed.
+Separate structured fields are saved in existing append-only workflow event
+JSON. The event's existing database-generated created_at is the actual approval
+timestamp; approval dates are formatted from that timestamp as DD/MM/YYYY.
+The authenticated Administrator's database name and identity are captured at
+approval. A later account rename does not change the saved approving name.
+
+Ordinary employees cannot approve, reject, close or amend review metadata.
+Manual approving-name/date/timestamp/decision payloads are rejected. Report
+creation/editing cannot set closure remarks or approver comments. Existing
+Administrator roles, report scope, self-approval/assigned-reviewer restrictions,
+retired-record locks and version-conflict checks remain in force.
+
+Approval and closure recheck that all applicable action rows have confirmed
+assignments, Completed status, 100% progress, completion notes and accepted
+supporting evidence or the existing authorized evidence exception. YES also
+requires a completed preventive action. Final closure requires an actual saved
+Administrator approval. The existing transaction saves status, version, review
+fields, audit event and issued PDF together; audit/PDF failure rolls it all back.
+
+LEGACY / REVIEW CYCLES
+Existing historical note-based approval comments and closure remarks remain
+readable without rewriting their events. Missing historical approvals are never
+invented. Resubmission for review or reopening clears current approval/closure
+display while preserving history and all prior issued PDF bytes. Stale historical
+approval events cannot populate current Draft, Open or Pending Review metadata.
+
+OFFICIAL ISO PDF
+Closure Remarks reads the saved Administrator remarks. Approved By and Date
+reads the actual approving name and DD/MM/YYYY approval date. Comments reads
+the saved Administrator review comments, separately from ordinary CAPA comments.
+Draft/Open approval cells remain blank. Pending Review shows Approval pending.
+Rejected reports show review comments without fabricating approval identity.
+
+The original LENOG Arial header, embedded Times New Roman 9 pt body, bold labels,
+original columns/borders/margins and controlled section order are preserved.
+Long remarks/comments wrap in the original cells and continue across pages.
+No signatures or approvals are drawn or inferred from submission alone.
+
+VERIFICATION
+46 combined regression tests passed, 0 failed, 0 skipped, including PostgreSQL
+approval/closure, action proposals/tracking/assignment, concurrency and retention,
+desktop/mobile workflows, Ticketing attachment/status filtering, session
+persistence and release packaging. After the final blank/pending PDF display
+change, all 23 targeted PDF/workflow checks passed, 0 failed, 0 skipped.
+
+New coverage includes mandatory rejection comments and closure remarks,
+authenticated identity and timestamp accuracy, captured names after a fixture
+account rename, unauthorized/manual-metadata attempts, self-approval denial,
+closure with incomplete actions, rollback after audit/PDF failure, audited
+corrections, restart persistence, legacy notes, stale approvals and byte-for-byte
+preservation of earlier issued reports after correction/reopen.
+
+Six PDF variants were independently checked for embedded fonts, Times New Roman
+9 pt body, official page size and text containment within the original grid.
+The populated closed report and three-page long-remarks/comments report were
+rendered at 120 DPI and visually inspected, together with Administrator forms
+and saved Details at desktop/mobile widths. No clipping/overlap was observed.
+
+EVIDENCE
+generated-artifacts/capa-review-closure/final-results.tap
+generated-artifacts/capa-review-closure/final-pdf-results.tap
+generated-artifacts/capa-review-closure/focused-results.tap
+generated-artifacts/capa-review-closure/visual-verification.json
+generated-artifacts/capa-review-closure/approval-1440.png
+generated-artifacts/capa-review-closure/approval-390.png
+generated-artifacts/capa-review-closure/closed-1440.png
+generated-artifacts/capa-review-closure/closed-390.png
+generated-artifacts/capa-review-closure/closed.pdf
+generated-artifacts/capa-review-closure/closed-long-amendment.pdf
+generated-artifacts/capa-review-closure/pending.pdf
+generated-artifacts/capa-review-closure/rejected.pdf
+generated-artifacts/capa-review-closure/reopened.pdf
+generated-artifacts/capa-review-closure/legacy-closed.pdf
+
+REFERENCE / SAFETY / STATUS
+The established uploaded blank ISO reference in this workspace is:
+capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf
+It and the prepared runtime master remain unchanged.
+
+All workflow mutations and account-rename tests used disposable Development
+fixtures. No shared CAPA records, action histories, numbering, Ticketing records,
+attachments, users or sessions were edited by this task. No shared database or
+Production configuration was changed. No OPS synchronization, Development data
+transfer to Production, schema migration or automatic Republish occurred.
+
+Development source is saved and tested. The existing managed Preview process
+was not restarted; restart Development Preview to load the updated workflow.
+Publish readiness refers to the verified source, not an automatic deployment.

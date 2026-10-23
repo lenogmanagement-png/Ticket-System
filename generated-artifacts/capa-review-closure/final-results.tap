@@ -1,0 +1,240 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 1790.660349
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 2453.015026
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 1022.365678
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 2401.100807
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 2251.806566
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 7449.885406
+  ...
+# Subtest: official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+ok 7 - official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+  ---
+  duration_ms: 2205.165638
+  ...
+# Subtest: older reports without an identification date retain their saved legacy field without inventing a PDF date
+ok 8 - older reports without an identification date retain their saved legacy field without inventing a PDF date
+  ---
+  duration_ms: 442.969876
+  ...
+# Subtest: Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+ok 9 - Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+  ---
+  duration_ms: 7369.130918
+  ...
+# Subtest: measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+ok 10 - measured ISO blank proof preserves the supplied master at print scale and its blank document controls
+  ---
+  duration_ms: 1828.627912
+  ...
+# Subtest: incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+ok 11 - incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+  ---
+  duration_ms: 1857.551655
+  ...
+# Subtest: ISO cells expand in section order with readable original-size text and repeat action headers
+ok 12 - ISO cells expand in section order with readable original-size text and repeat action headers
+  ---
+  duration_ms: 2142.112614
+  ...
+# Subtest: A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+ok 13 - A–E sections are visible, repeated personnel and incomplete draft save work on desktop and phone
+  ---
+  duration_ms: 8300.968941
+  ...
+# Subtest: official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+ok 14 - official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+  ---
+  duration_ms: 2305.124675
+  ...
+# Subtest: official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+ok 15 - official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+  ---
+  duration_ms: 3375.307887
+  ...
+# Subtest: official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+ok 16 - official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+  ---
+  duration_ms: 7992.622236
+  ...
+# Subtest: CAPA remains operational before additive report tables are available; legacy saved records still export
+ok 17 - CAPA remains operational before additive report tables are available; legacy saved records still export
+  ---
+  duration_ms: 2040.775957
+  ...
+# Subtest: official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+ok 18 - official embedded faces/sizes, date positions, bold labels, clean bullets and unchanged source wording
+  ---
+  duration_ms: 1097.732322
+  ...
+# Subtest: long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+ok 19 - long bullet continuations retain hanging indents, multiple roots/actions and metadata across pages without lost words
+  ---
+  duration_ms: 3295.591283
+  ...
+# Subtest: missing dates stay missing and unsupported characters fail explicitly without substitutions
+ok 20 - missing dates stay missing and unsupported characters fail explicitly without substitutions
+  ---
+  duration_ms: 838.348782
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 21 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 5349.694791
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 22 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1378.488975
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 23 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1423.030517
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 24 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 335.920938
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 25 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 6432.339736
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 26 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 2847.637008
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 27 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 5186.469273
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 28 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 2099.009888
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 29 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 13956.939827
+  ...
+# Subtest: official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+ok 30 - official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+  ---
+  duration_ms: 616.739559
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 31 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 3422.396353
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 32 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 467.601158
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 33 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 5660.589857
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 34 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 1391.262368
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 35 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 763.291377
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 36 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1208.360786
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 37 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1126.87031
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 38 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 650.057221
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 39 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 521.538249
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 40 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 81.589997
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 41 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 62.777868
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 42 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 2753.71102
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 43 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 1182.621575
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 44 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 826.461128
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 45 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 765.515591
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 46 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 4635.378201
+  ...
+1..46
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47086.263664

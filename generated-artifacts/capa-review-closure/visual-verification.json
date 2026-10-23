@@ -1,0 +1,89 @@
+{
+  "renderDpi": 120,
+  "reports": {
+    "pending": {
+      "pages": 1,
+      "checkedBodySpans": 63,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    },
+    "closed": {
+      "pages": 1,
+      "checkedBodySpans": 66,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    },
+    "closed-long-amendment": {
+      "pages": 3,
+      "checkedBodySpans": 163,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    },
+    "rejected": {
+      "pages": 1,
+      "checkedBodySpans": 64,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    },
+    "reopened": {
+      "pages": 1,
+      "checkedBodySpans": 63,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    },
+    "legacy-closed": {
+      "pages": 1,
+      "checkedBodySpans": 58,
+      "embeddedFonts": true,
+      "TimesNewRoman9ptBody": true,
+      "withinOfficialGrid": true
+    }
+  },
+  "source": "capa-report-templates/LENOG-ISO-OPN-F06-012 CAPA Report ref.pdf",
+  "templateSha256": "4fac182d73c37208468d609d4818fadd1d3789084d3b68d6492ce641c0cdec7d",
+  "visualReview": {
+    "approvalForms": [
+      "approval-1440.png",
+      "approval-390.png"
+    ],
+    "savedDetails": [
+      "closed-1440.png",
+      "closed-390.png"
+    ],
+    "pdfPages": [
+      "closed.png",
+      "long-1.png",
+      "long-2.png",
+      "long-3.png"
+    ],
+    "status": "PASS",
+    "notes": "Separate closure remarks, actual approving name/date and review comments occupy their original ISO cells. Long text wraps over three pages without clipping or overlap."
+  },
+  "databaseChanges": "None: structured fields reuse existing append-only workflow event JSON and its actual UTC created_at.",
+  "productionAccessed": false,
+  "republished": false,
+  "managedPreviewRestarted": false,
+  "tests": {
+    "combined": {
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finalPdfAndWorkflow": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "approvalDisplay": {
+    "draft": "Blank approval cell",
+    "open": "Blank approval cell",
+    "pendingReview": "Approval pending",
+    "approvedAndClosed": "Actual authenticated approving name and DD/MM/YYYY approval date"
+  }
+}

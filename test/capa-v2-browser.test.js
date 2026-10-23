@@ -61,7 +61,9 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await page.locator('[data-view="capa-dashboard"]').click();await page.locator('.capa-kpis').waitFor();
   assert.match(await page.locator('#information-view').innerText(),/Real CAPA records: 1/);
   await page.locator('[data-view="capa-actions"]').click();await page.getByRole('button',{name:'View report',exact:true}).click();
-  assert.match(await page.locator('.native-capa-actions').innerText(),/No corrective actions assigned/);
+  assert.match(await page.locator('.native-capa-actions').innerText(),/Proposed inspection control/);
+  assert.match(await page.locator('.native-capa-actions').innerText(),/Proposed/);
+  assert.equal(await page.getByRole('button',{name:'Update progress',exact:true}).count(),0);
   await page.locator('[data-view="capa-submit"]').click();
   await page.getByRole('button',{name:'Submit another CAPA',exact:true}).click();await form.waitFor();
   for(const [name,value] of Object.entries(fields)) {
@@ -79,8 +81,8 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   const admin=await adminContext.newPage();admin.on('pageerror',error=>errors.push(error.message));
   await admin.goto(app.origin+'/?login=admin&view=capa-register');
   await admin.getByRole('button',{name:'View report',exact:true}).first().click();
-  await admin.getByRole('button',{name:'Assign action',exact:true}).click();
-  const assignment=admin.locator('[data-capa-draft="assign"]');
+  await admin.getByRole('button',{name:'Confirm assignment',exact:true}).click();
+  const assignment=admin.locator('[data-capa-draft^="assignment-"]');
   await assignment.locator('[name="description"]').fill('Verify checklist and provide evidence');
   await assignment.locator('[name="assignedTo"]').selectOption(String(app.users.owner.id));
   await assignment.locator('[name="dueDate"]').fill(fields.dueDate);
@@ -96,7 +98,7 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await progress.getByRole('button',{name:'Save',exact:true}).click();
   await page.getByRole('link',{name:'Supporting evidence',exact:true}).waitFor();
   await page.screenshot({path:'/tmp/lenog-capa-v2-details.png',fullPage:true});
-  assert.equal(app.db.prepare('SELECT evidence_url FROM capa_v2_actions').get().evidence_url,'https://evidence.example/checklist');
+  assert.equal(app.db.prepare("SELECT evidence_url FROM capa_v2_actions WHERE status='Completed'").get().evidence_url,'https://evidence.example/checklist');
   assert.deepEqual(errors,[]);
 });
 

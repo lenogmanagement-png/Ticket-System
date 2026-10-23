@@ -98,10 +98,12 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   assert.deepEqual(await capaSnapshot(),capaBefore,'PDF exports leave all CAPA tables unchanged');
   assert.deepEqual(await snapshot(),before,'PDF exports preserve populated Ticketing records, comments, evidence, users and identities');
   r=(await request(a,`/reports/${r.id}`)).body.data;
-  r=(await request(a,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'approve',note:'PostgreSQL independent approval'}})).body.data;
+  r=(await request(a,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'approve',approverComments:'PostgreSQL independent approval'}})).body.data;
   assert.equal(r.issuedReports.length,1);
-  r=(await request(b,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'close',note:'PostgreSQL closure verified'}})).body.data;
+  const approvalTimestamp=r.reviewDetails.approvalTimestamp;assert.equal(r.reviewDetails.approvedBy,'Reviewer');assert.equal(r.reviewDetails.approvedById,3);assert.ok(approvalTimestamp);assert.equal(r.reviewDetails.approvalDate,approvalTimestamp.slice(0,10).split('-').reverse().join('/'));
+  r=(await request(b,`/reports/${r.id}/workflow`,{actor:'reviewer',method:'PATCH',body:{version:r.version,action:'close',closureRemarks:'PostgreSQL closure verified',approverComments:'PostgreSQL final review comments'}})).body.data;
   assert.equal(r.issuedReports.length,2);
+  assert.equal(r.reviewDetails.closureRemarks,'PostgreSQL closure verified');assert.equal(r.reviewDetails.approverComments,'PostgreSQL final review comments');assert.equal(r.reviewDetails.approvalTimestamp,approvalTimestamp);
   const issuedUrl=`${a.origin}/api/capa/reports/${r.id}/issued/${r.version}/pdf`;
   const issued=await fetch(issuedUrl,{headers:{Cookie:cookies.owner}});assert.equal(issued.status,200);
   const issuedBytes=Buffer.from(await issued.arrayBuffer());assert.equal(issuedBytes.subarray(0,5).toString(),'%PDF-');
@@ -125,5 +127,27 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   assert.equal((await seed()).body.inserted,0);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records WHERE is_test_data=1')).rows[0].n,60);
   assert.deepEqual(await snapshot(),before,'retirement preserves all Ticketing data');
+  // Proposals exercise the same DATE/FK-constrained action store across two
+  // instances. Empty draft targets remain empty in responses, never fabricated.
+  const proposedActions=[{clientKey:randomUUID(),actionType:'Corrective',description:'',proposedPersonnel:'',dueDate:''},{clientKey:randomUUID(),actionType:'Preventive',description:'Proposed preventive control',proposedPersonnel:'Owner',dueDate:fields.dueDate}];
+  const proposalKey=randomUUID(),proposalBody={...fields,draft:true,reportFields:{...isoFields,preventiveRequired:'YES'},proposedActions};
+  const proposedCreates=await Promise.all([a,b,a,b].map(app=>request(app,'/reports',{method:'POST',key:proposalKey,body:proposalBody})));
+  assert.ok(proposedCreates.every(result=>result.status===201),JSON.stringify(proposedCreates));
+  let proposed=proposedCreates[0].body.data;assert.equal(new Set(proposedCreates.map(result=>result.body.data.id)).size,1);assert.equal(proposed.nativeActions.length,2);assert.equal(proposed.nativeActions[0].due_date,'');assert.equal(proposed.nativeActions[0].assigned_to,null);
+  const proposedPath=`/reports/${proposed.id}`;
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_actions WHERE capa_id=$1',[proposed.id])).rows[0].n,2);
+  const edits=proposed.nativeActions.map(action=>({id:action.id,clientKey:action.proposal_key,actionType:action.action_type,description:action.description||'Proposed corrective control',proposedPersonnel:'Owner',dueDate:fields.dueDate}));
+  const edited=await Promise.all([a,b].map(app=>request(app,proposedPath,{method:'PATCH',body:{...fields,reportFields:proposalBody.reportFields,proposedActions:edits,version:proposed.version}})));
+  assert.deepEqual(edited.map(result=>result.status).sort(),[200,409]);proposed=edited.find(result=>result.status===200).body.data;
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_actions WHERE capa_id=$1',[proposed.id])).rows[0].n,2);
+  const submitted=await request(a,`${proposedPath}/workflow`,{method:'PATCH',body:{version:proposed.version,action:'submit'}});assert.equal(submitted.status,200,JSON.stringify(submitted));proposed=submitted.body.data;
+  assert.equal((await request(b,`${proposedPath}/actions/${proposed.nativeActions[0].id}`,{method:'PATCH',body:{version:proposed.version,status:'In Progress',progress:10}})).status,403);
+  const confirmed=await request(b,`${proposedPath}/actions/${proposed.nativeActions[0].id}/assignment`,{actor:'admin',method:'PATCH',body:{version:proposed.version,description:'Confirmed corrective control',assignedTo:1,dueDate:fields.dueDate,actionType:'Corrective'}});assert.equal(confirmed.status,200,JSON.stringify(confirmed));assert.equal(confirmed.body.data.nativeActions[0].id,proposed.nativeActions[0].id);assert.equal(confirmed.body.data.nativeActions[0].proposal_state,'Assigned');
+  await pool.query("ALTER TABLE capa_v2_events ADD CONSTRAINT fixture_proposal_audit_failure CHECK (action <> 'propose_action') NOT VALID");
+  const countBefore=(await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n;
+  assert.equal((await request(a,'/reports',{method:'POST',body:proposalBody})).status,500);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,countBefore);
+  await pool.query('ALTER TABLE capa_v2_events DROP CONSTRAINT fixture_proposal_audit_failure');
+  assert.deepEqual(await snapshot(),before,'proposal creation, confirmation and rollback preserve Ticketing records');
   assert.equal((await fetch(a.origin+'/healthz')).status,200);
 });

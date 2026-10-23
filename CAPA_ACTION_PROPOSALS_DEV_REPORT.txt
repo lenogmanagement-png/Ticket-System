@@ -1,0 +1,131 @@
+LENOG CAPA V2 — SUBMISSION ACTION PROPOSALS / DEVELOPMENT
+
+CORRECTIVE ACTION INPUTS: PASS
+PREVENTIVE ACTION INPUTS: PASS
+YES/NO FUNCTION: PASS
+ACTION TRACKING INTEGRATION: PASS
+ISO PDF MAPPING: PASS
+EXISTING DATA PRESERVED: YES
+TICKETING SAFETY: PASS
+READY TO REPUBLISH: YES
+
+SUBMIT / EDIT
+SECTION D now provides repeatable multiline action descriptions, proposed
+responsible personnel and individual target dates. The separate Overall CAPA
+Due Date remains in place. Corrective actions have an Add button and additional
+entries have Remove Action buttons. Preventive actions have Add/Remove buttons.
+
+YES/NO radio buttons replace the Preventive Action dropdown. YES shows the
+preventive entries; NO hides their inputs while preserving all draft values and
+saved action rows. Changing to NO when saved preventive actions exist requires
+confirmation in the form and an explicit confirmation flag at the API. Cancel
+keeps YES selected. Hidden action values are still included in draft saves.
+Saved action removal also requires confirmation and retains its original row
+and history as Withdrawn. Missing entries in a save never imply deletion.
+
+DATABASE / IDENTITY
+This uses capa_v2_actions and the existing capa_v2_action_types table, not a
+parallel proposal table, JSON-only action store, or duplicated Action Tracking
+system. Four additive columns on the existing action table distinguish proposal
+state, proposed personnel, proposed date and an immutable client retry key.
+Existing action rows default to Assigned; their original column values, IDs,
+statuses, progress, evidence, descriptions and histories are preserved.
+
+The original assigned_to foreign key and DATE constraints remain intact. While
+a row is Proposed, internal compatibility values use its CAPA creator and the
+registration date. These are never represented as a formal assignment or as an
+entered target date: API responses expose assigned_to=null, proposed personnel,
+the exact entered target date (including blank draft dates), and status Proposed.
+Authorization and report visibility explicitly exclude unconfirmed assignments.
+No user account is created or changed to represent a proposal.
+
+Proposed rows are inserted/updated in the same transaction as their parent,
+category and audit events. Existing create idempotency receipts, immutable
+proposal retry keys, parent row locks and version checks prevent duplicate
+reports/actions and conflicting updates. Audit or action failures roll back the
+whole save. Soft removal retains the action ID and history; counting retained
+rows preserves subsequent ISO action numbers instead of shifting them upward.
+
+PERMISSIONS / WORKFLOW
+Employees may propose actions when creating a report or editing their own Draft.
+They cannot create formal assignments, confirm/reassign personnel, spoof action
+status/progress, edit someone else's proposals or change submitted findings.
+Naming a proposed person grants that account no report access or progress rights.
+
+After submission, System Administrators confirm a proposal using the existing
+assignment editor. Confirmation updates the same action ID, validates an active
+person and date, and records confirm_assignment history. The existing assigned
+person/Admin progress permissions then apply. Unconfirmed/withdrawn actions
+cannot update progress, including through an Admin progress request. Review,
+self-approval protection, approval, closure and issued PDF retention remain in
+the existing workflow. No new approval or permission bypass was introduced.
+
+VALIDATION / PDF
+Incomplete drafts may retain empty descriptions, people and target dates.
+Final submission validates applicable saved action descriptions, responsible
+personnel and dates. YES requires at least one saved preventive action; omitting
+the proposal payload cannot bypass that check. NO requires no preventive action
+and does not validate hidden retained preventive proposals as required inputs.
+Overall CAPA due dates remain separate from individual targets.
+
+Both official PDF tables read the same saved action rows used by Details and
+Action Tracking. They display category-specific stable numbers, descriptions,
+proposed/confirmed names, individual dates and Proposed/current progress status.
+The saved YES/NO choice takes precedence over the presence of retained actions,
+so a retained preventive row never incorrectly changes NO to YES in the PDF.
+Existing Arial header, embedded Times New Roman 9 pt body, bold labels, official
+grid columns/borders, margins, date mapping and pagination are preserved.
+
+DEVELOPMENT UPGRADE / PRESERVATION
+Explicit Development-only migration:
+scripts/apply-capa-action-proposals-development.js --managed-postgres
+Applied successfully to isolated Development SQLite and verified Editor managed
+Development PostgreSQL. Original-column before/after hashes match for all
+pre-existing tables, including CAPA, Ticketing, attachments, users and sessions.
+Evidence: generated-artifacts/capa-action-proposals/migration-preservation.json.
+
+The checked-in PostgreSQL upgrade is schema/capa-v2-action-proposals.sql.
+Development catalog publishing can synchronize these additive columns. The
+migration is not run by startup, and its Development installer is excluded from
+the release payload. On older schemas the runtime disables proposal writes,
+preserves legacy exports/draft editing and returns a clear 503 for attempted
+proposal writes. No Production database/configuration was accessed or changed.
+
+VERIFICATION
+40 combined regression checks passed, 0 failed, 0 skipped. A subsequent focused
+6-check proposal run also passed, adding one older-schema compatibility check:
+41 unique checks across the two runs. Tests cover single/multiple corrective
+actions, YES/NO, multiple preventive actions, incomplete draft save/restart/edit,
+confirmation cancellation, retained hidden values, final submission/locking,
+stable IDs/numbers, Action Tracking, Admin confirmation, progress authorization,
+PostgreSQL multi-instance retry/conflict/rollback behavior, immutable issued
+PDFs, desktop/mobile forms and previews, Ticketing attachments/status filtering,
+session persistence, font checks and filtered release packaging.
+
+Five saved-action PDF variants were independently checked for embedded fonts,
+Times New Roman 9 pt body, official page dimensions and grid containment.
+Desktop/mobile forms and YES/NO PDF samples were visually inspected. No clipping,
+overlap or browser runtime errors were observed. Legacy and new PDF tests pass.
+
+EVIDENCE
+generated-artifacts/capa-action-proposals/final-results.tap
+generated-artifacts/capa-action-proposals/proposal-results.tap
+generated-artifacts/capa-action-proposals/verification.json
+generated-artifacts/capa-action-proposals/form-1440.png
+generated-artifacts/capa-action-proposals/form-390.png
+generated-artifacts/capa-action-proposals/tracking-1440.png
+generated-artifacts/capa-action-proposals/tracking-390.png
+generated-artifacts/capa-action-proposals/proposed-single.pdf
+generated-artifacts/capa-action-proposals/submitted-yes-multiple.pdf
+generated-artifacts/capa-action-proposals/retained-no-multiple.pdf
+generated-artifacts/capa-action-proposals/stable-action-numbers.pdf
+generated-artifacts/capa-action-proposals/legacy-without-upgrade.pdf
+
+STATUS
+Development implementation and additive schema are saved and verified. Existing
+shared business records were not edited, seeded, renumbered or synchronized.
+No OPS integration, Production data transfer or automatic Republish occurred.
+Packaged-runtime tests use disposable local databases, not Production storage.
+The existing managed Development Preview process was not restarted; restart it
+to load the updated code and the new schema capability. Publish readiness refers
+to the verified source and schema, not an automatic deployment.

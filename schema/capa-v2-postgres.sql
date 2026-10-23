@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS public.capa_v2_actions (
   capa_id INTEGER NOT NULL REFERENCES public.capa_v2_records(id),
   description TEXT NOT NULL CHECK (length(description) BETWEEN 1 AND 5000),
   assigned_to INTEGER NOT NULL REFERENCES public.users(id),
+  proposal_state TEXT NOT NULL DEFAULT 'Assigned' CHECK (proposal_state IN ('Assigned','Proposed','Withdrawn')),
+  proposed_personnel TEXT NOT NULL DEFAULT '',
+  proposed_due_date TEXT NOT NULL DEFAULT '',
+  proposal_key TEXT NOT NULL DEFAULT '',
   due_date DATE NOT NULL,
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','In Progress','Completed')),
   progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
@@ -121,3 +125,5 @@ CREATE TABLE IF NOT EXISTS capa_v2_issued_reports (
   pdf_base64 TEXT NOT NULL,
   PRIMARY KEY(capa_id,record_version)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_capa_v2_proposal_key ON capa_v2_actions(capa_id, proposal_key) WHERE proposal_key <> '';

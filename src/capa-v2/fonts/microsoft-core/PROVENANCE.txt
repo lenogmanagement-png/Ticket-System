@@ -1,0 +1,22 @@
+Official CAPA report font assets
+
+Original Microsoft Core Fonts for the Web distribution packages:
+https://downloads.sourceforge.net/corefonts/times32.exe
+https://downloads.sourceforge.net/corefonts/arial32.exe
+Downloaded 23/10/2026. Original filenames and complete packages retained.
+Each directory also contains all unmodified installed package contents.
+No Windows installer is executed by the application or during PDF generation.
+
+Accompanying license: EULA.html
+Source: https://corefonts.sourceforge.net/eula.htm
+These assets are for internal document generation, not sale or standalone
+public font downloads. Do not expose this directory as web assets.
+
+Runtime uses Times.TTF (TimesNewRomanPSMT), Timesbd.TTF
+(TimesNewRomanPS-BoldMT), and Arial.TTF (ArialMT). pdfFonts.js checks identity,
+embedding/subsetting flags and glyph availability. PDF documents embed subsets;
+unsupported characters raise an explicit error instead of changing fonts.
+The original template supplies its approved Arial Black and Arial Bold header.
+
+Preserve this complete directory and license when packaging the application.
+No font is installed globally; other application modules are unaffected.
