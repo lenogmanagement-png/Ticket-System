@@ -1,0 +1,26 @@
+{
+  "verifiedAt": "2026-10-23T08:35:35.739Z",
+  "environment": "Development: isolated actual application/database sessions and OIDC authorization-code/PKCE provider fixture",
+  "tests": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "expiryTesting": "Shortened expiry deadlines; actual authentication responses, cookies and server expiry checks",
+  "renewal": {
+    "actualOidcAuthorizations": 3,
+    "sessionIdRotated": true,
+    "absoluteDeadlinePreserved": true,
+    "autosavedRecords": 1,
+    "actions": 4,
+    "submittedRecordId": 1,
+    "automaticMainDocumentNavigations": 0,
+    "intentionalRefreshes": 1,
+    "allSectionsRestored": true,
+    "extendedInteractionMs": 25047
+  },
+  "testHarnessCorrection": "Drain in-flight activity before forced store expiry and require actual /api/auth/me HTTP 401 before testing client recovery.",
+  "applicationCodeChanged": false,
+  "productionModified": false,
+  "republished": false
+}
