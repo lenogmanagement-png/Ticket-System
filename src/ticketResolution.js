@@ -42,6 +42,9 @@ export function monitorTickets(rows, query, now = Date.now()) {
   if (typeof sort !== 'string' || !RESOLUTION_SORTS.includes(sort)) throw Object.assign(new Error('Invalid ticket sort.'), { status: 400 });
   const list = rows.map(row => ({ ...row, resolution_monitor: ticketResolution(row, now) })).filter(row => (!indicator || row.resolution_monitor.indicator === indicator) && (query.unresolved !== '1' || !row.resolution_monitor.resolved));
   const id = (a, b) => Number(a.id) - Number(b.id);
+  const priority = { High: 0, Medium: 1, Low: 2 };
+  const attentionTie = (a, b) => (priority[a.priority] ?? 3) - (priority[b.priority] ?? 3)
+    || timestamp(a.created_at) - timestamp(b.created_at) || id(a, b);
   const rank = r => r.resolved ? 4 : ({ red: 0, yellow: 1, green: 2, unavailable: 3 })[r.indicator];
   list.sort((a, b) => {
     if (sort === 'number_asc') return id(a, b);
@@ -53,8 +56,8 @@ export function monitorTickets(rows, query, now = Date.now()) {
     }
     const x = a.resolution_monitor, y = b.resolution_monitor, group = rank(x) - rank(y);
     if (group) return group;
-    if (!x.resolved && x.indicator === 'red') return y.overdue_ms - x.overdue_ms || id(a, b);
-    if (!x.resolved && ['yellow', 'green'].includes(x.indicator)) return x.deadline_ms - y.deadline_ms || id(a, b);
+    if (!x.resolved && x.indicator === 'red') return y.overdue_ms - x.overdue_ms || attentionTie(a, b);
+    if (!x.resolved && ['yellow', 'green'].includes(x.indicator)) return x.deadline_ms - y.deadline_ms || attentionTie(a, b);
     return id(a, b);
   });
   return list;

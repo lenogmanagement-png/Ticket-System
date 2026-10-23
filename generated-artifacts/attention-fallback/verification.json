@@ -1,0 +1,127 @@
+{
+  "completed_at": "2026-10-23T18:23:18.419Z",
+  "scope": "Development only; no publish/deploy; isolated test fixtures",
+  "summary": [
+    "Status and urgent cards use natural content height; status chart/table spacing tightened.",
+    "Urgent panel selects red first, yellow when no red, green when neither red nor yellow, with maximum five items.",
+    "Header always counts unresolved red tickets; fallback headings, resolution labels and due times clarify attention items.",
+    "View All applies matching authorized unresolved resolution filter and existing urgency sort.",
+    "Shared urgency ties use priority, requested timestamp, then numeric ID. Resolution thresholds unchanged."
+  ],
+  "modified_files": [
+    "public/css/dashboard.css",
+    "public/js/urgent-tickets.js",
+    "src/reports/urgentTickets.js",
+    "src/ticketResolution.js",
+    "test/urgent-tickets.test.js"
+  ],
+  "verification": {
+    "focused": {
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0
+    },
+    "regression": {
+      "tests": 25,
+      "pass": 25,
+      "fail": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "failures": []
+    },
+    "total": {
+      "tests": 41,
+      "pass": 41,
+      "fail": 0,
+      "skipped": 0
+    },
+    "checks": [
+      "red/yellow/green selection and exclusive grouping",
+      "red counts and attention counts",
+      "deadline/priority/stable sorting",
+      "own-ticket visibility; resolved and removed exclusions",
+      "resolution and reopened refresh",
+      "existing ticket detail/comments/attachment navigation",
+      "matching View All filters",
+      "empty and API error/retry states",
+      "status chart/table toggling and compact heights",
+      "desktop/mobile widths 1440/390/320 and light/dark themes",
+      "Ticketing/CAPA/UAUC availability and CSV/PDF regression",
+      "syntax and git diff whitespace checks"
+    ]
+  },
+  "development": {
+    "before": {
+      "sha256": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+      "ticket_count": 0
+    },
+    "after": {
+      "sha256": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+      "ticket_count": 0
+    },
+    "unchanged": true,
+    "source": {
+      "release": "durable-ticket-retention-v1",
+      "sourceSha256": "75a0a22c9465402ed695bacbcc7297b3237be45127fc0411aed083a55e51ccd7"
+    },
+    "running": {
+      "release": "durable-ticket-retention-v1",
+      "sourceSha256": "75a0a22c9465402ed695bacbcc7297b3237be45127fc0411aed083a55e51ccd7"
+    }
+  },
+  "layout": [
+    {
+      "mode": "red",
+      "statusHeight": 411.546875,
+      "monthlyHeight": 625.53125,
+      "urgentHeight": 470,
+      "redCount": "5",
+      "attentionRows": 5
+    },
+    {
+      "mode": "yellow",
+      "statusHeight": 411.546875,
+      "monthlyHeight": 625.53125,
+      "urgentHeight": 379.5,
+      "redCount": "0",
+      "attentionRows": 3
+    },
+    {
+      "mode": "green",
+      "statusHeight": 411.546875,
+      "monthlyHeight": 625.53125,
+      "urgentHeight": 379.5,
+      "redCount": "0",
+      "attentionRows": 3
+    },
+    {
+      "mode": "empty",
+      "statusHeight": 437.546875,
+      "monthlyHeight": 625.53125,
+      "urgentHeight": 123.1875,
+      "redCount": "0",
+      "attentionRows": 0
+    }
+  ],
+  "previews": [
+    "generated-artifacts/attention-fallback/empty-urgent-light-1440.png",
+    "generated-artifacts/attention-fallback/green-urgent-dark-390.png",
+    "generated-artifacts/attention-fallback/green-urgent-light-1440.png",
+    "generated-artifacts/attention-fallback/green-urgent-light-390.png",
+    "generated-artifacts/attention-fallback/red-urgent-dark-390.png",
+    "generated-artifacts/attention-fallback/red-urgent-light-1440.png",
+    "generated-artifacts/attention-fallback/red-urgent-light-390.png",
+    "generated-artifacts/attention-fallback/status-chart-light-1440.png",
+    "generated-artifacts/attention-fallback/status-table-light-1440.png",
+    "generated-artifacts/attention-fallback/yellow-dashboard-light-1440.png",
+    "generated-artifacts/attention-fallback/yellow-urgent-dark-390.png",
+    "generated-artifacts/attention-fallback/yellow-urgent-light-1440.png",
+    "generated-artifacts/attention-fallback/yellow-urgent-light-390.png"
+  ],
+  "limitations": [
+    "System category mapping remains unavailable in the existing model; panel labels it Unavailable and shows existing issue category separately.",
+    "Production data was not accessed or modified. Development database has zero tickets; behavioral tests and previews use isolated fixtures.",
+    "This is a selected regression run; previously documented unrelated baseline failures were not altered."
+  ]
+}

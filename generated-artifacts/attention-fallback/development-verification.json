@@ -1,0 +1,19 @@
+{
+  "before": {
+    "sha256": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+    "ticket_count": 0
+  },
+  "after": {
+    "sha256": "b1c45962cbf31661a33de6ce033b96878a51907c08c389afe773f0fbf7e35871",
+    "ticket_count": 0
+  },
+  "unchanged": true,
+  "source": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "75a0a22c9465402ed695bacbcc7297b3237be45127fc0411aed083a55e51ccd7"
+  },
+  "running": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "75a0a22c9465402ed695bacbcc7297b3237be45127fc0411aed083a55e51ccd7"
+  }
+}

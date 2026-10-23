@@ -104,17 +104,75 @@ test('ordinary users navigate to their authorized existing list, with scoped unr
  assert.equal(await page.locator('#tickets > .ticket').count(),1);assert.equal(await page.locator('#tickets > .ticket').getAttribute('data-ticket-id'),String(app.ids.first));
 });
 
-test('empty/error/retry states, hidden View All at five or fewer, and no fabricated all-within claim for missing dates', {timeout:60000,skip:!executablePath},async t=>{
+test('empty/error/retry states, View All for attention sets, and missing-date limitations', {timeout:60000,skip:!executablePath},async t=>{
  const app=await fixture(t,{empty:true}),{page}=await browserFor(t,app);let fail=true;
  await page.route('**/api/dashboard/urgent-tickets',route=>fail?route.fulfill({status:503,json:{error:'Fixture unavailable'}}):route.continue());
  await page.goto(app.origin+'/?login=admin&view=dashboard');await page.locator('#urgent-tickets-retry').waitFor();
  assert.equal(await page.locator('#urgent-tickets-count').textContent(),'—');assert.match(await page.locator('#urgent-tickets-content').textContent(),/Unable to load/);assert.ok(!(await page.locator('#urgent-tickets-content').textContent()).includes('All outstanding tickets'));
  fail=false;await page.locator('#urgent-tickets-retry').click();await page.waitForFunction(()=>document.querySelector('#urgent-tickets-count')?.textContent==='0');
- assert.equal(await page.locator('#urgent-tickets-content').innerText(),'No urgent tickets. All outstanding tickets are within their resolution deadlines.');assert.equal(await page.locator('#urgent-tickets-all').isVisible(),false);
+ assert.equal(await page.locator('#urgent-tickets-content').innerText(),'No urgent or upcoming attention tickets found.');assert.equal(await page.locator('#urgent-tickets-all').isVisible(),false);
  app.db.prepare('INSERT INTO tickets(title,description,created_by,created_at) VALUES(?,?,?,?)').run('Unassessable ticket','Safe fixture',app.users.owner.id,'invalid');
  await page.evaluate(()=>loadDashboard());await page.waitForFunction(()=>document.querySelector('#urgent-tickets-content')?.textContent.includes('could not be assessed'));
  assert.ok(!(await page.locator('#urgent-tickets-content').textContent()).includes('All outstanding tickets are within'));
  for(let i=0;i<5;i++)app.db.prepare('INSERT INTO tickets(title,description,created_by,status,priority,created_at) VALUES(?,?,?,?,?,?)').run('Five urgent fixture '+i,'Safe fixture',app.users.owner.id,'New','High',new Date(Date.now()-10*DAY).toISOString());
  await page.evaluate(()=>loadDashboard());await page.waitForFunction(()=>document.querySelector('#urgent-tickets-count')?.textContent==='5');
- assert.equal(await page.locator('.urgent-ticket-link').count(),5);assert.equal(await page.locator('#urgent-tickets-all').isVisible(),false);
+ assert.equal(await page.locator('.urgent-ticket-link').count(),5);assert.equal(await page.locator('#urgent-tickets-all').isVisible(),true);
+});
+
+test('attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks',async t=>{
+ const app=await fixture(t,{empty:true}),clock=Date.now();
+ const add=(priority,age,owner=app.users.owner.id,status='New')=>app.db.prepare('INSERT INTO tickets(title,description,created_by,status,priority,created_at) VALUES(?,?,?,?,?,?)')
+   .run(`${priority} attention fixture`,'Safe fixture',owner,status,priority,new Date(clock-age*DAY).toISOString()).lastInsertRowid;
+ const medium=add('Medium',9.5),high=add('High',4.5),low=add('Low',29),green=add('High',1);
+ const foreign=add('High',80,app.users.outsider.id),resolved=add('High',80,app.users.owner.id,'Closed');
+ const user={id:app.users.owner.id,role:'user'},before=snapshot(app);
+ const yellow=await urgentTickets(app.db,user,clock);
+ assert.equal(yellow.total,0);assert.equal(yellow.mode,'yellow');assert.equal(yellow.attention_total,3);
+ assert.deepEqual(yellow.tickets.map(t=>t.id),[high,medium,low]);assert.ok(yellow.tickets.every(t=>t.indicator==='yellow'&&t.remaining_ms>=0));
+ assert.ok(!yellow.tickets.some(t=>[green,foreign,resolved].includes(t.id)));assert.equal(yellow.tickets[0].remaining_ms,DAY*.5);
+ assert.equal(snapshot(app),before);
+ const redMedium=add('Medium',12),redHigh=add('High',7),redHighTie=add('High',7);
+ const red=await urgentTickets(app.db,user,clock);assert.equal(red.total,3);assert.equal(red.mode,'red');assert.equal(red.attention_total,3);
+ assert.deepEqual(red.tickets.map(t=>t.id),[redHigh,redHighTie,redMedium]);assert.ok(red.tickets.every(t=>t.indicator==='red'));
+});
+
+test('green fallback uses closest deadline first and priority tie-breaks, with no completed tickets',async t=>{
+ const app=await fixture(t,{empty:true}),clock=Date.now();
+ const add=(priority,age,status='In Progress')=>app.db.prepare('INSERT INTO tickets(title,description,created_by,status,priority,created_at) VALUES(?,?,?,?,?,?)')
+   .run('Upcoming '+priority,'Safe fixture',app.users.owner.id,status,priority,new Date(clock-age*DAY).toISOString()).lastInsertRowid;
+ const low=add('Low',23),medium=add('Medium',7),high=add('High',2),nearest=add('High',3);add('High',20,'Done');
+ const data=await urgentTickets(app.db,{id:app.users.owner.id,role:'user'},clock);
+ assert.equal(data.total,0);assert.equal(data.mode,'green');assert.equal(data.attention_total,4);
+ assert.deepEqual(data.tickets.map(t=>t.id),[nearest,high,medium,low]);assert.ok(data.tickets.every(t=>t.indicator==='green'&&t.remaining_ms>0));
+});
+
+test('fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height', {timeout:90000,skip:!executablePath},async t=>{
+ for(const mode of['yellow','green']){
+  const app=await fixture(t,{empty:true}),clock=Date.now();
+  for(const[priority,age]of mode==='yellow'?[['High',4.5],['Medium',9.3],['Low',1]]:[['High',3],['Medium',7],['Low',2]]){
+   app.db.prepare('INSERT INTO tickets(title,description,created_by,status,priority,created_at) VALUES(?,?,?,?,?,?)').run('Fallback '+priority,'Safe fixture',app.users.owner.id,'In Progress',priority,new Date(clock-age*DAY).toISOString());
+  }
+  const before=snapshot(app),{page}=await browserFor(t,app);
+  await page.goto(app.origin+'/?login=admin&view=dashboard');await page.locator('.urgent-ticket-link').first().waitFor();await page.locator('#weekly-chart svg').waitFor();
+  assert.equal(await page.locator('#urgent-tickets-count').textContent(),'0');
+  assert.match(await page.locator('#urgent-tickets-content').innerText(),mode==='yellow'?/Next Attention Tickets/:/Upcoming Due Tickets/);
+  assert.ok((await page.locator('.urgent-duration').allTextContents()).every(text=>text.startsWith('Due in ')));
+  assert.ok((await page.locator('.urgent-ticket-link').first().getAttribute('class')).includes('attention-'+mode));
+  const expected=mode==='yellow'?2:3;assert.equal(await page.locator('.urgent-ticket-link').count(),expected);
+  const status=await page.locator('#ticket-status-card').boundingBox(),weekly=await page.locator('#completion-analytics').boundingBox();
+  assert.ok(status.height<weekly.height-20,'status card does not stretch to the monthly analytics card');
+  const note=await page.locator('#ticket-status-card .status-scope-note').boundingBox();assert.ok(status.y+status.height-(note.y+note.height)<=24,'no unused space below status content');
+  await page.locator('#ticket-status-toggle').click();await page.locator('#ticket-status-table').waitFor();
+  const compact=await page.locator('#ticket-status-card').boundingBox();assert.ok(compact.height<status.height,'table card shrinks to its content');
+  await page.locator('#ticket-status-toggle').click();
+  for(const theme of['light','dark']){
+   if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();
+   for(const width of[1440,390,320]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
+  }
+  assert.match(await page.locator('#urgent-tickets-all').getAttribute('href'),new RegExp('resolution='+mode));
+  await page.locator('#urgent-tickets-all').click();await page.locator('#tickets > .ticket').first().waitFor();
+  assert.equal(await page.locator('#resolution-filter').inputValue(),mode);assert.equal(await page.locator('#ticket-sort').inputValue(),'urgency');
+  assert.equal(await page.locator('#tickets > .ticket').count(),expected);assert.ok((await page.locator('#tickets .resolution-indicator').allTextContents()).every(text=>text.includes(mode==='yellow'?'Near Due':'On Track')));
+  assert.equal(snapshot(app),before);
+ }
 });

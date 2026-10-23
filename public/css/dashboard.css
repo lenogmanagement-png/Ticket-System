@@ -221,9 +221,20 @@
 :root[data-theme="dark"] .urgent-overdue, :root[data-theme="dark"] .urgent-duration { color: #fda4af; }
 .urgent-list-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; background: var(--surface-2); }
 .urgent-list-context[hidden] { display: none; }
-/* Keep the existing grid-card footprint; long urgent lists scroll inside it. */
-#urgent-tickets-card { display: flex; flex-direction: column; min-height: 0; }
-#urgent-tickets-content { flex: 1; min-height: 0; overflow-y: auto; }
+/* Keep these two cards at their content height rather than stretching to taller neighbors. */
+#ticket-status-card, #urgent-tickets-card { align-self: start; }
+#ticket-status-card .status-donut { max-width: 320px; }
+#ticket-status-card #status-bars { margin-top: 4px; }
+#ticket-status-card .status-legend { gap: 6px 12px; }
+#ticket-status-card .status-scope-note { margin-top: 12px; }
+#ticket-status-card .status-data-table { margin-top: 12px; }
+#urgent-tickets-card { display: flex; flex-direction: column; }
+#urgent-tickets-content { flex: none; overflow: visible; }
 #urgent-tickets-all, #urgent-tickets-retry { align-self: flex-start; flex: none; }
-@media (min-width: 761px) { #urgent-tickets-content { contain: size; } }
-@media (max-width: 760px) { #urgent-tickets-content { max-height: none; } }
+.urgent-attention-heading { margin-bottom: 8px; }
+.dashboard-page #urgent-tickets-card .urgent-attention-heading h3 { margin: 0 0 5px; font-size: 12px; font-weight: 600; color: var(--heading); }
+.urgent-attention-heading p { margin: 0; font-size: 11px; line-height: 1.5; }
+.attention-yellow .urgent-overdue, .attention-yellow .urgent-duration { color: #854d0e; }
+.attention-green .urgent-overdue, .attention-green .urgent-duration { color: #166534; }
+:root[data-theme="dark"] .attention-yellow .urgent-overdue, :root[data-theme="dark"] .attention-yellow .urgent-duration { color: #fde68a; }
+:root[data-theme="dark"] .attention-green .urgent-overdue, :root[data-theme="dark"] .attention-green .urgent-duration { color: #86efac; }

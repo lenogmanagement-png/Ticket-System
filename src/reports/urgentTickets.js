@@ -9,9 +9,16 @@ export async function urgentTickets(db, user, now = Date.now()) {
     FROM tickets t WHERE ${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''} ORDER BY t.id`).all(...(own ? [user.id] : []));
   const monitored = monitorTickets(records, { sort: 'urgency', unresolved: '1' }, now);
   const urgent = monitored.filter(ticket => ticket.resolution_monitor.indicator === 'red');
-  return { total: urgent.length, as_of: new Date(now).toISOString(), time_zone: 'Asia/Kuching', system_categories_available: false,
+  const nearDue = monitored.filter(ticket => ticket.resolution_monitor.indicator === 'yellow');
+  const upcoming = monitored.filter(ticket => ticket.resolution_monitor.indicator === 'green');
+  const mode = urgent.length ? 'red' : nearDue.length ? 'yellow' : upcoming.length ? 'green' : 'empty';
+  const attention = mode === 'red' ? urgent : mode === 'yellow' ? nearDue : mode === 'green' ? upcoming : [];
+  return { total: urgent.length, mode, attention_total: attention.length, as_of: new Date(now).toISOString(), time_zone: 'Asia/Kuching', system_categories_available: false,
     unassessed_count: monitored.filter(ticket => ticket.resolution_monitor.indicator === 'unavailable').length,
-    tickets: urgent.slice(0, 5).map(ticket => ({ id: ticket.id, title: ticket.title, category: ticket.category,
+    tickets: attention.slice(0, 5).map(ticket => ({ id: ticket.id, title: ticket.title, category: ticket.category,
       system_category: null, priority: ticket.priority, indicator: ticket.resolution_monitor.indicator,
+      resolution_label: ticket.resolution_monitor.label,
+      remaining_ms: Math.max(0, ticket.resolution_monitor.deadline_ms - now),
+      time_remaining: durationText(Math.max(0, ticket.resolution_monitor.deadline_ms - now)),
       overdue_ms: ticket.resolution_monitor.overdue_ms, overdue_duration: durationText(ticket.resolution_monitor.overdue_ms) })) };
 }

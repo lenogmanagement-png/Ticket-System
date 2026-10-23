@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "red",
+    "statusHeight": 411.546875,
+    "monthlyHeight": 625.53125,
+    "urgentHeight": 470,
+    "redCount": "5",
+    "attentionRows": 5
+  },
+  {
+    "mode": "yellow",
+    "statusHeight": 411.546875,
+    "monthlyHeight": 625.53125,
+    "urgentHeight": 379.5,
+    "redCount": "0",
+    "attentionRows": 3
+  },
+  {
+    "mode": "green",
+    "statusHeight": 411.546875,
+    "monthlyHeight": 625.53125,
+    "urgentHeight": 379.5,
+    "redCount": "0",
+    "attentionRows": 3
+  },
+  {
+    "mode": "empty",
+    "statusHeight": 437.546875,
+    "monthlyHeight": 625.53125,
+    "urgentHeight": 123.1875,
+    "redCount": "0",
+    "attentionRows": 0
+  }
+]

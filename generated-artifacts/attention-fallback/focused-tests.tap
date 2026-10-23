@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+ok 1 - dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+  ---
+  duration_ms: 7828.59814
+  ...
+# Subtest: 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+ok 2 - 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+  ---
+  duration_ms: 40.625353
+  ...
+# Subtest: verified resolution evidence, missing dates/priorities, future dates and reopened records
+ok 3 - verified resolution evidence, missing dates/priorities, future dates and reopened records
+  ---
+  duration_ms: 2.101119
+  ...
+# Subtest: urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+ok 4 - urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+  ---
+  duration_ms: 19.038652
+  ...
+# Subtest: combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+ok 5 - combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+  ---
+  duration_ms: 1079.918926
+  ...
+# Subtest: All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+ok 6 - All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+  ---
+  duration_ms: 6043.953818
+  ...
+# Subtest: status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+ok 7 - status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+  ---
+  duration_ms: 6190.925194
+  ...
+# Subtest: empty, single-status and small-slice datasets retain five statuses and readable labels
+ok 8 - empty, single-status and small-slice datasets retain five statuses and readable labels
+  ---
+  duration_ms: 2617.425562
+  ...
+# Subtest: urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+ok 9 - urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+  ---
+  duration_ms: 889.158306
+  ...
+# Subtest: deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+ok 10 - deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+  ---
+  duration_ms: 535.897689
+  ...
+# Subtest: dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+ok 11 - dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+  ---
+  duration_ms: 2513.697913
+  ...
+# Subtest: ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+ok 12 - ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+  ---
+  duration_ms: 2043.408595
+  ...
+# Subtest: empty/error/retry states, View All for attention sets, and missing-date limitations
+ok 13 - empty/error/retry states, View All for attention sets, and missing-date limitations
+  ---
+  duration_ms: 1562.869164
+  ...
+# Subtest: attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+ok 14 - attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+  ---
+  duration_ms: 539.33397
+  ...
+# Subtest: green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+ok 15 - green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+  ---
+  duration_ms: 588.40536
+  ...
+# Subtest: fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+ok 16 - fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+  ---
+  duration_ms: 3902.865174
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21080.005029
