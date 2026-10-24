@@ -6,7 +6,7 @@
   <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
   <link rel="stylesheet" href="/css/styles.css?v=20261022-capa-reference" />
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261023-phase2" />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261024-compact" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -158,11 +158,20 @@
     <main id="dashboard-view" class="container wide dashboard-page hidden">
       <div class="dash-header">
         <div>
-          <h1 class="dash-title">Ticket Dashboard</h1>
+          <h1 class="dash-title">LENOG Ticketing Management Dashboard</h1>
           <p id="dash-scope" class="muted"></p>
         </div>
         <button id="dash-refresh" class="btn small ghost">↻ Refresh</button>
       </div>
+
+      <div class="filters dashboard-filters" aria-label="Dashboard filters">
+        <span class="filter-caption">Filters</span>
+        <label for="completion-month">Month<select id="completion-month"></select></label>
+        <label for="completion-year">Year<select id="completion-year"></select></label>
+        <label for="dashboard-system">System<select id="dashboard-system" disabled title="Ticketing is the only supported dashboard data source"><option>Ticketing</option></select></label>
+        <button id="dashboard-reset" class="btn small ghost" type="button">↺ Reset Filters</button>
+      </div>
+      <p class="muted dashboard-filter-scope">Month and Year apply to weekly completions. KPIs, urgency and ticket distributions cover all time within your permitted scope.</p>
 
       <section id="job-record" class="card job-record hidden"></section>
 
@@ -175,10 +184,6 @@
             <button id="weekly-view-toggle" class="status-view-toggle" type="button" aria-controls="weekly-chart weekly-table" aria-label="Show weekly completions as a table" disabled></button>
           </div>
           <p class="muted weekly-subtitle">Monthly ticket completion performance.</p>
-          <div class="weekly-filters">
-            <label for="completion-month">Month<select id="completion-month"></select></label>
-            <label for="completion-year">Year<select id="completion-year"></select></label>
-          </div>
           <div id="weekly-summary" class="weekly-summary" hidden>
             <div class="weekly-metric"><span class="weekly-metric-label">Total Completed</span><strong id="weekly-total">—</strong><small id="weekly-total-period"></small></div>
             <div class="weekly-metric" title="When weeks tie, the earliest week is shown."><span class="weekly-metric-label">Highest Completion</span><strong id="weekly-highest">—</strong><small id="weekly-highest-count"></small></div>
@@ -189,6 +194,12 @@
           <div id="weekly-table" hidden></div>
           <p class="muted weekly-timezone">Malaysia time (Asia/Kuching) · Ties: earliest week.</p>
           <p id="weekly-data-note" class="muted weekly-data-note" hidden></p>
+        </section>
+        <section id="urgent-tickets-card" class="card" aria-labelledby="urgent-tickets-title">
+          <div class="urgent-card-header"><h2 id="urgent-tickets-title">Urgent tickets</h2><span id="urgent-tickets-count" class="urgent-count" aria-label="Total unresolved overdue tickets">—</span></div>
+          <div id="urgent-tickets-content" aria-live="polite"></div>
+          <button id="urgent-tickets-retry" class="btn small ghost" type="button" hidden>Retry</button>
+          <a id="urgent-tickets-all" class="btn small ghost" hidden>View All Attention Tickets</a>
         </section>
         <section id="ticket-status-card" class="card ticket-distribution">
           <div class="status-card-header">
@@ -212,12 +223,7 @@
           </div>
           <p class="muted status-scope-note">All tickets in your permitted dashboard scope.</p>
         </section>
-        <section id="urgent-tickets-card" class="card" aria-labelledby="urgent-tickets-title">
-          <div class="urgent-card-header"><h2 id="urgent-tickets-title">Urgent tickets</h2><span id="urgent-tickets-count" class="urgent-count" aria-label="Total unresolved overdue tickets">—</span></div>
-          <div id="urgent-tickets-content" aria-live="polite"></div>
-          <button id="urgent-tickets-retry" class="btn small ghost" type="button" hidden>Retry</button>
-          <a id="urgent-tickets-all" class="btn small ghost" hidden>View All Urgent Tickets</a>
-        </section>
+
       </div>
 
       <section class="card">
@@ -255,10 +261,10 @@
   <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
   <script src="/js/capa-native.js?v=20261023-capa-session"></script>
   <script src="/js/capa.js?v=20261023-capa-session"></script>
-  <script src="/js/ticket-status.js?v=20261023"></script>
-  <script src="/js/monthly-completions.js?v=20261023"></script>
+  <script src="/js/ticket-status.js?v=20261024-compact"></script>
+  <script src="/js/monthly-completions.js?v=20261024-compact"></script>
   <script src="/js/ticket-resolution.js?v=20261023"></script>
-  <script src="/js/urgent-tickets.js?v=20261024"></script>
-  <script src="/js/app.js?v=20261017-capa-simulation"></script>
+  <script src="/js/urgent-tickets.js?v=20261024-compact"></script>
+  <script src="/js/app.js?v=20261024-compact"></script>
 </body>
 </html>

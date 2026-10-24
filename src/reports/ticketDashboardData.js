@@ -1,3 +1,4 @@
+import { monitorTickets } from '../ticketResolution.js';
 import { STATUSES } from '../workflow.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { pagination, resultPagination, queryText } from '../requestValidation.js';
@@ -30,6 +31,12 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
                     THEN ${elapsedHours} END) AS avg_hours_to_complete
     FROM tickets t ${scope}
   `);
+
+  // Reuse the monitor's exact SLA boundaries and permission/retention scope.
+  const outstanding = monitorTickets(await all(`SELECT t.id, t.status, t.priority, t.created_at
+    FROM tickets t ${scope} AND t.status NOT IN ('Done', 'Closed')`), { unresolved: '1' });
+  totals.overdue = outstanding.filter(ticket => ticket.resolution_monitor.indicator === 'red').length;
+  totals.near_due = outstanding.filter(ticket => ticket.resolution_monitor.indicator === 'yellow').length;
 
   const statusRows = await all(`SELECT status, COUNT(*) AS n FROM tickets t ${scope} GROUP BY status`);
   const byStatus = STATUSES.map((s) => ({

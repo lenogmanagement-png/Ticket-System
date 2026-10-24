@@ -238,3 +238,84 @@
 .attention-green .urgent-overdue, .attention-green .urgent-duration { color: #166534; }
 :root[data-theme="dark"] .attention-yellow .urgent-overdue, :root[data-theme="dark"] .attention-yellow .urgent-duration { color: #fde68a; }
 :root[data-theme="dark"] .attention-green .urgent-overdue, :root[data-theme="dark"] .attention-green .urgent-duration { color: #86efac; }
+
+/* HSE master proportions, scoped to the Ticketing dashboard. */
+#dashboard-view .dashboard-header { gap: 12px; margin-bottom: 14px; }
+#dashboard-view .dashboard-title { font-size: 19px; letter-spacing: .1em; }
+#dashboard-view .dashboard-filters { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+#dashboard-view .dashboard-filters label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin: 0; }
+#dashboard-view .dashboard-filters select { width: auto; min-width: 100px; height: 36px; flex: none; margin: 0; font: inherit; }
+#dashboard-view .dashboard-filters select:disabled { opacity: .8; cursor: default; }
+#dashboard-reset { margin-left: auto; }
+#dashboard-view .dashboard-filter-scope { margin: 7px 0 14px; font-size: 11px; line-height: 1.5; }
+#dashboard-view #kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+#dashboard-view .kpi { padding: 14px 16px; --kpi-accent: #0f766e; }
+#dashboard-view .kpi:nth-child(2) { --kpi-accent: #008563; }
+#dashboard-view .kpi:nth-child(3) { --kpi-accent: #c53030; }
+#dashboard-view .kpi:nth-child(4) { --kpi-accent: #b77908; }
+#dashboard-view .kpi-value { font-size: 28px; margin: 6px 0 3px; }
+#dashboard-view .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+#dashboard-view .dash-grid > .card { margin: 0; padding: 16px; }
+#dashboard-view .dash-grid h2 { font-size: 12px; font-weight: 600; letter-spacing: .065em; }
+#dashboard-view .weekly-subtitle { margin: 6px 0 10px; font-size: 11px; }
+#dashboard-view .weekly-summary { gap: 10px; margin-bottom: 8px; }
+#dashboard-view .weekly-metric { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 10px; border-top-width: 1px; }
+#dashboard-view .weekly-metric-label { align-self: center; font-size: 10px; }
+#dashboard-view .weekly-metric strong { font-size: 18px; }
+#dashboard-view .weekly-metric small { grid-column: 1 / -1; font-size: 10px; }
+#dashboard-view #weekly-chart .bar { fill: #17b89e; }
+#dashboard-view #weekly-chart .weekly-highest-bar { fill: var(--primary); }
+#dashboard-view .weekly-timezone { margin: 6px 0 0; font-size: 10px; }
+#dashboard-view .weekly-notice { margin: 6px 0; }
+#dashboard-view .weekly-data-note { margin-top: 8px; padding-top: 8px; line-height: 1.4; }
+#dashboard-view .urgent-card-header { margin-bottom: 8px; }
+#dashboard-view .urgent-ticket-link { border-left: 3px solid #dc4545; padding: 7px 0 7px 9px; margin: 0; gap: 3px 8px; }
+#dashboard-view .urgent-ticket-link.attention-yellow { border-color: #d69a16; }
+#dashboard-view .urgent-ticket-link.attention-green { border-color: #008563; }
+#dashboard-view .urgent-ticket-meta { gap: 4px 10px; font-size: 11px; }
+#dashboard-view .urgent-deadline { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+#dashboard-view .urgent-duration { font-size: 10px; }
+#dashboard-view .urgent-duration .muted { display: none; }
+#dashboard-view .urgent-attention-heading p { font-size: 11px; }
+#dashboard-view .ticket-distribution [id$="-chart"]:not([hidden]) { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 14px; }
+#dashboard-view .ticket-distribution .status-donut { width: 160px; max-width: 100%; margin: 0; }
+#dashboard-view .status-legend { display: flex; flex-direction: column; gap: 9px; align-items: stretch; margin: 0; }
+#dashboard-view .status-legend-item { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 7px; align-items: center; font-size: 11px; }
+#dashboard-view .status-legend-value { color: var(--heading); font-size: 11px; text-align: right; }
+#dashboard-view .status-scope-note { margin: 10px 0 0; font-size: 10px; }
+#dashboard-view .status-empty { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+:root[data-theme="dark"] #dashboard-view .kpi { --kpi-accent: #83d8bd; }
+:root[data-theme="dark"] #dashboard-view .kpi:nth-child(2) { --kpi-accent: #59d7b5; }
+:root[data-theme="dark"] #dashboard-view .kpi:nth-child(3) { --kpi-accent: #fda4af; }
+:root[data-theme="dark"] #dashboard-view .kpi:nth-child(4) { --kpi-accent: #f5ce72; }
+@media (max-width: 1100px) and (min-width: 761px) {
+  #dashboard-view .ticket-distribution [id$="-chart"]:not([hidden]) { grid-template-columns: 140px minmax(0, 1fr); gap: 10px; }
+  #dashboard-view .ticket-distribution .status-donut { width: 140px; }
+  #dashboard-view .status-legend-item { grid-template-columns: 8px minmax(0, 1fr); gap: 3px 6px; }
+  #dashboard-view .status-legend-value { grid-column: 2; text-align: left; }
+}
+@media (max-width: 900px) {
+  #dashboard-view #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dashboard-view .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  #dashboard-view .dashboard-title { font-size: 16px; letter-spacing: .06em; }
+  #dashboard-view .dashboard-filters { gap: 10px; }
+  #dashboard-view .dashboard-filters label { flex: 1 1 100px; flex-direction: column; align-items: stretch; gap: 4px; }
+  #dashboard-view .dashboard-filters select { width: 100%; min-width: 0; }
+  #dashboard-reset { margin: 0; align-self: flex-end; }
+  #dashboard-view .weekly-metric { grid-template-columns: minmax(0, 1fr); }
+  #dashboard-view .weekly-metric strong { overflow-wrap: normal; }
+  #dashboard-view .kpi { padding: 12px; }
+  #dashboard-view .kpi-label { font-size: 10px; }
+  #dashboard-view .kpi-hint { font-size: 10px; }
+  #dashboard-view .ticket-distribution [id$="-chart"]:not([hidden]) { grid-template-columns: 140px minmax(0, 1fr); gap: 10px; }
+  #dashboard-view .ticket-distribution .status-donut { width: 140px; }
+  #dashboard-view .status-legend-item { grid-template-columns: 8px minmax(0, 1fr); gap: 3px 6px; }
+  #dashboard-view .status-legend-value { grid-column: 2; text-align: left; }
+}
+#dashboard-view .weekly-metric strong { overflow-wrap: anywhere; }
+#dashboard-view .weekly-metric small { min-width: 0; overflow-wrap: anywhere; }
+#dashboard-view .dashboard-filters { margin-bottom: 0; }
+#dashboard-view .filters .segmented button { padding: 7px 9px; }
+#dashboard-view .weekly-summary[hidden] { display: none; }

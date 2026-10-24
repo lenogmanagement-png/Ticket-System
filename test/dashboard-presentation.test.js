@@ -30,7 +30,7 @@ test('dashboard presentation preserves scoped statistics, register filters, rese
   await page.goto(`${app.origin}/?login=admin&view=dashboard`);
   await page.locator('#completed-log tbody tr').first().waitFor();
   const totals = await page.locator('#kpis .kpi-value').allTextContents();
-  assert.deepEqual(totals.slice(0,4), ['4','2','1','2']);
+  assert.deepEqual(totals.slice(0,4), ['4','2','0','0']);
   assert.equal(await page.locator('#dashboard-view .dashboard-data-state').textContent(), 'Live data');
   assert.equal(await page.locator('#export-completed').getAttribute('href'), '/api/tickets/export.csv');
   assert.equal((await context.request.get(app.origin + '/api/tickets/export.csv')).status(), 200);

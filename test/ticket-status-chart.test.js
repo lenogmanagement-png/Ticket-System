@@ -34,9 +34,10 @@ test('status donut/table share actual scoped counts, preserve filters, work with
   for(let i=0;i<5;i++)assert.equal(await card.locator('.status-legend-value').nth(i).textContent(),`${expected[i]} · ${(expected[i]*10).toFixed(1)}%`);
   const segment=card.locator('.status-segment').first();
   // Target the painted arc; a donut segment's bounding-box center can lie in its hole.
+  await card.locator('.status-donut').scrollIntoViewIfNeeded();
   const bounds=await card.locator('.status-donut').boundingBox();
   const angle=-Math.PI/2+Math.PI*.4;
-  await page.mouse.move(bounds.x+(180+84*Math.cos(angle))*bounds.width/360,bounds.y+(150+84*Math.sin(angle))*bounds.height/310);
+  await page.mouse.move(bounds.x+(110+84*Math.cos(angle))*bounds.width/220,bounds.y+(110+84*Math.sin(angle))*bounds.height/220);
   assert.equal(await page.locator('#tooltip').innerText(),'New: 4 tickets (40.0%)');
   await segment.focus();assert.equal(await page.locator('#tooltip').isVisible(),true);
   await page.keyboard.press('Escape');assert.equal(await page.locator('#tooltip').isVisible(),false);
@@ -69,7 +70,7 @@ test('status donut/table share actual scoped counts, preserve filters, work with
         if((await card.locator('#ticket-status-table').isVisible())!==(view==='table'))await toggle.click();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${theme}/${width}/${view}`);
         assert.equal(await card.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
-        assert.equal(await card.locator('.status-percent').count(),5);
+        assert.equal(await card.locator('.status-legend-value').count(),5);
       }
     }
   }
@@ -95,12 +96,12 @@ test('empty, single-status and small-slice datasets retain five statuses and rea
   await page.waitForFunction(()=>document.querySelector('#ticket-status-card tfoot td')?.textContent==='1');
   await toggle.click();
   assert.equal(await card.locator('.status-segment circle').count(),1);
-  assert.equal(await card.locator('.status-percent').textContent(),'100.0%');
+  assert.equal(await card.locator('.status-legend-value').last().textContent(),'1 · 100.0%');
   assert.equal(await card.locator('.status-legend-item').count(),5);
   for(let i=0;i<99;i++)app.db.prepare('INSERT INTO tickets(title,description,created_by,status) VALUES(?,?,?,?)').run('Small slice fixture','Safe fixture',app.users.owner.id,'New');
   const updated=page.waitForResponse(r=>r.url().includes('/api/dashboard?'));await page.locator('#dash-refresh').click();await updated;
   await page.waitForFunction(()=>document.querySelector('#ticket-status-card .status-total')?.textContent==='100');
   assert.equal(await card.locator('.status-segment').count(),2);
-  assert.deepEqual(await card.locator('.status-percent').allTextContents(),['99.0%']);
+  assert.deepEqual(await card.locator('.status-legend-value').allTextContents(),['99 · 99.0%','0 · 0.0%','0 · 0.0%','0 · 0.0%','1 · 1.0%']);
   assert.equal(await card.locator('.status-segment').last().getAttribute('aria-label'),'Closed: 1 tickets (1.0%)');
 });

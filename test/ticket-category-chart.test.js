@@ -86,5 +86,5 @@ test('category zero/single-category views have correct totals and no invalid don
   const refresh=page.waitForResponse(r=>r.url().includes('/api/dashboard?'));await page.locator('#dash-refresh').click();await refresh;
   await page.waitForFunction(()=>document.querySelector('#ticket-category-card tfoot td')?.textContent==='1');
   assert.deepEqual(await card.locator('tbody td').allTextContents(),['1','100.0%']);
-  await toggle.click();assert.equal(await card.locator('.status-segment circle').count(),1);assert.equal(await card.locator('.status-percent').textContent(),'100.0%');
+  await toggle.click();assert.equal(await card.locator('.status-segment circle').count(),1);assert.equal(await card.locator('.status-legend-value').textContent(),'1 · 100.0%');
 });

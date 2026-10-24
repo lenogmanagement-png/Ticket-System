@@ -16,7 +16,7 @@ router.get('/options', (_req, res) => {
 router.get('/', async (req, res) => res.json(await ticketDashboardData(db, req.user, req.query)));
 router.get('/urgent-tickets', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
-  res.json(await urgentTickets(db, req.user));
+  res.json(await urgentTickets(db, req.user, Date.now(), { mixed: req.query.attention === '1' }));
 });
 router.get('/weekly-completions', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');

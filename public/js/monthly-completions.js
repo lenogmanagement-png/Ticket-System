@@ -77,7 +77,7 @@
     table.innerHTML = `<table class="data weekly-data-table" aria-labelledby="weekly-title"><thead><tr><th scope="col">Week</th><th scope="col">Date Range</th><th scope="col" class="num">Completed Tickets</th></tr></thead><tbody>${data.weeks.map(week => `<tr><th scope="row">${week.label}</th><td>${range(week, data)}</td><td class="num">${count(week.completed)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td class="num">${count(data.total_completed)}</td></tr></tfoot></table>`;
   }
   function renderChart(data) {
-    const W = Math.max(240, Math.min(560, box.clientWidth)), H = 235, left = 36, right = 10, topPad = 22, bottom = 52;
+    const W = Math.max(240, Math.min(560, box.clientWidth)), H = 180, left = 36, right = 10, topPad = 22, bottom = 52;
     const plotW = W - left - right, plotH = H - topPad - bottom;
     const step = Math.max(1, Math.ceil(Math.max(...data.weeks.map(w => w.completed)) / 4));
     const max = step * 4, y = value => topPad + plotH - value / max * plotH;
@@ -111,6 +111,10 @@
   observer.observe(box);
   month.addEventListener('change', refresh); year.addEventListener('change', refresh);
   toggle.addEventListener('click', () => { showingTable = !showingTable; node('tooltip')?.classList.add('hidden'); syncView(); });
+  node('dashboard-reset').addEventListener('click', () => {
+    month.value = String(Number(current.month)); year.value = current.year;
+    refresh();
+  });
   retry.addEventListener('click', refresh);
   syncView();
   window.TicketMonthlyCompletions = { refresh };

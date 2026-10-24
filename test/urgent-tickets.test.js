@@ -106,7 +106,7 @@ test('ordinary users navigate to their authorized existing list, with scoped unr
 
 test('empty/error/retry states, View All for attention sets, and missing-date limitations', {timeout:60000,skip:!executablePath},async t=>{
  const app=await fixture(t,{empty:true}),{page}=await browserFor(t,app);let fail=true;
- await page.route('**/api/dashboard/urgent-tickets',route=>fail?route.fulfill({status:503,json:{error:'Fixture unavailable'}}):route.continue());
+ await page.route('**/api/dashboard/urgent-tickets?*',route=>fail?route.fulfill({status:503,json:{error:'Fixture unavailable'}}):route.continue());
  await page.goto(app.origin+'/?login=admin&view=dashboard');await page.locator('#urgent-tickets-retry').waitFor();
  assert.equal(await page.locator('#urgent-tickets-count').textContent(),'—');assert.match(await page.locator('#urgent-tickets-content').textContent(),/Unable to load/);assert.ok(!(await page.locator('#urgent-tickets-content').textContent()).includes('All outstanding tickets'));
  fail=false;await page.locator('#urgent-tickets-retry').click();await page.waitForFunction(()=>document.querySelector('#urgent-tickets-count')?.textContent==='0');
@@ -163,7 +163,7 @@ test('fallback UI keeps the red badge at zero, shows due time, applies matching 
   assert.ok(status.height<weekly.height-20,'status card does not stretch to the monthly analytics card');
   const note=await page.locator('#ticket-status-card .status-scope-note').boundingBox();assert.ok(status.y+status.height-(note.y+note.height)<=24,'no unused space below status content');
   await page.locator('#ticket-status-toggle').click();await page.locator('#ticket-status-table').waitFor();
-  const compact=await page.locator('#ticket-status-card').boundingBox();assert.ok(compact.height<status.height,'table card shrinks to its content');
+  const compact=await page.locator('#ticket-status-card').boundingBox();const table=await page.locator('#ticket-status-table').boundingBox();assert.ok(compact.y+compact.height-(table.y+table.height)<65,'table card fits its content');
   await page.locator('#ticket-status-toggle').click();
   for(const theme of['light','dark']){
    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();
@@ -175,4 +175,48 @@ test('fallback UI keeps the red badge at zero, shows due time, applies matching 
   assert.equal(await page.locator('#tickets > .ticket').count(),expected);assert.ok((await page.locator('#tickets .resolution-indicator').allTextContents()).every(text=>text.includes(mode==='yellow'?'Near Due':'On Track')));
   assert.equal(snapshot(app),before);
  }
+});
+
+test('compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records', {timeout:90000,skip:!executablePath},async t=>{
+ const app=await fixture(t,{empty:true}),now=Date.now();
+ const add=(title,priority,age,owner=app.users.owner.id,status='New')=>app.db.prepare('INSERT INTO tickets(title,description,created_by,status,priority,created_at) VALUES(?,?,?,?,?,?)')
+   .run(title,'Compact dashboard fixture',owner,status,priority,new Date(now-age*DAY).toISOString()).lastInsertRowid;
+ const overdue=add('Overdue high','High',6),nearHigh=add('Near high','High',4.8),nearMedium=add('Near medium','Medium',8.5);
+ add('Upcoming low','Low',1);add('Completed','High',20,app.users.owner.id,'Closed');add('Foreign overdue','High',30,app.users.outsider.id);
+ const removed=add('Removed overdue','High',50);app.db.prepare("INSERT INTO ticket_events(ticket_id,action,to_status,actor_id) VALUES(?,'admin_delete','New',?)").run(removed,app.users.admin.id);
+ const before=snapshot(app);
+ for(const actor of ['owner','admin']){
+   const data=await(await app.get('/api/dashboard',actor)).json();
+   const red=await(await app.get('/api/tickets?monitor=1&resolution=red&unresolved=1',actor)).json();
+   const yellow=await(await app.get('/api/tickets?monitor=1&resolution=yellow&unresolved=1',actor)).json();
+   assert.equal(data.totals.overdue,red.pagination.total);assert.equal(data.totals.near_due,yellow.pagination.total);
+ }
+ const attention=await(await app.get('/api/dashboard/urgent-tickets?attention=1')).json();
+ assert.deepEqual(attention.tickets.map(ticket=>ticket.id),[overdue,nearHigh,nearMedium]);
+ assert.ok(attention.tickets.every(ticket=>ticket.deadline_at?.includes('MYT')));
+ const {page}=await browserFor(t,app);
+ await page.goto(app.origin+'/?login=admin&view=dashboard');await page.locator('.urgent-ticket-link').first().waitFor();
+ assert.deepEqual(await page.locator('#kpis .kpi-value').allTextContents(),['5','1','1','2']);
+ assert.deepEqual(await page.locator('#dashboard-view .dash-grid > section').evaluateAll(nodes=>nodes.map(node=>node.id)),['completion-analytics','urgent-tickets-card','ticket-status-card','ticket-category-card']);
+ assert.equal(await page.locator('.urgent-ticket-link').count(),3);
+ assert.equal(await page.locator('.urgent-deadline').count(),3);
+ assert.equal(await page.locator('#urgent-tickets-all').innerText(),'View All Attention Tickets');
+ await page.locator('#weekly-chart svg').waitFor();
+ const weekly=await page.locator('#completion-analytics').boundingBox(),urgent=await page.locator('#urgent-tickets-card').boundingBox();
+ const status=await page.locator('#ticket-status-card').boundingBox(),category=await page.locator('#ticket-category-card').boundingBox();
+ assert.equal(weekly.y,urgent.y);assert.equal(status.y,category.y);assert.ok(status.y>Math.max(weekly.y+weekly.height,urgent.y+urgent.height));
+ const donut=await page.locator('#ticket-status-card .status-donut').boundingBox();assert.ok(donut.width>=140&&donut.width<=170);
+ assert.equal(await page.locator('#completion-month').evaluate(node=>!!node.closest('.dashboard-filters')),true);
+ const selected=page.waitForResponse(r=>r.url().includes('/weekly-completions?')&&new URL(r.url()).searchParams.get('month')==='1');
+ await page.locator('#completion-month').selectOption('1');await selected;
+ const reset=page.waitForResponse(r=>r.url().includes('/weekly-completions?'));await page.locator('#dashboard-reset').click();await reset;
+ const currentMonth=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuching',month:'numeric'}).format(new Date());
+ assert.equal(await page.locator('#completion-month').inputValue(),String(Number(currentMonth)));
+ assert.deepEqual(await page.locator('#kpis .kpi-value').allTextContents(),['5','1','1','2']);
+ await page.locator('#urgent-tickets-all').click();await page.locator('#tickets > .ticket').first().waitFor();
+ assert.equal(await page.locator('#ticket-sort').inputValue(),'urgency');
+ assert.equal(await page.locator('#tickets > .ticket').first().getAttribute('data-ticket-id'),String(overdue));
+ assert.ok(!(await page.locator('#tickets').innerText()).includes('Foreign overdue'));
+ assert.ok(!(await page.locator('#tickets .ticket-top > .badge').allTextContents()).includes('Closed'));
+ assert.equal(snapshot(app),before);
 });

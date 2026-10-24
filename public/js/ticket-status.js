@@ -38,10 +38,10 @@
         return categoryColors.get(row.label);
       });
       const total = rows.reduce((sum, row) => sum + row.count, 0);
-      const cx = 180, cy = 150, outer = 103, inner = 65;
+      const cx = 110, cy = 110, outer = 103, inner = 65;
       const point = (radius, angle) => `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`;
       let angle = -Math.PI / 2;
-      let svg = `<svg class="status-donut" viewBox="0 0 360 310" role="group" aria-label="Tickets by ${group}: ${format(total)} tickets"><title>Tickets by ${group} — ${format(total)} tickets</title>`;
+      let svg = `<svg class="status-donut" viewBox="0 0 220 220" role="group" aria-label="Tickets by ${group}: ${format(total)} tickets"><title>Tickets by ${group} — ${format(total)} tickets</title>`;
       svg += `<circle cx="${cx}" cy="${cy}" r="84" fill="none" stroke="var(--border)" stroke-width="38"/>`;
       rows.forEach((row, index) => {
         if (!row.count || !total) return;
@@ -51,10 +51,6 @@
           ? `<circle cx="${cx}" cy="${cy}" r="84" fill="none" stroke="${colorFor(index)}" stroke-width="38"/>`
           : `<path d="M${point(outer, angle)} A${outer},${outer} 0 ${sweep > Math.PI ? 1 : 0},1 ${point(outer, end)} L${point(inner, end)} A${inner},${inner} 0 ${sweep > Math.PI ? 1 : 0},0 ${point(inner, angle)} Z" fill="${colorFor(index)}" stroke="var(--card)" stroke-width="2"/>`;
         svg += `<g class="status-segment" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"><title>${esc(tip)}</title>${shape}</g>`;
-        if (row.count / total >= .05) {
-          const mid = angle + sweep / 2;
-          svg += `<text class="status-percent" x="${cx + 128 * Math.cos(mid)}" y="${cy + 128 * Math.sin(mid) + 4}" text-anchor="middle">${percent(row.count, total)}%</text>`;
-        }
         angle = end;
       });
       svg += `<text class="status-total" x="${cx}" y="${cy - 2}" text-anchor="middle">${format(total)}</text><text class="status-total-label" x="${cx}" y="${cy + 21}" text-anchor="middle">Tickets</text></svg>`;

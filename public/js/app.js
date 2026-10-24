@@ -1000,12 +1000,10 @@ async function loadDashboard() {
 
   const t = d.totals;
   const kpis = [
-    ['Total tickets', t.total || 0],
-    ['Open', t.open || 0, 'New, acknowledged or in progress'],
-    ['Awaiting acknowledgement', t.awaiting || 0],
-    ['Jobs completed', t.completed || 0, 'All time'],
-    ['Completed this month', t.completed_this_month || 0],
-    ['Avg. time to complete', fmtDuration(t.avg_hours_to_complete), 'Submit → done'],
+    ['Total Tickets', t.total || 0, 'All time'],
+    ['Completed Tickets', t.completed || 0, 'Done and closed · All time'],
+    ['Overdue Tickets', t.overdue || 0, 'Outstanding · Past SLA deadline'],
+    ['Near Due Tickets', t.near_due || 0, 'Outstanding · Final 20% of SLA'],
   ];
   $('#kpis').innerHTML = kpis
     .map(
