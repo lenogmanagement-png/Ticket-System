@@ -988,6 +988,7 @@ async function loadDashboard() {
   } catch (err) {
     if (sequence !== dashboardLoadSequence || currentUser !== user) return;
     window.LENOGDashboard?.setState($('#dashboard-view'), 'Data unavailable');
+    window.TicketPriorityChart?.unavailable();
     window.TicketUrgent?.unavailable('Dashboard data could not be refreshed. Please retry.');
     if (err.status !== 401 && !window.TicketContinuity?.paused) $('#kpis').innerHTML = `<p class="error">${esc(err.message)}</p>`;
     return;
@@ -1019,6 +1020,7 @@ async function loadDashboard() {
   window.TicketMonthlyCompletions?.refresh();
   window.TicketStatusChart?.update(d.byStatus);
   window.TicketCategoryChart?.update(d.byCategory);
+  window.TicketPriorityChart?.update(d.byPriority);
   window.TicketUrgent?.refresh();
   renderCompletedLog();
   renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });

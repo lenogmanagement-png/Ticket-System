@@ -44,6 +44,9 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
     count: statusRows.find((r) => r.status === s)?.n || 0,
   }));
 
+  const byPriority = await all(`SELECT priority, COUNT(*) AS count
+    FROM tickets t ${scope} GROUP BY priority`);
+
   const byCategory = await all(`
     SELECT category,
            COUNT(*) AS total,
@@ -121,6 +124,6 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
     ${fullRegister ? '' : 'LIMIT ? OFFSET ?'}
   `).all(...registerParams, ...(fullRegister ? [] : [limit, offset]));
 
-  return { scope: own ? 'mine' : 'all', totals, byStatus, byCategory, weekly, byAssignee, register,
+  return { scope: own ? 'mine' : 'all', totals, byStatus, byCategory, byPriority, weekly, byAssignee, register,
     pagination: { page, limit, total: registerTotal, pages } };
 }

@@ -319,3 +319,10 @@
 #dashboard-view .dashboard-filters { margin-bottom: 0; }
 #dashboard-view .filters .segmented button { padding: 7px 9px; }
 #dashboard-view .weekly-summary[hidden] { display: none; }
+
+/* Priority distribution belongs to the existing urgent-ticket card. */
+#ticket-priority-section { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 14px; }
+#ticket-priority-title { margin: 0; color: var(--heading); font-size: 12px; font-weight: 600; letter-spacing: .065em; line-height: 1.5; text-transform: uppercase; }
+#dashboard-view #ticket-priority-chart:not([hidden]) { grid-template-columns: 140px minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+#dashboard-view #ticket-priority-chart .status-donut { width: 140px; }
+#dashboard-view #ticket-priority-chart .priority-unavailable { grid-column: 1 / -1; margin: 0; font-size: 12px; }

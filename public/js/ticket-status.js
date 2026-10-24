@@ -1,8 +1,8 @@
-// Shared status/category views use their authorized dashboard responses. Toggling is local only.
+// Shared status/category/priority views use their authorized dashboard responses. Toggling is local only.
 (() => {
   const statuses = ['New', 'Acknowledged', 'In Progress', 'Done', 'Closed'];
   const colors = ['#17b89e', '#1383a7', '#d4ad08', '#8b5cf6', '#df4e86', '#008563', '#b45309', '#2454d8', '#a855a0', '#64748b', '#0891b2', '#c2410c', '#65a30d', '#7c3aed', '#be123c', '#0f766e', '#a16207', '#4338ca', '#0284c7', '#a21caf'];
-  function mount({ group, column, normalize }) {
+  function mount({ group, column, normalize, palette }) {
     const categoryColors = new Map();
     const colorFor = index => rowsColors[index];
     let rowsColors = [];
@@ -17,13 +17,14 @@
     const swatch = index => `<span class="status-swatch" style="--ticket-status-color:${colorFor(index)}" aria-hidden="true"></span>`;
     function setView() {
       chart.hidden = showingTable;
-      table.hidden = !showingTable;
+      if (table) table.hidden = !showingTable;
+      if (!button) return;
       const label = showingTable ? 'Chart' : 'Table';
       button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${showingTable ? chartIcon : tableIcon}</svg><span>${label}</span>`;
       button.setAttribute('aria-label', `Show tickets by ${group} as a ${showingTable ? 'chart' : 'table'}`);
       button.title = `Switch to ${label.toLowerCase()} view`;
     }
-    button.addEventListener('click', () => {
+    button?.addEventListener('click', () => {
       showingTable = !showingTable;
       document.querySelector('#tooltip')?.classList.add('hidden');
       setView();
@@ -33,6 +34,7 @@
       if (owner !== currentUser) { showingTable = false; owner = currentUser; }
       const rows = normalize(source);
       rowsColors = rows.map((row, index) => {
+        if (palette) return palette[index];
         if (group === 'status') return colors[index];
         if (!categoryColors.has(row.label)) categoryColors.set(row.label, colors[categoryColors.size % colors.length]);
         return categoryColors.get(row.label);
@@ -56,8 +58,8 @@
       svg += `<text class="status-total" x="${cx}" y="${cy - 2}" text-anchor="middle">${format(total)}</text><text class="status-total-label" x="${cx}" y="${cy + 21}" text-anchor="middle">Tickets</text></svg>`;
       chart.innerHTML = svg + (total ? '' : '<p class="status-empty muted" role="status">No tickets in your permitted scope.</p>')
         + `<ul class="status-legend" aria-label="Ticket ${group} counts and percentages">${rows.map((row, index) => `<li class="status-legend-item" data-tip="${esc(row.label)}: ${format(row.count)} tickets (${percent(row.count, total)}%)">${swatch(index)}<span>${esc(row.label)}</span><span class="status-legend-value">${format(row.count)} · ${percent(row.count, total)}%</span></li>`).join('')}</ul>`;
-      table.innerHTML = `<table class="data status-data-table" aria-labelledby="ticket-${group}-title"><thead><tr><th scope="col">${column}</th><th scope="col" class="num">Ticket Count</th><th scope="col" class="num">Percentage (%)</th></tr></thead><tbody>${rows.map((row, index) => `<tr><th scope="row"><span class="distribution-row-label">${swatch(index)}<span>${esc(row.label)}</span></span></th><td class="num">${format(row.count)}</td><td class="num">${percent(row.count, total)}%</td></tr>`).join('') || '<tr><td colspan="3">No tickets in your permitted scope.</td></tr>'}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${format(total)}</td><td class="num">${total ? '100.0' : '0.0'}%</td></tr></tfoot></table>`;
-      button.disabled = false;
+      if (table) table.innerHTML = `<table class="data status-data-table" aria-labelledby="ticket-${group}-title"><thead><tr><th scope="col">${column}</th><th scope="col" class="num">Ticket Count</th><th scope="col" class="num">Percentage (%)</th></tr></thead><tbody>${rows.map((row, index) => `<tr><th scope="row"><span class="distribution-row-label">${swatch(index)}<span>${esc(row.label)}</span></span></th><td class="num">${format(row.count)}</td><td class="num">${percent(row.count, total)}%</td></tr>`).join('') || '<tr><td colspan="3">No tickets in your permitted scope.</td></tr>'}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${format(total)}</td><td class="num">${total ? '100.0' : '0.0'}%</td></tr></tfoot></table>`;
+      if (button) button.disabled = false;
       setView();
       attachTooltips(chart);
       chart.querySelectorAll('.status-segment').forEach(segment => {
@@ -72,10 +74,19 @@
         segment.addEventListener('keydown', event => { if (event.key === 'Escape') tip.classList.add('hidden'); });
       });
     }
-    return { update };
+    function unavailable() {
+      const message = document.createElement('p');
+      message.className = 'muted priority-unavailable'; message.setAttribute('role', 'status');
+      message.textContent = 'Priority distribution unavailable. Refresh the dashboard to retry.';
+      chart.replaceChildren(message);
+    }
+    return { update, unavailable };
   }
   window.TicketStatusChart = mount({ group: 'status', column: 'Ticket Status',
     normalize: source => statuses.map(status => ({ label: status, count: Number(source.find(row => row.status === status)?.count || 0) })) });
+  window.TicketPriorityChart = mount({ group: 'priority', palette: ['#dc4545', '#d69a16', '#17b89e'],
+    normalize: source => ['High', 'Medium', 'Low'].map(priority => ({ label: priority,
+      count: Number(source.find(row => row.priority === priority)?.count || 0) })) });
   window.TicketCategoryChart = mount({ group: 'category', column: 'Ticket Category',
     normalize: source => source.map(row => ({ label: String(row.category || 'Not recorded'), count: Number(row.total) }))
       .sort((a, b) => a.label.localeCompare(b.label, 'en-GB')) });

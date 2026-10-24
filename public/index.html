@@ -6,7 +6,7 @@
   <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
   <link rel="stylesheet" href="/css/styles.css?v=20261022-capa-reference" />
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261024-compact" />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261024-priority" />
 </head>
 <body>
   <!-- ========== AUTH VIEW ========== -->
@@ -200,6 +200,11 @@
           <div id="urgent-tickets-content" aria-live="polite"></div>
           <button id="urgent-tickets-retry" class="btn small ghost" type="button" hidden>Retry</button>
           <a id="urgent-tickets-all" class="btn small ghost" hidden>View All Attention Tickets</a>
+          <div id="ticket-priority-section" class="ticket-distribution" role="region" aria-labelledby="ticket-priority-title">
+            <h3 id="ticket-priority-title">Tickets by Priority</h3>
+            <div id="ticket-priority-chart" aria-live="polite"><p class="muted">Loading priority distribution…</p></div>
+            <p class="muted status-scope-note">All tickets in your permitted dashboard scope.</p>
+          </div>
         </section>
         <section id="ticket-status-card" class="card ticket-distribution">
           <div class="status-card-header">
@@ -261,10 +266,10 @@
   <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
   <script src="/js/capa-native.js?v=20261023-capa-session"></script>
   <script src="/js/capa.js?v=20261023-capa-session"></script>
-  <script src="/js/ticket-status.js?v=20261024-compact"></script>
-  <script src="/js/monthly-completions.js?v=20261024-compact"></script>
+  <script src="/js/ticket-status.js?v=20261024-priority"></script>
+  <script src="/js/monthly-completions.js?v=20261024-priority"></script>
   <script src="/js/ticket-resolution.js?v=20261023"></script>
-  <script src="/js/urgent-tickets.js?v=20261024-compact"></script>
-  <script src="/js/app.js?v=20261024-compact"></script>
+  <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
+  <script src="/js/app.js?v=20261024-priority"></script>
 </body>
 </html>
