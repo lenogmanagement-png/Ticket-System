@@ -1,0 +1,369 @@
+TAP version 13
+# Subtest: browser: an open ticket leaving a status filter still updates without discarding its comment draft
+ok 1 - browser: an open ticket leaving a status filter still updates without discarding its comment draft
+  ---
+  duration_ms: 3938.109584
+  ...
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 2 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 11734.102642
+  ...
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 3 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 17.580906
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 4 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.675633
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 5 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.065765
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 6 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.861972
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 7 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.572041
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 8 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.142209
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 9 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 5.96231
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 10 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.467147
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 11 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 3.43603
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 12 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.966484
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 13 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 6.207286
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 14 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.930509
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 15 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.163923
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 16 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 3.937066
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 17 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.25847
+  ...
+# Subtest: CAPA background updates and navigation preserve controls, reading position, drafts and session security
+ok 18 - CAPA background updates and navigation preserve controls, reading position, drafts and session security
+  ---
+  duration_ms: 6772.357722
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 19 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1220.982965
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 20 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 38639.952631
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 21 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 9574.782498
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 22 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2001.16238
+  ...
+# Subtest: dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+ok 23 - dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+  ---
+  duration_ms: 4605.874829
+  ...
+# Subtest: dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+ok 24 - dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+  ---
+  duration_ms: 2073.835512
+  ...
+# Subtest: summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+ok 25 - summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+  ---
+  duration_ms: 222.40531
+  ...
+# Subtest: summary snapshots reject changed records or revoked roles before sending a PDF
+ok 26 - summary snapshots reject changed records or revoked roles before sending a PDF
+  ---
+  duration_ms: 0.949027
+  ...
+# Subtest: dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+ok 27 - dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+  ---
+  duration_ms: 6105.575408
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 28 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 1502.527993
+  ...
+# (node:22527) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 29 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 806.876209
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 30 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 778.507702
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 31 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 957.236985
+  ...
+# Subtest: accelerated 40-minute dashboard monitoring and 2-hour hidden interval keep DOM, filters, focus, scroll and drafts without navigation
+ok 32 - accelerated 40-minute dashboard monitoring and 2-hour hidden interval keep DOM, filters, focus, scroll and drafts without navigation
+  ---
+  duration_ms: 25922.321853
+  ...
+# 120 scheduled polling cycles: 40 simulated active minutes + 2 simulated hidden hours; zero document navigations or unexpected HTTP errors.
+# Subtest: temporary auth/dashboard failures preserve CAPA, UAUC and Ticketing state; concurrent refreshes coalesce
+ok 33 - temporary auth/dashboard failures preserve CAPA, UAUC and Ticketing state; concurrent refreshes coalesce
+  ---
+  duration_ms: 2805.65462
+  ...
+# Subtest: failed session checks back off, genuine expiry pauses background requests, and offline cycles do not loop
+ok 34 - failed session checks back off, genuine expiry pauses background requests, and offline cycles do not loop
+  ---
+  duration_ms: 22755.956019
+  ...
+# Subtest: late authentication options cannot navigate away from a form or overwrite user selections
+ok 35 - late authentication options cannot navigate away from a form or overwrite user selections
+  ---
+  duration_ms: 2440.169056
+  ...
+# Subtest: documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+ok 36 - documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+  ---
+  duration_ms: 2.841637
+  ...
+# Subtest: catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+ok 37 - catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+  ---
+  duration_ms: 2.59432
+  ...
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 38 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 2911.37427
+  ...
+# Subtest: four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+ok 39 - four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+  ---
+  duration_ms: 23.590704
+  ...
+# Subtest: actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+ok 40 - actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+  ---
+  duration_ms: 2.503875
+  ...
+# Subtest: Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+ok 41 - Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+  ---
+  duration_ms: 2.079231
+  ...
+# Subtest: browser month/year filters, stale requests, mobile rendering, preserved register and exports
+ok 42 - browser month/year filters, stale requests, mobile rendering, preserved register and exports
+  ---
+  duration_ms: 3084.745591
+  ...
+# Subtest: real workflow preserves completion on closure, excludes reopen and counts recompletion once
+ok 43 - real workflow preserves completion on closure, excludes reopen and counts recompletion once
+  ---
+  duration_ms: 584.598098
+  ...
+# Subtest: PostgreSQL executes the scoped completion query with identical four-group results
+ok 44 - PostgreSQL executes the scoped completion query with identical four-group results
+  ---
+  duration_ms: 1345.583988
+  ...
+# Subtest: monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+ok 45 - monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+  ---
+  duration_ms: 2675.679434
+  ...
+# Subtest: monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+ok 46 - monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+  ---
+  duration_ms: 1610.67079
+  ...
+# Continuity browser elapsed 7s; documents=0
+# {"elapsedSeconds":8.051,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 47 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 10767.361423
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 48 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2047.201158
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 49 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 1053.486037
+  ...
+# Subtest: background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+ok 50 - background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+  ---
+  duration_ms: 1064.133807
+  ...
+# Subtest: browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+ok 51 - browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+  ---
+  duration_ms: 23957.499393
+  ...
+# Subtest: missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+ok 52 - missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+  ---
+  duration_ms: 4496.923139
+  ...
+# Subtest: renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+ok 53 - renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+  ---
+  duration_ms: 3139.020408
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 54 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 577.15001
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 55 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 654.466056
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 56 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 14658.14896
+  ...
+# Subtest: category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+ok 57 - category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+  ---
+  duration_ms: 4384.412267
+  ...
+# Subtest: category zero/single-category views have correct totals and no invalid donut values
+ok 58 - category zero/single-category views have correct totals and no invalid donut values
+  ---
+  duration_ms: 2563.29647
+  ...
+# Subtest: priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+ok 59 - priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+  ---
+  duration_ms: 4951.269074
+  ...
+# Subtest: priority donut handles empty and single-priority scopes without invalid percentages
+ok 60 - priority donut handles empty and single-priority scopes without invalid percentages
+  ---
+  duration_ms: 2732.400645
+  ...
+# Subtest: status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+ok 61 - status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+  ---
+  duration_ms: 4682.403531
+  ...
+# Subtest: empty, single-status and small-slice datasets retain five statuses and readable labels
+ok 62 - empty, single-status and small-slice datasets retain five statuses and readable labels
+  ---
+  duration_ms: 2266.515654
+  ...
+# Subtest: urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+ok 63 - urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+  ---
+  duration_ms: 899.517922
+  ...
+# Subtest: deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+ok 64 - deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+  ---
+  duration_ms: 642.282369
+  ...
+# Subtest: dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+ok 65 - dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+  ---
+  duration_ms: 3423.095295
+  ...
+# Subtest: ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+ok 66 - ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+  ---
+  duration_ms: 2400.074848
+  ...
+# Subtest: empty/error/retry states, View All for attention sets, and missing-date limitations
+ok 67 - empty/error/retry states, View All for attention sets, and missing-date limitations
+  ---
+  duration_ms: 2345.095321
+  ...
+# Subtest: attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+ok 68 - attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+  ---
+  duration_ms: 605.169398
+  ...
+# Subtest: green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+ok 69 - green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+  ---
+  duration_ms: 534.404714
+  ...
+# Subtest: fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+ok 70 - fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+  ---
+  duration_ms: 4644.057928
+  ...
+# Subtest: compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+ok 71 - compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+  ---
+  duration_ms: 1706.559931
+  ...
+1..71
+# tests 71
+# suites 0
+# pass 71
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99440.895857

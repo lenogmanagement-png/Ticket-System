@@ -31,15 +31,19 @@
     }
     function retry() {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'system-link';
-      button.textContent = 'Try again'; button.addEventListener('click', load); list.appendChild(button);
+      button.textContent = 'Try again'; button.addEventListener('click', () => load()); list.appendChild(button);
     }
-    async function load() {
+    async function load(retryAuth = true) {
       clear();
       const selected = generation;
       requestController = new AbortController();
       message('Loading your systems…'); list.setAttribute('aria-busy', 'true');
       try {
-        const response = await fetch(endpoint, { cache: 'no-store', credentials: 'same-origin', signal: requestController.signal });
+        const response = await (window.TicketContinuity?.request || fetch)(endpoint, { cache: 'no-store', credentials: 'same-origin', signal: requestController.signal });
+        if (response.status === 401 && retryAuth && await window.refreshSessionRole?.()) {
+          if (selected !== generation) return;
+          return load(false);
+        }
         const data = await response.json();
         if (selected !== generation) return;
         list.replaceChildren();

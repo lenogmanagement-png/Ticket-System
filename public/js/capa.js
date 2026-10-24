@@ -255,7 +255,7 @@
         exportButton.disabled = true; exportButton.textContent = 'Preparing PDF…'; notice.textContent = '';
         try {
           if (window.TicketContinuity.paused) throw new Error('Sign in to generate this report.');
-          const response = await fetch(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf${preview ? '?preview=1' : ''}`, { credentials: 'same-origin', cache: 'no-store' });
+          const response = await window.TicketContinuity.request(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf${preview ? '?preview=1' : ''}`, { credentials: 'same-origin', cache: 'no-store' });
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || 'Unable to generate PDF. Please try again.');
@@ -372,6 +372,7 @@
       // Typing can start while a poll is in flight. Preserve that editor too.
       if (screen.native && !force && !scopeChanged && window.NativeCapa.dirty(screen)) return;
       if (window.TicketContinuity.paused) { suspend(); return; }
+      screen.liveNotice.textContent = '';
       showSimulation(screen, result.integration);
       screen.integrationDisabled = false;
       // Retrieval timestamps change on every poll; only redraw changed content.
@@ -395,6 +396,10 @@
       }
     } catch (error) {
       if (mounted !== screen || screen.controller !== controller || error.name === 'AbortError' || !screen.isCurrent()) return;
+      if (background && ![401, 403].includes(error.status) && ['ready', 'empty'].includes(screen.body.dataset.state)) {
+        screen.liveNotice.textContent = 'Updates temporarily unavailable. Showing last loaded CAPA data; retrying automatically.';
+        return false;
+      }
       showSimulation(screen, error.integration);
       failure(screen, error);
     } finally { if (screen.controller === controller) screen.controller = null; }
@@ -417,7 +422,9 @@
     window.CapaDraftProtection?.bind(screen);
     const heading = node('section', undefined, 'card list-header');
     heading.append(node('h1', ({'capa-dashboard':'CAPA Dashboard','capa-register':'CAPA Register','capa-submit':'Submit CAPA','capa-actions':'Action Tracking'})[view]), button('Refresh CAPA', () => load(screen)));
-    panel.append(heading, screen.testControls);
+    screen.liveNotice = node('p', '', 'muted capa-live-notice');
+    screen.liveNotice.setAttribute('role', 'status');
+    panel.append(heading, screen.liveNotice, screen.testControls);
     if (view === 'capa-dashboard') window.LENOGDashboard?.header(panel, 'capa');
     if (view === 'capa-register' || view === 'capa-actions') {
       screen.filters = filters(screen);

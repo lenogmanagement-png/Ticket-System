@@ -13,7 +13,7 @@ const esc = (s) =>
 async function api(path, { method = 'GET', body, headers = {}, signal, retryAuth = true } = {}) {
   if (window.TicketContinuity?.paused && path !== '/auth/me') throw new Error('Sign in to continue. Your work is retained.');
   const isForm = body instanceof FormData;
-  const res = await fetch(`/api${path}`, {
+  const res = await window.TicketContinuity.request(`/api${path}`, {
     method,
     cache: 'no-store',
     signal,
@@ -197,7 +197,6 @@ function refreshSessionRole() {
       return currentUser === renewingUser && !window.TicketContinuity.paused;
     } catch (error) {
       if (currentUser !== previous) return false;
-      window.CapaViews?.suspend();
       if (error.status === 401) {
         if (error.renewal?.recoverable) {
           const renewed = await window.TicketContinuity.renew(error.renewal);
@@ -208,6 +207,7 @@ function refreshSessionRole() {
           if (renewed === null) return false;
         }
         window.TicketContinuity.expire(recoveryLoginUrl || error.loginUrl);
+        window.CapaViews?.suspend();
       }
       return false;
     } finally {
@@ -219,31 +219,49 @@ function refreshSessionRole() {
 function announceChange() {
   if (channel) channel.postMessage('changed');
 }
-async function refreshCurrentView() {
-  if (!currentUser || !await refreshSessionRole()) return;
-  if (currentView === 'dashboard') loadDashboard();
-  else if (currentView === 'mine' || currentView === 'tickets') {
-    loadTickets(true);
-    document.querySelectorAll('.comments-panel:not(.hidden)').forEach(panel => panel.refreshComments());
-  }
-  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
-  else if (window.CapaViews.supports(currentView)) window.CapaViews.refresh();
+let viewRefreshInFlight = null, liveTimer, liveFailures = 0;
+function refreshCurrentView() {
+  if (viewRefreshInFlight) return viewRefreshInFlight;
+  viewRefreshInFlight = (async () => {
+    if (!currentUser || document.hidden || !navigator.onLine || !await refreshSessionRole()) return false;
+    const view = currentView;
+    await refreshPendingBadge();
+    if (currentView !== view) return true;
+    if (view === 'dashboard') return (await loadDashboard({ background: true })) !== false;
+    if (view === 'mine' || view === 'tickets') {
+      await loadTickets(true);
+      await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden)')].map(panel => panel.refreshComments()));
+    } else if (view === 'users' && !document.querySelector('.account-delete-confirmation')) await loadUsers();
+    else if (window.CapaViews.supports(view)) await window.CapaViews.refresh();
+    return true;
+  })().catch(() => false).finally(() => { viewRefreshInFlight = null; });
+  return viewRefreshInFlight;
 }
-if (channel) channel.onmessage = refreshCurrentView;
-setInterval(async () => {
-  if (!currentUser || document.hidden) return;
-  if (!await refreshSessionRole()) return;
-  refreshPendingBadge();
-  if (currentView === 'dashboard') loadDashboard();
-  else if (currentView === 'users' && !document.querySelector('.account-delete-confirmation')) loadUsers();
-  // Don't redraw the list while someone is typing a note or reading a ticket's history.
-  else if (currentView === 'tickets' || currentView === 'mine') loadTickets(true);
-  else if (window.CapaViews.supports(currentView)) window.CapaViews.refresh();
-  document.querySelectorAll('.comments-panel:not(.hidden)').forEach((panel) => panel.refreshComments());
-}, 20000);
-window.addEventListener('online', refreshCurrentView);
+function scheduleLiveUpdate(delay = 20000) {
+  clearTimeout(liveTimer);
+  if (document.hidden || !navigator.onLine) return;
+  liveTimer = setTimeout(async () => {
+    if (window.TicketContinuity.paused) { scheduleLiveUpdate(120000); return; }
+    const success = await refreshCurrentView();
+    liveFailures = success ? 0 : Math.min(liveFailures + 1, 3);
+    scheduleLiveUpdate(Math.min(120000, 20000 * 2 ** liveFailures));
+  }, delay);
+}
+function resumeLiveUpdates() {
+  if (document.hidden || !navigator.onLine) return;
+  liveFailures = 0; scheduleLiveUpdate(150);
+}
+if (channel) channel.onmessage = async event => {
+  if (event.data === 'session-resumed' && !await refreshSessionRole()) return;
+  resumeLiveUpdates();
+};
+window.addEventListener('ticketing-session-resumed', resumeLiveUpdates);
+scheduleLiveUpdate();
+window.addEventListener('online', resumeLiveUpdates);
+window.addEventListener('offline', () => clearTimeout(liveTimer));
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) refreshCurrentView();
+  if (document.hidden) clearTimeout(liveTimer);
+  else resumeLiveUpdates();
 });
 
 let ticketPage = 1;
@@ -329,9 +347,11 @@ async function loadOptions() {
   const { categories, priorities, departments } = await api('/dashboard/options');
   if (departments) {
     document.querySelectorAll('.department-options').forEach((sel) => {
+      const selected = sel.value;
       sel.innerHTML =
         '<option value="" disabled selected>Select department</option>' +
         departments.map((d) => `<option>${esc(d)}</option>`).join('');
+      if ([...sel.options].some(option => option.value === selected)) sel.value = selected;
     });
   }
   document.querySelectorAll('.category-options').forEach((sel) => {
@@ -340,12 +360,16 @@ async function loadOptions() {
       : sel.dataset.placeholder
         ? `<option value="" disabled selected>${esc(sel.dataset.placeholder)}</option>`
         : '';
+    const selected = sel.value;
     sel.innerHTML = first + categories.map((c) => `<option>${esc(c)}</option>`).join('');
+    if ([...sel.options].some(option => option.value === selected)) sel.value = selected;
   });
   document.querySelectorAll('.priority-options').forEach((sel) => {
+    const selected = sel.value;
     sel.innerHTML = priorities
       .map((p) => `<option ${p === 'Medium' ? 'selected' : ''}>${esc(p)}</option>`)
       .join('');
+    if ([...sel.options].some(option => option.value === selected)) sel.value = selected;
   });
   optionsLoaded = true;
 }
@@ -373,13 +397,16 @@ async function enterApp(user) {
   } catch {
     /* form still works with server defaults */
   }
+  if (currentUser !== user) return;
   const departmentSelect = $('#ticket-form [name="department"]');
   const match = Array.from(departmentSelect.options).find((option) => option.value.toLowerCase() === (user.department || '').toLowerCase());
-  if (match && !previousView) {
+  if (match && !previousView && !departmentSelect.value) {
     Array.from(departmentSelect.options).forEach((option) => { option.defaultSelected = option === match; });
     departmentSelect.value = match.value;
   }
-  showView(previousView || urlParams.get('view'));
+  // An options response arriving late must not navigate away from work the
+  // user opened while authentication was completing.
+  if (currentView === previousView) showView(previousView || urlParams.get('view'));
   refreshPendingBadge();
 }
 
@@ -975,18 +1002,23 @@ $('#log-search').addEventListener('input', () => {
   registerSearchTimer = setTimeout(() => { registerPage = 1; loadDashboard(); }, 250);
 });
 
-let dashboardLoadSequence = 0;
-async function loadDashboard() {
+let dashboardLoadSequence = 0, dashboardNeedsRender = false;
+async function loadDashboard({ background = false } = {}) {
   const sequence = ++dashboardLoadSequence;
-  const user = currentUser;
+  const user = currentUser, view = currentView, previousData = dashData;
   try {
     const query = new URLSearchParams({ register_page: registerPage, register_filter: logFilter, register_q: $('#log-search').value.trim() });
     const data = await api(`/dashboard?${query}`);
-    if (sequence !== dashboardLoadSequence || currentUser !== user) return;
+    if (sequence !== dashboardLoadSequence || currentUser !== user || currentView !== view) return;
     dashData = data;
     registerPage = data.pagination.page;
   } catch (err) {
-    if (sequence !== dashboardLoadSequence || currentUser !== user) return;
+    if (sequence !== dashboardLoadSequence || currentUser !== user || currentView !== view) return;
+    if (background && previousData) {
+      $('#dash-scope').textContent = 'Updates temporarily unavailable. Showing last loaded data; retrying automatically.';
+      return false;
+    }
+    dashboardNeedsRender = true;
     window.LENOGDashboard?.setState($('#dashboard-view'), 'Data unavailable');
     window.TicketPriorityChart?.unavailable();
     window.TicketUrgent?.unavailable('Dashboard data could not be refreshed. Please retry.');
@@ -1006,7 +1038,8 @@ async function loadDashboard() {
     ['Overdue Tickets', t.overdue || 0, 'Outstanding · Past SLA deadline'],
     ['Near Due Tickets', t.near_due || 0, 'Outstanding · Final 20% of SLA'],
   ];
-  $('#kpis').innerHTML = kpis
+  const changed = key => dashboardNeedsRender || !background || !previousData || JSON.stringify(previousData[key]) !== JSON.stringify(d[key]);
+  if (changed('totals')) $('#kpis').innerHTML = kpis
     .map(
       ([label, value, hint]) => `<div class="kpi">
         <div class="kpi-label">${esc(label)}</div>
@@ -1017,15 +1050,20 @@ async function loadDashboard() {
     .join('');
 
   window.LENOGDashboard?.kpis($('#dashboard-view'));
-  window.TicketMonthlyCompletions?.refresh();
-  window.TicketStatusChart?.update(d.byStatus);
-  window.TicketCategoryChart?.update(d.byCategory);
-  window.TicketPriorityChart?.update(d.byPriority);
-  window.TicketUrgent?.refresh();
-  renderCompletedLog();
-  renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });
-  renderJobRecord();
+  if (changed('byStatus')) window.TicketStatusChart?.update(d.byStatus);
+  if (changed('byCategory')) window.TicketCategoryChart?.update(d.byCategory);
+  if (changed('byPriority')) window.TicketPriorityChart?.update(d.byPriority);
+  if (changed('totals')) updateRegisterCounts();
+  if (changed('register')) renderCompletedLog();
+  if (changed('pagination')) renderPagination('#register-pages', d.pagination, (page) => { registerPage = page; loadDashboard(); });
+  if (!background) renderJobRecord();
+  dashboardNeedsRender = false;
   });
+  const results = await Promise.all([
+    window.TicketMonthlyCompletions?.refresh({ background }),
+    window.TicketUrgent?.refresh({ background }),
+  ]);
+  return results.every(result => result !== false);
 }
 
 // Full record of one job (every field entered + its activity log), shown at the
@@ -1147,14 +1185,17 @@ const hoursBetween = (from, to) =>
   ((to ? new Date(to.replace(' ', 'T') + 'Z') : new Date()) - new Date(from.replace(' ', 'T') + 'Z')) / 36e5;
 
 // Request register: every ticket, filterable by All / Open / Completed and text.
-function renderCompletedLog() {
-  if (!dashData) return;
-  const all = dashData.register;
+function updateRegisterCounts() {
   const counts = { all: dashData.totals.total, open: dashData.totals.open || 0, completed: dashData.totals.completed || 0 };
   document.querySelectorAll('#log-filter button').forEach((button) => {
     const label = { all: 'All', open: 'Open', completed: 'Completed' }[button.dataset.filter];
     button.textContent = `${label} (${counts[button.dataset.filter]})`;
   });
+}
+function renderCompletedLog() {
+  if (!dashData) return;
+  const all = dashData.register;
+  updateRegisterCounts();
   const rows = all;
   if (!rows.length) {
     $('#completed-log').innerHTML = `<p class="empty">${all.length ? 'No requests match.' : 'No requests yet.'}</p>`;

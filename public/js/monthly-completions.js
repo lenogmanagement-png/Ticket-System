@@ -33,18 +33,26 @@
     dataNote.hidden = true; retry.hidden = true; toggle.disabled = true;
     document.querySelector('#tooltip')?.classList.add('hidden'); syncView();
   }
-  async function refresh() {
+  async function refresh({ background = false } = {}) {
     const request = ++sequence, user = currentUser;
-    if (owner !== user) { owner = user; showingTable = false; }
-    clearData();
+    const sameOwner = owner === user;
+    if (!sameOwner) { owner = user; showingTable = false; }
+    const retained = background && sameOwner && renderedData;
+    if (!retained) clearData();
     if (!user) { notice.textContent = ''; return; }
     box.setAttribute('aria-busy', 'true'); notice.setAttribute('role', 'status');
-    notice.textContent = 'Loading monthly completions…';
+    if (!retained) notice.textContent = 'Loading monthly completions…';
     try {
       const data = await api(`/dashboard/weekly-completions?${new URLSearchParams({ month: month.value, year: year.value })}`);
       if (request !== sequence || user !== currentUser || window.TicketContinuity?.paused) return;
       if (!Array.isArray(data.weeks) || data.weeks.length !== 4 || data.weeks.some(w => !Number.isSafeInteger(w.completed) || w.completed < 0)
           || data.total_completed !== data.weeks.reduce((sum, w) => sum + w.completed, 0)) throw new Error('The server returned invalid completion data.');
+      if (retained && JSON.stringify(renderedData) === JSON.stringify(data)) {
+        retry.hidden = true;
+        notice.textContent = data.total_completed ? '' : data.excluded_unverified
+          ? 'No verified completions for this month. See the historical data limitation below.' : 'No tickets completed in this month.';
+        return;
+      }
       const selectedYear = year.value;
       const years = [...new Set([Number(current.year), Number(selectedYear), ...data.available_years])].sort((a, b) => b - a);
       year.replaceChildren(...years.map(value => new Option(String(value), String(value)))); year.value = selectedYear;
@@ -57,11 +65,13 @@
         ? `${count(data.excluded_unverified)} currently completed ticket(s) across your permitted scope lack a verifiable completion date and are excluded. Monthly totals cover verified dates only.` : '';
     } catch (error) {
       if (request !== sequence || user !== currentUser) return;
-      clearData(); notice.setAttribute('role', 'alert');
+      if (!retained) clearData();
+      notice.setAttribute('role', 'status');
       notice.textContent = error.status === 404
         ? 'Monthly analytics endpoint is unavailable. Restart the development server, then retry.'
         : `Unable to load monthly completions. ${error.message || 'Please retry.'}`;
       retry.hidden = false;
+      return false;
     } finally {
       if (request === sequence) box.setAttribute('aria-busy', 'false');
     }

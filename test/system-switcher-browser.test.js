@@ -37,7 +37,16 @@ test('browser Switch System: registry grants, direct SSO launch, back, themes/mo
   const originalUsers = app.db.prepare('SELECT * FROM users ORDER BY id').all();
   const originalTickets = app.db.prepare('SELECT * FROM tickets ORDER BY id').all();
   const tokenCount = portal.accessTokens().length;
+  // The current AMPS shell uses Home for the central selector. Mount the
+  // reusable legacy switcher explicitly to exercise its supported adapter.
   const open = async () => {
+    if (!await page.locator('.system-switcher').count()) {
+      await page.addScriptTag({ url: app.origin + '/js/system-switcher.js' });
+      await page.evaluate(() => {
+        const host = document.createElement('div'); document.querySelector('#module-sidebar').append(host);
+        window.LOSSystemSwitcher.mount(host,{onOpen:()=>{if(document.body.classList.contains('sidebar-collapsed'))document.querySelector('#sidebar-toggle').click();}});
+      });
+    }
     if (await page.locator('#sidebar-toggle').isVisible() && !await page.locator('#module-sidebar').evaluate(node => !node.inert)) await page.locator('#sidebar-toggle').click();
     if (!await page.locator('.system-switcher').evaluate(node => node.open)) await page.locator('.system-switcher summary').click();
     await page.locator('.system-switcher summary[aria-expanded="true"]').waitFor();
@@ -107,7 +116,7 @@ test('browser Switch System: registry grants, direct SSO launch, back, themes/mo
   }
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+  await page.locator('#sidebar-toggle').click();
   // Close/reopen disclosure while collapsed; opening expands readable full names.
   if (await page.locator('.system-switcher').evaluate(node => node.open)) await page.locator('.system-switcher summary').click();
   await open();

@@ -55,7 +55,7 @@
         query.set('register_q', panel.querySelector('#log-search')?.value.trim() || '');
       }
       const endpoint = name === 'dashboard' ? '/api/dashboard/summary.pdf' : '/api/capa/dashboard/summary.pdf';
-      const response = await fetch(`${endpoint}${query.size ? `?${query}` : ''}`, {
+      const response = await window.TicketContinuity.request(`${endpoint}${query.size ? `?${query}` : ''}`, {
         credentials: 'same-origin', cache: 'no-store',
         headers: name === 'capa' && owner !== undefined ? { 'X-LENOG-CAPA-Owner': String(owner) } : {},
       });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
-const helpers = app.slice(0, app.indexOf('// Human-friendly label'));
+const helpers = app.slice(0, app.indexOf('// Human-friendly label')) + app.slice(app.indexOf('let roleRefreshInFlight'), app.indexOf('function announceChange'));
 const bootstrap = app.slice(app.indexOf('(async function init()'));
 const submitted = readFileSync(new URL('../public/js/submitted.js', import.meta.url), 'utf8');
 const loginUrl = '/api/auth/lenog/login?silent=1';
@@ -32,7 +32,7 @@ function browser(path) {
       const next = new URL(path, location.origin);
       Object.assign(location, { href: next.href, pathname: next.pathname, search: next.search });
     } },
-    urlParams: new URLSearchParams(initial.search), currentUser: null, currentView: null, recoveryLoginUrl: null,
+    urlParams: new URLSearchParams(initial.search), dashData: null, currentUser: null, currentView: null, recoveryLoginUrl: null,
     showLoginView: () => { context.localLoginShown = true; },
     showAuthError: (message) => { context.authError = message; },
     SSO_ERRORS: { deleted: 'Account removed' },
@@ -40,6 +40,7 @@ function browser(path) {
     setInterval: () => { context.pollingStarted = true; },
   });
   context.window = { TicketContinuity: {
+    request: (...args) => context.fetch(...args),
     paused: false, validate: () => true, stable: update => update(), setDraftCheck() {},
     expire: url => { context.expiredLoginUrl = url; context.expiryCount = (context.expiryCount || 0) + 1; },
   } };
@@ -247,7 +248,7 @@ test('late dashboard results cannot overwrite current filters or pagination', as
   node('#log-search').value = '';
   context.esc = value => String(value);
   context.fmtDuration = () => '';
-  for (const name of ['renderWeeklyChart', 'renderHBars', 'renderCategoryTable', 'renderWorkload', 'renderCompletedLog', 'renderPagination', 'renderJobRecord']) context[name] = () => {};
+  for (const name of ['renderWeeklyChart', 'renderHBars', 'renderCategoryTable', 'renderWorkload', 'renderCompletedLog', 'updateRegisterCounts', 'renderPagination', 'renderJobRecord']) context[name] = () => {};
   const pending = [];
   context.api = () => new Promise(resolve => pending.push(resolve));
   vm.runInContext(app.slice(app.indexOf('let dashboardLoadSequence'), app.indexOf('// Full record of one job')), context);
@@ -287,7 +288,7 @@ test('late account and focused-job results cannot restore a previous account or 
   await accounts;
   assert.equal(node('#users').innerHTML, '');
   context.focusJob = 7;
-  vm.runInContext(app.slice(app.indexOf('let jobRecordSequence'), app.indexOf('// Column chart of completions')), context);
+  vm.runInContext(app.slice(app.indexOf('let jobRecordSequence'), app.indexOf('// Horizontal bars with the label')), context);
   const oldJob = context.renderJobRecord();
   context.focusJob = null;
   await context.renderJobRecord();

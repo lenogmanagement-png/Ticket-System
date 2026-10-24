@@ -51,12 +51,12 @@ async function load() {
   let res;
   if (window.TicketContinuity.paused) {
     try {
-      const session = await fetch('/api/auth/me', { cache: 'no-store' });
+      const session = await (window.TicketContinuity?.request || fetch)('/api/auth/me', { cache: 'no-store' });
       if (!session.ok || !window.TicketContinuity.validate((await session.json()).user)) return;
     } catch { return; }
   }
   try {
-    res = await fetch(`/api/tickets/${id}`, { cache: 'no-store' });
+    res = await (window.TicketContinuity?.request || fetch)(`/api/tickets/${id}`, { cache: 'no-store' });
   } catch {
     if (sequence !== loadSequence) return;
     if (!lastTicket) box.innerHTML = '<p class="error">Ticketing is temporarily unreachable. Your saved ticket is retained; this page will retry automatically.</p>';

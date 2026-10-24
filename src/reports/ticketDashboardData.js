@@ -96,7 +96,7 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
         .all();
 
   // The request register: every inquiry ever submitted, open and completed,
-  // most recently active first.
+  // Highest ticket number first, regardless of later activity on older tickets.
   let registerScope = scope;
   const registerParams = [...p];
   if (registerFilter === 'open') registerScope += " AND t.status IN ('New', 'Acknowledged', 'In Progress')";
@@ -120,7 +120,7 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
     LEFT JOIN users a ON a.id = t.assigned_to
     LEFT JOIN users d ON d.id = t.completed_by
     ${registerScope}
-    ORDER BY t.updated_at DESC, t.id DESC
+    ORDER BY t.id DESC
     ${fullRegister ? '' : 'LIMIT ? OFFSET ?'}
   `).all(...registerParams, ...(fullRegister ? [] : [limit, offset]));
 

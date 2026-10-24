@@ -203,3 +203,30 @@ test('missed renewal survives network interruptions, retries reads only, and log
     assert.equal(denied.headers().location, '/auth-resumed.html?sso_error=expired');
     assert.equal(documents, 0);
   });
+
+test('renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline',
+ {timeout:60000,skip:!executablePath},async t=>{
+  const app=await fixture(t),browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+  const context=await browser.newContext({ignoreHTTPSErrors:true});
+  await context.addCookies([{name:'mock-identity',value:app.portal.browserIdentity(claims),domain:'127.0.0.1',path:'/',sameSite:'None',secure:true}]);
+  const page=await context.newPage();await page.goto(app.origin);await page.locator('#app-view:not(.hidden)').waitFor();
+  await page.evaluate(()=>showView('submit'));await page.locator('#ticket-form [name="title"]').fill('Long-lived unsaved work');
+  const other=await context.newPage();await other.goto(app.origin);await other.locator('#app-view:not(.hidden)').waitFor();
+  let navigations=0;page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())navigations++;});
+  const original=updateSession(app,data=>{data.portal.expiresAt=Date.now()+120000;});
+  // Simulate another tab with a response still using the old signed session.
+  await other.evaluate(()=>{window.holdSession=new Promise(resolve=>window.releaseSession=resolve);navigator.locks.request('ticketing-session-renewal',{mode:'shared'},async()=>{window.sessionHeld=true;await holdSession;});});
+  await other.waitForFunction(()=>window.sessionHeld);
+  await page.evaluate(()=>{window.preExpiryCheck=refreshSessionRole().then(value=>{window.preExpiryResult=value;});});
+  await page.waitForTimeout(100);
+  assert.equal(app.portal.navigationEvents().filter(event=>event.kind==='authorize').length,1,'rotation waits for older requests');
+  await other.evaluate(()=>releaseSession());
+  await page.evaluate(()=>preExpiryCheck);
+  assert.equal(await page.evaluate(()=>preExpiryResult),true);
+  const renewed=session(app);assert.notEqual(renewed.sid,original.sid,'two-minute threshold renews before expiry');
+  assert.equal(renewed.data.ssoLoginAt,original.data.ssoLoginAt);assert.ok(renewed.data.portal.expiresAt>Date.now()+500000);
+  assert.equal((await context.request.get(app.origin+'/api/auth/me')).status(),200);
+  assert.equal(await page.locator('#ticket-form [name="title"]').inputValue(),'Long-lived unsaved work');
+  assert.equal(await page.locator('.session-notice').isVisible(),false);assert.equal(navigations,0);
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n,0);
+});

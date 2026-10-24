@@ -19,10 +19,10 @@
   const roles = { user: 'User', personnel: 'Management', admin: 'Admin' };
   const root = document.querySelector('#module-shell');
   root.innerHTML = `
-    <aside id="module-sidebar" class="module-sidebar" aria-label="Lenog AMPS sidebar">
-      <a class="sidebar-brand" href="/" aria-label="Lenog AMPS">
+    <aside id="module-sidebar" class="module-sidebar" aria-label="Lenog TMS sidebar">
+      <a class="sidebar-brand" href="/" aria-label="Lenog TMS">
         <span class="logo-tile"><img src="/images/lenog-shell-logo.png" alt="LENOG logo" width="82" height="92" /></span>
-        <span class="brand-copy"><strong>Lenog AMPS</strong><small>Admin Management Portal System</small></span>
+        <span class="brand-copy"><strong>Lenog TMS</strong><small>Ticketing System Management</small></span>
       </a>
       <nav id="nav" class="nav" aria-label="Management navigation"></nav>
     </aside>
@@ -189,7 +189,7 @@
   if (document.querySelector('#confirm')) {
     setActive('mine', 'Ticket confirmation');
     // Read the existing session for presentation only; confirmation owns its SSO flow.
-    fetch('/api/auth/me', { cache: 'no-store' })
+    (window.TicketContinuity?.request || fetch)('/api/auth/me', { cache: 'no-store' })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (data?.user) { window.TicketContinuity.remember(data.user); renderNavigation(data.user); }

@@ -794,3 +794,5 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 :root[data-theme="dark"] .resolution-yellow { --resolution-color: #fde68a; --resolution-bg: #302c1c; }
 :root[data-theme="dark"] .resolution-green { --resolution-color: #86efac; --resolution-bg: #163128; }
 @media (max-width: 600px) { .resolution-monitor-details { grid-template-columns: 1fr; } .resolution-filter-toolbar { padding: 12px; } }
+
+.capa-live-notice:empty { display: none; }

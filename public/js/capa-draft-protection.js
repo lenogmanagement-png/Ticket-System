@@ -15,7 +15,7 @@
     heartbeatInFlight=(async()=>{
       if(!await window.refreshSessionRole?.()||!permitted(target.userId))return;
       const activity=()=>api(target,'/auth/activity',{method:'POST',body:{scope:'capa',userId:target.userId}});
-      const result=navigator.locks?await navigator.locks.request('ticketing-session-renewal',{ifAvailable:true},lock=>lock?activity():null):await activity();
+      const result=await activity();
       if(!result)return;
       if(!window.TicketContinuity.validate(result.user))return;
       await window.TicketContinuity.renew(result.renewal,{leadMs:180000});

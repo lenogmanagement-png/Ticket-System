@@ -1,0 +1,98 @@
+LENOG SESSION AND LIVE-UPDATE STABILITY — DEVELOPMENT VERIFICATION
+Date: 24 October 2026
+Status: Implemented locally. NOT PUBLISHED.
+
+IDENTIFIED CAUSES
+1. A 20-second interval unconditionally rebuilt dashboard KPIs, charts and register
+   content. Weekly and urgent modules cleared their current content before every
+   request, producing visible refreshes even when records had not changed.
+   Visibility, network-return and cross-tab notifications could also overlap polls.
+2. enterApp awaited options and then navigated to the original landing view. A late
+   options response could overwrite a view or form selections chosen in the meantime.
+3. Silent OIDC renewal used only a 60-second lead and skipped a busy Web Lock.
+   Ordinary API requests were not coordinated with session-ID rotation. This left
+   avoidable expiry/race opportunities, particularly across tabs or slow networks.
+4. A failed /auth/me request suspended CAPA even for transient network/503 failures,
+   displaying unauthorized content without evidence of an expired session.
+   The legacy Switch System component fetched outside the shared recovery path.
+
+No periodic main-document reload instruction was found in the polling path.
+The code-level causes above were reproduced locally. Production logs, the real
+Portal's token lifetime and the reported exact 2–3-minute cadence were not inspected.
+
+IMPLEMENTATION
+- One awaited background cycle at a time; duplicate triggers coalesce. Polls run
+  every 20 seconds after successful work. Failed session checks or dashboard refreshes
+  back off to 40/80/120 seconds.
+  Hidden/offline tabs stop scheduled polling; return events resume one debounced cycle.
+- Unchanged dashboard datasets retain their DOM. Weekly charts remain visible while
+  loading; urgent timers update in place. Changed records still update automatically.
+  Background failures retain last loaded data and controls with a retry indication.
+  Manual Refresh, chart/Table selections, filters, pagination and scroll remain usable.
+- Late option loads retain user selections and cannot override a newer view/account.
+- Shared authentication starts silent renewal with a 180-second lead, queues renewal
+  rather than skipping a busy lock, and coordinates ordinary API reads/writes with
+  session rotation across tabs supporting Web Locks. CAPA heartbeat uses that same
+  request path without a nested exclusive lock. Bounded requests prevent hung polls.
+- Temporary failures do not become expiry prompts. Definite expiry pauses scheduled
+  authentication requests. A same-origin sign-in popup completion and cross-tab signal
+  prompt server-side identity verification before the retained page resumes.
+- Writes are never automatically replayed. Existing CAPA autosave/idempotency and
+  recovery-pointer behavior is preserved. No new draft text/token browser storage.
+- Dashboard/CAPA PDF reads, confirmation reads and legacy Switch System requests use
+  the coordinated transport. Switch System retries a recovered read at most once.
+
+AUTOMATED RESULTS — FINAL CODE
+PASS: 71 tests across the selected authentication, security, workflow, navigation,
+      dashboard and browser regression files; 0 failed, 0 skipped.
+PASS: 1 additional frontend-cache integration test; 0 failed, 0 skipped.
+TOTAL: 72 passing targeted unit/integration/end-to-end tests.
+PASS: JavaScript syntax checks and git diff --check.
+
+Specific coverage:
+- 120 real scheduled polling cycles with accelerated browser timers: 40 simulated
+  active monitoring minutes plus 2 simulated hidden hours. No main-document navigation,
+  unexpected HTTP failures or page JavaScript errors. DOM references, focused search,
+  filters, Table selection, scroll, unsaved ticket text and file attachment retained.
+- A further simulated hour after genuine expiry produced no repeated auth requests.
+- 12 simultaneous refresh triggers produced one dashboard request.
+- Real mock-provider OIDC/PKCE flows: renewal before expiry with two minutes remaining,
+  waiting for another tab's shared lock, fresh session IDs and preserved absolute expiry.
+- Expired-token recovery, iframe/network failure, explicit popup reauthentication,
+  cross-tab identity checks, logout, denied users and forged/mismatched OIDC claims.
+- Real CAPA draft autosave, offline changes, recovery, unknown-response idempotency,
+  form sections/actions retained, and secure denial after absolute expiry.
+- CAPA transient authentication/data failures retain loaded content and unapplied filters.
+- UAUC placeholder remains mounted during background checks.
+- Legacy Switch System catalog, authorization, expiry, recovery and navigation security.
+- Manual refresh, ticket creation/workflow, SLA monitoring, existing charts/Table views,
+  exports, light/dark themes and responsive layouts through existing regression tests.
+
+Previous-code comparison in separate temporary fixture copies:
+- Previous CAPA handling removed the loaded table on a controlled auth-service 503.
+- Previous renewal code did not renew at the two-minute pre-expiry threshold.
+  These deliberate baseline failures confirm the regressions; final-code tests pass.
+
+The current AMPS shell uses Home to open the central selector; its legacy switcher
+component is tested by mounting it explicitly in a test fixture. Test expectations
+were aligned with the existing AMPS name and current shell controls.
+
+SAFETY AND LIMITATIONS
+All execution used temporary isolated fixture databases and mock Portal identities.
+No existing workspace/production business records, production database settings,
+credentials or secrets were modified. No server auth policy/schema changes, deployment
+or publishing were performed. Test-generated existing screenshots/PDFs were restored.
+
+The existing 24-hour absolute OIDC login deadline remains enforced. Logout, revoked
+access, a different identity, or a Portal requiring interaction still requires a
+controlled sign-in; unsaved work stays in the working document. Silent iframe renewal
+may be blocked by browser/Portal policy. Cross-tab serialization uses Web Locks where
+available; other browsers retain per-tab renewal coordination and server auth checks.
+This is accelerated local verification, not a multi-hour production soak test.
+UAUC currently has no native editable form or connected local dataset, so an actual
+UAUC form workflow could not be exercised. Its shared shell/session was verified.
+
+Reproduction commands:
+node scripts/run-isolated-tests.js test/live-stability.test.js test/browser-sso.test.js test/lenog-sso.test.js test/session-persistence.test.js test/session-renewal.test.js test/session-reauthorization.test.js test/session-continuity-browser.test.js test/capa-session-protection.test.js test/capa-continuity-browser.test.js test/background-ticket-continuity.test.js test/system-switcher-browser.test.js test/los-navigation.test.js test/system-security.test.js test/management-navigation.test.js test/browser-e2e.test.js test/dashboard-presentation.test.js test/dashboard-summary-pdf.test.js test/monthly-completions.test.js test/ticket-priority-chart.test.js test/urgent-tickets.test.js test/ticket-status-chart.test.js test/ticket-category-chart.test.js
+node scripts/run-isolated-tests.js test/frontend-cache.test.js
+Full TAP output: generated-artifacts/session-stability/test-results.tap
