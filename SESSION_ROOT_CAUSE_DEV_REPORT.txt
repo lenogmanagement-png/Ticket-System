@@ -1,0 +1,231 @@
+LENOG TICKETING — SESSION ROOT-CAUSE CORRECTION / DEVELOPMENT
+25 October 2026. NOT PUBLISHED. LIVE PERMANENT RESOLUTION NOT YET VERIFIED.
+
+OUTCOME
+Reproduced and corrected local lifetime, cookie-transition, stale-session-write
+and CAPA save-recovery defects. Supported server-side refresh now works without
+navigating or replacing the working document. Existing finite authentication
+limits, roles, issuer/subject binding, PKCE, nonce and TLS checks remain enforced.
+
+The external development identity registration remains a blocker. Its configured
+OIDC discovery returns 404. The reachable primary Portal's public discovery
+advertises authorization_code and client_credentials, not refresh_token.
+No provider credentials were used in these public discovery requests, and no
+provider configuration was changed. A live end-to-end test with the development
+LOS provider cannot be completed until its registration is repaired. This report
+therefore does not declare the recurring live issue permanently resolved.
+
+CONFIRMED LOCAL DEFECTS AND REPRODUCTIONS
+1. Premature local token lifetime:
+   src/routes/sso.js callback forced navigation/catalog access tokens to 600
+   seconds even when expires_in was 3600. A controlled issuer reproduces an
+   issued 3600-second token being treated as expired after 600 seconds.
+   The application now honors the issued duration, bounded by the unchanged
+   absolute 24-hour SSO deadline. Missing expiry retains the existing fallback;
+   no arbitrary lifetime extension or new indefinite credential was introduced.
+
+2. Competing cookie transitions on expiry:
+   expirePortalSession destroyed/regenerated the local SID at access-token expiry.
+   Other in-flight requests then saw the old SID as unknown. /auth/me cleared
+   cookies on unauthenticated responses, including responses arriving after a
+   newer recovery/sign-in cookie had been set. Five concurrent expired requests
+   reproduced five cookie-clearing responses and a changed recovery SID.
+   Expiry recovery now removes authentication authority while keeping one bound,
+   short-lived recovery SID. Unauthenticated background responses do not erase a
+   newer browser login cookie. Explicit logout still clears its cookie and SID.
+   Absolute expiry and revocation continue to deny API access.
+
+3. Stale session writes:
+   DatabaseSessionStore.set unconditionally upserted the session JSON. A late
+   revalidation/save could overwrite newer credentials or recreate a logged-out
+   session. Updates now compare the exact loaded session snapshot and never
+   recreate an absent loaded SID. New authenticated sessions use insert-only
+   creation. Snapshot metadata is server-only and non-enumerable.
+   Auth changes/revalidation are serialized per SID, including PostgreSQL
+   advisory locks across instances. Activity writes use the same coordination.
+   Logout-race tests pass against SQLite and two PostgreSQL application instances.
+
+4. Renewal was iframe-only:
+   The existing code never stored/used issued refresh tokens. Hidden prompt=none
+   authorization depends on browser/Portal cookies and framing permission.
+   A real Chromium test reproduces an iframe authorization denial with a
+   cross-site SameSite=Lax Portal cookie, while top-level sign-in works.
+   Extending the local cookie does not renew the Portal access token.
+   Refresh credentials, when issued by the provider, are now encrypted using the
+   existing server-side token encryption/key and used only at its token endpoint.
+   Issuer, local identity binding and refreshed subject are verified. Rotating
+   refresh tokens are retained atomically. Neither credential reaches the browser.
+   Providers without a refresh credential retain bound authorization-code recovery;
+   a blocked iframe cannot be made reliable by this application alone.
+
+5. Lost CAPA update responses and misleading save state:
+   Creation already used an immutable retry key, but a committed PATCH with a lost
+   response left the editor holding the old record version. A later autosave then
+   reported a conflict with its own earlier write. Pending updates are now retained
+   in memory and reconciled by an authenticated read of the intended saved fields,
+   proposed action keys and removals. A different saved edit remains a real conflict
+   and is never overwritten. A draft update denied with 401 may retry once after
+   a successful authorized read, using the same expected version. Generic ticket,
+   approval and business writes are not automatically replayed.
+   Tests combine a controlled stale 401 and a lost committed response and verify
+   exactly one version increment, no duplicate CAPA, and preserved newer local text.
+   Recovery resumes pending draft operations. Step-only navigation does not enqueue
+   a save. Input/click handling no longer replaces a known authentication/conflict
+   state with a misleading ordinary automatic-save-pending message.
+
+These are confirmed reproducible project defects. There is no captured request
+trace from the user's particular earlier incident, so its exact sequence cannot
+be retrospectively attributed to only one of them.
+
+FILES AND SHARED BEHAVIOR
+- src/sessionPolicy.js: centralizes the existing absolute/login deadlines and
+  the pre-expiry refresh margin; no change to permitted session lifetimes.
+- src/sessionStore.js: createSession, set, withLock and bounded store expiry;
+  durable SQLite/PostgreSQL storage, compare-and-set writes and cross-instance
+  credential coordination; no schema migration or session purge.
+- src/routes/sso.js: callback lifetime calculation, renewalDetails,
+  refreshPortalSession and expirePortalSession. Renewal precedes protected API
+  work and also covers navigation APIs. Expired credentials cannot authorize work.
+- server.js: removes the duplicate global expiry/regeneration path, which could
+  also destroy a pending callback transaction during a token-expiry round trip.
+- src/routes/auth.js: /me provides non-secret renewal hints; protected /renew
+  performs supported renewal; /activity checks current bound identity under lock.
+- public/js/continuity.js: shared coordinated renewal, server-time hints,
+  credential-specific retry suppression, verified reauthentication and recovery
+  events. Transport failures are not authentication decisions.
+- public/js/app.js: refreshSessionRole confirms current authentication after an
+  inconclusive renewal before pausing. Ordinary failures do not redirect the page.
+- public/js/submitted.js: ticket confirmation pages use the shared verification
+  and renewal flow, with a bounded read retry and retained ticket URL/content.
+- public/js/capa-draft-protection.js: pending update reconciliation, accurate
+  recovery/conflict state, resumption and original-owner protection.
+
+Cookie HttpOnly, SameSite=Lax, Secure-on-HTTPS and path settings were unchanged.
+Password session policy is unchanged. The 24-hour absolute SSO deadline is not
+reset by silent renewal or activity. Initial/explicit sign-in still regenerates
+its SID to prevent fixation. No refresh token is accepted from browser input.
+Existing five-minute Portal authorization revalidation and local active-user/role
+checks remain. An independently verified still-valid access token is not ended
+prematurely merely because its refresh credential was rejected, and its expiry
+is never extended in that case. Expired/unverifiable access receives no API access.
+
+TEST RESULTS
+Before-fix evidence:
+  generated-artifacts/session-root-cause/before-fix.tap
+  Two intentionally failing lifetime/cookie regressions plus the successful
+  cross-site cookie-block reproduction. before-evidence.json summarizes them.
+
+Final broad regression:
+  310 checks; 307 passed; 3 failed; 0 skipped.
+  generated-artifacts/session-root-cause/full-regression.tap
+The three remaining failures are pre-existing startup-command, branding and
+collapsed-navigation expectations, reproduced on an untouched HEAD checkout:
+  test/deployment-readiness.test.js
+  test/ticketing-layout.test.js
+  test/ticketing-theme.test.js
+The session/CAPA regressions and multi-user readiness workflow pass.
+
+Focused session validation: 16 passed, 0 failed, 0 skipped.
+  session-validation.tap covers background/near-expiry renewal, authorization-code
+  recovery, original-identity binding, explicit logout, inactive return, restart,
+  cookie-blocked Portal behavior, rotating refresh credentials and active forms.
+System validation: 9 passed, 0 failed, including multi-user full lifecycle,
+  forced expiry between validation and mutation, upload/data integrity and restart.
+Final owned-draft validation: 13 passed, 0 failed, including committed-response
+  loss, bounded authentication retry, true stale-write rejection and OIDC recovery.
+  Evidence: system-validation.tap and draft-validation.tap in the same folder.
+
+Relevant requirements exercised:
+  Normal sign-in/navigation: real code/PKCE/nonce/JWT validation against local issuer.
+  Continuous CAPA editing: lengthy inputs, same form DOM and active step retained.
+  Inactivity/return: controlled hidden-document and server-expiry simulations.
+  Near/actual token expiry: provider-issued expiry and server-side refresh grants.
+  Network loss: unsaved memory retained; save resumes after reconnection.
+  Backend restart: durable cookie/session/credential state and files retained.
+  Background errors: transient 503 does not revoke local session or clear tokens.
+  CAPA autosave during renewal: one intended committed update and no duplicate draft.
+  CAPA steps/reports/action modal: existing guided workflow regression tests pass.
+  Ticket/CAPA/UAUC menu navigation: shared shell remains in the same document.
+  Cross-instance refresh: twelve concurrent requests consume one rotating refresh
+    grant across two local PostgreSQL server instances; SID and absolute deadline
+    remain unchanged; stale revalidation cannot restore logout.
+  Genuine invalid/revoked/absolute-expired authorization: APIs reject access;
+    explicit same-account reauthentication retains ticket text and attachment.
+  False draft conflict: a lost response is acknowledged only after matching saved
+    intent; a different tab's newer saved values remain unchanged.
+  Browser storage: no CAPA contents, attachments or tokens added to storage.
+
+active-edit-verification.json records zero main-document navigations, zero
+additional draft records, safe lost-update recovery and stale-update blocking.
+
+Three test-harness races were corrected without changing product behavior:
+  intercepted requests are drained before fixture shutdown; duplicate asynchronous
+  drawer close clicks were removed; expected resource-connection errors during
+  an explicitly planned backend restart are classified with that planned outage.
+Unexpected JS/network failures still fail the readiness assertions.
+
+EXTERNAL DEPENDENCIES / EXACT REQUIRED ADJUSTMENTS
+Configured development issuer:
+  https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api
+Discovery URL:
+  https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api/.well-known/openid-configuration
+Observed result: HTTP 404.
+Expected current development callback:
+  https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback
+
+The LOS development administrator must:
+1. Restore that development issuer's discovery service, or supply the current
+   reachable HTTPS issuer URL and update DEV_SSO_ISSUER to that exact issuer.
+   Its discovery issuer field must match exactly. Register the exact current
+   Development callback above on the separate development confidential client;
+   do not substitute a production registration or reuse its credentials.
+2. Enable supported refresh_token grants for the development client, advertise
+   that capability and issue a refresh_token in its authorization-code token
+   response. Support confidential client authentication and rotating refresh
+   tokens at the token endpoint. This project consumes the issued credential;
+   it does not silently register new scopes or request broader offline access.
+3. Keep refreshed credentials bound to the same issuer/subject, return correct
+   expires_in values and invalidate the refresh grant family when Portal access
+   is revoked. UserInfo must continue to deny revoked access. Refresh lifetime
+   must respect provider policy; the application additionally enforces its own
+   unchanged absolute 24-hour login boundary.
+
+Primary Portal public discovery currently advertises:
+  authorization_code, client_credentials
+It does not advertise refresh_token. No production registration, credential,
+setting or session was changed. Public discovery results and timestamps are in
+provider-discovery.json; these checks do not transmit client credentials.
+
+After the development registration is repaired, restart Development Preview
+using its existing persistent session key and run live near-expiry/inactivity
+acceptance. Use its canonical development origin/callback; cross-site embedded
+preview and Portal framing/cookie restrictions cannot be overridden safely by
+client JavaScript. No browser security settings were weakened in this work.
+Do not publish before explicit user approval and live development verification.
+
+PRESERVATION AND LIMITATIONS
+All login, expiry, logout, grant, account-linking and mutation simulations used
+isolated /tmp SQLite databases or disposable local PostgreSQL clusters. No shared
+CAPA/Ticketing records, existing sessions, users, credentials or secrets were
+edited or deleted by this work. No live grant exchange or authenticated provider
+request was performed. Public discovery GETs were read-only.
+
+No CAPA interface redesign, controlled-template edit, PDF-renderer change,
+business schema migration, approval-workflow change, role-policy change or
+production configuration change was made. Original controlled DOCX/PDF/runtime
+master hashes still match (template-preservation.json). Existing issued reports
+and business records remain intact; regression fixtures check their retention.
+
+UAUC's four entries in this repository are shared-shell placeholders, not an
+implemented observation form/action backend. Their navigation/session behavior
+was checked, but actual HSE MS observation submission requires testing in that
+external application; it cannot be claimed verified from this project.
+
+This is controlled expiry simulation plus real-browser/integration regression,
+not a multi-day live-provider soak. Pending unsaved input stays in page memory;
+a forced browser/process crash before server acknowledgement cannot recover
+unacknowledged contents without additional secure storage. Saved server Drafts
+remain recoverable, and normal navigation/reauthentication retains the document.
+
+No publish, production deployment, credential rotation, destructive migration,
+shared session purge or forced user logout was performed.

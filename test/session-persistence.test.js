@@ -102,19 +102,19 @@ test('sessions persist for 30 days and logout/expiry/invalid cookies end them', 
   assert.equal((await request('/auth/me', { cookie })).status, 401);
   assert.equal((await request('/tickets', { cookie })).status, 401);
 
-  // Expired session: rejected and the stale cookie is cleared.
+  // Expired/unknown API cookies are denied without clearing a newer browser login.
   const second = (await login()).cookie;
   db.prepare('UPDATE sessions SET expires = ?').run(Date.now() - 1000);
   const expired = await request('/auth/me', { cookie: second });
   assert.equal(expired.status, 401);
-  assert.ok(isCleared(expired.setCookie), expired.setCookie);
+  assert.equal(expired.setCookie,null,'A late unauthenticated response must not clear a newer session cookie');
   assert.equal((await request('/tickets', { cookie: second })).status, 401);
 
   // Invalid sessions: tampered signature or unknown session id.
   const third = (await login()).cookie;
   const tampered = await request('/auth/me', { cookie: third.slice(0, -2) + 'xx' });
   assert.equal(tampered.status, 401);
-  assert.ok(isCleared(tampered.setCookie), tampered.setCookie);
+  assert.equal(tampered.setCookie,null);
   assert.equal((await request('/auth/me', { cookie: 'connect.sid=s%3Anot-a-session.bogus' })).status, 401);
 
   // A session for an account that is no longer active is ended.

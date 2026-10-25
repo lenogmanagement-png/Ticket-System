@@ -42,13 +42,19 @@ if (ssoError) {
 
 let loadSequence = 0;
 let lastTicket = null;
-async function load() {
+async function load(retryAuth=true) {
   const sequence = ++loadSequence;
   if (!id) {
     box.innerHTML = '<p class="error">No ticket specified.</p>';
     return;
   }
   let res;
+  if(window.TicketContinuity.userId===null&&window.TicketContinuity.verify){
+    try{const session=await window.TicketContinuity.verify();
+      if(session.status===200){if(!window.TicketContinuity.validate(session.user))return;}
+      else if(session.status!==401)return;
+    }catch{return;}
+  }
   if (window.TicketContinuity.paused) {
     try {
       const session = await (window.TicketContinuity?.request || fetch)('/api/auth/me', { cache: 'no-store' });
@@ -65,6 +71,12 @@ async function load() {
   const data = await res.json().catch(() => ({}));
   if (sequence !== loadSequence) return;
   if (res.status === 401) {
+    // Confirmation pages share the same bound renewal as the main shell.
+    if(window.TicketContinuity.verify)try{let session=await window.TicketContinuity.verify();
+      if(session.status===401&&session.renewal?.recoverable){await window.TicketContinuity.renew(session.renewal);session=await window.TicketContinuity.verify();}
+      if(session.status===200&&window.TicketContinuity.validate(session.user)){if(sequence===loadSequence&&retryAuth)return load(false);return;}
+      if(session.status!==401)return;
+    }catch{return;}
     window.TicketContinuity.expire(data.loginUrl);
     return;
   }

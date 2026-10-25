@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,cpSync,symlinkSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync,spawn} from 'node:child_process';
+import {once} from 'node:events';
+import pg from 'pg';
+import {isolatedTestEnvironment} from './isolatedEnvironment.js';
+import {freePort,startMockLenog} from './mockLenog.js';
+const available=spawnSync('initdb',['--version']).status===0;
+test('two PostgreSQL instances consume a rotating refresh token once; stale writes cannot restore logout',{timeout:90000,skip:!available},async t=>{
+ const root=mkdtempSync(join(tmpdir(),'session-refresh-pg-')),data=join(root,'postgres'),port=await freePort(),env=isolatedTestEnvironment();let running=false,pool;const servers=[];
+ const run=(cmd,args)=>{const r=spawnSync(cmd,args,{env,encoding:'utf8',timeout:20000});assert.equal(r.status,0,r.stderr);};
+ t.after(async()=>{for(const s of servers)if(s.exitCode===null){const exited=once(s,'exit');s.kill();await exited;}await pool?.end();if(running)run('pg_ctl',['-D',data,'-m','fast','-w','stop']);rmSync(root,{recursive:true,force:true});});
+ run('initdb',['-D',data,'--auth=trust','-U','sessiontest','--no-locale']);run('pg_ctl',['-D',data,'-l',join(root,'postgres.log'),'-o',`-p ${port} -h 127.0.0.1 -k ${root}`,'-w','start']);running=true;
+ const url=`postgresql://sessiontest@127.0.0.1:${port}/postgres`;pool=new pg.Pool({connectionString:url});await pool.query(readFileSync(new URL('../schema/postgres.sql',import.meta.url),'utf8'));
+ const portal=await startMockLenog(root,{clientId:'pg-session-client',clientSecret:'pg-session-secret',refreshTokens:true});t.after(()=>portal.close());
+ for(const file of ['src','public','server.js','package.json'])cpSync(new URL(`../${file}`,import.meta.url),join(root,file),{recursive:true});symlinkSync(new URL('../node_modules',import.meta.url).pathname,join(root,'node_modules'),'dir');
+ const start=async()=>{const appPort=await freePort();const server=spawn(process.execPath,[join(root,'server.js')],{cwd:root,env:{...env,NODE_ENV:'development',DATABASE_BACKEND:'postgres',DATABASE_URL:url,SESSION_SECRET:'session-refresh-pg-fixture',SSO_ISSUER:portal.issuer,SSO_CLIENT_ID:'pg-session-client',SSO_CLIENT_SECRET:'pg-session-secret',NODE_TLS_REJECT_UNAUTHORIZED:'0',PORT:String(appPort)},stdio:['ignore','pipe','pipe']});servers.push(server);let errors='';server.stderr.on('data',b=>errors+=b);await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error(errors)),10000);server.stdout.once('data',()=>{clearTimeout(timeout);resolve();});server.once('exit',code=>{clearTimeout(timeout);reject(new Error(`Server ${code}: ${errors}`));});});return `http://127.0.0.1:${appPort}`;};
+ const [a,b]=await Promise.all([start(),start()]);let cookie='';
+ const request=async(origin,path,method='GET')=>{const res=await fetch(origin+path,{method,redirect:'manual',headers:{Cookie:cookie}});for(const h of res.headers.getSetCookie())if(h.startsWith('connect.sid='))cookie=h.split(';')[0];return res;};
+ const login=await request(a,'/api/auth/lenog/login');await request(a,'/api/auth/lenog/callback?'+portal.authorize(login.headers.get('location'),{sub:'postgres-renewal',email:'renewal@pg.invalid',email_verified:true}));
+ let row=(await pool.query('SELECT sid,data FROM sessions')).rows.find(r=>JSON.parse(r.data).userId);const original=row.sid,session=JSON.parse(row.data);session.portal.expiresAt=Date.now()-1;await pool.query('UPDATE sessions SET data=$1 WHERE sid=$2',[JSON.stringify(session),row.sid]);portal.setRefreshDelay(150);
+ const responses=await Promise.all(Array.from({length:12},(_,i)=>request(i%2?a:b,'/api/auth/me')));assert.deepEqual(responses.map(r=>r.status),Array(12).fill(200));assert.equal(portal.navigationEvents().filter(e=>e.kind==='refresh').length,1);row=(await pool.query('SELECT sid,data FROM sessions')).rows.find(r=>JSON.parse(r.data).userId);assert.equal(row.sid,original);assert.equal(JSON.parse(row.data).ssoLoginAt,session.ssoLoginAt);
+ const current=JSON.parse(row.data);current.portal.checkedAt=0;await pool.query('UPDATE sessions SET data=$1 WHERE sid=$2',[JSON.stringify(current),row.sid]);portal.setUserInfoDelay(300);const checking=request(b,'/api/auth/me');await new Promise(resolve=>setTimeout(resolve,100));assert.equal((await request(a,'/api/auth/logout','POST')).status,200);await checking;
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM sessions WHERE sid=$1',[original])).rows[0].n,0);assert.equal((await request(a,'/api/auth/me')).status,401);assert.equal((await pool.query('SELECT count(*)::int AS n FROM tickets')).rows[0].n,0);
+});

@@ -1,0 +1,75 @@
+TAP version 13
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 1 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1755.06923
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 2 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 44446.969295
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 3 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5007.483445
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 4 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 1987.305261
+  ...
+# Subtest: provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+ok 5 - provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+  ---
+  duration_ms: 1758.812495
+  ...
+# Subtest: simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+ok 6 - simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+  ---
+  duration_ms: 1348.391838
+  ...
+# Subtest: cross-site Lax Portal cookies cannot support iframe-only silent renewal
+ok 7 - cross-site Lax Portal cookies cannot support iframe-only silent renewal
+  ---
+  duration_ms: 23763.939333
+  ...
+# Subtest: refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+ok 8 - refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+  ---
+  duration_ms: 1579.909159
+  ...
+# Subtest: temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+ok 9 - temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+  ---
+  duration_ms: 1099.714616
+  ...
+# Subtest: an in-flight revalidation cannot resurrect a session after explicit logout
+ok 10 - an in-flight revalidation cannot resurrect a session after explicit logout
+  ---
+  duration_ms: 1094.364733
+  ...
+# Subtest: active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+ok 11 - active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+  ---
+  duration_ms: 8073.855671
+  ...
+# Subtest: a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+ok 12 - a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+  ---
+  duration_ms: 1535.20764
+  ...
+# Subtest: returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+ok 13 - returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+  ---
+  duration_ms: 4030.041923
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 54024.732156

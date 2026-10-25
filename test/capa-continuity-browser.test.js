@@ -9,15 +9,18 @@ const executablePath = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['ch
 
 test('CAPA background updates and navigation preserve controls, reading position, drafts and session security',
   { timeout: 90000, skip: executablePath ? false : 'Chromium required' }, async t => {
+    let context,page;
+    // Drain intercepted background reads before the fixture stops its server.
+    t.after(async()=>{if(page)await page.unrouteAll({behavior:'ignoreErrors'});await context?.close();});
     const app = await isolatedApp(t, { developmentPreview: true });
     const id = app.db.prepare("INSERT INTO users(name,email,password_hash,role) VALUES ('Continuity Admin','capa-continuity@test.invalid','unused','admin')").run().lastInsertRowid;
     await app.start({ NODE_ENV: 'development', TICKETING_DEV_PREVIEW: '1', TICKETING_DEV_CAPA_SIMULATOR: '1' });
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
     t.after(() => browser.close());
-    const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+    context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
     const cookie = issueFixtureSession(app.db, id, app.secret);
     await context.addCookies([{ name: 'connect.sid', value: cookie.slice('connect.sid='.length), url: app.origin }]);
-    const page = await context.newPage();
+    page = await context.newPage();
     const errors = []; let documents = 0, polls = 0;
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(app.origin + '/?login=admin&view=capa-register');

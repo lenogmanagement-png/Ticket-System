@@ -188,6 +188,7 @@ function refreshSessionRole() {
   roleRefreshInFlight = (async () => {
     try {
       const { user, renewal } = await api('/auth/me');
+      window.TicketContinuity.observe?.(renewal);
       // A late response must not undo a logout or a newer sign-in.
       if (currentUser !== previous) return false;
       if (!window.TicketContinuity.validate(user)) { window.CapaViews?.suspend(); return false; }
@@ -204,7 +205,14 @@ function refreshSessionRole() {
           if (renewed) return true;
           // Network/frame failures are inconclusive. Keep work intact and retry
           // on the next poll; only a definite auth failure requests sign-in.
-          if (renewed === null) return false;
+          if (renewed === null) {
+            // A blocked frame or a temporary outage is not a sign-out. Confirm
+            // the current cookie once; only a definite 401 requires reauth.
+            try{const current=await window.TicketContinuity.verify();
+              if(current.status===200)return window.TicketContinuity.validate(current.user);
+              if(current.status!==401)return false;
+            }catch{return false;}
+          }
         }
         window.TicketContinuity.expire(recoveryLoginUrl || error.loginUrl);
         window.CapaViews?.suspend();

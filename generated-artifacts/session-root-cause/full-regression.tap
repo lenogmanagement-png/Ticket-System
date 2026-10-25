@@ -1,0 +1,1654 @@
+TAP version 13
+# Subtest: attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+ok 1 - attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+  ---
+  duration_ms: 1753.30143
+  ...
+# Subtest: legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart
+ok 2 - legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart
+  ---
+  duration_ms: 1318.589924
+  ...
+# Subtest: browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+ok 3 - browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+  ---
+  duration_ms: 11402.4812
+  ...
+# Subtest: browser: an open ticket leaving a status filter still updates without discarding its comment draft
+ok 4 - browser: an open ticket leaving a status filter still updates without discarding its comment draft
+  ---
+  duration_ms: 2584.110323
+  ...
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 5 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 11409.411889
+  ...
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 6 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 25.669081
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 7 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.807153
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 8 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.477097
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 9 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 1.411448
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 10 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 1.113797
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 11 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.559196
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 12 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 7.186329
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 13 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.484172
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 14 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.873687
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 15 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.758893
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 16 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 6.21667
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 17 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.605747
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 18 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 2.665901
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 19 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 3.703729
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 20 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.246048
+  ...
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 21 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 952.634069
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 22 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 1784.660457
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 23 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 859.541151
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 24 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 892.303456
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 25 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 1408.704612
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 26 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 11043.606201
+  ...
+# Subtest: CAPA default, production, unverified configuration and absent provider never send requests
+ok 27 - CAPA default, production, unverified configuration and absent provider never send requests
+  ---
+  duration_ms: 9.10068
+  ...
+# Subtest: CAPA configuration pins HTTPS origin/path and rejects credentials, private hosts and proxy destinations
+ok 28 - CAPA configuration pins HTTPS origin/path and rejects credentials, private hosts and proxy destinations
+  ---
+  duration_ms: 0.343507
+  ...
+# Subtest: CAPA GETs preserve official fields, IDs, reference zeros, action order, comments and nulls without forwarding browser credentials
+ok 29 - CAPA GETs preserve official fields, IDs, reference zeros, action order, comments and nulls without forwarding browser credentials
+  ---
+  duration_ms: 71.223914
+  ...
+# Subtest: CAPA requires trusted individually bound read credentials; local admin, asserted roles and mismatched tokens cannot elevate
+ok 30 - CAPA requires trusted individually bound read credentials; local admin, asserted roles and mismatched tokens cannot elevate
+  ---
+  duration_ms: 2.374508
+  ...
+# Subtest: CAPA OPS permission denial and revocation take effect on each read with no user pooling or admin fallback
+ok 31 - CAPA OPS permission denial and revocation take effect on each read with no user pooling or admin fallback
+  ---
+  duration_ms: 1.816938
+  ...
+# Subtest: CAPA allowlists queries and canonical IDs before making an upstream request
+ok 32 - CAPA allowlists queries and canonical IDs before making an upstream request
+  ---
+  duration_ms: 1.772785
+  ...
+# Subtest: CAPA Dashboard uses authoritative pagination totals and rejects partial failures instead of inventing counts
+ok 33 - CAPA Dashboard uses authoritative pagination totals and rejects partial failures instead of inventing counts
+  ---
+  duration_ms: 4.230552
+  ...
+# Subtest: CAPA empty responses stay distinct from authentication, unavailable endpoint and upstream failures
+ok 34 - CAPA empty responses stay distinct from authentication, unavailable endpoint and upstream failures
+  ---
+  duration_ms: 4.34772
+  ...
+# Subtest: CAPA retries only transient reads within a bounded deadline
+ok 35 - CAPA retries only transient reads within a bounded deadline
+  ---
+  duration_ms: 1205.100175
+  ...
+# Subtest: CAPA rejects malformed/oversized responses and wrong IDs but preserves irregular legacy action content
+ok 36 - CAPA rejects malformed/oversized responses and wrong IDs but preserves irregular legacy action content
+  ---
+  duration_ms: 27.283946
+  ...
+# Subtest: CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+ok 37 - CAPA browser: disconnected, loading, empty, unauthorized, failure, safe reports, filters, stale responses and themes
+  ---
+  duration_ms: 4240.67408
+  ...
+# Subtest: one-shot runner: exact approved SQL, partial/committed detection, role checks and native Production writes
+    # Subtest: read-only inspection identifies missing objects and actual runtime rights without writes
+    ok 1 - read-only inspection identifies missing objects and actual runtime rights without writes
+      ---
+      duration_ms: 36.695601
+      ...
+    # Subtest: hash, database and recovery confirmations fail closed before any write
+    ok 2 - hash, database and recovery confirmations fail closed before any write
+      ---
+      duration_ms: 28.90814
+      ...
+    # Subtest: uncertain partial commit is detected; full initializer is not replayed
+    ok 3 - uncertain partial commit is detected; full initializer is not replayed
+      ---
+      duration_ms: 13.061381
+      ...
+    # Subtest: exact initializer commits once and subsequent invocation performs no SQL writes
+    ok 4 - exact initializer commits once and subsequent invocation performs no SQL writes
+      ---
+      duration_ms: 44.027544
+      ...
+    # Subtest: existing employee records and retrieves CAPA through Production mode using restricted role
+    ok 5 - existing employee records and retrieves CAPA through Production mode using restricted role
+      ---
+      duration_ms: 1501.535131
+      ...
+    1..5
+ok 38 - one-shot runner: exact approved SQL, partial/committed detection, role checks and native Production writes
+  ---
+  duration_ms: 2723.93375
+  ...
+# Subtest: console installer is plain SQL, retains the exact six-table schema and has no destructive/existing-table commands
+ok 39 - console installer is plain SQL, retains the exact six-table schema and has no destructive/existing-table commands
+  ---
+  duration_ms: 2.380273
+  ...
+# Subtest: console installer executes atomically in isolated PostgreSQL and preserves existing business data
+    # Subtest: exact console text succeeds without psql and preserves rows, columns, constraints, owners and ACLs
+    ok 1 - exact console text succeeds without psql and preserves rows, columns, constraints, owners and ACLs
+      ---
+      duration_ms: 127.557292
+      ...
+    # Subtest: wrong existing user ID type refuses before installing anything
+    ok 2 - wrong existing user ID type refuses before installing anything
+      ---
+      duration_ms: 29.925517
+      ...
+    # Subtest: late DDL error automatically rolls back every new CAPA object and counter row
+    ok 3 - late DDL error automatically rolls back every new CAPA object and counter row
+      ---
+      duration_ms: 59.99639
+      ...
+    # Subtest: installer takes no Ticketing table locks
+    ok 4 - installer takes no Ticketing table locks
+      ---
+      duration_ms: 69.173118
+      ...
+    # Subtest: necessary user-reference locks time out safely rather than waiting indefinitely
+    ok 5 - necessary user-reference locks time out safely rather than waiting indefinitely
+      ---
+      duration_ms: 5065.298011
+      ...
+    # Subtest: concurrent installer advisory lock refuses immediately without touching existing data
+    ok 6 - concurrent installer advisory lock refuses immediately without touching existing data
+      ---
+      duration_ms: 57.071829
+      ...
+    1..6
+ok 40 - console installer executes atomically in isolated PostgreSQL and preserves existing business data
+  ---
+  duration_ms: 6410.314048
+  ...
+# Subtest: repair is one Console DO statement with only counter insertion and protection DDL
+ok 41 - repair is one Console DO statement with only counter insertion and protection DDL
+  ---
+  duration_ms: 2.260109
+  ...
+# Subtest: exact repair SQL against isolated PostgreSQL partial schema
+    # Subtest: exact repair and read-only verification succeed; only counter row changes
+    ok 1 - exact repair and read-only verification succeed; only counter row changes
+      ---
+      duration_ms: 120.869817
+      ...
+    # Subtest: fail closed: existing business data
+    ok 2 - fail closed: existing business data
+      ---
+      duration_ms: 108.117552
+      ...
+    # Subtest: fail closed: existing counter
+    ok 3 - fail closed: existing counter
+      ---
+      duration_ms: 103.766301
+      ...
+    # Subtest: fail closed: column drift
+    ok 4 - fail closed: column drift
+      ---
+      duration_ms: 91.119512
+      ...
+    # Subtest: fail closed: constraint drift
+    ok 5 - fail closed: constraint drift
+      ---
+      duration_ms: 70.720513
+      ...
+    # Subtest: fail closed: index drift
+    ok 6 - fail closed: index drift
+      ---
+      duration_ms: 99.137161
+      ...
+    # Subtest: fail closed: sequence drift
+    ok 7 - fail closed: sequence drift
+      ---
+      duration_ms: 85.80545
+      ...
+    # Subtest: fail closed: previously used sequence
+    ok 8 - fail closed: previously used sequence
+      ---
+      duration_ms: 96.484055
+      ...
+    # Subtest: fail closed: conflicting function
+    ok 9 - fail closed: conflicting function
+      ---
+      duration_ms: 69.518657
+      ...
+    # Subtest: fail closed: function overload
+    ok 10 - fail closed: function overload
+      ---
+      duration_ms: 87.363799
+      ...
+    # Subtest: fail closed: conflicting trigger
+    ok 11 - fail closed: conflicting trigger
+      ---
+      duration_ms: 81.079966
+      ...
+    # Subtest: fail closed: extra CAPA relation
+    ok 12 - fail closed: extra CAPA relation
+      ---
+      duration_ms: 82.190457
+      ...
+    # Subtest: matching existing native protection functions reused without replacement or ACL changes
+    ok 13 - matching existing native protection functions reused without replacement or ACL changes
+      ---
+      duration_ms: 70.985771
+      ...
+    # Subtest: late trigger DDL failure rolls back counter, functions and every trigger
+    ok 14 - late trigger DDL failure rolls back counter, functions and every trigger
+      ---
+      duration_ms: 88.47768
+      ...
+    # Subtest: Ticketing/users/session locks do not block repair
+    ok 15 - Ticketing/users/session locks do not block repair
+      ---
+      duration_ms: 58.838501
+      ...
+    # Subtest: concurrent schema operation refused without writes
+    ok 16 - concurrent schema operation refused without writes
+      ---
+      duration_ms: 63.988517
+      ...
+    # Subtest: CAPA write lock contention times out without initialization
+    ok 17 - CAPA write lock contention times out without initialization
+      ---
+      duration_ms: 5088.3412
+      ...
+    1..17
+ok 42 - exact repair SQL against isolated PostgreSQL partial schema
+  ---
+  duration_ms: 7660.890303
+  ...
+# Subtest: CAPA background updates and navigation preserve controls, reading position, drafts and session security
+ok 43 - CAPA background updates and navigation preserve controls, reading position, drafts and session security
+  ---
+  duration_ms: 4264.368434
+  ...
+# Subtest: official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+ok 44 - official ISO date cell uses only the shared identification date; saved title and separate occurrence date survive edit/restart
+  ---
+  duration_ms: 1488.638557
+  ...
+# Subtest: older reports without an identification date retain their saved legacy field without inventing a PDF date
+ok 45 - older reports without an identification date retain their saved legacy field without inventing a PDF date
+  ---
+  duration_ms: 145.808454
+  ...
+# Subtest: Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+ok 46 - Submit/Edit expose one CAPA title and one Identification Date picker; date changes reload while legacy metadata remains
+  ---
+  duration_ms: 10992.669936
+  ...
+# Subtest: current CAPA presentation fixes: status-only refresh, responsible personnel and reference confirmation
+ok 47 - current CAPA presentation fixes: status-only refresh, responsible personnel and reference confirmation
+  ---
+  duration_ms: 3424.726494
+  ...
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# Subtest: supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+ok 48 - supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+  ---
+  duration_ms: 1249.578031
+  ...
+# Subtest: draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+ok 49 - draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+  ---
+  duration_ms: 2105.403706
+  ...
+# Subtest: guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+ok 50 - guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+  ---
+  duration_ms: 6115.075029
+  ...
+# Subtest: final independent-user acceptance: native CAPA with SQLite authentication and PostgreSQL records
+    # Subtest: seven independent identities retain their authenticated roles; anonymous access denied
+    ok 1 - seven independent identities retain their authenticated roles; anonymous access denied
+      ---
+      duration_ms: 53.694805
+      ...
+    # Subtest: owner creates and edits; unrelated users cannot see or modify the record
+    ok 2 - owner creates and edits; unrelated users cannot see or modify the record
+      ---
+      duration_ms: 165.365688
+      ...
+    # Subtest: only management assigns; assignees gain scoped access and can update only their own actions
+    ok 3 - only management assigns; assignees gain scoped access and can update only their own actions
+      ---
+      duration_ms: 163.129117
+      ...
+    # Subtest: independent reviewer approves; responsible staff cannot approve; management closes
+    ok 4 - independent reviewer approves; responsible staff cannot approve; management closes
+      ---
+      duration_ms: 173.328523
+      ...
+    # Subtest: only administrator reopens with a reason; reopened records become editable
+    ok 5 - only administrator reopens with a reason; reopened records become editable
+      ---
+      duration_ms: 114.316652
+      ...
+    # Subtest: staff creators also cannot self-approve; independent rejection/review is audited
+    ok 6 - staff creators also cannot self-approve; independent rejection/review is audited
+      ---
+      duration_ms: 151.937272
+      ...
+    # Subtest: audit accurately attributes every accepted action; forbidden requests leave no mutations
+    ok 7 - audit accurately attributes every accepted action; forbidden requests leave no mutations
+      ---
+      duration_ms: 13.499445
+      ...
+    # Subtest: restart retains CAPA records, audit and identity sessions; Ticketing/authentication remain unchanged
+    ok 8 - restart retains CAPA records, audit and identity sessions; Ticketing/authentication remain unchanged
+      ---
+      duration_ms: 789.293924
+      ...
+    1..8
+ok 51 - final independent-user acceptance: native CAPA with SQLite authentication and PostgreSQL records
+  ---
+  duration_ms: 3216.016543
+  ...
+# Subtest: blank proof is byte-identical to the new supplied two-page Rev 0 master
+ok 52 - blank proof is byte-identical to the new supplied two-page Rev 0 master
+  ---
+  duration_ms: 26.833178
+  ...
+# Subtest: incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+ok 53 - incomplete drafts persist exact missing values, final submissions validate all initial ISO fields, locked records retain audit
+  ---
+  duration_ms: 1688.586405
+  ...
+# Subtest: controlled cells reject overflowing text and action counts without changing saved source data
+ok 54 - controlled cells reject overflowing text and action counts without changing saved source data
+  ---
+  duration_ms: 184.433979
+  ...
+# Subtest: five guided steps and incomplete draft saves work on desktop and phone
+ok 55 - five guided steps and incomplete draft saves work on desktop and phone
+  ---
+  duration_ms: 7119.735705
+  ...
+# Subtest: native CAPA browser: reused register, create/edit, action tracking, review, dashboard and persistent drafts without reloads
+ok 56 - native CAPA browser: reused register, create/edit, action tracking, review, dashboard and persistent drafts without reloads
+  ---
+  duration_ms: 6295.441458
+  ...
+# Subtest: native CAPA: atomic unique creation, scoped retrieval, filters, editing, comments, dashboard and retained Ticketing rows
+ok 57 - native CAPA: atomic unique creation, scoped retrieval, filters, editing, comments, dashboard and retained Ticketing rows
+  ---
+  duration_ms: 1353.796266
+  ...
+# Subtest: native CAPA: authorized assignment/progress, independent review, approval, closure and reopening are audited
+ok 58 - native CAPA: authorized assignment/progress, independent review, approval, closure and reopening are audited
+  ---
+  duration_ms: 897.465609
+  ...
+# Subtest: native CAPA startup refuses an uninstalled schema and conflicting modes without creating records or tables
+ok 59 - native CAPA startup refuses an uninstalled schema and conflicting modes without creating records or tables
+  ---
+  duration_ms: 34.878183
+  ...
+# Subtest: native CAPA refuses production, remote URLs, historical paths and non-isolated database backends
+ok 60 - native CAPA refuses production, remote URLs, historical paths and non-isolated database backends
+  ---
+  duration_ms: 0.498519
+  ...
+# Subtest: native CAPA: delegated action visibility, reassignment, self-review protection and cross-origin denial
+ok 61 - native CAPA: delegated action visibility, reassignment, self-review protection and cross-origin denial
+  ---
+  duration_ms: 640.45508
+  ...
+# Subtest: official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+ok 62 - official fields persist through edit/restart, locked submission and protected admin data; legacy clients preserve metadata
+  ---
+  duration_ms: 1578.226399
+  ...
+# Subtest: official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+ok 63 - official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs
+  ---
+  duration_ms: 1248.183243
+  ...
+# Subtest: official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+ok 64 - official form fields save, restore, preview and download at desktop/mobile widths with intact button spacing
+  ---
+  duration_ms: 10038.564104
+  ...
+# Subtest: CAPA remains operational before additive report tables are available; legacy saved records still export
+ok 65 - CAPA remains operational before additive report tables are available; legacy saved records still export
+  ---
+  duration_ms: 1515.778216
+  ...
+# Subtest: one-time release binding and current recovery evidence fail closed
+ok 66 - one-time release binding and current recovery evidence fail closed
+  ---
+  duration_ms: 3.936997
+  ...
+# Subtest: one-time protection release: isolated PostgreSQL, durable reservation, partial state, actual runtime and no data writes
+    # Subtest: inspection and wrong approval/recovery cause no metadata or data writes
+    ok 1 - inspection and wrong approval/recovery cause no metadata or data writes
+      ---
+      duration_ms: 182.067908
+      ...
+    # Subtest: only missing approved protections commit, counter stays empty, replay is read-only
+    ok 2 - only missing approved protections commit, counter stays empty, replay is read-only
+      ---
+      duration_ms: 4086.660614
+      ...
+    # Subtest: concurrent release processes cannot both claim the one-time operation
+    ok 3 - concurrent release processes cannot both claim the one-time operation
+      ---
+      duration_ms: 191.416132
+      ...
+    # Subtest: missing runtime privileges and conflicting functions stop without grants or marker
+    ok 4 - missing runtime privileges and conflicting functions stop without grants or marker
+      ---
+      duration_ms: 159.596215
+      ...
+    # Subtest: failed protection transaction retains reservation; accidental retry cannot write
+    ok 5 - failed protection transaction retains reservation; accidental retry cannot write
+      ---
+      duration_ms: 160.534063
+      ...
+    # Subtest: existing metadata is preserved and no commissioning endpoint/startup import exists
+    ok 6 - existing metadata is preserved and no commissioning endpoint/startup import exists
+      ---
+      duration_ms: 209.124516
+      ...
+    1..6
+ok 67 - one-time protection release: isolated PostgreSQL, durable reservation, partial state, actual runtime and no data writes
+  ---
+  duration_ms: 5946.157474
+  ...
+# Subtest: controlled original typography stays embedded; entered text uses Times New Roman 9 pt on two pages
+ok 68 - controlled original typography stays embedded; entered text uses Times New Roman 9 pt on two pages
+  ---
+  duration_ms: 369.638308
+  ...
+# Subtest: controlled form never shrinks text or adds continuation pages; original source is unchanged on rejection
+ok 69 - controlled form never shrinks text or adds continuation pages; original source is unchanged on rejection
+  ---
+  duration_ms: 194.448298
+  ...
+# Subtest: missing dates stay blank and unsupported characters fail explicitly without font substitutions
+ok 70 - missing dates stay blank and unsupported characters fail explicitly without font substitutions
+  ---
+  duration_ms: 130.435204
+  ...
+# Subtest: PostgreSQL CAPA storage: additive schema, real native queries, concurrency, retries and restart persistence
+    # Subtest: additive schema preserves all existing rows and is safe to apply repeatedly
+    ok 1 - additive schema preserves all existing rows and is safe to apply repeatedly
+      ---
+      duration_ms: 40.229767
+      ...
+    # Subtest: CAPA INSERT RETURNING, dates, search, counts, actions, comments and audit queries work on PostgreSQL
+    ok 2 - CAPA INSERT RETURNING, dates, search, counts, actions, comments and audit queries work on PostgreSQL
+      ---
+      duration_ms: 160.248235
+      ...
+    # Subtest: cross-instance retries deduplicate creates/comments/actions and atomic numbering stays unique
+    ok 3 - cross-instance retries deduplicate creates/comments/actions and atomic numbering stays unique
+      ---
+      duration_ms: 348.859955
+      ...
+    # Subtest: row locks prevent stale concurrent versioned edits and audit failures roll back records and receipts without changing the legacy counter
+    ok 4 - row locks prevent stale concurrent versioned edits and audit failures roll back records and receipts without changing the legacy counter
+      ---
+      duration_ms: 26.199068
+      ...
+    # Subtest: additive reinstall and application/database restart retain CAPAs, numbering, retry receipts and all original Ticketing rows
+    ok 5 - additive reinstall and application/database restart retain CAPAs, numbering, retry receipts and all original Ticketing rows
+      ---
+      duration_ms: 950.719173
+      ...
+    # Subtest: split storage preserves SQLite authentication/Ticketing and maps CAPA identities through workflow and restart
+    ok 6 - split storage preserves SQLite authentication/Ticketing and maps CAPA identities through workflow and restart
+      ---
+      duration_ms: 1528.624122
+      ...
+    1..6
+ok 71 - PostgreSQL CAPA storage: additive schema, real native queries, concurrency, retries and restart persistence
+  ---
+  duration_ms: 5166.310537
+  ...
+# Subtest: PostgreSQL CAPA guard rejects production, ambiguous URLs and missing/mismatched DEV identity before connecting
+ok 72 - PostgreSQL CAPA guard rejects production, ambiguous URLs and missing/mismatched DEV identity before connecting
+  ---
+  duration_ms: 0.69359
+  ...
+# Subtest: managed CAPA launcher keeps primary storage SQLite and rejects conflicting or deployment bindings
+ok 73 - managed CAPA launcher keeps primary storage SQLite and rejects conflicting or deployment bindings
+  ---
+  duration_ms: 0.812539
+  ...
+# Subtest: Production native activation is explicit, uses Management database and rejects DEV settings
+ok 74 - Production native activation is explicit, uses Management database and rejects DEV settings
+  ---
+  duration_ms: 3.920277
+  ...
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+# Subtest: focused release: Production gate, grants, sessions and data preservation in disposable local PostgreSQL
+    # Subtest: identity release: concurrent numbering, retry receipts, audit rollback, workflow and restart without counter privileges
+    ok 1 - identity release: concurrent numbering, retry receipts, audit rollback, workflow and restart without counter privileges
+      ---
+      duration_ms: 1318.544691
+      ...
+    1..1
+ok 75 - focused release: Production gate, grants, sessions and data preservation in disposable local PostgreSQL
+  ---
+  duration_ms: 3233.403021
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 76 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 3092.153914
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 77 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 910.182074
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 78 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 897.069391
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 79 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 132.808317
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 80 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 7016.635388
+  ...
+# Subtest: CAPA application routes require a real Management session, stay disconnected even with flags, and retain all existing tables/records
+ok 81 - CAPA application routes require a real Management session, stay disconnected even with flags, and retain all existing tables/records
+  ---
+  duration_ms: 948.80775
+  ...
+# Subtest: CAPA routes bind the adapter to server session identity, enforce live fixture OPS permissions and redact upstream details
+ok 82 - CAPA routes bind the adapter to server session identity, enforce live fixture OPS permissions and redact upstream details
+  ---
+  duration_ms: 41.095447
+  ...
+# Subtest: fixture bridge requires temporary isolated development storage and never installs itself in the application
+ok 83 - fixture bridge requires temporary isolated development storage and never installs itself in the application
+  ---
+  duration_ms: 41.99499
+  ...
+# Subtest: fixture session bridge reuses all 60 TEST DATA records, adapter queries, details and counts without external fetch or database writes
+ok 84 - fixture session bridge reuses all 60 TEST DATA records, adapter queries, details and counts without external fetch or database writes
+  ---
+  duration_ms: 668.426296
+  ...
+# Subtest: explicit issuer/subject/account mapping is required; local Admin roles, email and caller cookies cannot establish OPS identity
+ok 85 - explicit issuer/subject/account mapping is required; local Admin roles, email and caller cookies cannot establish OPS identity
+  ---
+  duration_ms: 131.455622
+  ...
+# Subtest: logout, expiry, account approval and OEBT read permission changes revoke fixture authorization on every request
+ok 86 - logout, expiry, account approval and OEBT read permission changes revoke fixture authorization on every request
+  ---
+  duration_ms: 878.082169
+  ...
+# Subtest: fixture credentials are short-lived, per-user, server-only, refreshed per read and rejected after expiry, revocation or relinking
+ok 87 - fixture credentials are short-lived, per-user, server-only, refreshed per read and rejected after expiry, revocation or relinking
+  ---
+  duration_ms: 236.046695
+  ...
+# Subtest: fixture resource rejects cookies, writes, legacy namespaces and unknown credentials even for an authorized reader
+ok 88 - fixture resource rejects cookies, writes, legacy namespaces and unknown credentials even for an authorized reader
+  ---
+  duration_ms: 29.576427
+  ...
+# Subtest: existing CAPA routes bind fixture bridge reads to the Management session, retain TEST DATA labels and separate OPS denial from login expiry
+ok 89 - existing CAPA routes bind fixture bridge reads to the Management session, retain TEST DATA labels and separate OPS denial from login expiry
+  ---
+  duration_ms: 284.374882
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 90 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 872.700255
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 91 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 38917.158026
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 92 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5593.91609
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 93 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2395.973919
+  ...
+# Subtest: new Console batch uses ordinary SQL only and no replacement, table DDL or grants
+ok 94 - new Console batch uses ordinary SQL only and no replacement, table DDL or grants
+  ---
+  duration_ms: 1.620376
+  ...
+# Subtest: plain Console initialization and new activation safeguards in disposable PostgreSQL
+    # Subtest: counter initialization and native protections succeed with no operational data or collateral writes
+    ok 1 - counter initialization and native protections succeed with no operational data or collateral writes
+      ---
+      duration_ms: 34.12987
+      ...
+# Native CAPA activation refused; verify CAPA configuration, schema and permissions.
+    # Subtest: disabled protection refuses activation and preserves Ticketing startup
+    ok 2 - disabled protection refuses activation and preserves Ticketing startup
+      ---
+      duration_ms: 19.719455
+      ...
+    # Subtest: tampered protection function refuses activation
+    ok 3 - tampered protection function refuses activation
+      ---
+      duration_ms: 5.898083
+      ...
+    # Subtest: retry fails without resetting counter or changing data
+    ok 4 - retry fails without resetting counter or changing data
+      ---
+      duration_ms: 4.496014
+      ...
+    # Subtest: late trigger error rolls back counter and all newly created functions/triggers
+    ok 5 - late trigger error rolls back counter and all newly created functions/triggers
+      ---
+      duration_ms: 5.678931
+      ...
+    1..5
+ok 95 - plain Console initialization and new activation safeguards in disposable PostgreSQL
+  ---
+  duration_ms: 1104.795961
+  ...
+# Subtest: Development Preview simulator uses the real adapter and views: labeled records, details, filters, pages, statistics, denials and recovery
+ok 96 - Development Preview simulator uses the real adapter and views: labeled records, details, filters, pages, statistics, denials and recovery
+  ---
+  duration_ms: 8243.215523
+  ...
+# Subtest: CAPA simulator requires opt-in and fixed isolated development storage; production, deployments and real connections are blocked
+ok 97 - CAPA simulator requires opt-in and fixed isolated development storage; production, deployments and real connections are blocked
+  ---
+  duration_ms: 49.932997
+  ...
+# Subtest: development simulator selection preserves isolation and cannot inherit real CAPA credentials or activation flags
+ok 98 - development simulator selection preserves isolation and cannot inherit real CAPA credentials or activation flags
+  ---
+  duration_ms: 0.732491
+  ...
+# Subtest: in-memory simulator reuses adapter validation, counts, search, filters, pagination, details and retry without any network or CAPA database
+ok 99 - in-memory simulator reuses adapter validation, counts, search, filters, pagination, details and retry without any network or CAPA database
+  ---
+  duration_ms: 2042.509597
+  ...
+# Subtest: simulated HTTP CAPA remains authenticated, read-only and clearly labeled; inactive users denied and Ticketing rows unchanged
+ok 100 - simulated HTTP CAPA remains authenticated, read-only and clearly labeled; inactive users denied and Ticketing rows unchanged
+  ---
+  duration_ms: 1742.429072
+  ...
+# Subtest: actual development launcher enables only opted-in simulation and returns to disconnected mode on normal restart
+ok 101 - actual development launcher enables only opted-in simulation and returns to disconnected mode on normal restart
+  ---
+  duration_ms: 1329.824589
+  ...
+# Subtest: CAPA connection is explicit, aliases cannot conflict, Ticketing URL is never a fallback
+ok 102 - CAPA connection is explicit, aliases cannot conflict, Ticketing URL is never a fallback
+  ---
+  duration_ms: 1.489898
+  ...
+# Subtest: Production always leaves CAPA disconnected without querying Ticketing or parsing leaked DEV connections
+ok 103 - Production always leaves CAPA disconnected without querying Ticketing or parsing leaked DEV connections
+  ---
+  duration_ms: 1.675513
+  ...
+# Subtest: Preview and test environments discard inherited CAPA settings without changing primary storage
+ok 104 - Preview and test environments discard inherited CAPA settings without changing primary storage
+  ---
+  duration_ms: 0.713172
+  ...
+# Subtest: separate CAPA PostgreSQL preserves both supported Ticketing storage backends and Production remains off
+    # Subtest: published-mode startup preserves PostgreSQL Ticketing, attachments and sessions without CAPA tables
+    ok 1 - published-mode startup preserves PostgreSQL Ticketing, attachments and sessions without CAPA tables
+      ---
+      duration_ms: 639.950407
+      ...
+    # Subtest: PostgreSQL Ticketing and a distinct CAPA connection route reads and close independently
+    ok 2 - PostgreSQL Ticketing and a distinct CAPA connection route reads and close independently
+      ---
+      duration_ms: 607.548091
+      ...
+    # Subtest: SQLite Ticketing/authentication and attachments stay on the original file with CAPA PostgreSQL
+    ok 3 - SQLite Ticketing/authentication and attachments stay on the original file with CAPA PostgreSQL
+      ---
+      duration_ms: 609.169782
+      ...
+    1..3
+ok 105 - separate CAPA PostgreSQL preserves both supported Ticketing storage backends and Production remains off
+  ---
+  duration_ms: 2857.31712
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 106 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 2704.657994
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 107 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 8273.416354
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 108 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 2375.500063
+  ...
+# Subtest: saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+ok 109 - saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, evidence, review/history, authorization and read-only safety
+  ---
+  duration_ms: 1682.898982
+  ...
+# Subtest: official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+ok 110 - official reports omit supporting information even when saved comments, evidence and audit history are lengthy
+  ---
+  duration_ms: 240.328471
+  ...
+# Subtest: CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+ok 111 - CAPA Details Generate PDF downloads the current saved report beside Back, preserves unsaved edits, and handles denied exports
+  ---
+  duration_ms: 2863.387564
+  ...
+# Subtest: PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+ok 112 - PDF refuses mixed versions, retries a stable save, and rechecks visibility after rendering using SELECTs only
+  ---
+  duration_ms: 269.028586
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 113 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 5388.751756
+  ...
+# Subtest: only administrators retire flagged test records; explicit confirmation, atomic history, active counts, retained data and numbers
+ok 114 - only administrators retire flagged test records; explicit confirmation, atomic history, active counts, retained data and numbers
+  ---
+  duration_ms: 1860.239534
+  ...
+# Subtest: the 60 seeded test records retire individually including Closed examples; reseeding never restores retired CAPAs
+ok 115 - the 60 seeded test records retire individually including Closed examples; reseeding never restores retired CAPAs
+  ---
+  duration_ms: 669.927348
+  ...
+# Subtest: Register Delete is administrator-only, Cancel preserves data, Confirm Delete requires a reason on desktop and phone
+ok 116 - Register Delete is administrator-only, Cancel preserves data, Confirm Delete requires a reason on desktop and phone
+  ---
+  duration_ms: 4881.839993
+  ...
+# Subtest: manually created CAPA-001/002/003 require an explicit administrator identity/title/owner review before test retirement
+ok 117 - manually created CAPA-001/002/003 require an explicit administrator identity/title/owner review before test retirement
+  ---
+  duration_ms: 998.495909
+  ...
+# Subtest: Administrator verifies a manual record in the Register; Cancel and incomplete review never classify or retire
+ok 118 - Administrator verifies a manual record in the Register; Cancel and incomplete review never classify or retire
+  ---
+  duration_ms: 2999.560453
+  ...
+# (node:84196) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V2 target requires the existing pool to match managed Production without switching Ticketing
+ok 119 - V2 target requires the existing pool to match managed Production without switching Ticketing
+  ---
+  duration_ms: 8.031085
+  ...
+# Subtest: target fingerprints follow pg query overrides and never expose credentials
+ok 120 - target fingerprints follow pg query overrides and never expose credentials
+  ---
+  duration_ms: 0.88133
+  ...
+# Subtest: CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+ok 121 - CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+  ---
+  duration_ms: 2.133572
+  ...
+# Subtest: V2 write boundary retains identities and audit history without custom database triggers
+ok 122 - V2 write boundary retains identities and audit history without custom database triggers
+  ---
+  duration_ms: 1.794349
+  ...
+# Subtest: real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+ok 123 - real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+  ---
+  duration_ms: 1449.49146
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 124 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 1710.859234
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 125 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 1012.596836
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 126 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1247.512551
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 127 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1220.555031
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 128 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 630.554569
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 129 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 822.619843
+  ...
+# Subtest: dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+ok 130 - dashboard presentation preserves scoped statistics, register filters, reset, exports and unavailable states
+  ---
+  duration_ms: 5482.314524
+  ...
+# Subtest: recovering historical tickets fixes dashboard totals and retains ownership scopes
+ok 131 - recovering historical tickets fixes dashboard totals and retains ownership scopes
+  ---
+  duration_ms: 494.692024
+  ...
+# Subtest: dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+ok 132 - dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+  ---
+  duration_ms: 1945.911419
+  ...
+# Subtest: summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+ok 133 - summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+  ---
+  duration_ms: 281.632565
+  ...
+# Subtest: summary snapshots reject changed records or revoked roles before sending a PDF
+ok 134 - summary snapshots reject changed records or revoked roles before sending a PDF
+  ---
+  duration_ms: 0.984531
+  ...
+# Subtest: dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+ok 135 - dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC
+  ---
+  duration_ms: 6142.453174
+  ...
+# Subtest: production startup passes publishing probes even when LENOG is unavailable
+not ok 136 - production startup passes publishing probes even when LENOG is unavailable
+  ---
+  duration_ms: 59.412483
+  location: '/home/runner/workspace/test/deployment-readiness.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+    - 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  actual: 'env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/workspace/test/deployment-readiness.test.js:30:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Preview: same Developer Admin credentials survive logout, expiry, workflow restart and password recovery
+ok 137 - Preview: same Developer Admin credentials survive logout, expiry, workflow restart and password recovery
+  ---
+  duration_ms: 11413.917677
+  ...
+# Subtest: development account uses bcrypt, preserves roles, and password setup is consumed once and revokes sessions
+ok 138 - development account uses bcrypt, preserves roles, and password setup is consumed once and revokes sessions
+  ---
+  duration_ms: 1440.387437
+  ...
+# Subtest: existing development email is never overwritten and a changed account cannot consume setup
+ok 139 - existing development email is never overwritten and a changed account cannot consume setup
+  ---
+  duration_ms: 922.588245
+  ...
+# Subtest: development account operations refuse production runtimes and linked database paths
+ok 140 - development account operations refuse production runtimes and linked database paths
+  ---
+  duration_ms: 3.276882
+  ...
+# Subtest: password setup rejects short and bcrypt-truncated passwords without consuming setup
+ok 141 - password setup rejects short and bcrypt-truncated passwords without consuming setup
+  ---
+  duration_ms: 397.429379
+  ...
+# Subtest: owner reset works after setup, preserves the identity and other sessions, and rejects unsafe operations
+ok 142 - owner reset works after setup, preserves the identity and other sessions, and rejects unsafe operations
+  ---
+  duration_ms: 1387.876474
+  ...
+# Subtest: reset can recover unused setup without recreating the account
+ok 143 - reset can recover unused setup without recreating the account
+  ---
+  duration_ms: 533.018066
+  ...
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 144 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 1.910479
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 145 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 0.556173
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 146 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 5156.084379
+  ...
+# Subtest: development preflight accepts an available port
+ok 147 - development preflight accepts an available port
+  ---
+  duration_ms: 11.510679
+  ...
+# Subtest: a second manual launch refuses the occupied port without stopping the app
+ok 148 - a second manual launch refuses the occupied port without stopping the app
+  ---
+  duration_ms: 100.528023
+  ...
+# Subtest: managed Start App gracefully replaces only the same workspace development server
+ok 149 - managed Start App gracefully replaces only the same workspace development server
+  ---
+  duration_ms: 56.242237
+  ...
+# Subtest: managed startup never terminates another application on the same port
+ok 150 - managed startup never terminates another application on the same port
+  ---
+  duration_ms: 68.307531
+  ...
+# Subtest: managed startup never terminates another workspace using the same launcher name
+ok 151 - managed startup never terminates another workspace using the same launcher name
+  ---
+  duration_ms: 43.581775
+  ...
+# Subtest: managed startup leaves a development server on another port untouched
+ok 152 - managed startup leaves a development server on another port untouched
+  ---
+  duration_ms: 41.732365
+  ...
+# Subtest: preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+ok 153 - preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+  ---
+  duration_ms: 8725.603545
+  ...
+# Subtest: entry pages and both CAPA script versions serve current code without caching
+ok 154 - entry pages and both CAPA script versions serve current code without caching
+  ---
+  duration_ms: 757.834911
+  ...
+# Subtest: staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+ok 155 - staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+  ---
+  duration_ms: 1611.704398
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 156 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 1507.484698
+  ...
+# (node:85779) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 157 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 814.336129
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 158 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 851.847578
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 159 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 817.495745
+  ...
+# Subtest: accelerated 40-minute dashboard monitoring and 2-hour hidden interval keep DOM, filters, focus, scroll and drafts without navigation
+ok 160 - accelerated 40-minute dashboard monitoring and 2-hour hidden interval keep DOM, filters, focus, scroll and drafts without navigation
+  ---
+  duration_ms: 30690.144997
+  ...
+# 120 scheduled polling cycles: 40 simulated active minutes + 2 simulated hidden hours; zero document navigations or unexpected HTTP errors.
+# Subtest: temporary auth/dashboard failures preserve CAPA, UAUC and Ticketing state; concurrent refreshes coalesce
+ok 161 - temporary auth/dashboard failures preserve CAPA, UAUC and Ticketing state; concurrent refreshes coalesce
+  ---
+  duration_ms: 3213.296521
+  ...
+# Subtest: failed session checks back off, genuine expiry pauses background requests, and offline cycles do not loop
+ok 162 - failed session checks back off, genuine expiry pauses background requests, and offline cycles do not loop
+  ---
+  duration_ms: 21341.492373
+  ...
+# Subtest: late authentication options cannot navigate away from a form or overwrite user selections
+ok 163 - late authentication options cannot navigate away from a form or overwrite user selections
+  ---
+  duration_ms: 2236.53615
+  ...
+# Subtest: live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+ok 164 - live preflight distinguishes public endpoint evidence from authenticated integration and never authorizes publishing
+  ---
+  duration_ms: 23.789218
+  ...
+# Subtest: preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+ok 165 - preflight uses only a supplied test token, sanitizes evidence, and still requires real browser verification
+  ---
+  duration_ms: 2.501327
+  ...
+# Subtest: preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+ok 166 - preflight never forwards verification credentials to a mismatched discovery issuer or UserInfo origin
+  ---
+  duration_ms: 1.783446
+  ...
+# Subtest: central navigation preflight rejects SPA-shell false positives for guide and selector routes
+ok 167 - central navigation preflight rejects SPA-shell false positives for guide and selector routes
+  ---
+  duration_ms: 1.906023
+  ...
+# Subtest: guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+ok 168 - guide/route/catalog presence is reported as evidence without guessing contracts or accepting catalog destinations
+  ---
+  duration_ms: 2.042683
+  ...
+# Subtest: documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+ok 169 - documented UserInfo adapter uses numeric registry IDs and checked Portal URLs, and omits credentials and launch URLs
+  ---
+  duration_ms: 1.829288
+  ...
+# Subtest: catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+ok 170 - catalog rejects missing/expired/mismatched sessions, unknown scope, unsafe configuration and malformed entries
+  ---
+  duration_ms: 2.227272
+  ...
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 171 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 3539.198055
+  ...
+# Subtest: four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+ok 172 - four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+  ---
+  duration_ms: 28.625706
+  ...
+# Subtest: actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+ok 173 - actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+  ---
+  duration_ms: 2.982037
+  ...
+# Subtest: Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+ok 174 - Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+  ---
+  duration_ms: 2.934358
+  ...
+# Subtest: browser month/year filters, stale requests, mobile rendering, preserved register and exports
+ok 175 - browser month/year filters, stale requests, mobile rendering, preserved register and exports
+  ---
+  duration_ms: 3387.12429
+  ...
+# Subtest: real workflow preserves completion on closure, excludes reopen and counts recompletion once
+ok 176 - real workflow preserves completion on closure, excludes reopen and counts recompletion once
+  ---
+  duration_ms: 659.661479
+  ...
+# Subtest: PostgreSQL executes the scoped completion query with identical four-group results
+ok 177 - PostgreSQL executes the scoped completion query with identical four-group results
+  ---
+  duration_ms: 920.025644
+  ...
+# Subtest: monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+ok 178 - monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+  ---
+  duration_ms: 3758.357849
+  ...
+# Subtest: monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+ok 179 - monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+  ---
+  duration_ms: 3556.352726
+  ...
+# Subtest: backup planning is offline and never reveals the credential
+ok 180 - backup planning is offline and never reveals the credential
+  ---
+  duration_ms: 184.552146
+  ...
+# Subtest: backup execution refuses an unconfirmed target before attempting a connection
+ok 181 - backup execution refuses an unconfirmed target before attempting a connection
+  ---
+  duration_ms: 88.368031
+  ...
+# Subtest: recovery comparison identifies missing, conflicting and target-only records without merging
+ok 182 - recovery comparison identifies missing, conflicting and target-only records without merging
+  ---
+  duration_ms: 8.758321
+  ...
+# Subtest: binary attachments compare by content, and record digests ignore row order
+ok 183 - binary attachments compare by content, and record digests ignore row order
+  ---
+  duration_ms: 0.394443
+  ...
+# Subtest: session and external identity keys are hashed in reports
+ok 184 - session and external identity keys are hashed in reports
+  ---
+  duration_ms: 1.190639
+  ...
+# Subtest: PostgreSQL compatibility binds values without touching literal question marks
+ok 185 - PostgreSQL compatibility binds values without touching literal question marks
+  ---
+  duration_ms: 2.285115
+  ...
+# Subtest: managed production accepts the platform connection without custom markers, roles or TLS overrides
+ok 186 - managed production accepts the platform connection without custom markers, roles or TLS overrides
+  ---
+  duration_ms: 3.254096
+  ...
+# Subtest: explicit custom connections retain their identity and certificate requirements
+ok 187 - explicit custom connections retain their identity and certificate requirements
+  ---
+  duration_ms: 1.515919
+  ...
+# Subtest: managed requests cannot destroy retained records, but session and throttle cleanup still work
+ok 188 - managed requests cannot destroy retained records, but session and throttle cleanup still work
+  ---
+  duration_ms: 1.641035
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 189 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 50.449947
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 190 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 47.204316
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 191 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 6080.128882
+  ...
+# Readiness elapsed=27s users=4 navigation=0 repeatedSubmissions=2
+# {"elapsedSeconds":27.833,"users":4,"navigationRequests":0,"reauthorizations":1,"plannedRestarts":1,"repeatedSubmissions":2}
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+ok 192 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 37590.9373
+  ...
+# Subtest: permanent Portal administrator requires the exact trusted issuer and subject
+ok 193 - permanent Portal administrator requires the exact trusted issuer and subject
+  ---
+  duration_ms: 1.092768
+  ...
+# Subtest: import validation refuses a stale snapshot that downgrades the permanent Admin
+ok 194 - import validation refuses a stale snapshot that downgrades the permanent Admin
+  ---
+  duration_ms: 0.451547
+  ...
+# Subtest: permanent Admin survives profile changes and restart; other accounts remain manageable
+ok 195 - permanent Admin survives profile changes and restart; other accounts remain manageable
+  ---
+  duration_ms: 1721.957672
+  ...
+# Subtest: request register sorts numeric IDs descending before pagination and filtering, preserving records and scoped access
+ok 196 - request register sorts numeric IDs descending before pagination and filtering, preserving records and scoped access
+  ---
+  duration_ms: 3236.700114
+  ...
+# Continuity browser elapsed 7s; documents=0
+# {"elapsedSeconds":7.403,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 197 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 11590.52121
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 198 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2110.466876
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 199 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 1436.413684
+  ...
+# Subtest: two PostgreSQL instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 200 - two PostgreSQL instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 2760.613084
+  ...
+# Subtest: background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+ok 201 - background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+  ---
+  duration_ms: 789.406719
+  ...
+# Subtest: browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+ok 202 - browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+  ---
+  duration_ms: 23431.521007
+  ...
+# Subtest: missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+ok 203 - missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+  ---
+  duration_ms: 2767.127313
+  ...
+# Subtest: renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+ok 204 - renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+  ---
+  duration_ms: 2036.034423
+  ...
+# Subtest: provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+ok 205 - provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+  ---
+  duration_ms: 715.917507
+  ...
+# Subtest: simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+ok 206 - simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+  ---
+  duration_ms: 648.576671
+  ...
+# Subtest: cross-site Lax Portal cookies cannot support iframe-only silent renewal
+ok 207 - cross-site Lax Portal cookies cannot support iframe-only silent renewal
+  ---
+  duration_ms: 21706.592425
+  ...
+# Subtest: refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+ok 208 - refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+  ---
+  duration_ms: 1583.211096
+  ...
+# Subtest: temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+ok 209 - temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+  ---
+  duration_ms: 817.137926
+  ...
+# Subtest: an in-flight revalidation cannot resurrect a session after explicit logout
+ok 210 - an in-flight revalidation cannot resurrect a session after explicit logout
+  ---
+  duration_ms: 1033.471294
+  ...
+# Subtest: active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+ok 211 - active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+  ---
+  duration_ms: 8870.533968
+  ...
+# Subtest: a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+ok 212 - a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+  ---
+  duration_ms: 774.132791
+  ...
+# Subtest: returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+ok 213 - returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+  ---
+  duration_ms: 2969.116351
+  ...
+# Subtest: production uses the confirmed published callback and never trusts the request Host as its callback
+ok 214 - production uses the confirmed published callback and never trusts the request Host as its callback
+  ---
+  duration_ms: 6.789038
+  ...
+# Subtest: deployment diagnostic identifies the Replit hosting gate before checking app authentication
+ok 215 - deployment diagnostic identifies the Replit hosting gate before checking app authentication
+  ---
+  duration_ms: 18.208746
+  ...
+# Subtest: deployment diagnostic verifies hosting and authentication without claiming a real-user login
+ok 216 - deployment diagnostic verifies hosting and authentication without claiming a real-user login
+  ---
+  duration_ms: 6.358534
+  ...
+# Subtest: production preflight identifies startup configuration errors without creating or changing records
+ok 217 - production preflight identifies startup configuration errors without creating or changing records
+  ---
+  duration_ms: 321.5029
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 218 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 689.841789
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 219 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 761.410694
+  ...
+# Subtest: browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+ok 220 - browser Switch System: registry grants, direct SSO launch, back, themes/mobile, revocation, expiry and integration failures
+  ---
+  duration_ms: 11823.572838
+  ...
+# Subtest: test launcher discards live database, identity and backup settings without changing the parent
+ok 221 - test launcher discards live database, identity and backup settings without changing the parent
+  ---
+  duration_ms: 2.028038
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 222 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1038.679665
+  ...
+# Subtest: category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+ok 223 - category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+  ---
+  duration_ms: 3731.128462
+  ...
+# Subtest: category zero/single-category views have correct totals and no invalid donut values
+ok 224 - category zero/single-category views have correct totals and no invalid donut values
+  ---
+  duration_ms: 2023.464838
+  ...
+# Subtest: tickets, history and images are retained even when admins request deletion
+ok 225 - tickets, history and images are retained even when admins request deletion
+  ---
+  duration_ms: 765.011458
+  ...
+# Subtest: API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+ok 226 - API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+  ---
+  duration_ms: 2012.663223
+  ...
+# Subtest: browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+ok 227 - browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+  ---
+  duration_ms: 9688.357159
+  ...
+# Subtest: priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+ok 228 - priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+  ---
+  duration_ms: 3708.498293
+  ...
+# Subtest: priority donut handles empty and single-priority scopes without invalid percentages
+ok 229 - priority donut handles empty and single-priority scopes without invalid percentages
+  ---
+  duration_ms: 1974.013787
+  ...
+# Subtest: production refuses unconfigured, relative or ephemeral-default database storage
+ok 230 - production refuses unconfigured, relative or ephemeral-default database storage
+  ---
+  duration_ms: 1.898485
+  ...
+# Subtest: insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+ok 231 - insert-only recovery preserves identities, current records, binary images and history; conflicts abort
+  ---
+  duration_ms: 588.654808
+  ...
+# Subtest: existing databases restart without schema migration or completion/history backfill
+ok 232 - existing databases restart without schema migration or completion/history backfill
+  ---
+  duration_ms: 172.071989
+  ...
+# Subtest: 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+ok 233 - 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+  ---
+  duration_ms: 15.152435
+  ...
+# Subtest: verified resolution evidence, missing dates/priorities, future dates and reopened records
+ok 234 - verified resolution evidence, missing dates/priorities, future dates and reopened records
+  ---
+  duration_ms: 1.198337
+  ...
+# Subtest: urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+ok 235 - urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+  ---
+  duration_ms: 7.144096
+  ...
+# Subtest: combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+ok 236 - combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+  ---
+  duration_ms: 957.507415
+  ...
+# Subtest: All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+ok 237 - All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+  ---
+  duration_ms: 7029.325493
+  ...
+# Subtest: status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+ok 238 - status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+  ---
+  duration_ms: 5084.292163
+  ...
+# Subtest: empty, single-status and small-slice datasets retain five statuses and readable labels
+ok 239 - empty, single-status and small-slice datasets retain five statuses and readable labels
+  ---
+  duration_ms: 3599.371083
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 240 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 1275.408627
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 241 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 4758.012188
+  ...
+# Subtest: Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+not ok 242 - Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+  ---
+  duration_ms: 1949.187462
+  location: '/home/runner/workspace/test/ticketing-layout.test.js:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Lenog TMS'
+    - 'Lenog AMPS'
+             ^
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Lenog AMPS'
+  actual: 'Lenog TMS'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/workspace/test/ticketing-layout.test.js:37:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+not ok 243 - Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+  ---
+  duration_ms: 33317.050681
+  location: '/home/runner/workspace/test/ticketing-theme.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#nav [data-view="dashboard"]')[22m
+    [2m    - locator resolved to <button type="button" class="nav-link" data-view="dashboard" title="Ticket Dashboard">…</button>[22m
+    [2m  - attempting click action[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying click action[22m
+    [2m      - waiting 100ms[22m
+    [2m    58 × waiting for element to be visible, enabled and stable[22m
+    [2m       - element is not visible[22m
+    [2m     - retrying click action[22m
+    [2m       - waiting 500ms[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    navigate (/home/runner/workspace/test/ticketing-theme.test.js:57:54)
+    async TestContext.<anonymous> (/home/runner/workspace/test/ticketing-theme.test.js:68:9)
+  ...
+# Subtest: urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+ok 244 - urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+  ---
+  duration_ms: 678.766354
+  ...
+# Subtest: deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+ok 245 - deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+  ---
+  duration_ms: 622.480752
+  ...
+# Subtest: dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+ok 246 - dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+  ---
+  duration_ms: 3144.617644
+  ...
+# Subtest: ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+ok 247 - ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+  ---
+  duration_ms: 2262.858461
+  ...
+# Subtest: empty/error/retry states, View All for attention sets, and missing-date limitations
+ok 248 - empty/error/retry states, View All for attention sets, and missing-date limitations
+  ---
+  duration_ms: 1667.522768
+  ...
+# Subtest: attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+ok 249 - attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+  ---
+  duration_ms: 610.39467
+  ...
+# Subtest: green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+ok 250 - green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+  ---
+  duration_ms: 545.428273
+  ...
+# Subtest: fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+ok 251 - fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+  ---
+  duration_ms: 4684.219626
+  ...
+# Subtest: compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+ok 252 - compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+  ---
+  duration_ms: 2769.700337
+  ...
+# Subtest: all admins can delete accounts while preserving history and enforcing access
+ok 253 - all admins can delete accounts while preserving history and enforcing access
+  ---
+  duration_ms: 826.446635
+  ...
+1..253
+# tests 310
+# suites 0
+# pass 307
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 343894.827448

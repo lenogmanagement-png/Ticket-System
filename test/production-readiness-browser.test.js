@@ -37,7 +37,7 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
     await context.addCookies([{ name: 'mock-identity', value: portal.browserIdentity(identity), domain: '127.0.0.1', path: '/', sameSite: 'Lax' }]);
     context.on('page', page => {
       page.on('pageerror', error => stats.jsErrors.push(error.message));
-      page.on('console', msg => { if (msg.type() === 'error' && !/server responded with a status of (401|403|400|413|404)/.test(msg.text())) stats.consoleErrors.push(msg.text()); });
+      page.on('console', msg => { if(msg.type()!=='error'||/server responded with a status of (401|403|400|413|404)/.test(msg.text()))return;if(plannedRestart&&/net::ERR_(CONNECTION_REFUSED|CONNECTION_RESET|EMPTY_RESPONSE|ABORTED)/.test(msg.text()))stats.expectedDenials.push({reason:'planned backend offline',message:msg.text()});else stats.consoleErrors.push(msg.text()); });
       page.on('requestfailed', request => stats.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText, plannedRestart }));
       page.on('requestfinished', request => {
         if (request.url().startsWith(app.origin + '/api/')) {
@@ -257,6 +257,7 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
       const before = digest(); plannedRestart = true;
       await app.stop(); await app.start(settings);
       observedPid = app.serverProcess.pid;
+      await Promise.all(actors.map(actor=>actor.page.waitForLoadState('networkidle')));
       plannedRestart = false; restarted = true; stats.plannedRestarts++;
       assert.equal(digest(), before);
       assert.deepEqual(await (await api(author, `/tickets/${pngId}/attachment`)).body(), png);

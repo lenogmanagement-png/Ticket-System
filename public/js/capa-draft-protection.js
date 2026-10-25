@@ -26,6 +26,7 @@
   },true);
   setInterval(()=>{heartbeat();for(const engine of engines)engine.tick();},5000);
   window.addEventListener('online',()=>{lastHeartbeat=0;heartbeat();for(const engine of engines)engine.retry();});
+  window.addEventListener('ticketing-session-resumed',()=>{lastHeartbeat=0;for(const engine of engines)engine.retry();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const engine of engines)engine.flush().catch(()=>{});else heartbeat();});
   const date=value=>value?`${new Date(String(value).replace(' ','T')+(String(value).includes('Z')?'':'Z')).toLocaleString('en-GB',{timeZone:'UTC'})} UTC`:'';
   const capture=draft=>{
@@ -48,7 +49,7 @@
     if(draft.persistence){draft.persistence.mount(element,status,target);return draft.persistence;}
     let host=element,label=status,context=target,stopped=false,manual=false,inFlight=null,conflict=false;
     const prior=pointer(target.userId);
-    const state={recordId:recordId||null,creationKey:prior?.kind===kind&&(!recordId||prior.recordId===recordId)?prior.creationKey:crypto.randomUUID(),pendingCreation:null,lastSaved:recordId?draft.values.updatedAt||'':'',savedFingerprint:recordId?JSON.stringify(capture(draft)):null};
+    const state={recordId:recordId||null,creationKey:prior?.kind===kind&&(!recordId||prior.recordId===recordId)?prior.creationKey:crypto.randomUUID(),pendingCreation:null,pendingUpdate:null,lastSaved:recordId?draft.values.updatedAt||'':'',savedFingerprint:recordId?JSON.stringify(capture(draft)):null};
     let lastEdit=0,firstEdit=0;const boundHosts=new WeakSet();
     const persistPointer=()=>{
       const current=pointer(target.userId);
@@ -75,37 +76,70 @@
       state.savedFingerprint=JSON.stringify(acknowledged);persistPointer();
       say(`Draft ${window.NativeCapa.reference(record.capaNo)} saved.${savedText()}${engine.unsaved?' New changes are waiting to save.':''}`);
     }
+    const sameSavedInput=(record,sent)=>{
+      if(record.status!=='Draft'||!record.permissions?.edit)return false;
+      const trim=value=>String(value??'').trim();
+      const derived=(sent.proposedActions||[]).filter(a=>!(a.actionType==='Preventive'&&sent.reportFields?.preventiveRequired==='NO')).map(a=>a.dueDate).filter(Boolean).sort().at(-1)||sent.dateIssued||'';
+      for(const[key,field]of Object.entries({title:'title',description:'description',department:'department',capaType:'capaType',dateIssued:'dateIssued',dueDate:'due_date',rootCause:'rootCause'}))if(trim(record[field])!==trim(key==='dueDate'?(sent[key]||derived):sent[key]))return false;
+      for(const[key,value]of Object.entries(record.reportFields||{}))if(trim(value)!==trim(sent.reportFields?.[key]))return false;
+      for(const action of sent.proposedActions||[]){const saved=record.nativeActions.find(a=>a.proposal_key===action.clientKey);if(!saved||saved.proposal_state!=='Proposed'||saved.action_type!==action.actionType||trim(saved.description)!==trim(action.description)||trim(saved.proposed_personnel)!==trim(action.proposedPersonnel)||trim(saved.due_date)!==trim(action.dueDate))return false;}
+      return !(sent.removedActionIds||[]).some(id=>record.nativeActions.some(a=>a.id===id));
+    };
+    async function reconcileUpdate(){
+      const pending=state.pendingUpdate;if(!pending)return null;
+      const latest=await api(context,`/capa/reports/${state.recordId}`);
+      if(latest.data.version>pending.version&&sameSavedInput(latest.data,pending.body)){
+        state.pendingUpdate=null;acknowledge(latest.data,pending.body);return latest;
+      }
+      if(latest.data.version!==pending.version)throw Object.assign(new Error('Draft changed elsewhere. Your local changes have been retained; review the latest record before saving.'),{status:409});
+      return null;
+    }
+    async function sendUpdate(retryAuth=true){
+      const pending=state.pendingUpdate;
+      try{
+        const result=await api(context,`/capa/reports/${state.recordId}`,{method:'PATCH',body:{...pending.body,version:pending.version}});
+        state.pendingUpdate=null;acknowledge(result.data,pending.body);return result;
+      }catch(error){
+        // A lost response can follow a committed save. Read and compare the
+        // exact intended values before acknowledging; never guess a version.
+        if(!error.status||[401,409,500,502,503,504].includes(error.status)){
+          try{const recovered=await reconcileUpdate();if(recovered)return recovered;if(error.status===401&&retryAuth)return await sendUpdate(false);}catch(recovery){if(recovery.status===409)throw recovery;}
+        }
+        throw error;
+      }
+    }
     async function saveDraft(){
-      if(stopped||conflict||!permitted(target.userId))throw Object.assign(new Error('Sign in with the original account to save. Your work is retained.'),{status:conflict?409:401});
+      if(stopped)throw new Error('This draft editor is closed. Reopen the saved draft to continue.');
+      if(conflict)throw Object.assign(new Error('Draft changed elsewhere. Review the latest record before saving; your local work is retained.'),{status:409});
+      if(!permitted(target.userId))throw Object.assign(new Error('Sign in with the original account to save. Your work is retained.'),{status:401});
       if(!await window.refreshSessionRole?.()||!permitted(target.userId))throw new Error('Session or network unavailable.');
       if(!state.recordId){
         // The same immutable creation request/key is retained after an unknown
         // network outcome. A retry can never create a second CAPA record.
         if(state.pendingCreation){
-          try{const recovered=await api(context,`/capa/draft-recovery/${state.creationKey}`);acknowledge(recovered.data,state.pendingCreation);state.pendingCreation=null;}catch(error){if(error.status!==404)throw error;}
+          try{const recovered=await api(context,`/capa/draft-recovery/${state.creationKey}`);const sent=state.pendingCreation;state.pendingCreation=null;acknowledge(recovered.data,sent);}catch(error){if(error.status!==404)throw error;}
         }
         if(!state.recordId){
           state.pendingCreation ||= capture(draft);persistPointer();
           const result=await api(context,'/capa/reports',{method:'POST',body:{...state.pendingCreation,draft:true},headers:{'Idempotency-Key':state.creationKey}});
-          acknowledge(result.data,state.pendingCreation);state.pendingCreation=null;
+          const sent=state.pendingCreation;state.pendingCreation=null;acknowledge(result.data,sent);
         }
       }
+      if(state.pendingUpdate){const recovered=await reconcileUpdate();if(!recovered)await sendUpdate();}
       const body=capture(draft);
-      if(JSON.stringify(body)!==state.savedFingerprint){
-        const result=await api(context,`/capa/reports/${state.recordId}`,{method:'PATCH',body:{...body,version:draft.version}});acknowledge(result.data,body);return result;
-      }
+      if(JSON.stringify(body)!==state.savedFingerprint){state.pendingUpdate={body:structuredClone(body),version:draft.version};return sendUpdate();}
       return api(context,`/capa/reports/${state.recordId}`);
     }
     const engine={
-      get recordId(){return state.recordId;},get unsaved(){return !stopped&&JSON.stringify(capture(draft))!==state.savedFingerprint;},
+      get recordId(){return state.recordId;},get unsaved(){return !stopped&&(Boolean(state.pendingUpdate||state.pendingCreation)||JSON.stringify(capture(draft))!==state.savedFingerprint);},
       mount(nextHost,nextLabel,nextContext){host=nextHost;label=nextLabel;context=nextContext;say((restored?'Recovered saved Draft.':'Draft protection active.')+savedText());
-        if(!boundHosts.has(host)){boundHosts.add(host);host.addEventListener('input',()=>engine.changed());host.addEventListener('change',()=>engine.changed());host.addEventListener('click',event=>{if(event.target.closest('button[type="button"]'))engine.changed();});}},
-      changed(){if(stopped)return;if(!engine.unsaved){say('All changes are saved as a Draft.'+savedText());return;}lastEdit=Date.now();firstEdit ||= lastEdit;say('Unsaved changes — automatic Draft save pending.'+savedText());},
+        if(!boundHosts.has(host)){boundHosts.add(host);host.addEventListener('input',()=>engine.changed());host.addEventListener('change',()=>engine.changed());host.addEventListener('click',event=>{if(event.target.closest('button[type="button"]')&&!event.target.closest('.capa-step-navigation'))engine.changed();});}},
+      changed(){if(stopped)return;if(conflict){say('Draft changed elsewhere. Review the latest record before saving; your local work is retained.'+savedText());return;}if(!permitted(target.userId)){say('Authentication recovery pending. Your unsaved changes are retained on this page.'+savedText());return;}if(!engine.unsaved){say('All changes are saved as a Draft.'+savedText());return;}lastEdit=Date.now();firstEdit ||= lastEdit;say('Unsaved changes — automatic Draft save pending.'+savedText());},
       tick(){if(!stopped&&!manual&&!inFlight&&!conflict&&permitted(target.userId)&&engine.unsaved&&firstEdit&&(Date.now()-lastEdit>=2000||Date.now()-firstEdit>=10000))engine.flush().catch(()=>{});},
       retry(){if(!conflict&&engine.unsaved)engine.flush().catch(()=>{});},
       flush(force=false){if(stopped||manual||!force&&!firstEdit&&!state.recordId&&!state.pendingCreation)return Promise.resolve();if(inFlight)return inFlight;if(!engine.unsaved)return Promise.resolve();
         inFlight=saveDraft().then(result=>{firstEdit=engine.unsaved?Date.now():0;return result;}).catch(error=>{failed(error);throw error;}).finally(()=>{inFlight=null;});return inFlight;},
-      acceptVersion(version){draft.version=version;conflict=false;},
+      acceptVersion(version){draft.version=version;state.pendingUpdate=null;conflict=false;},
       async commit(incomplete){
         manual=true;try{if(inFlight)await inFlight;const result=await saveDraft();
           if(!incomplete)return await api(context,`/capa/reports/${state.recordId}/workflow`,{method:'PATCH',body:{version:draft.version,action:'submit'}});

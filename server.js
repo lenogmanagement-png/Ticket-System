@@ -7,7 +7,7 @@ import db from './src/runtimeDb.js';
 import { asyncHandler } from './src/asyncRouter.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
-import ssoRoutes, { SSO_SESSION_MAX_AGE, ssoConfigured, ssoLoginUrl, appReturnTo, refreshPortalSession, expirePortalSession } from './src/routes/sso.js';
+import ssoRoutes, { ssoConfigured, ssoLoginUrl, appReturnTo, refreshPortalSession } from './src/routes/sso.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
@@ -90,13 +90,7 @@ app.use(
 // Load the current user onto req.user for every request (if logged in).
 app.use(asyncHandler(refreshPortalSession));
 app.use(asyncHandler(async (req, res, next) => {
-  // Lenog sessions end one day after sign-in, however active the user has been.
-  // Swapped for a fresh empty session so this request can still start a new login.
-  if ((req.session.ssoLoginAt && Date.now() - req.session.ssoLoginAt > SSO_SESSION_MAX_AGE)
-      || (req.session.portal && Date.now() >= req.session.portal.expiresAt)) {
-    return expirePortalSession(req, res, next);
-  }
-  if (req.session.userId) {
+  if (req.session?.userId) {
     req.user = await db
       .prepare("SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL")
       .get(req.session.userId);

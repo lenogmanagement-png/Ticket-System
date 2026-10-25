@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 1 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 5225.568181
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 2 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 10525.680311
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 3 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 2400.731496
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 4 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 1796.533356
+  ...
+# (node:78775) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 5 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 3706.725263
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 6 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 1618.786593
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 7 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1330.349748
+  ...
+# Readiness elapsed=26s users=4 navigation=0 repeatedSubmissions=2
+# {"elapsedSeconds":26.524,"users":4,"navigationRequests":0,"reauthorizations":1,"plannedRestarts":1,"repeatedSubmissions":2}
+# Subtest: Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+ok 8 - Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability
+  ---
+  duration_ms: 36621.936929
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 9 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 1845.201105
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37242.411314

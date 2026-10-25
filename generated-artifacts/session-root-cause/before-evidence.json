@@ -1,0 +1,11 @@
+{
+  "method": "Isolated pre-change application tests, real Chromium, temporary SQLite databases and mock OIDC issuer. No workspace accounts or sessions were used.",
+  "providerTokenLifetimeSeconds": 3600,
+  "oldApplicationTokenLifetimeSeconds": 600,
+  "concurrentExpiredRequests": 5,
+  "oldCookieClearingResponses": 5,
+  "oldRecoverySessionIdRotated": true,
+  "crossSiteLaxCookieIframeDenied": true,
+  "stillValidLocalSessionPreservedOnFrameFailure": true,
+  "proof": "before-fix.tap contains the two failing pre-change regression assertions and the successful cookie-block reproduction."
+}

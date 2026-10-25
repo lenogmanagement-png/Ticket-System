@@ -20,7 +20,7 @@ export const freePort = async () => {
 
 // A minimal OpenID Connect provider standing in for Lenog: discovery, JWKS, and a
 // token endpoint that checks client auth + PKCE and issues ES256 ID tokens.
-export async function startMockLenog(root, { clientId, clientSecret, publicIssuer, navigation = false }) {
+export async function startMockLenog(root, { clientId, clientSecret, publicIssuer, navigation = false, tokenLifetime = 600, refreshTokens = false }) {
   execFileSync('openssl', [
     'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
     '-keyout', join(root, 'tls.key'), '-out', join(root, 'tls.crt'), '-days', '1', '-subj', '/CN=127.0.0.1',
@@ -30,7 +30,8 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'ES256', use: 'sig' };
   const codes = new Map();
   const profiles = new Map();
-  const tokenScopes = new Map();
+  const tokenScopes = new Map(),refreshGrants=new Map();
+  let refreshStatus=null,refreshDelay=0,userInfoDelay=0;
   let currentSystemId = 6, catalogEnabled = true;
   const userInfoStatuses = new Map();
   const userInfoBodies = new Map();
@@ -66,6 +67,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
           jwks_uri: `${issuer}/oidc/jwks`,
           userinfo_endpoint: `${issuer}/oidc/userinfo`,
           scopes_supported: ['openid', 'email', 'profile', ...(navigation ? ['los:systems'] : [])],
+          grant_types_supported:['authorization_code',...(refreshTokens?['refresh_token']:[])],
           response_types_supported: ['code'],
           subject_types_supported: ['public'],
           id_token_signing_alg_values_supported: ['ES256'],
@@ -89,6 +91,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
         return res.end();
       }
       if (req.url === '/api/oidc/userinfo') {
+        if(userInfoDelay)await new Promise(resolve=>setTimeout(resolve,userInfoDelay));
         const accessToken = (req.headers.authorization || '').replace(/^Bearer /, '');
         const profile = profiles.get(accessToken);
         navigationEvents.push({ kind: 'userinfo', bearer: Boolean(req.headers.authorization), hasCookie: Boolean(req.headers.cookie) });
@@ -147,6 +150,16 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
         const [id, secret] = req.headers.authorization
           ? basic.split(':').map(decodeURIComponent)
           : [form.get('client_id'), form.get('client_secret')];
+        if(form.get('grant_type')==='refresh_token'){
+          navigationEvents.push({kind:'refresh'});
+          if(id!==clientId||secret!==clientSecret)return json(401,{error:'invalid_client'});
+          if(refreshDelay)await new Promise(resolve=>setTimeout(resolve,refreshDelay));
+          if(refreshStatus)return json(refreshStatus,{error:refreshStatus>=500?'temporarily_unavailable':'invalid_grant'});
+          const key=form.get('refresh_token'),grant=refreshGrants.get(key);refreshGrants.delete(key);
+          if(!grant)return json(400,{error:'invalid_grant'});
+          const access=randomUUID(),refresh=randomUUID();profiles.set(access,grant.profile);tokenScopes.set(access,grant.scope);refreshGrants.set(refresh,grant);
+          return json(200,{access_token:access,refresh_token:refresh,token_type:'Bearer',expires_in:tokenLifetime,id_token:idToken(grant.claims)});
+        }
         const grant = codes.get(form.get('code'));
         codes.delete(form.get('code')); // single-use
         const challenge = b64url(createHash('sha256').update(form.get('code_verifier') || '').digest());
@@ -157,10 +170,12 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
         const accessToken = randomUUID();
         profiles.set(accessToken, grant.profile || grant.claims);
         tokenScopes.set(accessToken, grant.scope);
+        const refreshToken=refreshTokens?randomUUID():null;if(refreshToken)refreshGrants.set(refreshToken,{profile:grant.profile||grant.claims,scope:grant.scope,claims:grant.claims});
         return json(200, {
           access_token: accessToken,
+          ...(refreshToken?{refresh_token:refreshToken}:{}),
           token_type: 'Bearer',
-          expires_in: 600,
+          expires_in: tokenLifetime,
           id_token: idToken({ nonce: grant.nonce, ...grant.claims }),
         });
       }
@@ -185,6 +200,9 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
 
   return {
     issuer, networkOrigin, authorize,
+    setRefreshStatus(status){refreshStatus=status;},
+    setRefreshDelay(ms){refreshDelay=ms;},
+    setUserInfoDelay(ms){userInfoDelay=ms;},
     setAuthorizationError(error) { authorizationError = error; },
     setUserInfoBody(sub, body) { body === undefined ? userInfoBodies.delete(sub) : userInfoBodies.set(sub, body); },
     setCatalogEnabled(enabled) { catalogEnabled = enabled; },
@@ -200,7 +218,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
     updateProfile(sub, changes) {
       for (const [token, profile] of profiles) if (profile.sub === sub) profiles.set(token, { ...profile, ...changes });
     },
-    revoke(sub) { for (const [token, profile] of profiles) if (profile.sub === sub) profiles.delete(token); },
+    revoke(sub) { for (const [token, profile] of profiles) if (profile.sub === sub) profiles.delete(token);for(const[token,grant]of refreshGrants)if(grant.profile.sub===sub)refreshGrants.delete(token); },
     setUserInfoStatus(sub, status) { status ? userInfoStatuses.set(sub, status) : userInfoStatuses.delete(sub); },
     accessTokens() { return [...profiles.keys()]; },
     close: () => new Promise((resolve) => server.close(resolve)),

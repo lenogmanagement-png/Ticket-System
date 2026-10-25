@@ -1,0 +1,28 @@
+{
+  "observedAt": "2026-10-25T14:52:24.848Z",
+  "clientSecretsInspectedOrTransmitted": false,
+  "providers": [
+    {
+      "environment": "DEV_SSO_ISSUER",
+      "issuer": "https://340ad219-fafd-4e42-a4cc-a78e35476277-00-3n1wjiwwyxbye.sisko.replit.dev/api",
+      "httpStatus": 404
+    },
+    {
+      "environment": "SSO_ISSUER",
+      "issuer": "https://lenog-operating-system.replit.app/api",
+      "httpStatus": 200,
+      "issuerMatches": true,
+      "grantTypes": [
+        "authorization_code",
+        "client_credentials"
+      ],
+      "scopes": [
+        "openid",
+        "email",
+        "profile",
+        "los:systems"
+      ]
+    }
+  ],
+  "developmentCallback": "https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/api/auth/lenog/callback"
+}

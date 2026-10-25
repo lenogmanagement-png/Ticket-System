@@ -134,8 +134,7 @@ test('V2 existing references display consistently, retain unique TEST labels, se
     assert.equal((await panel.textContent()).includes('CAPA-V2-'),false);
     assert.equal((await app.request('/reports/15')).body.data.capaNo,'CAPA-V2-000015');
   }
-  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
-  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
+  if(await page.locator('.capa-report-drawer').count()){await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();await page.locator('.capa-report-drawer').waitFor({state:'detached'});}
   await page.locator('[data-view="capa-dashboard"]').click();await panel.locator('.capa-kpis').waitFor();
   assert.match(await panel.innerText(),/Real CAPA records: 4 · TEST DATA: 1/);
   assert.equal(snapshot(),original,'presentation must not change saved references, histories, Ticketing or users');

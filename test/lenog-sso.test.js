@@ -296,7 +296,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   data.ssoLoginAt = Date.now() - ONE_DAY_MS - 1000;
   db.prepare('UPDATE sessions SET data = ? WHERE sid = ?').run(JSON.stringify(data), cappedSid);
   assert.equal((await me(capped.cookie)).status, 401);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE sid = ?').get(cappedSid).n, 0);
+  assert.equal(JSON.parse(db.prepare('SELECT data FROM sessions WHERE sid = ?').get(cappedSid).data).userId,undefined,'Absolute expiry removes authentication authority without rotating the SID');
 
   const request = (path, cookie, method = 'GET', body) => fetch(`${base}/api${path}`, {
     method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },

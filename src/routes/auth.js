@@ -1,8 +1,8 @@
 import { Router } from '../asyncRouter.js';
 import bcrypt from 'bcryptjs';
 import db from '../runtimeDb.js';
-import { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from '../sessionStore.js';
-import { ssoLoginUrl, SSO_SESSION_MAX_AGE } from './sso.js';
+import { sessionCookieOptions, clearSessionCookie } from '../sessionStore.js';
+import { renewalDetails, ssoLoginUrl, SSO_SESSION_MAX_AGE } from './sso.js';
 import { createHmac } from 'node:crypto';
 import { objectBody } from '../requestValidation.js';
 import { publishedRuntime } from '../ssoDeployment.js';
@@ -99,7 +99,8 @@ router.get('/me', (req, res) => {
   if (!req.user) {
     // The original tab keeps checking /me while a separate sign-in window is
     // open. Do not erase its short-lived OIDC transaction/binding cookie.
-    if (req.headers.cookie?.includes(`${SESSION_COOKIE}=`) && !req.session?.lenog && !req.session?.reauthBinding) clearSessionCookie(req, res);
+    // An old in-flight response must never erase a newer sign-in cookie.
+    // Unknown/expired cookies confer no access; explicit logout clears them.
     const binding = req.session?.reauthBinding;
     const absoluteExpiresAt = binding?.ssoLoginAt + SSO_SESSION_MAX_AGE;
     const recoverable = binding && Date.now() - binding.startedAt < 600000 && absoluteExpiresAt > Date.now();
@@ -108,32 +109,37 @@ router.get('/me', (req, res) => {
     });
   }
   res.json({ user: publicUser(req.user), ...recovery(req),
-    ...(req.session.portal ? { renewal: {
-      expiresAt: req.session.portal.expiresAt,
-      absoluteExpiresAt: req.session.ssoLoginAt + SSO_SESSION_MAX_AGE,
-    } } : {}),
+    ...(req.session.portal ? {renewal:renewalDetails(req.session)} : {}),
   });
+});
+
+// The shared middleware performs a bound refresh grant before this handler.
+// It never accepts a token from the browser or renews an absolute-expired login.
+router.post('/renew', (req,res)=>{
+  if(!req.user)return res.status(401).json({code:'SESSION_REAUTH_REQUIRED',error:'Sign in to renew this session.',loginUrl:ssoLoginUrl()});
+  if(!req.session.portal?.refreshToken)return res.status(409).json({code:'SESSION_REAUTHORIZATION_REQUIRED',error:'The Portal has not issued a refresh credential.',renewal:renewalDetails(req.session)});
+  res.json({user:publicUser(req.user),renewal:renewalDetails(req.session)});
 });
 
 // A visible CAPA editor calls this only after recent human interaction. It
 // renews the existing cookie/store entry, never an expired Portal credential or
 // the absolute SSO deadline. Normal Portal revalidation middleware still runs.
-router.post('/activity', objectBody, (req,res) => {
+router.post('/activity', objectBody, async (req,res) => {
   if(!req.user)return res.status(401).json({error:'Session expired — please sign in again.',loginUrl:ssoLoginUrl()});
   if(req.body.scope!=='capa'||req.body.userId!==req.user.id)return res.status(403).json({error:'Activity must belong to the authenticated account.'});
-  const now=Date.now(),remaining=req.session.ssoLoginAt?req.session.ssoLoginAt+SSO_SESSION_MAX_AGE-now:sessionCookieOptions.maxAge;
-  if(remaining<=0)return res.status(401).json({error:'Session expired — please sign in again.',loginUrl:ssoLoginUrl()});
-  // Avoid repeatedly resetting cookies when several active tabs send a heartbeat.
-  const changed=!req.session.activeWorkAt||now-req.session.activeWorkAt>=15000;
-  if(changed){
-    req.session.activeWorkAt=now;req.session.cookie.maxAge=Math.min(sessionCookieOptions.maxAge,remaining);
-  }
-  const respond=error=>{
-    if(error)return res.status(503).json({error:'Could not renew the session. Your work remains on this page.'});
-    res.json({user:publicUser(req.user),expiresAt:new Date(req.session.cookie.expires).getTime(),
-      ...(req.session.portal?{renewal:{expiresAt:req.session.portal.expiresAt,absoluteExpiresAt:req.session.ssoLoginAt+SSO_SESSION_MAX_AGE}}:{})});
-  };
-  if(changed)req.session.save(respond);else respond();
+  try{
+    const result=await req.sessionStore.withLock(req,async()=>{
+      if(req.session?.userId!==req.user.id)return null;
+      const now=Date.now(),remaining=req.session.ssoLoginAt?req.session.ssoLoginAt+SSO_SESSION_MAX_AGE-now:sessionCookieOptions.maxAge;
+      if(remaining<=0)return null;
+      const changed=!req.session.activeWorkAt||now-req.session.activeWorkAt>=15000;
+      if(changed){req.session.activeWorkAt=now;req.session.cookie.maxAge=Math.min(sessionCookieOptions.maxAge,remaining);
+        await new Promise((resolve,reject)=>req.session.save(error=>error?reject(error):resolve()));}
+      return {user:publicUser(req.user),expiresAt:new Date(req.session.cookie.expires).getTime(),...(req.session.portal?{renewal:renewalDetails(req.session)}:{})};
+    });
+    if(!result)return res.status(401).json({error:'Sign in to continue this work.',loginUrl:ssoLoginUrl()});
+    res.json(result);
+  }catch{return res.status(503).json({code:'SESSION_TEMPORARILY_UNAVAILABLE',error:'Could not renew the session. Your work remains on this page.'});}
 });
 
 export default router;

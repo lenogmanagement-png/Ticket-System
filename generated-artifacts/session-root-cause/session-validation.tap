@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: CAPA background updates and navigation preserve controls, reading position, drafts and session security
+ok 1 - CAPA background updates and navigation preserve controls, reading position, drafts and session security
+  ---
+  duration_ms: 8398.052312
+  ...
+# Continuity browser elapsed 9s; documents=0
+# {"elapsedSeconds":11.061,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 2 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 19293.648227
+  ...
+# Subtest: two PostgreSQL instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 3 - two PostgreSQL instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 4253.404736
+  ...
+# Subtest: background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+ok 4 - background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+  ---
+  duration_ms: 2415.919962
+  ...
+# Subtest: browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+ok 5 - browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+  ---
+  duration_ms: 32743.611651
+  ...
+# Subtest: missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+ok 6 - missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery
+  ---
+  duration_ms: 4649.879418
+  ...
+# Subtest: renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+ok 7 - renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+  ---
+  duration_ms: 3610.497079
+  ...
+# Subtest: provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+ok 8 - provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+  ---
+  duration_ms: 1531.109476
+  ...
+# Subtest: simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+ok 9 - simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+  ---
+  duration_ms: 2191.422
+  ...
+# Subtest: cross-site Lax Portal cookies cannot support iframe-only silent renewal
+ok 10 - cross-site Lax Portal cookies cannot support iframe-only silent renewal
+  ---
+  duration_ms: 25616.484971
+  ...
+# Subtest: refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+ok 11 - refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+  ---
+  duration_ms: 1829.361125
+  ...
+# Subtest: temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+ok 12 - temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+  ---
+  duration_ms: 1084.389035
+  ...
+# Subtest: an in-flight revalidation cannot resurrect a session after explicit logout
+ok 13 - an in-flight revalidation cannot resurrect a session after explicit logout
+  ---
+  duration_ms: 1936.783819
+  ...
+# Subtest: active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+ok 14 - active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+  ---
+  duration_ms: 10048.717702
+  ...
+# Subtest: a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+ok 15 - a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+  ---
+  duration_ms: 696.871172
+  ...
+# Subtest: returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+ok 16 - returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+  ---
+  duration_ms: 3248.181104
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58395.991645

@@ -1,6 +1,9 @@
 // Shared database-backed sessions survive process restarts and work across instances.
 import session from 'express-session';
 import db from './runtimeDb.js';
+import { SSO_SESSION_MAX_AGE } from './sessionPolicy.js';
+const snapshot = Symbol('loaded session snapshot');
+const locks = new Map();
 
 const Store = session.Store;
 
@@ -33,10 +36,8 @@ export default class DatabaseSessionStore extends Store {
   constructor() {
     super();
     this.getStmt = db.prepare('SELECT data, expires FROM sessions WHERE sid = ?');
-    this.setStmt = db.prepare(
-      `INSERT INTO sessions (sid, expires, data) VALUES (?, ?, ?)
-       ON CONFLICT(sid) DO UPDATE SET expires = excluded.expires, data = excluded.data`
-    );
+    this.insertStmt = db.prepare('INSERT INTO sessions (sid, expires, data) VALUES (?, ?, ?) ON CONFLICT(sid) DO NOTHING');
+    this.updateStmt = db.prepare('UPDATE sessions SET expires = ?, data = ? WHERE sid = ? AND data = ? AND expires > ?');
     this.delStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
     this.touchStmt = db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?');
 
@@ -53,7 +54,7 @@ export default class DatabaseSessionStore extends Store {
     const ms = sess?.cookie?.expires
       ? new Date(sess.cookie.expires).getTime()
       : Date.now() + THIRTY_DAYS;
-    return ms;
+    return sess.ssoLoginAt ? Math.min(ms,sess.ssoLoginAt+SSO_SESSION_MAX_AGE) : ms;
   }
 
   async get(sid, cb) {
@@ -64,7 +65,7 @@ export default class DatabaseSessionStore extends Store {
         await this.delStmt.run(sid);
         return cb(null, null);
       }
-      cb(null, JSON.parse(row.data));
+      const value=JSON.parse(row.data);Object.defineProperty(value,snapshot,{value:row.data,writable:true,configurable:true});cb(null,value);
     } catch (err) {
       cb(err);
     }
@@ -72,11 +73,41 @@ export default class DatabaseSessionStore extends Store {
 
   async set(sid, sess, cb) {
     try {
-      await this.setStmt.run(sid, this.#expiry(sess), JSON.stringify(sess));
+      const json=JSON.stringify(sess);
+      const result=sess[snapshot]===undefined
+        ? await this.insertStmt.run(sid,this.#expiry(sess),json)
+        : await this.updateStmt.run(this.#expiry(sess),json,sid,sess[snapshot],Date.now());
+      if(result.changes!==1)throw Object.assign(new Error('Session changed during this request. Recheck authentication before retrying.'),{code:'SESSION_WRITE_CONFLICT'});
+      Object.defineProperty(sess,snapshot,{value:json,writable:true,configurable:true});
       cb && cb(null);
     } catch (err) {
       cb && cb(err);
     }
+  }
+
+  createSession(req,data) {
+    const loaded=data[snapshot];super.createSession(req,data);
+    if(loaded!==undefined)Object.defineProperty(req.session,snapshot,{value:loaded,writable:true,configurable:true});
+    return req.session;
+  }
+
+  // Serialize credential refresh/revalidation per SID; PostgreSQL also locks
+  // across instances. No business request or response runs inside this lock.
+  async withLock(req,operation) {
+    const sid=req.sessionID,prior=locks.get(sid)||Promise.resolve();
+    let release;const gate=new Promise(resolve=>{release=resolve;});locks.set(sid,gate);
+    await prior.catch(()=>{});
+    try{
+      const work=async()=>{
+        if(db.kind==='postgres')await db.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))').get(`session:${sid}`);
+        if(req.session?.[snapshot]!==undefined){
+          try{await new Promise((resolve,reject)=>req.session.reload(error=>error?reject(error):resolve()));}
+          catch(error){if(error.message!=='failed to load session')throw error;req.session=null;}
+        }
+        return operation();
+      };
+      return db.kind==='postgres'?await db.transaction(work)():await work();
+    }finally{release();if(locks.get(sid)===gate)locks.delete(sid);}
   }
 
   async destroy(sid, cb) {

@@ -1,0 +1,10 @@
+{
+  "baselineCommit": "f58b33a2ccc95dd8a42c34c8c6c74b135356a32f",
+  "method": "Untouched HEAD source extracted with git archive into disposable /tmp storage; credentials stripped by existing isolated test runner.",
+  "checks": [
+    "test/deployment-readiness.test.js",
+    "test/ticketing-layout.test.js",
+    "test/ticketing-theme.test.js"
+  ],
+  "result": "All three reproduce the same failures without these session changes."
+}
