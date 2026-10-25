@@ -36,11 +36,12 @@
   function unmount() {
     window.CapaDraftProtection?.unbind();
     if (mounted) {
-      mounted.pdfPreview?.close();
+      const currentDetailId=mounted.detailId;
+      for(const dialog of [mounted.pdfPreview,mounted.actionDialog,mounted.reportDrawer])if(dialog){delete dialog.dataset.sessionPaused;if(dialog.open)dialog.close();else dialog.dispatchEvent(new Event('close'));}
       mounted.retirementDialog?.close();
       mounted.classificationDialog?.close();
       viewState.set(mounted.view, {
-        query: mounted.query.toString(), scenario: mounted.scenario, detailId: mounted.detailId,
+        query: mounted.query.toString(), scenario: mounted.scenario, detailId: currentDetailId,
         fields: [...(mounted.filters?.querySelectorAll('input, select') || [])].map(input => [input.name, input.value]),
         scroll: [scrollX, scrollY],
         tables: [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]),
@@ -95,6 +96,7 @@
       'Standalone LENOG CAPA is awaiting approved Production commissioning.');
   }
   function failure(screen, error) {
+    if(screen.reportDrawer){let alert=screen.reportDrawer.querySelector('.capa-form-alert');if(!alert){alert=node('p','','error capa-form-alert');alert.setAttribute('role','alert');screen.reportDrawer.prepend(alert);}alert.textContent=error.message;return;}
     if(screen.body.querySelector('[data-capa-draft]')){
       let notice=screen.body.querySelector('.capa-form-alert');if(!notice){notice=node('p','','error capa-form-alert');notice.setAttribute('role','alert');screen.body.prepend(notice);}
       notice.textContent=error.status===401?'Session expired — please sign in again. Your CAPA work is retained.':`${error.message} Your CAPA work is retained on this page.`;
@@ -236,82 +238,93 @@
     }
     return box;
   }
+  async function openPdf(screen, id, mode = 'preview') {
+    if (!screen.isCurrent() || window.TicketContinuity.paused) throw new Error('Sign in to preview this report.');
+    const response = await window.TicketContinuity.request(`/api/capa/reports/${encodeURIComponent(id)}/pdf?preview=1`, {credentials:'same-origin',cache:'no-store'});
+    if (!response.ok) { const error=await response.json().catch(()=>({}));throw new Error(error.error||'Unable to generate PDF.'); }
+    if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw new Error('The server did not return a valid PDF.');
+    const blob=await response.blob();
+    if (!screen.isCurrent() || window.TicketContinuity.paused) return;
+    const url=URL.createObjectURL(blob);
+    const download=()=>{const link=node('a');link.href=url;link.download=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||`CAPA-${id}_Report.pdf`;link.click();};
+    if(mode==='download'){download();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+    screen.pdfPreview?.close();
+    const dialog=node('dialog',undefined,'capa-pdf-preview');dialog.setAttribute('aria-label','Official CAPA PDF preview');
+    const toolbar=node('div',undefined,'ticket-actions capa-pdf-toolbar'),pages=node('div',undefined,'capa-pdf-pages');
+    const status=node('p','Rendering official report…','muted');status.setAttribute('role','status');
+    const counter=node('span','Page 1');counter.setAttribute('aria-live','polite');
+    let task,pdf,current=1,zoom=1,busy=false,printFrame;
+    const print=async()=>{
+      if(!pdf||busy)return;
+      printButton.disabled=true;status.textContent='Preparing both pages for printing…';
+      try{
+        // Print the same PDF bytes as the preview/download. Render at 180 DPI,
+        // without browser page headers or changes to the controlled PDF.
+        printFrame?.remove();printFrame=node('iframe');printFrame.className='capa-print-frame';printFrame.title='Print official CAPA PDF';document.body.append(printFrame);
+        const doc=printFrame.contentDocument;const style=doc.createElement('style');style.textContent='@page { size: A4; margin: 0; } body {margin:0} img {display:block;width:210mm;height:297mm;break-after:page} img:last-child {break-after:auto}';doc.head.append(style);
+        for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i),view=page.getViewport({scale:2.5}),canvas=node('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const img=doc.createElement('img');img.src=canvas.toDataURL();doc.body.append(img);await img.decode();}
+        printFrame.contentWindow.focus();printFrame.contentWindow.print();status.textContent='Print prepared from the previewed PDF.';
+      }catch(error){status.textContent=error.message;}finally{printButton.disabled=false;}
+    };
+    const printButton=button('Print PDF',print);
+    const previous=button('Previous page',()=>{current=Math.max(1,current-1);draw();}),next=button('Next page',()=>{current=Math.min(pdf.numPages,current+1);draw();});
+    const less=button('Zoom out',()=>{zoom=Math.max(.5,zoom-.25);draw();}),more=button('Zoom in',()=>{zoom=Math.min(3,zoom+.25);draw();});
+    toolbar.append(button('Close Preview',()=>dialog.close()),previous,counter,next,less,more,button('Download PDF',download),printButton);
+    const controls=[previous,next,less,more,printButton];controls.forEach(control=>control.disabled=true);
+    dialog.append(toolbar,status,pages);document.body.append(dialog);screen.pdfPreview=dialog;
+    dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;task?.destroy().catch(()=>{});URL.revokeObjectURL(url);printFrame?.remove();dialog.remove();if(screen.pdfPreview===dialog)screen.pdfPreview=null;});
+    dialog.showModal();
+    async function draw(){
+      if(busy||!pdf||!dialog.open)return;busy=true;controls.forEach(control=>control.disabled=true);
+      try{
+        const page=await pdf.getPage(current),base=page.getViewport({scale:1});
+        const cssScale=Math.max(200,pages.clientWidth-24)/base.width*zoom,ratio=Math.max(2,Math.min(devicePixelRatio||1,3));
+        const viewport=page.getViewport({scale:cssScale*ratio}),canvas=node('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${viewport.width/ratio}px`;canvas.style.maxWidth='none';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Report page ${current} of ${pdf.numPages}`);
+        await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+        if(dialog.open){pages.replaceChildren(canvas);counter.textContent=`Page ${current} of ${pdf.numPages}`;status.textContent=`Official saved CAPA report · Zoom ${Math.round(zoom*100)}%`;}
+      }catch(error){if(dialog.open)status.textContent=error.message;}finally{busy=false;controls.forEach(control=>control.disabled=false);previous.disabled=current===1;next.disabled=current===pdf.numPages;}
+    }
+    try{
+      const pdfjs=await import('/vendor/pdfjs/pdf.mjs');if(!dialog.open)return;pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';
+      task=pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer()),disableFontFace:true,isEvalSupported:false});pdf=await task.promise;await draw();if(mode==='print'&&dialog.open)await print();
+    }catch(error){if(dialog.open)status.textContent='Unable to render the PDF preview. Download the PDF or retry.';}
+  }
   function detail(screen, result) {
     screen.pdfPreview?.close();
-    screen.body.replaceChildren();
+    const useDrawer=screen.native&&screen.config.version===2&&['capa-register','capa-actions'].includes(screen.view);
+    let host=screen.body;
+    if(useDrawer){
+      let dialog=screen.reportDrawer;
+      if(!dialog){
+        dialog=node('dialog',undefined,'capa-report-drawer');dialog.setAttribute('aria-label','CAPA Report');screen.reportDrawer=dialog;
+        dialog.addEventListener('cancel',event=>{if(window.NativeCapa.dirty(screen)&&!window.confirm('Close this report? Unsaved work is retained in this session.'))event.preventDefault();});
+        dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;dialog.remove();if(screen.reportDrawer===dialog)screen.reportDrawer=null;screen.detailId=null;screen.snapshot=screen.registerSnapshot;screen.filters?.classList.remove('hidden');});
+        document.body.append(dialog);dialog.showModal();
+      }
+      host=dialog;screen.drawerScroll=dialog.scrollTop;host.replaceChildren();
+    }else screen.body.replaceChildren();
     screen.body.dataset.state = 'ready';
-    if (result.data?.retired === 1) screen.body.append(node('p','Retired TEST DATA CAPA — retained for reference. This record is read-only.','muted'));
+    if (result.data?.retired === 1) host.append(node('p','Retired TEST DATA CAPA — retained for reference. This record is read-only.','muted'));
     const card = node('section', undefined, 'card');
     const navigation = node('div', undefined, 'capa-detail-navigation');
     navigation.append(button('Back to CAPA Register', () => {
+      if(screen.reportDrawer){screen.reportDrawer.close();return;}
       if (screen.view === 'capa-submit' && screen.navigate) screen.navigate('capa-register');
       else { screen.detailId = null; load(screen); }
     }));
+    if(useDrawer)navigation.append(button('Refresh report',()=>screen.reload()));
     if (screen.native && screen.config.version === 2) {
-      const notice = node('p', '', 'muted'); notice.setAttribute('role', 'status');
-      for (const preview of [true, false]) {
-      const label = preview ? 'Preview PDF' : 'Generate PDF';
-      const exportButton = button(label, async () => {
-        exportButton.disabled = true; exportButton.textContent = 'Preparing PDF…'; notice.textContent = '';
-        try {
-          if (window.TicketContinuity.paused) throw new Error('Sign in to generate this report.');
-          const response = await window.TicketContinuity.request(`/api/capa/reports/${encodeURIComponent(result.data.id)}/pdf${preview ? '?preview=1' : ''}`, { credentials: 'same-origin', cache: 'no-store' });
-          if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || 'Unable to generate PDF. Please try again.');
-          }
-          if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new Error('Unable to generate a valid PDF. Please try again.');
-          const blob = await response.blob();
-          if (mounted !== screen || !screen.isCurrent() || window.TicketContinuity.paused) return;
-          const url = URL.createObjectURL(blob);
-          if (preview) {
-            screen.pdfPreview?.close();
-            const dialog = node('dialog', undefined, 'capa-pdf-preview');
-            dialog.setAttribute('aria-label', 'Official CAPA PDF preview');
-            const close = button('Close preview', () => dialog.close());
-            const pages = node('div', undefined, 'capa-pdf-pages'); pages.setAttribute('aria-label', 'Official LENOG CAPA report');
-            const progress = node('p', 'Rendering report…', 'muted'); progress.setAttribute('role', 'status');
-            dialog.append(close, progress, pages); document.body.append(dialog); screen.pdfPreview = dialog;
-            let documentTask;
-            dialog.addEventListener('close', () => { documentTask?.destroy().catch(() => {}); URL.revokeObjectURL(url); dialog.remove(); if (screen.pdfPreview === dialog) screen.pdfPreview = null; }, { once: true });
-            dialog.showModal(); notice.textContent = 'Preview of the latest saved official report.';
-            try {
-              const pdfjs = await import('/vendor/pdfjs/pdf.mjs');
-              if (!dialog.open) return;
-              pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.mjs';
-              documentTask = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), disableFontFace: true, isEvalSupported: false });
-              const pdf = await documentTask.promise;
-              for (let i = 1; i <= pdf.numPages && dialog.open; i++) {
-                const page = await pdf.getPage(i);
-                const base = page.getViewport({ scale: 1 });
-                const ratio = Math.min(window.devicePixelRatio || 1, 2);
-                const viewport = page.getViewport({ scale: (pages.clientWidth - 2) / base.width * ratio });
-                const canvas = node('canvas'); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-                canvas.style.width = `${viewport.width / ratio}px`; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `Report page ${i} of ${pdf.numPages}`);
-                pages.append(canvas);
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                progress.textContent = `Page ${i} of ${pdf.numPages}`;
-              }
-            } catch (error) {
-              if (dialog.open) { progress.textContent = 'Unable to display the preview. Close it and try again.'; notice.textContent = progress.textContent; }
-            }
-            return;
-          }
-          const link = node('a');
-          link.href = url;
-          link.download = `${reference(screen, result.data).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
-          document.body.append(link); link.click(); link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          notice.textContent = 'PDF downloaded from the latest saved CAPA information.';
-        } catch (error) { notice.textContent = error.message; }
-        finally { exportButton.disabled = false; exportButton.textContent = label; }
-      });
-      navigation.append(exportButton);
-      }
-      card.append(notice);
+      const notice=node('p','','error');notice.setAttribute('role','alert');card.append(notice);
+      for(const [label,mode]of [['PDF Preview','preview'],['Download PDF','download'],['Print PDF','print']])navigation.append(button(label,async()=>{try{notice.textContent='';await openPdf(screen,result.data.id,mode);}catch(error){notice.textContent=error.message;}}));
     }
     card.append(navigation, node('h2', `${reference(screen, result.data)}${result.data.isTestData ? ' — TEST DATA' : ''}`, 'capa-detail-reference'));
     const dl = node('dl', undefined, 'capa-report');
+    if(screen.native&&screen.config.version===2){
+      const r=result.data,f=r.reportFields||{};
+      card.append(node('h3',r.title),node('p',r.status,'capa-report-status'));
+      const groups=[['General Information',[['CAPA Number',reference(screen,r)],['Date Issued',r.dateIssued],['Source of Problem',f.sourceOfProblem],['Impacted Department',r.department],['CAPA Type',r.capaType],['Issued By',r.issuedBy]]],['Problem Description',[['Description',r.description],['Error Detected By',f.errorDetectedBy],['Personnel Involved',f.namesInvolved],['Date of Occurrence',f.occurrenceDate],['Date of Problem Identified By',f.identificationDate],['Event Title',r.title],['Event Type',f.eventType],['Impact',f.impact]]],['Executive Summary',[['Executive Summary',f.executiveSummary]]],['Issue Summary and Root Causes',[['Issue Summary',f.issueSummary],['Root Causes',r.rootCause]]]];
+      for(const [heading,values]of groups){const group=node('section',undefined,'capa-report-section');group.append(node('h3',heading));const list=node('dl',undefined,'capa-report');for(const[label,value]of values){const entry=node('div');entry.append(node('dt',label),node('dd',value||'Not recorded'));list.append(entry);}group.append(list);card.append(group);}
+    }else{
     if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));
     for (const [key, label] of Object.entries(labels)) {
       if (screen.native && !['id','capaNo','dateIssued','capaType','issuedBy','issuedTo','nonconformityDescription','status','rootCause','createdAt','updatedAt'].includes(key)) continue;
@@ -322,9 +335,11 @@
       wrapper.append(node('dt', key === 'id' ? screen.simulation ? 'TEST DATA record ID' : screen.native ? 'CAPA record ID' : label : label), dd); dl.append(wrapper);
     }
     card.append(dl);
+    }
     if (screen.native) window.NativeCapa.controls(screen, result.data, card);
     else card.append(node('p', 'Approval fields are recorded report information and do not establish authenticated approval or workflow progress. Linked attachments, discussions, and audit history are unavailable.', 'muted'));
-    screen.body.append(card);
+    host.append(card);
+    if(useDrawer)host.scrollTop=screen.drawerScroll||0;
   }
   async function load(screen, { background = false, force = false } = {}) {
     if (mounted !== screen || !screen.isCurrent()) return;
@@ -334,9 +349,10 @@
     if (!screen.nativeDraftGroups.has(draftScope)) screen.nativeDraftGroups.set(draftScope, new Map());
     screen.nativeDrafts = screen.nativeDraftGroups.get(draftScope);
     if (screen.native && !scopeChanged && !force && window.NativeCapa.dirty(screen)) return;
+    if(background&&(screen.reportDrawer?.open||screen.actionDialog?.open||screen.pdfPreview?.open))return;
     screen.controller?.abort();
     const controller = new AbortController(); screen.controller = controller;
-    if (!background&&!screen.body.querySelector('[data-capa-draft]')) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
+    if (!background&&!(screen.native&&screen.config?.version===2&&screen.detailId&&screen.body.querySelector('.capa-table'))&&!screen.body.querySelector('[data-capa-draft]')) state(screen, 'loading', screen.simulation ? 'Loading TEST DATA…' : 'Loading CAPA…', 'Retrieving CAPA information.', false);
     try {
       if (!screen.config) {
         screen.config = await screen.api('/capa/config', { signal: controller.signal });
@@ -375,13 +391,18 @@
       screen.liveNotice.textContent = '';
       showSimulation(screen, result.integration);
       screen.integrationDisabled = false;
+      if(screen.native&&screen.config.version===2&&screen.detailId&&['capa-register','capa-actions'].includes(screen.view)&&!screen.body.querySelector('.capa-table')){
+        const list=await screen.api(`/capa/reports?${screen.query}`,{signal:controller.signal});
+        if(mounted!==screen||screen.controller!==controller||!screen.isCurrent())return;
+        register(screen,list);screen.registerSnapshot=JSON.stringify([list.data,list.counts,list.byStatus,list.pagination,list.integration]);
+      }
       // Retrieval timestamps change on every poll; only redraw changed content.
       const snapshot = JSON.stringify([result.data, result.counts, result.byStatus, result.pagination, result.integration]);
       if (!background || screen.snapshot !== snapshot || !['ready', 'empty'].includes(screen.body.dataset.state)) {
         window.TicketContinuity.stable(() => {
           if (screen.view === 'capa-dashboard') dashboard(screen, result);
           else if (screen.detailId) detail(screen, result);
-          else register(screen, result);
+          else {register(screen, result);screen.registerSnapshot=snapshot;}
           if (screen.nativeNotice) { screen.body.prepend(node('p', screen.nativeNotice, 'success')); screen.nativeNotice = null; }
         });
         screen.snapshot = snapshot;
@@ -416,6 +437,7 @@
     screen.nativeDrafts = saved?.nativeDrafts || new Map();
     screen.nativeDraftGroups = saved?.nativeDraftGroups || new Map();
     screen.reload = () => load(screen, { force: true });
+    screen.openPdf=(id,mode)=>openPdf(screen,id,mode);
     // A saved scenario must also be sent on the first request after navigation.
     screen.simulation = screen.scenario !== 'normal';
     mounted = screen;
@@ -440,11 +462,11 @@
   }
   function suspend() {
     if (!mounted) return;
-    mounted.pdfPreview?.close();
+    for(const dialog of [mounted.pdfPreview,mounted.actionDialog,mounted.reportDrawer])if(dialog?.open){dialog.dataset.sessionPaused='true';dialog.close();}
     mounted.controller?.abort(); mounted.controller = null;
     mounted.restoreScroll ||= [scrollX, scrollY];
     mounted.restoreTables ||= [...mounted.body.querySelectorAll('.table-wrap')].map(table => [table.scrollLeft, table.scrollTop]);
-    if (mounted.native && (mounted.body.querySelector('[data-capa-draft]')||window.NativeCapa.dirty(mounted))) { mounted.body.setAttribute('aria-busy', 'false'); return; }
+    if (mounted.native && (mounted.reportDrawer||mounted.body.querySelector('[data-capa-draft]')||window.NativeCapa.dirty(mounted))) { mounted.body.setAttribute('aria-busy', 'false'); return; }
     if (mounted.integrationDisabled) { integrationPending(mounted); return; }
     state(mounted, 'unauthorized', mounted.native ? 'CAPA Access Unavailable' : 'CAPA Access Unavailable', 'Your session could not be verified. Sign in with your authorized account to continue.');
   }
@@ -452,6 +474,6 @@
   const dirtyGroups = groups => [...(groups?.values() || [])].some(drafts => [...drafts.values()].some(draft => draft.dirty&&(!draft.persistence||draft.persistence.unsaved)));
   const hasDrafts = () => (mounted && dirtyGroups(mounted.nativeDraftGroups))
     || [...viewState.values()].some(saved => dirtyGroups(saved.nativeDraftGroups));
-  const lockIdentity=locked=>{if(mounted){mounted.panel.hidden=locked;mounted.panel.inert=locked;}};
+  const lockIdentity=locked=>{if(mounted){mounted.panel.hidden=locked;mounted.panel.inert=locked;for(const dialog of [mounted.reportDrawer,mounted.actionDialog,mounted.pdfPreview])if(dialog){dialog.hidden=locked;dialog.inert=locked;if(locked&&dialog.open){dialog.dataset.sessionPaused='true';dialog.close();}else if(!locked&&!window.TicketContinuity.paused&&dialog.dataset.sessionPaused){delete dialog.dataset.sessionPaused;dialog.showModal();}}}};
   window.CapaViews = { supports, mount, unmount, suspend, refresh, hasDrafts,lockIdentity };
 })();

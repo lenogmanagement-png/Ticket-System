@@ -1,0 +1,12 @@
+{
+  "baselineCommit": "0189429aa6c23a3fedecfb7791cb72413accd557",
+  "baselineFiles": "Original committed src, public, server.js, package.json, schema, test, scripts, integration, ops, .replit and .replitignore, extracted with git archive into disposable /tmp storage.",
+  "tests": [
+    "test/deployment-readiness.test.js",
+    "test/production-readiness-browser.test.js",
+    "test/ticketing-layout.test.js",
+    "test/ticketing-theme.test.js"
+  ],
+  "result": "All four failures reproduced without the CAPA changes. See unchanged-baseline-failures.tap.",
+  "isolation": "Test environment strips deployment/database/identity credentials; fixtures create temporary SQLite databases and local PostgreSQL clusters."
+}

@@ -4,9 +4,25 @@ import { isolatedApp } from './isolatedApp.js';
 import { issueFixtureSession } from './fixtureSession.js';
 export const fields = { title:'Inspect lifting equipment',description:'Investigate inspection gaps',department:'Operations',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Missed checklist control' };
 export const isoFields = {sourceOfProblem:'Internal equipment check',errorDetectedBy:'Test Inspector',namesInvolved:'Test Employee',occurrenceDate:'2026-10-20',identifiedBy:'Test Inspector',identificationDate:'2026-10-21',eventType:'Process nonconformity',impact:'Inspection delayed',executiveSummary:'An inspection gap was identified and the equipment was isolated for follow-up.',issueSummary:'Backup ownership was missing.',preventiveRequired:'NO'};
+export async function showCapaField(form,name) {
+  const input=form.locator(`[name="${name}"]`).first();
+  if(!await input.count())return;
+  const index=await input.evaluate(input=>{const form=input.closest('form'),step=input.closest('.native-capa-iso-section');return [...form.querySelectorAll(':scope > .native-capa-iso-section')].indexOf(step);});
+  if(index>=0)await form.locator('.capa-step-navigation button').nth(index).click();
+}
+export async function fillCapaBase(form,values=fields) {
+  for(const[name,value]of Object.entries(values)){
+    if(name==='dueDate')continue;
+    await showCapaField(form,name);
+    if(name==='capaType')await form.locator(`[name="${name}"]`).selectOption(value);else await form.locator(`[name="${name}"]`).fill(value);
+  }
+}
+export async function saveCapaDraft(form){await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('..').getByRole('button',{name:'Cancel editing',exact:true}).click();}
+export async function reviewCapa(form){await form.locator('.capa-step-navigation button').nth(4).click();}
 export async function fillIsoFields(form, values = isoFields) {
   for (const [name,value] of Object.entries(values)) {
     if (name === 'identifiedBy') continue; // Preserved legacy metadata has no form input.
+    await showCapaField(form,name==='namesInvolved'?'personnel-0':`reportFields.${name}`);
     if (name === 'namesInvolved') {
       const names=value.split('\n');for(let i=0;i<names.length;i++){if(i)await form.getByRole('button',{name:'Add person',exact:true}).click();await form.locator(`[name="personnel-${i}"]`).fill(names[i]);}
     } else if(name==='preventiveRequired') { const control=form.locator(`[name="reportFields.${name}"]`); if(await control.first().getAttribute('type')==='radio')await form.locator(`[name="reportFields.${name}"][value="${value}"]`).check();else await control.selectOption(value); }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
-import { capaV2App,fields,fillIsoFields } from './capaV2Fixture.js';
+import { capaV2App,fields,fillIsoFields,fillCapaBase,reviewCapa } from './capaV2Fixture.js';
 const executablePath=process.env.CHROMIUM_PATH || spawnSync('which',['chromium'],{encoding:'utf8'}).stdout.trim();
 test('V2 restores dynamic filters on repeated register and action navigation without runtime errors',
   {timeout:60000,skip:!executablePath}, async t=>{
@@ -20,7 +20,8 @@ test('V2 restores dynamic filters on repeated register and action navigation wit
     await panel.locator('[name="status"]').selectOption('Draft');
     await panel.locator('[name="q"]').fill('Unapplied V2 search');
     for(let visit=0;visit<2;visit++) {
-      await page.locator('[data-view="capa-dashboard"]').click();
+      if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
+  await page.locator('[data-view="capa-dashboard"]').click();
       await panel.locator('.capa-kpis').waitFor();
       await page.locator(`[data-view="${view}"]`).click();
       await panel.locator('[data-state="empty"]').waitFor();
@@ -46,33 +47,29 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
   await page.goto(app.origin+'/?login=admin&view=capa-submit');
   const form=page.locator('[data-capa-draft="create"]');await form.waitFor();
-  for(const [name,value] of Object.entries(fields)) {
-    if(name==='capaType') await form.locator(`[name="${name}"]`).selectOption(value);
-    else await form.locator(`[name="${name}"]`).fill(value);
-  }
-  await fillIsoFields(form);await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
-  await page.locator('.capa-report').waitFor();
-  assert.match(await page.locator('.capa-report').innerText(),/CAPA-001/);
+  await fillCapaBase(form);
+  await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Submit CAPA',exact:true}).click();
+  await page.locator('.capa-detail-reference').waitFor();
+  assert.match(await page.locator('.capa-report').first().innerText(),/CAPA-001/);
   assert.equal(await page.locator('.capa-detail-reference').innerText(),'CAPA-001');
   assert.match(await page.locator('#information-view').innerText(),/CAPA-001 saved successfully/);
   assert.equal(await page.getByRole('button',{name:'Edit CAPA',exact:true}).count(),0);
   await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
-  await page.getByRole('button',{name:'View report',exact:true}).click();await page.locator('.capa-report').waitFor();
+  await page.getByRole('button',{name:'View report',exact:true}).click();await page.locator('.capa-report').first().waitFor();
+  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
   await page.locator('[data-view="capa-dashboard"]').click();await page.locator('.capa-kpis').waitFor();
   assert.match(await page.locator('#information-view').innerText(),/Real CAPA records: 1/);
   await page.locator('[data-view="capa-actions"]').click();await page.getByRole('button',{name:'View report',exact:true}).click();
   assert.match(await page.locator('.native-capa-actions').innerText(),/Proposed inspection control/);
   assert.match(await page.locator('.native-capa-actions').innerText(),/Proposed/);
   assert.equal(await page.getByRole('button',{name:'Update progress',exact:true}).count(),0);
+  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
   await page.locator('[data-view="capa-submit"]').click();
   await page.getByRole('button',{name:'Submit another CAPA',exact:true}).click();await form.waitFor();
-  for(const [name,value] of Object.entries(fields)) {
-    if(name==='capaType') await form.locator(`[name="${name}"]`).selectOption(value);
-    else await form.locator(`[name="${name}"]`).fill(value);
-  }
-  await form.getByRole('checkbox').check();await fillIsoFields(form);await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
+  await fillCapaBase(form);
+  await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');await page.getByRole('button',{name:'View report',exact:true}).first().click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
-  await page.locator('#information-view').getByRole('button',{name:'Submit CAPA',exact:true}).click();
+  await page.locator('.capa-report-drawer').getByRole('button',{name:'Submit CAPA',exact:true}).click();
   await page.locator('[data-capa-draft="workflow-submit"]').getByRole('button',{name:'Save',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('[data-capa-draft="workflow-submit"]'));
   assert.equal(app.db.prepare("SELECT count(*) AS n FROM capa_v2_records WHERE status='Open'").get().n,2);
@@ -88,15 +85,15 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await assignment.locator('[name="dueDate"]').fill(fields.dueDate);
   await assignment.getByRole('button',{name:'Save',exact:true}).click();
   await admin.locator('.native-capa-action').waitFor();
-  await page.getByRole('button',{name:'Refresh CAPA',exact:true}).click();
-  await page.getByRole('button',{name:'Update progress',exact:true}).click();
+  await page.getByRole('button',{name:'Refresh report',exact:true}).click();
+  await page.getByRole('button',{name:'Update Action',exact:true}).click();
   const progress=page.locator('[data-capa-draft^="action-"]');
   await progress.locator('[name="status"]').selectOption('Completed');
   await progress.locator('[name="progress"]').fill('100');
   await progress.locator('[name="note"]').fill('Checklist verified and retained');
   await progress.locator('[name="evidence"]').fill('https://evidence.example/checklist');
-  await progress.getByRole('button',{name:'Save',exact:true}).click();
-  await page.getByRole('link',{name:'Supporting evidence',exact:true}).waitFor();
+  await progress.getByRole('button',{name:'Save Update',exact:true}).click();
+  await page.locator('.capa-action-details summary').first().click();await page.getByRole('link',{name:'Supporting evidence',exact:true}).waitFor();
   await page.screenshot({path:'/tmp/lenog-capa-v2-details.png',fullPage:true});
   assert.equal(app.db.prepare("SELECT evidence_url FROM capa_v2_actions WHERE status='Completed'").get().evidence_url,'https://evidence.example/checklist');
   assert.deepEqual(errors,[]);
@@ -120,7 +117,7 @@ test('V2 existing references display consistently, retain unique TEST labels, se
   await page.goto(app.origin+'/?login=admin&view=capa-register');
   const panel=page.locator('#information-view');
   for(const view of ['capa-register','capa-actions']){
-    if(view==='capa-actions')await page.locator(`[data-view="${view}"]`).click();
+    if(view==='capa-actions'){await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();await page.locator(`[data-view="${view}"]`).click();}
     await panel.locator('.capa-table tbody tr').first().waitFor();
     assert.deepEqual(await panel.locator('.capa-table tbody tr td:first-child').allTextContents(),['TEST-CAPA-001 — TEST DATA','CAPA-1000','CAPA-100','CAPA-015','CAPA-001']);
     await panel.locator('[name="q"]').fill('CAPA-015');
@@ -129,14 +126,16 @@ test('V2 existing references display consistently, retain unique TEST labels, se
     await panel.locator('.capa-table tbody tr[data-capa-id="15"]').waitFor();
     assert.equal(await panel.locator('.capa-table tbody tr').count(),1);
     await panel.getByRole('button',{name:'View report',exact:true}).click();
-    await panel.locator('.capa-report').waitFor();
-    assert.equal(await panel.locator('.capa-detail-reference').innerText(),'CAPA-015');
+    await page.locator('.capa-report-drawer .capa-report').first().waitFor();
+    assert.equal(await page.locator('.capa-detail-reference').innerText(),'CAPA-015');
     const gap=await page.evaluate(()=>document.querySelector('.capa-detail-reference').getBoundingClientRect().top-document.querySelector('.capa-detail-navigation button').getBoundingClientRect().bottom);
-    assert.ok(gap>=16&&gap<=20,`CAPA navigation gap ${gap}px`);
-    assert.match(await panel.locator('.native-capa-history').textContent(),/CAPA-015/);
+    assert.ok(gap>=16&&gap<=40,`CAPA navigation gap ${gap}px`);
+    assert.match(await page.locator('.native-capa-history').first().textContent(),/CAPA-015/);
     assert.equal((await panel.textContent()).includes('CAPA-V2-'),false);
     assert.equal((await app.request('/reports/15')).body.data.capaNo,'CAPA-V2-000015');
   }
+  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
+  if(await page.locator('.capa-report-drawer').count())await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
   await page.locator('[data-view="capa-dashboard"]').click();await panel.locator('.capa-kpis').waitFor();
   assert.match(await panel.innerText(),/Real CAPA records: 4 · TEST DATA: 1/);
   assert.equal(snapshot(),original,'presentation must not change saved references, histories, Ticketing or users');

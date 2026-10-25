@@ -15,7 +15,7 @@
   const visibleHistory = (screen, value) => screen.config.version === 2
     ? String(value).replace(/(?:TEST-)?CAPA-V2-\d+/g, reference) : value;
   const dirty = screen => [...screen.nativeDrafts.values()].some(draft => draft.dirty||draft.persistence);
-  function form(screen, host, { key, title, values, fields, save, recordId, assignedActions = [], requiredFields }) {
+  function form(screen, host, { key, title, values, fields, save, recordId, assignedActions = [], requiredFields, onSaved, onCancel }) {
     let draft = screen.nativeDrafts.get(key);
     if (!draft) {
       draft = { values: { ...values }, dirty: false, key: crypto.randomUUID(), version: values.version };
@@ -29,7 +29,7 @@
     const baseNodes = new Map();
     if (isoRecord) element.noValidate = true;
     for (const [name, label, type = 'text', choices] of fields) {
-      const isoLabels = {title:'CAPA Title',description:'Detailed Problem Description',department:'Impact Department',rootCause:'Root Cause(s) — one per line'};
+      const isoLabels = {title:'CAPA Title / Event Title',description:'Detailed Problem Description',department:'Impacted Department',rootCause:'Root Cause(s) — one per line'};
       const wrapper = node('label', `${isoRecord ? isoLabels[name] || label : label}${isoRecord ? ' *' : ''}`);
       const input = node(type === 'textarea' ? 'textarea' : choices ? 'select' : 'input');
       if (choices) for (const choice of choices) {
@@ -103,14 +103,14 @@
         } else wrapper.append(input);
         reportNodes.set(name,wrapper);
       }
-      const sectionGroup = (label, entries) => {const group=node('fieldset',undefined,'native-capa-iso-section');group.append(node('legend',label));for(const name of entries)group.append(baseNodes.get(name)||reportNodes.get(name));element.append(group);return group;};
-      const general=sectionGroup('SECTION A — GENERAL INFORMATION',['dateIssued','sourceOfProblem','capaType','department','title']);
-      const number=node('p',`CAPA Number: ${recordId ? reference(values.capaNo) : 'Automatically assigned when saved'}`,'muted');general.insertBefore(number,general.children[1]);
-      sectionGroup('SECTION B — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact']);
-      sectionGroup('SECTION C — EXECUTIVE SUMMARY AND ISSUE SUMMARY',['executiveSummary','issueSummary','rootCause']);
-      const actions=sectionGroup('SECTION D — ACTION SUMMARY',['dueDate',...(screen.config.proposedActionsAvailable?[]:['preventiveRequired'])]);
+      const sectionGroup = (label, entries) => {const group=node('fieldset',undefined,'native-capa-iso-section');group.append(node('legend',label));for(const name of entries){const field=baseNodes.get(name)||reportNodes.get(name);if(field)group.append(field);}element.append(group);return group;};
+      const general=sectionGroup('STEP 1 — GENERAL INFORMATION',['dateIssued','sourceOfProblem','capaType','department','title']);
+      const number=node('p',`CAPA Number: ${recordId ? reference(values.capaNo) : 'Automatically assigned when saved'}`,'muted');number.dataset.capaNumber='true';general.insertBefore(number,general.children[1]);
+      const problem=sectionGroup('STEP 2 — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact']);
+      const eventTitle=node('p',`Event Title: ${draft.values.title||'Enter the CAPA Title in General Information'}`);eventTitle.dataset.capaEventTitle='true';problem.insertBefore(eventTitle,reportNodes.get('eventType'));
+      sectionGroup('STEP 3 — EXECUTIVE SUMMARY AND ROOT CAUSE',['executiveSummary','issueSummary','rootCause']);
+      const actions=sectionGroup('STEP 4 — ACTION MANAGEMENT',[...(screen.config.proposedActionsAvailable?[]:['preventiveRequired'])]);
       if(screen.config.proposedActionsAvailable){
-        baseNodes.get('dueDate').firstChild.textContent='Overall CAPA Due Date *';
         actions.append(node('p','Enter proposed actions below. A System Administrator will confirm responsible personnel before anyone can update action progress.','muted'));
         const fresh=actionType=>({clientKey:crypto.randomUUID(),actionType,description:'',proposedPersonnel:'',dueDate:''});
         if(!Array.isArray(draft.values.proposedActions))draft.values.proposedActions=recordId?[]:[fresh('Corrective')];
@@ -162,34 +162,72 @@
         actions.append(node('p','Administrators assign actions through Action Tracking.','muted'));
         for(const type of ['Corrective','Preventive']){actions.append(node('h4',`${type} Actions`));for(const action of assignedActions.filter(a=>a.action_type===type))actions.append(node('p',`${action.description} · ${action.assigned_name} · ${action.due_date} · ${action.status}`));}
       }
-      const approval=sectionGroup('SECTION E — CLOSURE AND APPROVAL',[]);
+      baseNodes.get('dueDate')?.remove();
+      const approval=sectionGroup('STEP 5 — REVIEW AND SUBMIT',[]);
       approval.append(node('p','Closure Remarks, Approved By, Approval Date and Administrator Comments are recorded only through the authorized Administrator workflow. They are not required at initial submission.','muted'));
-      const workflowFields=node('dl',undefined,'native-capa-workflow-fields');for(const label of ['Closure Remarks','Approved By','Approval Date','Administrator Comments']){const field=node('div');field.append(node('dt',label),node('dd','Not recorded — Administrator workflow'));workflowFields.append(field);}approval.append(workflowFields);
+      const reviewSummary=node('div',undefined,'capa-review-summary');approval.append(reviewSummary);
       const note=node('p','* Required before final submission. Save as Draft allows incomplete information.');element.prepend(note);
     }
     const error = node('p', '', 'error'); error.setAttribute('role','alert');
-    let saveDraft;
+    let saveDraft, wizard;
     if (key === 'create' && screen.config.version === 2) {
       const label = node('label', 'Save as draft'); saveDraft = node('input'); saveDraft.type = 'checkbox';
       saveDraft.checked = draft.values.draft === true; saveDraft.addEventListener('change', () => { draft.values.draft = saveDraft.checked; draft.dirty = true; draft.key = crypto.randomUUID(); });
-      label.append(saveDraft); element.append(label);
+      label.append(saveDraft); if(!isoRecord)element.append(label);
     }
     let protection;
     if(isoRecord&&screen.config.version===2&&window.CapaDraftProtection){
       const status=node('p','','muted capa-draft-status');status.setAttribute('role','status');element.append(status);
       protection=window.CapaDraftProtection.attach(screen,draft,element,status,{kind:key,recordId,restored:Boolean(values.restoredDraft)});
-      element.append(button('Save Draft now',()=>protection.flush(true).catch(failure=>{error.textContent=failure.message;})));
     }
     const submit = node('button', key === 'create' && screen.config.version === 2 ? 'Save CAPA' : 'Save', 'btn primary'); submit.type = 'submit';
     element.append(error, submit);
+    if (isoRecord) {
+      const steps=[...element.querySelectorAll(':scope > .native-capa-iso-section')];
+      const labels=['General information','Problem description','Summary & root cause','Action management','Review & submit'];
+      const navigation=node('nav',undefined,'capa-step-navigation');navigation.setAttribute('aria-label','CAPA submission steps');
+      let current=draft.step||0;
+      const stepButtons=labels.map((label,index)=>{const control=button(`${index+1}. ${label}`,()=>show(index));navigation.append(control);return control;});
+      element.prepend(navigation);
+      const review=()=>{
+        const host=element.querySelector('.capa-review-summary');host.replaceChildren();
+        const list=node('dl',undefined,'capa-report');
+        const values=[['CAPA Number',valuesNumber()],...fields.filter(([name])=>name!=='dueDate').map(([name,label])=>[label,draft.values[name]]),...Object.entries(screen.config.officialReportFields).filter(([name])=>name!=='identifiedBy').map(([name,[label]])=>[label,draft.values.reportFields?.[name]])];
+        for(const[label,value]of values){const row=node('div');row.append(node('dt',label),node('dd',value||'Not entered'));list.append(row);}host.append(list);
+        for(const action of [...(draft.values.proposedActions||[]),...assignedActions.filter(a=>a.proposal_state!=='Proposed').map(a=>({actionType:a.action_type,description:a.description,proposedPersonnel:a.assigned_name,dueDate:a.due_date}))]) {
+          if(action.actionType==='Preventive'&&draft.values.reportFields?.preventiveRequired==='NO')continue;
+          host.append(node('h4',`${action.actionType} Action`),node('p',`${action.description||'Not entered'} · ${action.proposedPersonnel||'Personnel not entered'} · ${action.dueDate||'Date not entered'}`));
+        }
+      };
+      const valuesNumber=()=>draft.values.capaNo?reference(draft.values.capaNo):'Automatically assigned on save';
+      const commands=node('div',undefined,'ticket-actions capa-wizard-commands');
+      const previous=button('Previous Section',()=>show(current-1)),next=button('Next Section',()=>show(current+1));
+      let savingDraft=false;
+      const saveCurrentDraft=async()=>{await protection.commit(true);};
+      const lockDraft=()=>{const controls=[...section.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]);for(const[input]of controls)input.disabled=true;return()=>{for(const[input,disabled]of controls)input.disabled=disabled;};};
+      const saveIncomplete=button('Save as Draft',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(protection)await saveCurrentDraft();else{saveDraft.checked=true;unlock();element.requestSubmit(submit);}}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
+      const preview=button('Preview CAPA Report',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(!protection)throw new Error('Saved draft preview is unavailable.');await saveCurrentDraft();if(!protection.recordId)throw new Error('Save this draft before previewing.');await screen.openPdf(protection.recordId);}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
+      submit.textContent='Submit CAPA';
+      commands.append(previous,saveIncomplete,preview,next,submit);element.append(commands);
+      function show(index){
+        current=Math.max(0,Math.min(4,index));draft.step=current;
+        steps.forEach((step,i)=>{step.hidden=i!==current;});
+        stepButtons.forEach((control,i)=>{control.setAttribute('aria-current',i===current?'step':'false');});
+        previous.disabled=current===0;next.hidden=current===4;submit.hidden=current!==4;
+        const eventTitle=element.querySelector('[data-capa-event-title]');if(eventTitle)eventTitle.textContent=`Event Title: ${draft.values.title||'Enter the CAPA Title in General Information'}`;
+        if(current===4)review();
+        steps[current].querySelector('input,textarea,select')?.focus({preventScroll:true});
+      }
+      wizard={show,steps};show(current);
+    }
     element.addEventListener('submit', async event => {
       event.preventDefault(); if (submit.disabled) return;
-      const incomplete = isoRecord && (key === 'edit' || saveDraft?.checked);
-      if (isoRecord && !incomplete && !element.reportValidity()) { error.textContent = 'Complete the required ISO fields, or choose Save as draft.'; return; }
+      const incomplete = isoRecord && Boolean(saveDraft?.checked);
+      if (isoRecord && !incomplete && !element.checkValidity()) { const invalid=element.querySelector('input:invalid,select:invalid,textarea:invalid');const index=wizard.steps.findIndex(step=>step.contains(invalid));if(index>=0)wizard.show(index);invalid?.reportValidity();error.textContent = 'Complete the required ISO fields, or choose Save as draft.'; return; }
       if (!screen.isCurrent() || window.TicketContinuity.paused) { error.textContent = 'Sign in with the original account to save. Your draft is retained.'; return; }
       submit.disabled = true; error.textContent = '';
-      const disabled=protection?[...element.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]):[];
-      if(protection)for(const[input]of disabled)input.disabled=true;
+      const disabled=protection||onSaved?[...section.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]):[];
+      for(const[input]of disabled)input.disabled=true;
       draft.dirty = true;
       try {
         const { reportFields, ...values } = draft.values;
@@ -198,6 +236,7 @@
         screen.nativeDrafts.delete(key);
         protection?.stop();
         screen.nativeNotice = result?.data?.capaNo ? `${screen.config.version === 2 ? reference(result.data.capaNo) : result.data.capaNo} saved successfully.` : 'Saved successfully.';
+        if(onSaved){await onSaved(result.data);return;}
         if (result?.data?.id) screen.detailId = result.data.id;
         await screen.reload();
       } catch (failure) {
@@ -218,11 +257,17 @@
       } finally { for(const[input,wasDisabled]of disabled)input.disabled=wasDisabled;submit.disabled = false; }
     });
     section.append(element, button('Cancel editing', () => {
+      if(submit.disabled)return;
+      if((draft.persistence?.unsaved||draft.dirty&&!draft.persistence)&&!window.confirm('Discard unsaved changes?'))return;
       screen.nativeDrafts.delete(key); section.remove();
       protection?.stop();
+      if(onCancel){onCancel();return;}
+      if(isoRecord&&recordId&&screen.detailId){screen.reload();return;}
       if (screen.view === 'capa-submit' && !screen.detailId) screen.reload();
     }));
+    for(const area of element.querySelectorAll('textarea'))area.addEventListener('input',()=>{area.style.height='auto';area.style.height=`${Math.min(400,area.scrollHeight)}px`;});
     host.append(section);
+    return section;
   }
   function retire(screen, report) {
     if (!report.permissions?.retire || !screen.isCurrent() || window.TicketContinuity.paused) return;
@@ -334,27 +379,33 @@
         save:(body,key)=>screen.api(`/capa/reports/${record.id}/actions`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
     };
     if (record.permissions.assign) commands.append(button('Assign action',openAssign));
-    for (const [action,label] of [['submit','Submit CAPA'],['submitReview','Submit for review'],['approve','Approve CAPA'],['reject','Return for changes'],['close','Close CAPA'],['reopen','Reopen CAPA'],['editReview','Edit closure and approver comments']]) {
-      if (!record.permissions[action]) continue;
-      commands.append(button(label,()=> {
+    const openWorkflow=(action,label)=> {
         const key=`workflow-${action}`; if(editing(key)) return;
         const reviewing=screen.config.version===2&&['approve','reject','close','editReview'].includes(action);
         const required=action==='reject'?['approverComments']:action==='close'||action==='editReview'&&record.status==='Closed'?['closureRemarks']:[];
         const reviewFields=[...(action==='reject'?[]:[['closureRemarks',`Closure Remarks${required.includes('closureRemarks')?' *':' (optional)'}`,'textarea']]),['approverComments',`Approver Comments${required.includes('approverComments')?' *':' (optional)'}`,'textarea']];
         form(screen,draftHost,{key,title:label,recordId:record.id,values:reviewing?{closureRemarks:record.reviewDetails?.closureRemarks||'',approverComments:record.reviewDetails?.approverComments||'',version:record.version}:{note:'',version:record.version},fields:reviewing?reviewFields:[['note',action==='close'?'Closure remarks':action==='approve'?'Administrator comments':'Workflow note','textarea']],...(reviewing?{requiredFields:required}:{}),
           save:body=>screen.api(`/capa/reports/${record.id}/workflow`,{method:'PATCH',body:{...body,action}})});
-      }));
-    }
+    };
+    const recordCommands=new Set();
+    for(const [action,label]of [['submit','Submit CAPA'],['submitReview','Submit for review'],['approve','Approve CAPA'],['reject','Return for changes'],['close','Close CAPA'],['reopen','Reopen CAPA'],['editReview','Edit closure and approver comments']]){if(record.permissions[action]){const control=button(label,()=>openWorkflow(action,label));control.dataset.workflowAction=action;commands.append(control);recordCommands.add(action);}}
+
     if (screen.config.version === 2 && screen.view === 'capa-submit') commands.append(button('Submit another CAPA', () => { screen.detailId = null; screen.reload(); }));
     card.append(commands,draftHost);
     if(screen.nativeDrafts.has('edit') && record.permissions.edit) openEdit();
     if(screen.nativeDrafts.has('assign') && record.permissions.assign) openAssign();
     const actionBox=node('section',undefined,'native-capa-actions'); actionBox.append(node('h3','CAPA actions'));
-    for(const action of record.nativeActions) {
+    const paintAction = action => {
       const item=node('section',undefined,'card native-capa-action');
-      item.append(node('h4',action.description),node('p',`${screen.config.officialReportFields ? `${action.action_type || record.capaType} · ` : ''}${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
-      if(action.completion_note) item.append(node('p',action.completion_note));
-      if(action.evidence_url) { const link=node('a','Supporting evidence'); link.href=action.evidence_url; link.target='_blank'; link.rel='noopener noreferrer'; item.append(link); }
+      item.dataset.actionId=action.id;
+      const overdue=action.status!=='Completed'&&action.proposal_state!=='Proposed'&&action.due_date<new Date().toISOString().slice(0,10);
+      item.append(node('h4',`${action.action_type||record.capaType} Action ${action.action_number||record.nativeActions.indexOf(action)+1}`),node('p',action.description),node('p',`${screen.config.officialReportFields ? `${action.action_type || record.capaType} · ` : ''}${action.assigned_name} · Due ${action.due_date} · ${action.status} · ${action.progress}%`));
+      if(overdue)item.append(node('span','Overdue','capa-overdue'));
+      const expanded=node('details',undefined,'capa-action-details');expanded.append(node('summary','Progress, evidence and history'));
+      expanded.append(node('p',`Actual completion date: ${action.actual_completion_date||'Not recorded'}`),node('p',`Progress remarks: ${action.completion_note||'Not recorded'}`));
+      for(const event of record.history||[]){try{const after=JSON.parse(event.after_json),before=JSON.parse(event.before_json||'null');if((after.action?.id||after.id||before?.id)===action.id&&['update_action','assign_action','confirm_assignment','edit_assignment','propose_action','edit_proposed_action','withdraw_proposed_action'].includes(event.action))expanded.append(node('p',`${event.created_at} · ${event.actor_name} · ${event.action}: ${event.note||after.action?.completion_note||''}`));}catch{}}
+      item.append(expanded);
+      if(action.evidence_url) { const link=node('a','Supporting evidence'); link.href=action.evidence_url; link.target='_blank'; link.rel='noopener noreferrer'; expanded.append(link); }
       if(action.evidence_exception) item.append(node('p', `Administrator evidence exception: ${action.evidence_exception}`));
       const openAssignment = () => {
         const key = `assignment-${action.id}`; if (editing(key)) return;
@@ -366,16 +417,49 @@
       if(record.permissions.assign && action.status !== 'Completed') item.append(button(action.proposal_state==='Proposed'?'Confirm assignment':'Edit assignment',openAssignment));
       if(screen.nativeDrafts.has(`assignment-${action.id}`) && record.permissions.assign && action.status !== 'Completed') openAssignment();
       const openProgress=()=>{
-        const key=`action-${action.id}`; if(editing(key)) return;
-        form(screen,draftHost,{key,title:`Update action: ${action.description}`,recordId:record.id,
-          values:{status:action.status,progress:action.progress,note:action.completion_note,evidence:action.evidence_url || '',evidenceException:action.evidence_exception || '',version:record.version},
-          fields:[['status','Action status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Progress / completion remarks','textarea'], ...(screen.config.version === 2 ? [['evidence','Supporting evidence HTTPS URL'], ...(record.permissions.assign ? [['evidenceException','Administrator evidence exception','textarea']] : [])] : [])],
-          save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}`,{method:'PATCH',body:{...body,progress:Number(body.progress)}})});
+        const key=`action-${action.id}`; if(screen.actionDialog?.open)return;
+        if(screen.config.version!==2){
+          if(editing(key))return;
+          form(screen,draftHost,{key,title:`Update action: ${action.description}`,recordId:record.id,values:{status:action.status,progress:action.progress,note:action.completion_note,version:record.version},fields:[['status','Action status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Progress / completion remarks','textarea']],save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}`,{method:'PATCH',body:{...body,progress:Number(body.progress)}})});return;
+        }
+        const dialog=node('dialog',undefined,'capa-action-dialog');dialog.setAttribute('aria-label','Update Action');screen.actionDialog=dialog;
+        const info=node('dl',undefined,'capa-report');
+        for(const[label,value]of [['CAPA Number',reference(record.capaNo)],['Action Number',action.action_number],['Action Type',action.action_type],['Assigned Action Description',action.description],['Responsible Personnel',action.assigned_name],['Target Completion Date',action.due_date]]){const entry=node('div');entry.append(node('dt',label),node('dd',value||'Not recorded'));info.append(entry);}dialog.append(node('h2','Update Action'),info);
+        const editor=form(screen,dialog,{key,title:'Action progress',recordId:record.id,
+          values:{status:action.status,progress:action.progress,note:action.completion_note,evidence:action.evidence_url||'',evidenceException:action.evidence_exception||'',actualCompletionDate:action.actual_completion_date||'',version:record.version},
+          fields:[['status','Action Status','select',['Pending','In Progress','Completed']],['progress','Progress (%)','number'],['note','Action Taken / Progress Remarks','textarea'],['actualCompletionDate','Actual Completion Date','date'],...(screen.config.version===2?[['evidence','Supporting Evidence HTTPS URL'],...(record.permissions.assign?[['evidenceException','Administrator evidence exception','textarea']]:[])]:[])],
+          requiredFields:['status','progress'],
+          save:body=>screen.api(`/capa/reports/${record.id}/actions/${action.id}`,{method:'PATCH',body:{...body,progress:Number(body.progress)}}),
+          onCancel:()=>dialog.close(),
+          onSaved:async latest=>{
+            const scroll=screen.reportDrawer?.scrollTop;
+            Object.assign(record,latest);
+            for(const other of screen.nativeDrafts.values())if(!other.dirty){other.version=latest.version;other.values.version=latest.version;}
+            const next=paintAction(latest.nativeActions.find(item=>item.id===action.id));
+            const wasOpen=expanded.open;next.querySelector('details').open=wasOpen;item.replaceWith(next);
+            // Refresh audit/status and workflow permissions without replacing the
+            // register, other cards or the scrolling report container.
+            const status=(screen.reportDrawer||screen.body).querySelector('.capa-report-status');if(status)status.textContent=latest.status;
+            history.replaceChildren(node('summary','Audit history'));appendHistory();
+            for(const [name,label]of [['submitReview','Submit for review']]){if(latest.permissions[name]&&!recordCommands.has(name)){const control=button(label,()=>openWorkflow(name,label));control.dataset.workflowAction=name;commands.append(control);recordCommands.add(name);}else if(!latest.permissions[name]&&recordCommands.has(name)){commands.querySelector(`[data-workflow-action="${name}"]`)?.remove();recordCommands.delete(name);}}
+            dialog.close();if(screen.reportDrawer)screen.reportDrawer.scrollTop=scroll;
+            next.querySelector('button')?.focus({preventScroll:true});
+          }});
+        editor.querySelector('button[type="submit"]').textContent='Save Update';
+        const cancel=editor.querySelector(':scope > button');cancel.textContent='Cancel';
+        const state=editor.querySelector('[name="status"]'),progress=editor.querySelector('[name="progress"]'),completed=editor.querySelector('[name="actualCompletionDate"]');
+        const sync=()=>{completed.required=state.value==='Completed';completed.disabled=state.value!=='Completed';if(state.value==='Completed'){if(!completed.value)completed.value=new Date().toISOString().slice(0,10);progress.value='100';}else{completed.value='';if(progress.value==='100')progress.value='0';}for(const input of [progress,completed])input.dispatchEvent(new Event('input',{bubbles:true}));};
+        state.addEventListener('change',sync);completed.disabled=state.value!=='Completed';completed.required=state.value==='Completed';
+        dialog.addEventListener('cancel',event=>{event.preventDefault();if(editor.querySelector('button[type="submit"]').disabled)return;cancel.click();});
+        dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;dialog.remove();if(screen.actionDialog===dialog)screen.actionDialog=null;});
+        document.body.append(dialog);dialog.showModal();
       };
-      if(action.canUpdate) item.append(button('Update progress',openProgress));
-      if(screen.nativeDrafts.has(`action-${action.id}`) && action.canUpdate) openProgress();
-      actionBox.append(item);
-    }
+      if(action.canUpdate) item.append(button(screen.config.version===2?'Update Action':'Update progress',openProgress));
+      if(screen.nativeDrafts.has(`action-${action.id}`) && action.canUpdate)queueMicrotask(openProgress);
+      return item;
+    };
+    if(record.reportFields?.preventiveRequired==='NO')actionBox.append(node('p','Preventive Action Required: NO'));
+    for(const action of record.nativeActions){if(record.reportFields?.preventiveRequired==='NO'&&action.action_type==='Preventive'&&action.proposal_state==='Proposed'&&!action.description.trim()&&!action.assigned_name&&!action.due_date)continue;actionBox.append(paintAction(action));}
     if(!record.nativeActions.length) actionBox.append(node('p','No corrective actions assigned.'));
     card.append(actionBox);
     if(screen.config.version===2){
@@ -390,10 +474,10 @@
       save:(body,key)=>screen.api(`/capa/reports/${record.id}/comments`,{method:'POST',body,headers:{'Idempotency-Key':key}})});
     card.append(comments);
     const history=node('details',undefined,'native-capa-history');history.append(node('summary','Audit history'));
-    for(const event of record.history) {
+    const appendHistory=()=>{for(const event of record.history) {
       const entry=node('details'); entry.append(node('summary',`${event.created_at} · ${event.actor_name} · ${event.action}`),node('p',event.note));
       entry.append(node('pre',`Before: ${visibleHistory(screen, event.before_json || 'None')}\nAfter: ${visibleHistory(screen, event.after_json)}`));history.append(entry);
-    }
+    }};appendHistory();
     card.append(history);
     if (record.issuedReports?.length) {
       const issued = node('details', undefined, 'native-capa-history'); issued.append(node('summary', 'Retained approved / closed reports'));

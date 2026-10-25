@@ -103,7 +103,7 @@ test('Development Preview simulator uses the real adapter and views: labeled rec
     await page.locator('[data-view="tickets"]').click();
     await page.locator(`[data-ticket-id="${ticket}"]`).waitFor();
     assert.deepEqual(await (await context.request.get(`${app.origin}/api/tickets/${ticket}/attachment`)).body(), png);
-    await page.locator('[data-view="capa-submit"]').click(); assert.match(await body.innerText(), /Coming Soon/);
+    await page.locator('[data-view="capa-submit"]').click(); await body.locator('[data-state="not-connected"]').waitFor();assert.match(await body.innerText(), /CAPA submission unavailable/);
     assert.equal(await body.locator('form, textarea, input').count(), 0);
     assert.ok(requests.every(request => new URL(request.url()).origin === app.origin), 'browser never contacts OPS or an external host');
     assert.ok(requests.filter(request => request.url().includes('/api/capa/')).every(request => request.method() === 'GET' && !request.headers().authorization));

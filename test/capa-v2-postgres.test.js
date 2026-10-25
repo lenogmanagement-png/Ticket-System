@@ -90,7 +90,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     const parsed=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
     assert.equal(parsed.status,0,parsed.stderr);
     assert.match(parsed.stdout,/Completed/);assert.doesNotMatch(parsed.stdout,/Supporting Information|https:\/\/evidence.example\/verified/);
-    assert.match(parsed.stdout.split('Approved By and Date:')[1],/Not recorded/);
+    assert.doesNotMatch(parsed.stdout.split('Approved By and Date:')[1],/Reviewer/);
     assert.match(parsed.stdout,/Managed PostgreSQL/);assert.match(parsed.stdout,/saved/);assert.match(parsed.stdout,/source/);
     assert.match(parsed.stdout,/Preventive Action/);
     assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`)).status,401);

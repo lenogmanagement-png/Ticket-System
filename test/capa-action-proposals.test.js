@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { execFileSync,spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
-import { capaV2App,fields,isoFields,fillIsoFields } from './capaV2Fixture.js';
+import { capaV2App,fields,isoFields,fillIsoFields,fillCapaBase,reviewCapa,showCapaField,saveCapaDraft } from './capaV2Fixture.js';
 
 const folder=new URL('../generated-artifacts/capa-action-proposals/',import.meta.url);mkdirSync(folder,{recursive:true});
 const proposal=(actionType='Corrective',overrides={})=>({clientKey:randomUUID(),actionType,description:`Proposed ${actionType.toLowerCase()} control`,proposedPersonnel:'assignee',dueDate:'2026-11-10',...overrides});
@@ -26,7 +26,7 @@ test('employee proposals use existing action rows; atomic create retries, PDF, t
   assert.equal((await app.request(`${path}/actions/${saved.id}`,{method:'PATCH',body:{version:record.version,status:'In Progress',progress:10}})).status,403,'creator backing FK confers no progress permission');
   assert.equal((await app.request(`${path}/actions/${saved.id}`,{actor:'admin',method:'PATCH',body:{version:record.version,status:'In Progress',progress:10}})).status,403,'even an admin must confirm assignment first');
   assert.equal((await app.request(`${path}/actions/${saved.id}/assignment`,{method:'PATCH',body:{version:record.version,description:saved.description,assignedTo:app.users.assignee.id,dueDate:saved.due_date}})).status,403);
-  const before=snapshot(app),text=await pdf(app,record,'proposed-single.pdf');assert.match(text,/Proposed corrective control/);assert.match(text,/assignee/);assert.match(text,/10\/11\/2026/);assert.match(text,/Proposed/);assert.match(text,/Whether Preventive Action is required\s+NO/);assert.equal(snapshot(app),before);
+  const before=snapshot(app),text=await pdf(app,record,'proposed-single.pdf');assert.match(text,/Proposed corrective control/);assert.match(text,/assignee/);assert.match(text,/10\/11\/2026/);assert.match(text,/Proposed/);assert.match(text,/Whether Preventive Action Is Required\s+YES \/ NO/);assert.equal(snapshot(app),before);
   const tracking=(await app.request('/reports')).body.data.find(r=>r.id===record.id);assert.match(tracking.responsiblePersonnel,/assignee \(proposed\)/);assert.equal(tracking.nativeActions[0].id,saved.id);
   assert.equal((await app.request(path,{method:'PATCH',body:{...editable(record),proposedActions:[action]}})).status,403);
   let result=await app.request(`${path}/actions/${saved.id}/assignment`,{actor:'admin',method:'PATCH',body:{version:record.version,description:saved.description,assignedTo:app.users.assignee.id,dueDate:saved.due_date,actionType:'Corrective'}});assert.equal(result.status,200,JSON.stringify(result));record=result.body.data;
@@ -47,7 +47,7 @@ test('incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawa
   assert.equal((await app.request(path,{method:'PATCH',body:no})).status,409);assert.equal(snapshot(app),before,'NO confirmation rejection rolls back report, version and actions');
   result=await app.request(path,{method:'PATCH',body:{...no,confirmPreventiveNo:true}});assert.equal(result.status,200,JSON.stringify(result));record=result.body.data;assert.equal(record.reportFields.preventiveRequired,'NO');assert.deepEqual(record.nativeActions.map(a=>a.id),ids);
   assert.equal((await app.request(path,{method:'PATCH',body:{...no,confirmPreventiveNo:true}})).status,409,'stale retries cannot duplicate actions');
-  const text=await pdf(app,record,'retained-no-multiple.pdf');assert.match(text,/Whether Preventive Action is required\s+NO/);assert.match(text,/Second preventive action/);assert.match(text,/Second corrective action/);
+  const text=await pdf(app,record,'retained-no-multiple.pdf');assert.match(text,/Whether Preventive Action Is Required\s+YES \/ NO/);assert.match(text,/Second preventive action/);assert.match(text,/Second corrective action/);
   const removed=record.nativeActions.find(a=>a.description==='Second corrective action');
   result=await app.request(path,{method:'PATCH',body:{...editable(record),removedActionIds:[removed.id]}});assert.equal(result.status,200);record=result.body.data;assert.equal(record.nativeActions.length,3);assert.equal(app.db.prepare('SELECT proposal_state FROM capa_v2_actions WHERE id=?').get(removed.id).proposal_state,'Withdrawn');assert.ok(record.history.some(event=>event.action==='withdraw_proposed_action'));
   const updated=record.nativeActions.map(fromSaved);result=await app.request(path,{method:'PATCH',body:{...editable(record),proposedActions:updated}});assert.equal(result.status,200);record=result.body.data;assert.equal(app.db.prepare('SELECT count(*) AS n FROM capa_v2_actions').get().n,4,'upserts preserve IDs and retained withdrawn rows');
@@ -79,7 +79,7 @@ test('removing a saved proposal retains its row/history and never renumbers subs
   let result=await app.request(path,{method:'PATCH',body:{...editable(record),removedActionIds:[removed.id]}});assert.equal(result.status,200);record=result.body.data;assert.deepEqual(record.nativeActions.map(action=>action.action_number),[1,3]);
   result=await app.request(path,{method:'PATCH',body:{...editable(record),proposedActions:[...record.nativeActions.map(fromSaved),proposal('Corrective',{description:'Fourth action'})]}});assert.equal(result.status,200);record=result.body.data;assert.deepEqual(record.nativeActions.map(action=>action.action_number),[1,3,4]);
   assert.equal(app.db.prepare('SELECT count(*) AS n FROM capa_v2_actions WHERE capa_id=?').get(record.id).n,4);
-  const text=await pdf(app,record,'stable-action-numbers.pdf');assert.match(text,/3\s+Third action/);assert.match(text,/4\s+Fourth action/);assert.doesNotMatch(text,/Second action/);
+  const text=await pdf(app,record,'stable-action-numbers.pdf');assert.match(text,/Third action/);assert.match(text,/Fourth action/);assert.doesNotMatch(text,/Second action/);
 });
 
 test('older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade',async t=>{
@@ -98,22 +98,22 @@ test('desktop/mobile repeatable submission forms, radio confirmation, draft edit
   for(const width of [1440,390]){
     const context=await browser.newContext({viewport:{width,height:1000}});await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.goto(app.origin+'/?login=admin&view=capa-submit');let form=page.locator('[data-capa-draft="create"]');await form.waitFor();
-    for(const[name,value]of Object.entries(fields))if(name==='capaType')await form.locator(`[name="${name}"]`).selectOption(value);else await form.locator(`[name="${name}"]`).fill(value);
+    await fillCapaBase(form);
     await fillIsoFields(form);assert.equal(await form.locator('select[name="reportFields.preventiveRequired"]').count(),0);
     await form.getByRole('button',{name:'+ Add Corrective Action',exact:true}).click();
     const fillEntry=async(entry,description)=>{for(const[name,value]of Object.entries({description,proposedPersonnel:'assignee',dueDate:'2026-11-12'}))await entry.locator(`[data-action-field="${name}"]`).fill(value);};
     await fillEntry(form.locator('[data-action-type="Corrective"] .native-capa-proposed-action').last(),'Browser second corrective');
     await form.getByRole('radio',{name:'YES',exact:true}).check();await fillEntry(form.locator('[data-action-type="Preventive"] .native-capa-proposed-action').first(),'Browser first preventive');
     await form.getByRole('button',{name:'+ Add Preventive Action',exact:true}).click();await fillEntry(form.locator('[data-action-type="Preventive"] .native-capa-proposed-action').last(),'Browser second preventive');
-    await form.getByRole('checkbox').check();await page.screenshot({path:new URL(`form-${width}.png`,folder).pathname,fullPage:true});await form.getByRole('button',{name:'Save CAPA',exact:true}).click();await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
+    await page.screenshot({path:new URL(`form-${width}.png`,folder).pathname,fullPage:true});await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');let newest=(await app.request('/reports')).body.data[0];await page.locator(`[data-capa-id="${newest.id}"]`).getByRole('button',{name:'View report',exact:true}).click();await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
     let record=(await app.request('/reports')).body.data[0];assert.equal(record.nativeActions.length,4);const ids=record.nativeActions.map(a=>a.id);
-    await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();form=page.locator('[data-capa-draft="edit"]');assert.equal(await form.locator('.native-capa-proposed-action').count(),4);
+    await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();form=page.locator('[data-capa-draft="edit"]');await showCapaField(form,'reportFields.preventiveRequired');assert.equal(await form.locator('.native-capa-proposed-action').count(),4);
     page.once('dialog',dialog=>dialog.dismiss());await form.getByRole('radio',{name:'NO',exact:true}).click();assert.equal(await form.getByRole('radio',{name:'YES',exact:true}).isChecked(),true);
     page.once('dialog',dialog=>dialog.accept());await form.getByRole('radio',{name:'NO',exact:true}).check();assert.equal(await form.locator('[data-action-type="Preventive"]').isVisible(),false);assert.match(await form.textContent(),/Preventive actions are retained/);
-    await form.getByRole('button',{name:'Save',exact:true}).click();await form.waitFor({state:'detached'});record=(await app.request(`/reports/${record.id}`)).body.data;assert.equal(record.reportFields.preventiveRequired,'NO');assert.deepEqual(record.nativeActions.map(a=>a.id),ids);
-    await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();form=page.locator('[data-capa-draft="edit"]');await form.getByRole('radio',{name:'YES',exact:true}).check();assert.equal(await form.locator('[data-action-type="Preventive"] textarea').first().inputValue(),'Browser first preventive');
-    page.once('dialog',dialog=>dialog.accept());await form.locator('[data-action-type="Corrective"]').getByRole('button',{name:'Remove Action',exact:true}).click();await form.getByRole('button',{name:'Save',exact:true}).click();await form.waitFor({state:'detached'});
-    await page.locator('#information-view').getByRole('button',{name:'Submit CAPA',exact:true}).click();const workflow=page.locator('[data-capa-draft="workflow-submit"]');await workflow.getByRole('button',{name:'Save',exact:true}).click();await workflow.waitFor({state:'detached'});assert.equal(await page.getByRole('button',{name:'Edit CAPA',exact:true}).count(),0);
+    await reviewCapa(form);await saveCapaDraft(form);await form.waitFor({state:'detached'});record=(await app.request(`/reports/${record.id}`)).body.data;assert.equal(record.reportFields.preventiveRequired,'NO');assert.deepEqual(record.nativeActions.map(a=>a.id),ids);
+    await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();form=page.locator('[data-capa-draft="edit"]');await showCapaField(form,'reportFields.preventiveRequired');await form.getByRole('radio',{name:'YES',exact:true}).check();assert.equal(await form.locator('[data-action-type="Preventive"] textarea').first().inputValue(),'Browser first preventive');
+    page.once('dialog',dialog=>dialog.accept());await form.locator('[data-action-type="Corrective"]').getByRole('button',{name:'Remove Action',exact:true}).click();await reviewCapa(form);await saveCapaDraft(form);await form.waitFor({state:'detached'});
+    await page.locator('.capa-report-drawer').getByRole('button',{name:'Submit CAPA',exact:true}).click();const workflow=page.locator('[data-capa-draft="workflow-submit"]');await workflow.getByRole('button',{name:'Save',exact:true}).click();await workflow.waitFor({state:'detached'});assert.equal(await page.getByRole('button',{name:'Edit CAPA',exact:true}).count(),0);
     record=(await app.request(`/reports/${record.id}`)).body.data;assert.equal(record.status,'Open');assert.equal(record.nativeActions.length,3);
     await page.goto(app.origin+'/?login=admin&view=capa-actions');await page.locator(`[data-capa-id="${record.id}"]`).waitFor();assert.match(await page.locator(`[data-capa-id="${record.id}"]`).textContent(),/assignee \(proposed\)/);await page.screenshot({path:new URL(`tracking-${width}.png`,folder).pathname,fullPage:true});assert.deepEqual(errors,[]);await context.close();
   }

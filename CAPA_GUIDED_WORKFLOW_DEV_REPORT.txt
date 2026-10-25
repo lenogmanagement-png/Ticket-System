@@ -1,0 +1,177 @@
+LENOG CAPA — GUIDED SUBMISSION AND CONTROLLED TWO-PAGE REPORT
+Development implementation, 25 October 2026. NOT PUBLISHED OR DEPLOYED.
+
+This report supersedes earlier one-page-template implementation notes. Earlier
+issued reports remain historical documents; they have not been rewritten.
+
+INSPECTION AND REFERENCES
+Both requested uploads were found at their exact requested locations:
+  templates/capa/CAPA Report Template.docx
+  templates/capa/CAPA Report Template.pdf
+The PDF is a two-page A4 document, 595.44 x 841.68 points, with printed Rev 0,
+five corrective rows (the fifth starts page two), and five preventive rows.
+The DOCX was inspected as the editable master. It is an ordinary Word table
+without merge fields. Converting or reflowing its variable text would risk
+changing the approved pagination. Runtime population therefore overlays the
+original PDF in its existing blank cells. It does not reconstruct the form.
+
+The four HSE references are under references/hse-ms/. Release Letters and
+Inspection Viewer source components are absent; screenshots were supplied.
+The implementation uses the existing LENOG Inter font, theme tokens, cards,
+buttons, field styles and session machinery to implement the reference patterns.
+No external UI library or replacement design system was introduced.
+
+The current native V2 routes, existing compatibility modes, SQLite/PostgreSQL
+stores, draft protection, action proposals and assignments, permission checks,
+review/closure events, retained issues, and existing PDF generation were read
+before changing their presentation and controlled report population.
+
+IMPLEMENTATION
+1. Five-step submission and draft editing:
+   General information; problem description; summaries/root causes; action
+   management; review and submit. Only the selected step is shown. Users can
+   return directly to any section. Initial and reopened drafts can submit from
+   Step 5, with final required-field validation and incomplete Draft saves.
+   Personnel and proposed corrective/preventive actions remain repeatable.
+   NO hides preventive entry fields without deleting saved actions/history.
+   Empty, inapplicable preventive placeholders do not create empty viewer cards.
+   Existing CAPA Title also supplies Event Title; it is shown in Step 2 without
+   requiring duplicate entry or creating a second stored title.
+   Save/preview waits for pending draft writes before capturing current inputs.
+   Existing numbering, idempotency, recovery pointers, conflict checks and
+   automatic draft protection remain in use.
+
+2. Overall CAPA due date:
+   The visible overall-date input was removed only from guided V2 submission.
+   The original database column and legacy API contract remain. Existing dates
+   are retained; when no overall value is supplied, the API derives a compatible
+   date from applicable proposed action targets, with the issue date as fallback.
+   Individual action targets and administrator assignment validation remain.
+   No schema migration is required.
+
+3. Report panel and action updates:
+   Register and Action Tracking open a right-side dialog, approximately 62% of
+   desktop width and full width on mobile. The register DOM, filters, pagination
+   and scroll position stay underneath. Sections show general information,
+   problem details, executive summary, issue/root causes, actions, review and
+   closure, comments, audit history and retained issued versions.
+   Each action shows its stable number, description, proposed/confirmed PIC,
+   target, saved status/progress, overdue indicator, completion date when
+   recorded, evidence, remarks and action history.
+   Only server-authorized actions expose Update Action. Its centered dialog
+   leaves assignment data read-only. Save uses the existing authenticated action
+   endpoint, replaces the affected card and refreshes status/audit/permissions
+   without reloading the page or fetching the register again.
+   Actual completion dates are validated and retained in the existing append-only
+   action event JSON, avoiding database changes. Missing historical dates remain
+   Not recorded. Completion does not close or approve the parent CAPA.
+
+4. Session and unsaved-work behavior:
+   Explicit saves lock controls during the request. Cancel protects unsaved
+   edits. Draft recovery, unknown-response retry keys and original-owner checks
+   remain active. Active input in the new report/action dialogs participates in
+   the existing authenticated activity heartbeat.
+   Expiry temporarily closes stacked dialogs so the sign-in banner is usable.
+   Their content is retained for same-account recovery. A different account
+   cannot see or save the retained work. No session lifetime or auth bypass was
+   introduced. CAPA background polling does not replace an open viewer/editor.
+
+5. Controlled PDF:
+   src/capa-v2/template/controlled-master.pdf is a byte-identical runtime copy
+   of the supplied PDF. The DOCX and uploaded PDF are unchanged. Hashes are in
+   controlled-provenance.json and generated-artifacts/capa-guided/template-integrity.json.
+   Original page streams, logo, printed title, Rev 0, labels, numbering, columns,
+   borders, fonts and approval/signature areas remain intact on both pages.
+   Entered text uses embedded Times New Roman at a fixed 9 pt; it never shrinks.
+   Issue date, occurrence date and identification date map to their own fields.
+   Action rows use existing saved descriptions, personnel, dates and statuses.
+   YES/NO is selected by striking the unselected printed option in its existing
+   cell. Saved meaningful preventive actions remain represented even when the
+   current choice is NO; their presence never changes that explicit answer.
+   Closure, approval identity/date and approver comments read only actual saved
+   authorized workflow events. Initial and pending approval identity cells stay
+   blank. Retained previously issued PDF bytes are never regenerated in place.
+
+   Capacity is checked before issuing a new submission, during export, and
+   within the existing transactional approval/closure process. More than five
+   rows per category, stable action numbers beyond row five, overflowing text,
+   or unsupported font characters produce explicit validation. Incomplete
+   Drafts can retain the full input. No truncation, new continuation pages,
+   resized cells, overlapping text or automatic font substitution is permitted.
+
+6. PDF viewer:
+   Centered preview provides page navigation, zoom, download, print and close.
+   Preview download uses the exact same fetched PDF bytes. Printing renders
+   both pages from those bytes at 180 DPI into an A4 print frame; it does not
+   alter the downloadable vector PDF. Preview uses high-resolution canvases.
+   Export errors and version/visibility checks remain enforced by the server.
+
+VALIDATION
+All mutations used disposable /tmp SQLite databases or local PostgreSQL test
+clusters. Tests named Production/readiness/package exercise local fixtures;
+no production environment or deployment service was accessed.
+
+Latest full regression run:
+  300 checks; 295 passed; 5 failed; 0 skipped.
+  Evidence: generated-artifacts/capa-guided/full-regression-results.tap
+
+One of those failures was a browser-test timing error: the test reloaded before
+an explicit Draft save finished. It now waits for completion. The subsequent
+seven-check UI/template run passed, including saved personnel after reload,
+desktop/mobile guided steps, initial/reopened submission, two-page rendering,
+printing, action modal updates, identity changes and unsaved-work recovery.
+  Evidence: generated-artifacts/capa-guided/ui-and-template-results.tap
+
+The four remaining failures reproduce on an untouched checkout of the original
+commit, without these CAPA changes:
+  - deployment-readiness: stale expected startup command omits an existing flag;
+  - production-readiness-browser: fixture session expires before ticket update;
+  - ticketing-layout: stale Lenog AMPS expectation versus existing Lenog TMS;
+  - ticketing-theme: attempts to click a hidden, collapsed navigation item.
+  Evidence: unchanged-baseline-failures.tap and baseline-verification.json in
+  generated-artifacts/capa-guided/.
+They remain unresolved and are not a publication recommendation.
+
+A separate 21-check acceptance run passed, with PostgreSQL persistence and
+cross-instance behavior, PIC restrictions, action assignment/progress, real OIDC
+renewal and expiry, Draft recovery, unknown-response retries, register behavior,
+multiple personnel/actions, YES/NO retention and Ticketing status charts.
+The status-chart test also passed on a targeted rerun after an earlier polling
+race in a broader run.
+  Evidence: generated-artifacts/capa-guided/acceptance-results.tap
+The last nine-check action/guided-workflow run passed with zero failures.
+  Evidence: generated-artifacts/capa-guided/final-action-results.tap
+
+PDF verification:
+  - Blank proof is byte-identical to the supplied two-page reference.
+  - Filled proof includes all five corrective and five preventive rows.
+  - Both rasterized pages retain every original dark pixel (zero lost pixels).
+  - Single-row populated text stays above the original measured table borders.
+  - Correct date mapping, missing approval values, actual approval identity,
+    completed action status and final closure/comment values were extracted.
+  - Embedded fonts and fixed body point size were verified.
+  - Oversized content/counts and unsupported characters fail explicitly.
+  - Unauthorized previews/downloads fail; exports do not write business data.
+  - Earlier issued PDF bytes remain identical after correction or reopening.
+Screenshots, filled.pdf, closed.pdf and visual-verification.json are under
+  generated-artifacts/capa-guided/.
+All example PDFs and screenshots contain disposable test fixtures.
+
+PRESERVATION AND REMAINING LIMITATIONS
+No shared CAPA or Ticketing database was changed, seeded, renumbered or migrated.
+No existing users, credentials, secrets, sessions, action assignments, audit
+history, approval records or issued PDFs were edited by development work.
+Schema, database/authentication modules, startup/deployment configuration,
+package dependencies, LOS navigation, System Switcher and UAUC were unchanged.
+The managed Development Preview was not restarted; restart Development Preview
+only to load the saved backend changes when reviewing in Replit.
+
+The uploaded DOC NO. control-value cells are blank, and no approved replacement
+was supplied in the current record schema. They intentionally remain blank.
+An approved company document-control number is needed to populate them; record
+IDs and CAPA references are not substituted. Long existing records, long TEST
+references or excess actions remain intact but need an approved continuation
+method before a conforming current PDF can be issued. Historical issued PDFs
+remain downloadable unchanged.
+
+No publish, republish, production deployment or production migration occurred.

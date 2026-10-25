@@ -26,8 +26,8 @@ test('CAPA browser: disconnected, loading, empty, unauthorized, failure, safe re
     await page.goto(`${app.origin}/?view=capa-register`);
     await page.locator('[data-state="not-connected"]').waitFor();
     const pendingMessage = async () => {
-      assert.equal(await page.locator('.capa-state h2').innerText(), 'CAPA Integration Pending');
-      assert.equal(await page.locator('.capa-state p').innerText(), 'Connection to LENOG Operation System is being configured.');
+      assert.equal(await page.locator('.capa-state h2').innerText(), 'CAPA awaiting activation');
+      assert.equal(await page.locator('.capa-state p').innerText(), 'Standalone LENOG CAPA is awaiting approved Production commissioning.');
       assert.equal(await page.locator('#information-view .kpi-value, #information-view tbody tr, .capa-test-banner').count(), 0);
     };
     for (const view of ['capa-dashboard', 'capa-register']) {
@@ -105,7 +105,7 @@ test('CAPA browser: disconnected, loading, empty, unauthorized, failure, safe re
     await page.locator('[data-view="capa-dashboard"]').click();
     await page.locator('[data-state="ready"] .kpi-value').first().waitFor();
     assert.deepEqual(await page.locator('#information-view .kpi-value').allTextContents(), ['12', '8', '4']);
-    assert.match(await page.locator('#information-view').innerText(), /slightly different times/);
+    assert.match(await page.locator('#information-view').innerText(), /Counts reflect the CAPA records available to your account/);
     for (const theme of ['light', 'dark']) {
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to Dark Theme', exact: true }).click();
       for (const width of [1440, 760, 390, 320]) {
@@ -123,7 +123,7 @@ test('CAPA browser: disconnected, loading, empty, unauthorized, failure, safe re
       assert.equal(await page.locator('#information-view .kpi-value').count(), 0, 'no previous counts survive a denial/failure');
       assert.equal(await page.evaluate(() => TicketContinuity.paused), false, 'OPS denial must not expire Ticketing authentication');
       if (mode !== 'failure') {
-        assert.equal(await page.locator('.capa-state h2').innerText(), 'OPS CAPA Access Unavailable');
+        assert.equal(await page.locator('.capa-state h2').innerText(), 'CAPA Access Unavailable');
         await page.evaluate(() => CapaViews.suspend());
         assert.equal(await page.locator('.capa-state p').innerText(), 'Your session could not be verified. Sign in with your authorized account to continue.');
       }

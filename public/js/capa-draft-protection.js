@@ -22,7 +22,7 @@
     })().catch(()=>{}).finally(()=>{heartbeatInFlight=null;});return heartbeatInFlight;
   }
   for(const type of ['input','change','pointerdown','keydown'])document.addEventListener(type,event=>{
-    if(event.isTrusted&&screen?.isCurrent()&&event.target.closest?.('#information-view')){lastInteraction=Date.now();heartbeat();}
+    if(event.isTrusted&&screen?.isCurrent()&&event.target.closest?.('#information-view,.capa-report-drawer,.capa-action-dialog')){lastInteraction=Date.now();heartbeat();}
   },true);
   setInterval(()=>{heartbeat();for(const engine of engines)engine.tick();},5000);
   window.addEventListener('online',()=>{lastHeartbeat=0;heartbeat();for(const engine of engines)engine.retry();});
@@ -62,7 +62,7 @@
       else say((window.TicketContinuity.paused||error.status===401?'Session expired — please sign in again. Work retained on this page.':'Draft not saved yet — connection or validation needs attention. Work retained on this page.')+savedText());
     };
     function acknowledge(record,sent){
-      state.recordId=record.id;draft.version=record.version;state.lastSaved=record.updated_at||record.updatedAt;
+      state.recordId=record.id;draft.values.capaNo=record.capaNo;const number=host.querySelector('[data-capa-number]');if(number)number.textContent=`CAPA Number: ${window.NativeCapa.reference(record.capaNo)}`;draft.version=record.version;state.lastSaved=record.updated_at||record.updatedAt;
       const acknowledged=structuredClone(sent),returned=new Map(record.nativeActions.map(action=>[action.proposal_key,action]));
       for(const action of acknowledged.proposedActions||[]){const saved=returned.get(action.clientKey);if(saved)action.id=saved.id;}
       const live=draft.values.proposedActions||[];
@@ -108,7 +108,7 @@
       acceptVersion(version){draft.version=version;conflict=false;},
       async commit(incomplete){
         manual=true;try{if(inFlight)await inFlight;const result=await saveDraft();
-          if(kind==='create'&&!incomplete)return await api(context,`/capa/reports/${state.recordId}/workflow`,{method:'PATCH',body:{version:draft.version,action:'submit'}});
+          if(!incomplete)return await api(context,`/capa/reports/${state.recordId}/workflow`,{method:'PATCH',body:{version:draft.version,action:'submit'}});
           return result;
         }catch(error){failed(error);throw error;}finally{manual=false;}
       },

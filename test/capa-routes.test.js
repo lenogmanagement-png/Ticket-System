@@ -28,7 +28,7 @@ test('CAPA application routes require a real Management session, stay disconnect
       assert.equal(response.headers.get('cache-control'), 'private, no-store');
       const body = await response.json();
       assert.equal(body.code, 'CAPA_NOT_CONNECTED');
-      assert.equal(body.error, 'OPS CAPA Integration Not Connected');
+      assert.equal(body.error, 'LENOG CAPA is awaiting Production activation.');
       assert.equal(Object.hasOwn(body, 'data'), false); assert.equal(Object.hasOwn(body, 'counts'), false);
     }
     const head = await fetch(`${app.origin}/api/capa/reports`, { method: 'HEAD', headers: { Cookie } });

@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "templates/capa/CAPA Report Template.docx": "f75a01f4b3bb56a1ef846414aa1170a1ee3efa9cd494e261e406ac27668b7f94",
+    "templates/capa/CAPA Report Template.pdf": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e",
+    "src/capa-v2/template/controlled-master.pdf": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e"
+  },
+  "pages": 2,
+  "revision": "Rev 0",
+  "method": "Original PDF pages plus text in measured blank cells; DOCX retained unchanged; no reflow or continuation pages.",
+  "documentNumber": "Not supplied; printed cells remain blank."
+}

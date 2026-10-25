@@ -1,0 +1,14 @@
+{
+  "templates/capa/CAPA Report Template.docx": {
+    "sha256": "f75a01f4b3bb56a1ef846414aa1170a1ee3efa9cd494e261e406ac27668b7f94",
+    "unchanged": true
+  },
+  "templates/capa/CAPA Report Template.pdf": {
+    "sha256": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e",
+    "unchanged": true
+  },
+  "src/capa-v2/template/controlled-master.pdf": {
+    "sha256": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e",
+    "unchanged": true
+  }
+}

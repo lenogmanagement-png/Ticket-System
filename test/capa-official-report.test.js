@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
-import { capaV2App, fields, fillIsoFields } from './capaV2Fixture.js';
+import { capaV2App, fields, fillIsoFields,fillCapaBase,reviewCapa,showCapaField } from './capaV2Fixture.js';
 import { assertCapaV2Statement } from '../src/capa-v2/store.js';
 const folder = new URL('../generated-artifacts/capa-official/',import.meta.url);mkdirSync(folder,{recursive:true});
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -44,18 +44,19 @@ test('official fields persist through edit/restart, locked submission and protec
  assert.equal((await app.request(`/reports/${r.id}`,{method:'PATCH',body:{...fields,reportFields:info,version:r.version}})).status,403);
  const output=await pdf(app,r.id,{preview:true});assert.equal(output.response.status,200);assert.match(output.response.headers.get('content-disposition'),/^inline/);
  const text=extracted(output.bytes,'optional-fields-open.pdf');
- for(const value of ['LENOG SDN BHD','202201045674','Legacy client update','Updated saved impact',info.sourceOfProblem,info.namesInvolved.split('\n')[0]])assert.ok(text.includes(value),value);
+ for(const value of ['Rev 0','CORRECTIVE AND PREVENTIVE (CAPA) REPORT','Legacy client update','Updated saved impact',info.sourceOfProblem,info.namesInvolved.split('\n')[0]])assert.ok(text.includes(value),value);
  assert.doesNotMatch(text,/Wrong invoice|Yap Kah Lok|Darren Danise|Nur Shafikah|Memeherne|24 April 2026/);
 });
 
 test('official corrective/preventive tables update, long cells repeat headers, real approval/closure archive immutable PDFs', {timeout:120000},async t=>{
  const app=await capaV2App(t);
- let r=(await app.request('/reports',{method:'POST',body:{...fields,reportFields:info}})).body.data;
- for(let i=0;i<4;i++) r=await change(app,r,'/actions',{description:i===2?('Preventive control check '.repeat(155)+'END_OF_LONG_ACTION'):`Saved ${i<2?'corrective':'preventive'} action ${i+1}`,actionType:i<2?'Corrective':'Preventive',assignedTo:app.users.assignee.id,dueDate:fields.dueDate},'admin','POST');
+ let r=(await app.request('/reports',{method:'POST',body:{...fields,draft:true,reportFields:{...info,preventiveRequired:'NO'}}})).body.data;
+ r=await change(app,r,'/workflow',{action:'submit'});
+ for(let i=0;i<4;i++) r=await change(app,r,'/actions',{description:`Saved ${i<2?'corrective':'preventive'} action ${i+1}`,actionType:i<2?'Corrective':'Preventive',assignedTo:app.users.assignee.id,dueDate:fields.dueDate},'admin','POST');
  assert.deepEqual(r.nativeActions.map(a=>a.action_type),['Corrective','Corrective','Preventive','Preventive']);
  let out=await pdf(app,r.id),text=extracted(out.bytes,'multiple-action-open.pdf');
- assert.match(text,/Corrective Action/);assert.match(text,/Preventive Action/);assert.match(text,/END_OF_LONG_ACTION/);
- assert.ok(text.split('Preventive Action').length>2,'repeat table heading on long-action continuation');
+ assert.match(text,/Corrective Action/);assert.match(text,/Preventive Action/);assert.match(text,/Saved preventive action 3/);
+ assert.equal(text.split('\f').filter(p=>p.trim()).length,2);
  for(const a of r.nativeActions)r=await change(app,r,`/actions/${a.id}`,{status:'Completed',progress:100,note:`Verified action ${a.id}`,evidence:`https://evidence.example/control/${a.id}`},'assignee');
  out=await pdf(app,r.id);text=extracted(out.bytes,'multiple-action-completed.pdf');assert.match(text,/Completed/);assert.match(text,/Saved preventive action 4/);assert.doesNotMatch(text,/Supporting Information|Verified action 4/);
  assert.equal(r.nativeActions[3].completion_note,'Verified action 4');assert.equal(r.nativeActions[3].evidence_url,'https://evidence.example/control/4');
@@ -79,7 +80,7 @@ test('official corrective/preventive tables update, long cells repeat headers, r
  assert.equal(snapshot(app),before,'preview/download must preserve every business table');
  r=await change(app,r,'/workflow',{action:'reopen',note:'Additional independent follow-up required'},'reviewer');
  out=await pdf(app,r.id);text=extracted(out.bytes,'official-reopened-report.pdf');
- assert.match(text.split('Approved By and Date:')[1],/Not recorded/);
+ assert.doesNotMatch(text.split('Approved By and Date:')[1],/reviewer/);
  assert.equal(hash((await pdf(app,r.id,{issued:closeVersion})).bytes),originalHash,'retained issued PDF must never change after reopen');
  for(const sql of ['UPDATE capa_v2_issued_reports SET pdf_base64 = ? WHERE capa_id = ?','DELETE FROM capa_v2_issued_reports WHERE capa_id = ?'])assert.throws(()=>assertCapaV2Statement(sql));
 });
@@ -93,24 +94,25 @@ test('official form fields save, restore, preview and download at desktop/mobile
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(app.origin+'/?login=admin&view=capa-submit');
   const form=page.locator('[data-capa-draft="create"]');await form.waitFor();
-  for(const[name,value]of Object.entries(fields))if(name==='capaType')await form.locator(`[name="${name}"]`).selectOption(value);else await form.locator(`[name="${name}"]`).fill(value);
+  await fillCapaBase(form);
   await fillIsoFields(form,info);
-  await form.getByRole('checkbox').check();await form.getByRole('button',{name:'Save CAPA',exact:true}).click();
+  await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');const newest=(await app.request('/reports')).body.data[0];await page.locator(`[data-capa-id="${newest.id}"]`).getByRole('button',{name:'View report',exact:true}).click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();
   const edit=page.locator('[data-capa-draft="edit"]');
   assert.equal(await edit.locator('[name="reportFields.sourceOfProblem"]').inputValue(),info.sourceOfProblem);
+  await reviewCapa(edit);
   const save=await edit.locator('[type="submit"]').boundingBox(),cancel=await edit.locator('..').getByRole('button',{name:'Cancel editing',exact:true}).boundingBox();assert.ok(cancel.y-save.y-save.height>=11.9);
   const before=snapshot(app);
-  await page.getByRole('button',{name:'Preview PDF',exact:true}).click();
+  await page.getByRole('button',{name:'PDF Preview',exact:true}).click();
   await page.locator('dialog[open] canvas').first().waitFor();
-  await page.waitForFunction(() => document.querySelector('dialog [role="status"]')?.textContent === `Page ${document.querySelectorAll('dialog canvas').length} of ${document.querySelectorAll('dialog canvas').length}`);
+  await page.locator('.capa-pdf-preview [role="status"]').filter({hasText:/Zoom 100%/}).waitFor();
   const pixels=await page.locator('dialog canvas').first().evaluate(canvas=>{const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;let ink=0;for(let i=0;i<data.length;i+=4)if(data[i]<80&&data[i+1]<80&&data[i+2]<80&&data[i+3]>0)ink++;return ink;});
   await page.screenshot({path:new URL(`preview-${width}.png`,folder).pathname,fullPage:true});
   // Raster ink scales with viewport area; the ISO master's finer original
   // strokes are antialiased at phone widths rather than solid black pixels.
   assert.ok(pixels>(width>700?500:200),`${width}px preview renders report text and table pixels: ${pixels}`);
-  await page.getByRole('button',{name:'Close preview',exact:true}).click();
-  const event=page.waitForEvent('download');await page.getByRole('button',{name:'Generate PDF',exact:true}).click();const file=await event;assert.equal(await file.failure(),null);
+  await page.getByRole('button',{name:'Close Preview',exact:true}).click();
+  const event=page.waitForEvent('download');await page.getByRole('button',{name:'Download PDF',exact:true}).click();const file=await event;assert.equal(await file.failure(),null);
   const bytes=readFileSync(await file.path());const text=extracted(bytes,`browser-official-${width}.pdf`);assert.ok(text.includes(info.sourceOfProblem));
   assert.equal(snapshot(app),before);assert.deepEqual(errors,[]);await context.close();
  }

@@ -38,7 +38,8 @@ function fields(body, incomplete = false) {
   const capaType = body.capaType || (incomplete ? 'Corrective' : undefined);
   if (!TYPES.includes(capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
   const dateIssued = dateFilter(body.dateIssued, 'Date issued');
-  const dueDate = dateFilter(body.dueDate, 'Due date');
+  const proposedDates = (Array.isArray(body.proposedActions) ? body.proposedActions : []).filter(a=>!(a?.actionType==='Preventive'&&body.reportFields?.preventiveRequired==='NO')).map(a => a?.dueDate).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort();
+  const dueDate = dateFilter(body.dueDate || proposedDates.at(-1) || dateIssued, 'Due date');
   if (!incomplete && (!dateIssued || !dueDate || dueDate < dateIssued)) fail(400, 'Valid issue and due dates are required; due date cannot precede issue date.');
   const rootCause = text(body.rootCause ?? '', 'Root cause', 5000, false);
   const values = { title, description, department, capaType, dateIssued: dateIssued || '', dueDate: dueDate || '', rootCause };
@@ -131,6 +132,15 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (full) {
       result.comments = await db.prepare('SELECT c.*, u.name AS author_name FROM capa_v2_comments c JOIN users u ON u.id = c.author_id WHERE c.capa_id = ? ORDER BY c.id').all(record.id);
       result.history = await db.prepare('SELECT e.*, u.name AS actor_name FROM capa_v2_events e JOIN users u ON u.id = e.actor_id WHERE e.capa_id = ? ORDER BY e.id').all(record.id);
+      for (const action of result.nativeActions) {
+        const event = [...result.history].reverse().find(event => {
+          try { return event.action === 'update_action' && JSON.parse(event.after_json).action?.id === action.id; } catch { return false; }
+        });
+        if (event && action.status === 'Completed') {
+          const saved = JSON.parse(event.after_json).action;
+          action.actual_completion_date = saved.actual_completion_date || null;
+        }
+      }
       const review=reportDecisions(result);
       result.reviewDetails={closureRemarks:review.closureRemarks,approverComments:review.approverComments,approvedBy:review.approvedBy,approvedById:review.approvedById,approvalDate:review.approvalDate,approvalTimestamp:review.approvalTimestamp,decision:review.decision,decisionBy:review.decisionBy,decisionTimestamp:review.decisionTimestamp};
       result.issuedReports = officialFieldsAvailable ? await db.prepare('SELECT record_version, issued_at, issue_event FROM capa_v2_issued_reports WHERE capa_id = ? ORDER BY record_version').all(record.id) : [];
@@ -328,7 +338,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!report) fail(409, 'CAPA is being updated. Please generate the report again.');
     let pdf;
     try { pdf = await generateCapaPdf(report); }
-    catch { fail(503, 'Unable to generate the CAPA PDF. Please try again.'); }
+    catch (error) { if (error instanceof CapaError) throw error; fail(503, 'Unable to generate the CAPA PDF. Please try again.'); }
     // Visibility or saved content may have changed while rendering a long report.
     const latest = await row(req.params.id, req.capaUser);
     if (latest.version !== report.version) fail(409, 'CAPA changed while generating the PDF. Please generate it again.');
@@ -373,7 +383,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       const record = await row(result.lastInsertRowid, req.capaUser);
       await saveDetails(record.id, values.reportFields || (values.draftInputs ? {} : undefined), values.draftInputs);
       await saveProposals(record,req.capaUser,values);
-      if(!values.draft)await validateSavedActions(record,values.reportFields||{});
+      if(!values.draft) { await validateSavedActions(record,values.reportFields||{}); await generateCapaPdf(await decorate(record,req.capaUser,true)); }
       await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}), ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
       return record.id;
     }))();
@@ -422,6 +432,10 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if(action.proposal_state==='Proposed'||action.proposal_state==='Withdrawn')fail(403,'An Administrator must confirm the action assignment before progress can be updated.');
     if (!['Open', 'In Progress'].includes(record.status) || (action.assigned_to !== req.capaUser.id && req.capaUser.role !== 'admin')) fail(403, 'Only the responsible person or Admin may update an open action.');
     if (!ACTION_STATUSES.includes(req.body.status) || !Number.isInteger(req.body.progress) || req.body.progress < 0 || req.body.progress > 100) fail(400, 'Choose a valid action status and progress from 0 to 100.');
+    const completedDate = dateFilter(req.body.actualCompletionDate, 'Actual completion date');
+    if (completedDate && (req.body.status !== 'Completed' || completedDate < record.date_issued || completedDate > new Date().toISOString().slice(0,10))) fail(400, 'Actual completion date must be between the issue date and today, and requires Completed status.');
+    const previous = (await decorate(record,req.capaUser,true)).nativeActions.find(item=>item.id===action.id);
+    const actualCompletionDate = req.body.status === 'Completed' ? completedDate || previous?.actual_completion_date || new Date().toISOString().slice(0,10) : null;
     const note = text(req.body.note ?? '', 'Completion note', 5000, req.body.status === 'Completed');
     if ((req.body.status === 'Completed') !== (req.body.progress === 100)) fail(400, 'Completed actions require 100% progress; other actions must be below 100%.');
     const evidence = text(req.body.evidence ?? '', 'Evidence URL', 2000, false);
@@ -436,7 +450,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       .run(req.body.status, req.body.progress, note, evidence, exception, action.id);
     if (record.status === 'Open') await db.prepare("UPDATE capa_v2_records SET status='In Progress' WHERE id=?").run(record.id);
     await audit(record.id, req.capaUser, 'update_action', { action, recordStatus: record.status },
-      { action: await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), recordStatus: (await row(record.id, req.capaUser)).status }, note);
+      { action: {...await db.prepare('SELECT * FROM capa_v2_actions WHERE id=?').get(action.id), actual_completion_date:actualCompletionDate}, recordStatus: (await row(record.id, req.capaUser)).status }, note);
   });
   update('/reports/:id/actions/:actionId/assignment', async (req, record) => {
     if (!permissions(record, req.capaUser, []).assign) fail(403, 'Management must edit assignments on an open CAPA.');
@@ -503,6 +517,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       await validateSavedActions(record,draft.reportFields);
       await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?').run(values.title,values.description,values.capaType,values.department,values.dateIssued,values.dueDate,values.rootCause,record.id);
       await saveDetails(record.id,draft.reportFields);
+      await generateCapaPdf(await decorate(await row(record.id,req.capaUser),req.capaUser,true));
     }
     await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
     await audit(record.id, req.capaUser, action, record, {...await row(record.id, req.capaUser),...(review?{review}:{})}, note);
@@ -516,7 +531,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));
   router.use((error, _req, res, _next) => {
     const status = [400, 403, 404, 409, 503].includes(error.status) ? error.status : 500;
-    res.status(status).json({ code: 'CAPA_V2_ERROR', error: status === 500 ? 'CAPA could not be saved. Please retry with the same submission key.' : error.message });
+    res.status(status).json({ code: error.code || 'CAPA_V2_ERROR', error: status === 500 ? 'CAPA could not be saved. Please retry with the same submission key.' : error.message });
   });
   return router;
 }

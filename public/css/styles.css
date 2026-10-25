@@ -796,3 +796,37 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 @media (max-width: 600px) { .resolution-monitor-details { grid-template-columns: 1fr; } .resolution-filter-toolbar { padding: 12px; } }
 
 .capa-live-notice:empty { display: none; }
+
+/* Guided CAPA entry and HSE-style report windows reuse LENOG theme tokens. */
+.capa-step-navigation { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:24px; }
+.capa-step-navigation .btn { text-align:left; white-space:normal; min-height:56px; font-size:13px; }
+.capa-step-navigation [aria-current="step"] { background:var(--surface-3); border-color:var(--primary); color:var(--primary); font-weight:600; }
+.native-capa-iso-section[hidden], .native-capa-proposal-group[hidden], .capa-wizard-commands [hidden] { display:none!important; }
+.native-capa-iso-section { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding:20px; border-radius:12px; }
+.native-capa-iso-section > legend { font-size:14px; letter-spacing:.03em; }
+.native-capa-iso-section > p, .native-capa-iso-section > .native-capa-personnel, .native-capa-iso-section > section, .native-capa-iso-section > fieldset, .capa-review-summary { grid-column:1/-1; }
+.native-capa-iso-section > label:has(textarea) { grid-column:1/-1; }
+.native-capa-editor label { line-height:1.5; }
+.native-capa-editor :is(input:not([type="radio"]):not([type="checkbox"]),select) { min-height:42px; border-radius:10px; }
+.native-capa-editor textarea { min-height:100px; resize:vertical; border-radius:10px; }
+.capa-wizard-commands { background:var(--card); border-top:1px solid var(--border); padding:16px 0; }
+.capa-report-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:62vw; max-width:1100px; height:100dvh; max-height:100dvh; border:0; border-left:1px solid var(--border); padding:24px; overflow:auto; background:var(--bg); color:var(--ink); box-shadow:-12px 0 40px #001c1820; animation:capa-slide-in .18s ease-out; }
+.capa-report-drawer::backdrop,.capa-action-dialog::backdrop { background:#001c1855; }
+.capa-report-drawer > .card { border-radius:12px; }
+.capa-report-section { margin:24px 0; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.capa-report dt { color:var(--muted); font-size:13px; font-weight:500; }
+.capa-report dd { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0 14px; }
+.capa-report-status { display:inline-block; background:var(--surface-3); border-radius:999px; padding:5px 12px; }
+.capa-action-dialog { width:min(680px,calc(100vw - 32px)); max-height:88dvh; overflow:auto; border:1px solid var(--border); border-radius:14px; padding:24px; background:var(--card); color:var(--ink); }
+.capa-action-dialog .native-capa-editor { padding:0; border:0; box-shadow:none; }
+.capa-action-dialog .capa-report { grid-template-columns:1fr 1fr; }
+.capa-overdue { display:inline-block; border-radius:999px; color:var(--danger); border:1px solid currentColor; padding:3px 10px; font-size:12px; }
+.capa-action-details { margin:16px 0; }
+.capa-action-details summary { cursor:pointer; color:var(--muted); }
+.capa-print-frame { position:fixed; left:-10000px; width:1px; height:1px; border:0; }
+.capa-pdf-toolbar { flex-shrink:0; align-items:center; }
+.capa-pdf-pages { padding:12px; }
+.capa-report-drawer .capa-detail-navigation { position:sticky; top:-24px; background:var(--card); padding:12px 0; z-index:3; }
+@keyframes capa-slide-in { from {transform:translateX(100%)} to {transform:translateX(0)} }
+@media(prefers-reduced-motion:reduce) { .capa-report-drawer { animation:none; } }
+@media(max-width:800px) { .capa-report-drawer { width:100%; max-width:100%; padding:12px; } .native-capa-iso-section { grid-template-columns:1fr; padding:16px; } .capa-step-navigation { grid-template-columns:1fr 1fr; } .capa-step-navigation .btn { min-height:42px; } .capa-action-dialog .capa-report { grid-template-columns:1fr; } }
