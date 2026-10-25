@@ -184,7 +184,7 @@
     element.append(error, submit);
     if (isoRecord) {
       const steps=[...element.querySelectorAll(':scope > .native-capa-iso-section')];
-      const labels=['General information','Problem description','Summary & root cause','Action management','Review & submit'];
+      const labels=['General Information','Problem Description','Summary & Root Cause','Action Management','Review & Submit'];
       const navigation=node('nav',undefined,'capa-step-navigation');navigation.setAttribute('aria-label','CAPA submission steps');
       let current=draft.step||0;
       const stepButtons=labels.map((label,index)=>{const control=button(`${index+1}. ${label}`,()=>show(index));navigation.append(control);return control;});
