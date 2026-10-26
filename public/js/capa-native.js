@@ -192,7 +192,8 @@
       const review=()=>{
         const host=element.querySelector('.capa-review-summary');host.replaceChildren();
         const list=node('dl',undefined,'capa-report');
-        const values=[['CAPA Number',valuesNumber()],...fields.filter(([name])=>name!=='dueDate').map(([name,label])=>[label,draft.values[name]]),...Object.entries(screen.config.officialReportFields).filter(([name])=>name!=='identifiedBy').map(([name,[label]])=>[label,draft.values.reportFields?.[name]])];
+        const reviewLabels={rootCause:'Root Cause',dateIssued:'Date Issued',capaType:'CAPA Type'};
+        const values=[['CAPA Number',valuesNumber()],...fields.filter(([name])=>name!=='dueDate').map(([name,label])=>[reviewLabels[name]||label,draft.values[name]]),...Object.entries(screen.config.officialReportFields).filter(([name])=>name!=='identifiedBy').map(([name,[label]])=>[label,draft.values.reportFields?.[name]])];
         for(const[label,value]of values){const row=node('div');row.append(node('dt',label),node('dd',value||'Not entered'));list.append(row);}host.append(list);
         for(const action of [...(draft.values.proposedActions||[]),...assignedActions.filter(a=>a.proposal_state!=='Proposed').map(a=>({actionType:a.action_type,description:a.description,proposedPersonnel:a.assigned_name,dueDate:a.due_date}))]) {
           if(action.actionType==='Preventive'&&draft.values.reportFields?.preventiveRequired==='NO')continue;
