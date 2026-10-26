@@ -84,7 +84,8 @@
       if(record.status!=='Draft'||!record.permissions?.edit)return false;
       const trim=value=>String(value??'').trim();
       const derived=(sent.proposedActions||[]).filter(a=>!(a.actionType==='Preventive'&&sent.reportFields?.preventiveRequired==='NO')).map(a=>a.dueDate).filter(Boolean).sort().at(-1)||sent.dateIssued||'';
-      if(sent.capaNumber!==undefined && (window.NativeCapa.reference(record.capaNo)||'') !== (sent.capaNumber?`CAPA-${sent.capaNumber.replace(/^0+(?=\d)/,'').padStart(3,'0')}`:''))return false;
+      const savedNumber=/^\d+$/.test(record.capaNo||'')?record.capaNo:(record.capaNo||'').match(/(\d+)$/)?.[1]||'';
+      if(sent.capaNumber!==undefined && (!record.capaNo||/^\d+$/.test(record.capaNo)) && (savedNumber?savedNumber.replace(/^0+(?=\d)/,'').padStart(3,'0'):'') !== (sent.capaNumber?sent.capaNumber.replace(/^0+(?=\d)/,'').padStart(3,'0'):''))return false;
       for(const[key,field]of Object.entries({title:'title',description:'description',department:'department',capaType:'capaType',dateIssued:'dateIssued',dueDate:'due_date',rootCause:'rootCause'}))if(trim(record[field])!==trim(key==='dueDate'?(sent[key]||derived):sent[key]))return false;
       for(const[key,value]of Object.entries(record.reportFields||{}))if(trim(value)!==trim(sent.reportFields?.[key]))return false;
       for(const action of sent.proposedActions||[]){const saved=record.nativeActions.find(a=>a.proposal_key===action.clientKey);if(!saved||saved.proposal_state!=='Proposed'||saved.action_type!==action.actionType||trim(saved.description)!==trim(action.description)||trim(saved.proposed_personnel)!==trim(action.proposedPersonnel)||trim(saved.due_date)!==trim(action.dueDate))return false;}

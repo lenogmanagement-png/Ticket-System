@@ -1,0 +1,77 @@
+LENOG CAPA — SEPARATE OFFICIAL NUMERIC SERIES
+Development implementation and verification, 26 October 2026.
+Implemented locally in Development only; not published or deployed.
+
+PRE-IMPLEMENTATION INSPECTION
+All 61 local CAPA references were inspected before implementation. There were
+no numeric-only references and no existing official 001. The existing non-test
+Draft reference CAPA-V2-000001 and the 60 TEST references remain unchanged.
+No reference was reset, deleted, renamed or overwritten.
+
+NUMBERING
+New CAPAs store and display 001, 002, 003, etc. The API no longer adds CAPA-.
+The compact Step 1 field has the CAPA Number label, numeric keyboard, leading
+zeros and a minimum three-digit display. Short numeric input is padded to
+three digits; equivalent zero-padded inputs cannot create duplicate numbers.
+Manual entries remain editable. A new authenticated read-only next-number
+endpoint suggests one higher than the highest existing numeric-only reference,
+starting at 001. Historical references and internal record IDs do not advance
+this new series. Drafts with a saved number reserve it. Suggestions themselves
+make no database writes; simultaneous claims are checked atomically at save.
+
+SERIES-AWARE UNIQUENESS
+Application validation and the SQLite/PostgreSQL unique indexes use separate
+namespaces for official numeric references and historical CAPA-/CAPA-V2-
+references. Thus CAPA-001 and 001 coexist with different internal record IDs.
+Equivalent numeric references, including 001 and 0001, conflict in the official
+series. Existing historical alias protections remain intact. Final submission
+rechecks uniqueness; database constraints also reject bypasses/races.
+Historical references are retained and cannot be renumbered, even while their
+other draft details are edited. Numeric-only and unnumbered Drafts retain the
+existing manual-number editing workflow. No parent ID or relationship changes.
+
+DRAFTS AND PDF
+Autosave, owner protection, version checks, idempotency receipts and recovery
+pointers remain in place. Lost-response comparison understands numeric-only
+references and retained historical references. Incomplete/over-capacity drafts
+remain saveable. Restored drafts retain the user's previously entered number;
+new suggestions never overwrite restored draft input.
+The register, review, report view, PDF filename and CAPA reference cell use the
+stored numeric-only reference. An extracted PDF cell was verified as exactly
+001, without CAPA-. Existing historical display behavior remains intact.
+No controlled DOC NO., Issue No., Rev No., font, table, border or page changed.
+Template/master SHA-256 remains:
+21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e
+
+DEVELOPMENT MIGRATION AND PRESERVATION
+The fixed-path Development migration performed a preflight, created a backup,
+and replaced only the numbering index/immutability rules inside a transaction.
+It verified all business-table contents were unchanged before committing.
+Backup: backups/development/capa-manual-number-1792994853589.db
+All nine capa_v2 tables and all 61 record IDs/references still match their
+pre-task hashes after migration and Development restart. Actions, approvals,
+archived reports, receipts, counter and audit history were not rewritten.
+The local runtime health endpoint returns 200. Its next official number is 001.
+No production connection, production mutation or publication was performed.
+
+TEST RESULTS
+31 regression tests passed; zero failures and zero skips. Three final targeted
+checks also passed after the final presentation changes. Tests used disposable
+Development SQLite databases and an isolated temporary PostgreSQL cluster.
+Coverage includes:
+- historical CAPA-001/CAPA-004/CAPA-005 beside a new official 001;
+- next suggestion 001 before creation, then 002 after saving;
+- unchanged historical records, action assignments, approvals and issued PDFs;
+- a genuine pre-existing numeric 001 surviving migration and reporting conflict;
+- duplicate/race rejection at API and database boundaries and final revalidation;
+- compact UI, no prefix, leading zeros and manual entry;
+- autosave, refresh recovery, failed-save retries and incomplete drafts;
+- register, report view and official PDF cell displaying numeric-only 001;
+- actual font/cell capacity checks and genuine overflow restrictions;
+- authenticated session renewal/expiry, owner separation and lost responses;
+- action records, approvals, closure, audit and immutable issued-report workflows;
+- separate historical and numeric references on both SQLite and PostgreSQL.
+
+Evidence: generated-artifacts/capa-numeric-series/
+  before.json; after.json; migration.jsonl
+  acceptance.tap; final.tap; step1-1440.png; 001_Report.pdf

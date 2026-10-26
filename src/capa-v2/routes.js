@@ -4,7 +4,7 @@ import { seedCapaV2TestData } from './testData.js';
 import { generateCapaPdf, displayCapaReference, OFFICIAL_REPORT_DOCUMENT } from './pdf.js';
 import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, validateReportFields, parseReportFields, parseDraftInputs } from './reportFields.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
-import { checkNumber, manualNumber, numberKey, unnumbered } from './numbering.js';
+import { checkNumber, manualNumber, nextNumber, numericSeries, unnumbered } from './numbering.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
 import { validateProposals, requireCompleteActions } from './actionProposals.js';
@@ -222,6 +222,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
   router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/next-number', async (_req, res) => res.json({capaNo:await nextNumber(db),series:'official-numeric'}));
   router.get('/number-availability', async (req, res) => {
     const number = manualNumber(req.query.number, true);
     const exclude = req.query.recordId ? await row(req.query.recordId, req.capaUser) : null;
@@ -401,10 +402,16 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const values = fields(req.body, officialFieldsAvailable);
     const before = await decorate(record, req.capaUser, true);
     if (Object.hasOwn(req.body, 'capaNumber')) {
-      const number = manualNumber(req.body.capaNumber) || (unnumbered(record.capa_no) ? record.capa_no : `DRAFT-${randomUUID()}`);
-      if (number !== record.capa_no && !(numberKey(number) && numberKey(number) === numberKey(record.capa_no))) {
-        await checkNumber(db, number, record.id);
-        await db.prepare("UPDATE capa_v2_records SET capa_no=? WHERE id=? AND status='Draft'").run(number, record.id);
+      const entered = manualNumber(req.body.capaNumber);
+      if (!unnumbered(record.capa_no) && !numericSeries(record.capa_no)) {
+        const historicalDigits=record.capa_no.match(/(\d+)$/)?.[1];
+        if(entered && entered!==manualNumber(historicalDigits))fail(400,'Historical CAPA references are retained and cannot be renumbered.');
+      } else {
+        const number = entered || (unnumbered(record.capa_no) ? record.capa_no : `DRAFT-${randomUUID()}`);
+        if(number!==record.capa_no){
+          await checkNumber(db,number,record.id);
+          await db.prepare("UPDATE capa_v2_records SET capa_no=? WHERE id=? AND status='Draft'").run(number,record.id);
+        }
       }
     }
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')

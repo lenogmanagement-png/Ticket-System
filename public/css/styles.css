@@ -835,7 +835,7 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 .native-capa-number { max-width: 18rem; }
 .native-capa-number-control { display:flex; align-items:center; gap:.5rem; width:fit-content; }
 .native-capa-number-control input { width:7.5rem; min-width:0; }
-.native-capa-number-feedback { display:block; min-height:3em; }
+.native-capa-number-feedback { display:block; min-height:1.5em; }
 
 /* Review keeps narrative fields across both metadata columns. */
 .capa-review-summary { display:grid; gap:16px; min-width:0; }

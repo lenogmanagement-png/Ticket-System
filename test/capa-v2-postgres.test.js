@@ -60,7 +60,9 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   const numberRace=await Promise.all([a,b].map(app=>request(app,'/reports',{method:'POST',body:{...fields,capaNumber:'099',title:'Manual numbering race',description:'Number uniqueness check',reportFields:isoFields}})));
   assert.deepEqual(numberRace.map(result=>result.status).sort(),[201,409]);
   await assert.rejects(pool.query("UPDATE capa_v2_records SET capa_no='CAPA-999' WHERE id=$1",[r.id]),/immutable/);
-  await assert.rejects(pool.query("INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,created_by) VALUES('CAPA-V2-000001','Duplicate','Duplicate','Corrective','Operations','2026-10-22','2026-11-22',1)"),/unique/);
+  await assert.rejects(pool.query("INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,created_by) VALUES('0001','Duplicate','Duplicate','Corrective','Operations','2026-10-22','2026-11-22',1)"),/unique/);
+  await pool.query("INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,created_by) VALUES('CAPA-001','Historical series','Preserved historical reference','Corrective','Operations','2026-10-22','2026-11-22',1)");
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM capa_v2_records WHERE capa_no IN ('001','CAPA-001')")).rows[0].n,2);
   // Disposable fixture only: force an audit constraint failure and verify that
   // no business write commits without its history, with no custom trigger.
   await pool.query("ALTER TABLE capa_v2_events ADD CONSTRAINT fixture_audit_failure CHECK (action <> 'comment')");

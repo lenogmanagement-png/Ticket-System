@@ -109,13 +109,13 @@
       const issuingDepartment=draft.values.issuingDepartment ?? screen.config.currentDepartment ?? '';
       const issuing=node('p',issuingDepartment?`Issuing Department (issuer’s account): ${issuingDepartment}`:'Issuing Department is not recorded on the issuer’s account. The report header will remain blank; impacted departments are recorded separately.','muted');issuing.dataset.capaIssuingDepartment='true';general.insertBefore(issuing,general.children[1]);
       const number=node('label','CAPA Number', 'native-capa-number');number.dataset.capaNumber='true';
-      const control=node('span',undefined,'native-capa-number-control'),prefix=node('span','CAPA-');prefix.setAttribute('aria-hidden','true');
-      const numberInput=node('input');numberInput.name='capaNumber';numberInput.type='text';numberInput.inputMode='numeric';numberInput.pattern='[0-9]{1,9}';numberInput.maxLength=9;numberInput.placeholder='001';numberInput.setAttribute('aria-label','CAPA Number numerical portion');
-      const digits=value=>String(value||'').match(/^(?:CAPA-(?:V2-)?)?(\d+)$/)?.[1]?.replace(/^0+(?=\d)/,'').padStart(3,'0')||'';
+      const control=node('span',undefined,'native-capa-number-control');
+      const numberInput=node('input');numberInput.name='capaNumber';numberInput.type='text';numberInput.inputMode='numeric';numberInput.pattern='[0-9]{3,9}';numberInput.maxLength=9;numberInput.placeholder='001';numberInput.setAttribute('aria-label','CAPA Number');
+      const digits=value=>String(value||'').match(/^(?:(?:TEST-)?CAPA-(?:V2-)?)?(\d+)$/)?.[1]?.replace(/^0+(?=\d)/,'').padStart(3,'0')||'';
       if(draft.values.capaNumber===undefined)draft.values.capaNumber=digits(draft.values.capaNo);
       numberInput.value=draft.values.capaNumber;
       // Preserve historical draft references under their original numbering scheme.
-      numberInput.readOnly=Boolean(values.capaNo&& !/^CAPA-\d+$/.test(values.capaNo));
+      numberInput.readOnly=Boolean(values.capaNo&&!/^\d+$/.test(values.capaNo));
       const feedback=node('span','','muted native-capa-number-feedback');feedback.setAttribute('role','status');
       let numberCheck=0;
       const updateNumber=()=>{numberCheck++;numberInput.setCustomValidity('');feedback.textContent='';draft.values.capaNumber=numberInput.value;draft.dirty=true;draft.key=crypto.randomUUID();};
@@ -127,7 +127,7 @@
         try{await screen.api(`/capa/number-availability?number=${encodeURIComponent(numberInput.value)}${recordId||draft.persistence?.recordId?`&recordId=${recordId||draft.persistence.recordId}`:''}`);if(revision===numberCheck)feedback.textContent='Number available.';}
         catch(error){if(revision!==numberCheck)return;feedback.textContent=error.code==='CAPA_NUMBER_CONFLICT'?'Number already used. Choose another number.':error.message;if(error.code==='CAPA_NUMBER_CONFLICT')numberInput.setCustomValidity(error.message);}
       });
-      control.append(prefix,numberInput);number.append(control,feedback);general.insertBefore(number,general.children[1]);
+      control.append(numberInput);number.append(control,feedback);if(numberInput.readOnly)number.append(node('span',`Historical reference: ${reference(values.capaNo)} (retained)`,'muted'));general.insertBefore(number,general.children[1]);
       const problem=sectionGroup('STEP 2 — PROBLEM DESCRIPTION',['description','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact']);
       const eventTitle=node('p',`Event Title: ${draft.values.title||'Enter the CAPA Title in General Information'}`);eventTitle.dataset.capaEventTitle='true';problem.insertBefore(eventTitle,reportNodes.get('eventType'));
       sectionGroup('STEP 3 — EXECUTIVE SUMMARY AND ROOT CAUSE',['executiveSummary','issueSummary','rootCause']);
@@ -266,7 +266,7 @@
           }
         }).catch(()=>{});
       };
-      const valuesNumber=()=>draft.values.capaNumber?`CAPA-${draft.values.capaNumber.padStart(3,'0')}`:reference(draft.values.capaNo)||'Not entered (Draft)';
+      const valuesNumber=()=>draft.values.capaNo&&!/^\d+$/.test(draft.values.capaNo)?reference(draft.values.capaNo):draft.values.capaNumber?.padStart(3,'0')||'Not entered (Draft)';
       const commands=node('div',undefined,'ticket-actions capa-wizard-commands');
       const previous=button('Previous Section',()=>show(current-1)),next=button('Next Section',()=>show(current+1));
       let savingDraft=false;
@@ -424,9 +424,13 @@
   async function submit(screen) {
     let recovered;
     if(screen.config.version===2&&!screen.nativeDrafts.has('create'))recovered=await window.CapaDraftProtection?.restoreCreate(screen);
+    let suggestion;
+    if(screen.config.version===2&&!recovered&&!screen.nativeDrafts.has('create'))suggestion=(await screen.api('/capa/next-number')).capaNo;
     if(!screen.isCurrent())return;
     screen.body.replaceChildren(); screen.body.dataset.state='ready'; screen.body.setAttribute('aria-busy','false');
-    form(screen, screen.body, { key:'create', title:'Submit CAPA',recordId:recovered?.record.id, values:{...recordValues(recovered?.record),restoredDraft:Boolean(recovered)}, fields:recordFields,
+    const initial=recordValues(recovered?.record),existingNumber=screen.nativeDrafts.get('create')?.values.capaNumber;
+    if(suggestion!==undefined||existingNumber!==undefined)initial.capaNumber=suggestion??existingNumber;
+    form(screen, screen.body, { key:'create', title:'Submit CAPA',recordId:recovered?.record.id, values:{...initial,restoredDraft:Boolean(recovered)}, fields:recordFields,
       save:(body,key)=>screen.api('/capa/reports',{method:'POST',body,headers:{'Idempotency-Key':key}}) });
   }
   function controls(screen, record, card) {

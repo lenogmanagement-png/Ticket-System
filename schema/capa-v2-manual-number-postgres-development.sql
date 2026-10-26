@@ -1,9 +1,10 @@
 -- Apply explicitly to a verified Development target only, inside a transaction.
-CREATE UNIQUE INDEX IF NOT EXISTS idx_capa_v2_number_key ON public.capa_v2_records
-((CASE WHEN capa_no ~ '^(CAPA-(V2-)?)?[0-9]+$' THEN ltrim(regexp_replace(capa_no, '^CAPA-(V2-)?', ''), '0') ELSE capa_no END));
+DROP INDEX IF EXISTS public.idx_capa_v2_number_key;
+CREATE UNIQUE INDEX idx_capa_v2_number_key ON public.capa_v2_records
+((CASE WHEN capa_no ~ '^[0-9]+$' THEN 'official:' || ltrim(capa_no,'0') WHEN capa_no ~ '^CAPA-(V2-)?[0-9]+$' THEN 'historical:' || ltrim(regexp_replace(capa_no, '^CAPA-(V2-)?', ''), '0') ELSE 'reference:' || capa_no END));
 CREATE OR REPLACE FUNCTION public.capa_v2_pg_number_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
- IF NEW.capa_no IS DISTINCT FROM OLD.capa_no AND OLD.status <> 'Draft' THEN
+ IF NEW.capa_no IS DISTINCT FROM OLD.capa_no AND (OLD.status <> 'Draft' OR (OLD.capa_no NOT LIKE 'DRAFT-%' AND OLD.capa_no !~ '^[0-9]+$')) THEN
   RAISE EXCEPTION 'Finalized CAPA numbers are immutable' USING ERRCODE = '23514';
  END IF;
  RETURN NEW;
