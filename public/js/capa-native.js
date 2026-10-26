@@ -213,14 +213,58 @@
       element.prepend(navigation);
       const review=()=>{
         const host=element.querySelector('.capa-review-summary');host.replaceChildren();
-        const list=node('dl',undefined,'capa-report');
-        const reviewLabels={rootCause:'Root Cause',dateIssued:'Date Issued',capaType:'CAPA Type'};
-        const values=[['CAPA Number',valuesNumber()],['Issuing Department',draft.values.issuingDepartment ?? screen.config.currentDepartment ?? 'Not recorded on the issuer’s account'],...fields.filter(([name])=>name!=='dueDate').map(([name,label])=>[reviewLabels[name]||label,draft.values[name]]),...Object.entries(screen.config.officialReportFields).filter(([name])=>name!=='identifiedBy').map(([name,[label]])=>[label,draft.values.reportFields?.[name]])];
-        for(const[label,value]of values){const row=node('div');row.append(node('dt',label),node('dd',value||'Not entered'));list.append(row);}host.append(list);
-        for(const action of [...(draft.values.proposedActions||[]),...assignedActions.filter(a=>a.proposal_state!=='Proposed').map(a=>({actionType:a.action_type,description:a.description,proposedPersonnel:a.assigned_name,dueDate:a.due_date}))]) {
-          if(action.actionType==='Preventive'&&draft.values.reportFields?.preventiveRequired==='NO')continue;
-          host.append(node('h4',`${action.actionType} Action`),node('p',`${action.description||'Not entered'} · ${action.proposedPersonnel||'Personnel not entered'} · ${action.dueDate||'Date not entered'}`));
+        const f=draft.values.reportFields||{};
+        const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.split('-').reverse().join('/'):value;
+        const detailList=(values)=>{
+          const list=node('dl',undefined,'capa-report capa-review-fields');
+          for(const[label,value,full]of values){const row=node('div',undefined,full?'capa-review-wide':undefined);row.append(node('dt',label),node('dd',value||'Not entered'));list.append(row);}return list;
+        };
+        const group=(heading,values)=>{const section=node('section',undefined,'capa-review-section');section.append(node('h4',heading),detailList(values));host.append(section);return section;};
+        group('General Information',[
+          ['CAPA Number',valuesNumber()],['Date Issued',date(draft.values.dateIssued)],['CAPA Title / Event Title',draft.values.title,true],
+          ['Source of Problem',f.sourceOfProblem],['CAPA Type',draft.values.capaType],['Issuing Department',draft.values.issuingDepartment ?? screen.config.currentDepartment],['Impacted Department',draft.values.department]
+        ]);
+        group('Problem Description',[
+          ['Detailed Problem Description',draft.values.description,true],['Error Detected By',f.errorDetectedBy],['Personnel Involved',f.namesInvolved],
+          ['Date of Occurrence',date(f.occurrenceDate)],['Date of Problem Identified By',date(f.identificationDate)],['Event Type',f.eventType],['Impact',f.impact,true]
+        ]);
+        group('Summary & Root Cause',[
+          ['Executive Summary',f.executiveSummary,true],['Issue Summary',f.issueSummary,true],['Root Cause',draft.values.rootCause,true]
+        ]);
+        const actions=group('Action Management',[['Preventive Action Required',f.preventiveRequired]]);
+        const proposalCards=[];
+        const proposed=(draft.values.proposedActions||[]).map(a=>{
+          const saved=assignedActions.find(item=>item.id===a.id);
+          return {...a,number:saved?.action_number,status:'Proposed'};
+        });
+        const assigned=assignedActions.filter(a=>a.proposal_state!=='Proposed').map(a=>({actionType:a.action_type,description:a.description,proposedPersonnel:a.assigned_name,dueDate:a.due_date,number:a.action_number,status:a.status}));
+        for(const type of ['Corrective','Preventive']){
+          const entries=[...proposed,...assigned].filter(a=>a.actionType===type).sort((a,b)=>(a.number??Infinity)-(b.number??Infinity));
+          if(!entries.length)continue;
+          actions.append(node('h5',`${type} Actions`));
+          if(type==='Preventive'&&f.preventiveRequired==='NO')actions.append(node('p','Previously entered preventive actions are retained; Preventive Action Required is NO.','muted'));
+          const used=new Set(entries.map(a=>a.number).filter(Boolean));let next=Math.max(0,...assignedActions.filter(a=>a.action_type===type).map(a=>a.action_number||0))+1;
+          for(const action of entries){
+            while(used.has(next))next++;
+            const number=action.number||next++;used.add(number);
+            const card=node('article',undefined,'capa-review-action');card.dataset.actionType=type;card.dataset.actionNumber=number;
+            card.append(node('h6',`${type} Action ${number}`),detailList([
+              ['Action Number',action.number?number:`${number} (proposed)`],['Current Status',action.status],['Description',action.description,true],
+              ['Proposed Responsible Personnel',action.proposedPersonnel],['Target Completion Date',date(action.dueDate)]
+            ]));actions.append(card);if(action.clientKey)proposalCards.push([card,action.clientKey]);
+          }
         }
+        // Read saved row numbers, including gaps retained by withdrawn actions.
+        // This only updates displayed metadata; draft values and saves are untouched.
+        if(protection?.recordId)screen.api(`/capa/reports/${protection.recordId}`).then(result=>{
+          for(const[card,key]of proposalCards){
+            const saved=result.data.nativeActions.find(a=>a.proposal_key===key);
+            if(!saved||!card.isConnected)continue;
+            card.dataset.actionNumber=saved.action_number;
+            card.querySelector('h6').textContent=`${saved.action_type} Action ${saved.action_number}`;
+            card.querySelector('dd').textContent=saved.action_number;
+          }
+        }).catch(()=>{});
       };
       const valuesNumber=()=>draft.values.capaNumber?`CAPA-${draft.values.capaNumber.padStart(3,'0')}`:reference(draft.values.capaNo)||'Not entered (Draft)';
       const commands=node('div',undefined,'ticket-actions capa-wizard-commands');
@@ -228,7 +272,7 @@
       let savingDraft=false;
       const saveCurrentDraft=async()=>{await protection.commit(true);};
       const lockDraft=()=>{const controls=[...section.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]);for(const[input]of controls)input.disabled=true;return()=>{for(const[input,disabled]of controls)input.disabled=disabled;};};
-      const saveIncomplete=button('Save as Draft',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(protection)await saveCurrentDraft();else{saveDraft.checked=true;unlock();element.requestSubmit(submit);}}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
+      const saveIncomplete=button('Save as Draft',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(protection){await saveCurrentDraft();if(current===4)review();}else{saveDraft.checked=true;unlock();element.requestSubmit(submit);}}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
       const preview=button('Preview CAPA Report',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(!protection)throw new Error('Saved draft preview is unavailable.');await saveCurrentDraft();if(!protection.recordId)throw new Error('Save this draft before previewing.');await screen.openPdf(protection.recordId);}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
       submit.textContent='Submit CAPA';
       commands.append(previous,saveIncomplete,preview,next,submit);element.append(commands);

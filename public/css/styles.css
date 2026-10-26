@@ -836,3 +836,15 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 .native-capa-number-control { display:flex; align-items:center; gap:.5rem; width:fit-content; }
 .native-capa-number-control input { width:7.5rem; min-width:0; }
 .native-capa-number-feedback { display:block; min-height:3em; }
+
+/* Review keeps narrative fields across both metadata columns. */
+.capa-review-summary { display:grid; gap:16px; min-width:0; }
+.capa-review-section { min-width:0; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--card); }
+.capa-review-section > h4 { margin:0 0 14px; padding-left:10px; border-left:3px solid var(--primary); font-size:16px; }
+.capa-review-section > h5 { margin:16px 0 10px; font-size:14px; }
+.capa-review-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; margin:0; }
+.capa-review-fields .capa-review-wide { grid-column:1/-1; }
+.capa-review-fields dd { margin:4px 0 0; line-height:1.6; }
+.capa-review-action { padding:16px; margin-top:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.capa-review-action > h6 { margin:0 0 12px; font-size:14px; color:var(--heading); }
+@media(max-width:600px) { .capa-review-fields { grid-template-columns:1fr; } .capa-review-section,.capa-review-action { padding:12px; } }

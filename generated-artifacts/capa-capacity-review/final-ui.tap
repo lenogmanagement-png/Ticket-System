@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+ok 1 - actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+  ---
+  duration_ms: 617.259516
+  ...
+# Subtest: isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+ok 2 - isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+  ---
+  duration_ms: 6577.631275
+  ...
+# Subtest: controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+ok 3 - controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+  ---
+  duration_ms: 901.165797
+  ...
+# Subtest: issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+ok 4 - issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+  ---
+  duration_ms: 2977.638699
+  ...
+# Subtest: browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+ok 5 - browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+  ---
+  duration_ms: 16797.933859
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21652.8558

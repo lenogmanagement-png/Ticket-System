@@ -1,0 +1,10 @@
+{
+  "recordId": 61,
+  "reference": "CAPA-V2-000001",
+  "status": "Draft",
+  "descriptionCharacters": 0,
+  "isolatedDatabaseCopy": true,
+  "pdfPages": 2,
+  "allCapaTablesUnchanged": true,
+  "limitation": "The available non-test record contains no Problem Description. The specific overflowing browser content was not available; populated scenarios use disposable fixtures."
+}

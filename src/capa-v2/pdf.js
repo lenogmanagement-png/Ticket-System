@@ -25,7 +25,7 @@ function inkMetrics(text, size, face = officialPdfFonts.body.face) {
   });
   return {above,below};
 }
-const overflow = label => { throw new CapaError(400, 'CAPA_CONTINUATION_REQUIRED', `${label} exceeds the capacity of the official two-page CAPA form. An approved continuation method is required; no content has been truncated. Save as Draft to retain your information.`); };
+const overflow = (label, detail = '') => { throw new CapaError(400, 'CAPA_CONTINUATION_REQUIRED', `${label} exceeds the capacity of the official two-page CAPA form. An approved continuation method is required; no content has been truncated. Save as Draft to retain your information.${detail ? ` ${detail}` : ''}`); };
 
 // Measured blank cell interiors of the uploaded PDF, in points from its top.
 // Original page streams, embedded logo, typography, labels, borders, signatures
@@ -58,9 +58,9 @@ async function render(report, { blankProof = false } = {}) {
       // Use the actual wrapped glyph outlines, including descenders and accents.
       // Keep the 9 pt font; tighter leading is allowed only with a visible gap
       // between ink bounds, never overlapping the label, borders or other lines.
-      const metrics=lines.map(line=>inkMetrics(line,size)),gap=.6;
+      const metrics=lines.map(line=>line ? inkMetrics(line,size) : {above:size,below:0}),gap=.6;
       const minimum=metrics.reduce((total,m)=>total+m.above+m.below,0)+gap*(lines.length-1);
-      if(minimum>height+.001)overflow(label);
+      if(minimum>height+.001)overflow(label, `${lines.length} wrapped lines at ${size} pt require at least ${minimum.toFixed(1)} pt height; this field has ${height.toFixed(1)} pt height and ${width.toFixed(1)} pt width. Review this field’s wording and intentional paragraph breaks, or obtain an approved continuation method.`);
       let baselines=[top+metrics[0].above];
       for(let i=1;i<lines.length;i++)baselines.push(baselines[i-1]+Math.max(LEADING,metrics[i-1].below+metrics[i].above+gap));
       if(baselines.at(-1)+metrics.at(-1).below>top+height){
@@ -88,7 +88,9 @@ async function render(report, { blankProof = false } = {}) {
   put(0, 'Source of Problem', f.sourceOfProblem, 174, 135, 118, 22);
   put(0, 'CAPA reference', displayCapaReference(report.capa_no), 356, 135, 27, 22);
   put(0, 'Date Issued', date(report.date_issued), 432, 140, 95, 13);
-  put(0, 'Problem Description', report.description, 77.4, 183, 449, 32);
+  // Original cell: top 180.38, bottom 216.02 (35.64 pt). Keep 0.6 pt
+  // ink clearance and original horizontal padding; measure only description.
+  put(0, 'Problem Description', report.description, 77.4, 180.98, 449, 34.44, SIZE, true);
   put(0, 'Impacted Department', report.department, 170, 215.9, 356, 11.1);
   put(0, 'Error Detected By', f.errorDetectedBy, 156, 227, 370, 11.1);
   put(0, 'Names Involved', f.namesInvolved, 144, 238.1, 382, 31.8);

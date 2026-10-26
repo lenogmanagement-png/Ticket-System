@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+ok 1 - actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+  ---
+  duration_ms: 526.919482
+  ...
+# Subtest: isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+ok 2 - isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+  ---
+  duration_ms: 8136.154482
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10702.26044

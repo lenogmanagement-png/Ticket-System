@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 1813.062506
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 2415.526099
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 900.547303
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 1967.346977
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 2674.233185
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 27561.548867
+  ...
+# Subtest: actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+ok 7 - actual glyph bounds fit original description cell, preserve paragraphs and isolate all field mappings
+  ---
+  duration_ms: 964.655424
+  ...
+# Subtest: isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+ok 8 - isolated Development review shows separate numbered actions and full-width narratives; saved rows map to PDF tables
+  ---
+  duration_ms: 8624.984494
+  ...
+# Subtest: controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+ok 9 - controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+  ---
+  duration_ms: 1040.284251
+  ...
+# Subtest: issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+ok 10 - issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+  ---
+  duration_ms: 2831.498466
+  ...
+# Subtest: browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+ok 11 - browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+  ---
+  duration_ms: 30563.948766
+  ...
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# Subtest: supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+ok 12 - supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+  ---
+  duration_ms: 1355.981539
+  ...
+# Subtest: draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+ok 13 - draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+  ---
+  duration_ms: 2383.945773
+  ...
+# Subtest: guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+ok 14 - guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+  ---
+  duration_ms: 21532.91617
+  ...
+# Subtest: manual numbers normalize zeros and reject nonnumeric/zero input
+ok 15 - manual numbers normalize zeros and reject nonnumeric/zero input
+  ---
+  duration_ms: 4.643813
+  ...
+# Subtest: manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+ok 16 - manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+  ---
+  duration_ms: 3119.321718
+  ...
+# Subtest: legacy aliases collide without renumbering; database catches bypasses
+ok 17 - legacy aliases collide without renumbering; database catches bypasses
+  ---
+  duration_ms: 1001.101355
+  ...
+# Subtest: browser: compact prefixed input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+ok 18 - browser: compact prefixed input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+  ---
+  duration_ms: 6672.970945
+  ...
+# Subtest: final submission rechecks legacy collisions even if an external writer bypassed the normalized index
+ok 19 - final submission rechecks legacy collisions even if an external writer bypassed the normalized index
+  ---
+  duration_ms: 987.736072
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 20 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 5001.941229
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 21 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1811.875441
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 22 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1895.284921
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 23 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 254.363048
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 24 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 7806.108858
+  ...
+# Subtest: exact CAPA-005 offboarding causes fit horizontally but genuinely exceed the original cell height at 9 pt
+ok 25 - exact CAPA-005 offboarding causes fit horizontally but genuinely exceed the original cell height at 9 pt
+  ---
+  duration_ms: 119.510447
+  ...
+# {"measured":[{"width":361.828125,"height":8.19140625},{"width":382.61865234375,"height":8.19140625},{"width":295.224609375,"height":8.19140625}],"availableHeight":23.70376953125,"inkOnlyHeight":24.57421875,"minimumHeightWithSpacing":25.77421875}
+# Subtest: exact CAPA-005 isolated draft: preview/download/print safely warn and preserve all text and unsaved edits
+ok 26 - exact CAPA-005 isolated draft: preview/download/print safely warn and preserve all text and unsaved edits
+  ---
+  duration_ms: 5385.3742
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 27 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1466.759651
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 28 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 40273.487443
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 29 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5040.017607
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 30 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2125.035671
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 94493.034672

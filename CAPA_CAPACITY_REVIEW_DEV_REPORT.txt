@@ -1,0 +1,90 @@
+LENOG CAPA — PROBLEM DESCRIPTION CAPACITY AND REVIEW
+Development implementation and verification, 26 October 2026.
+No publication, deployment, production connection or template modification.
+
+CAPACITY FINDINGS
+The original PDF drawing stream defines the Problem Description cell as:
+  72.24 625.66 460.24 35.64 re; page height 841.68 pt.
+Its top/bottom are 180.38 / 216.02 pt. The previous overlay used a 32 pt
+area starting at 183 pt, with a fixed font-size/descent height allowance.
+
+The entered text now uses the measured original cell, retaining the existing
+horizontal padding/449 pt text width and 0.6 pt vertical ink clearance.
+Available ink area: top 180.98, height 34.44 pt. The same official embedded
+Times New Roman 9 pt font measures both wrapping and visible glyph bounds.
+The existing ink-fitting renderer keeps visible spacing between lines. Empty
+paragraph lines reserve a full 9 pt advance rather than disappearing.
+A four-line numbered fixture now fits; genuinely excessive text still fails.
+Warnings identify the field and report wrapped line count, minimum required
+height, available height and width. No automatic summary or truncation occurs.
+
+MAPPING AND SOURCE LIMITATION
+Problem Description receives report.description exclusively. Executive Summary,
+Issue Summary, Root Cause and Impact each retain their separate official fields.
+Extracted PDF marker tests verify each appears once, in its own field.
+
+The available local Development database contains 61 records, of which the
+only non-test record is Draft ID 61, CAPA-V2-000001. Its description is blank.
+An isolated SQLite backup copy of that record generated a two-page PDF and
+retained every CAPA table unchanged. The exact reported browser text and latest
+Development screenshot were not available in this workspace. No conclusion
+that this particular user's text fits or overflows is claimed. Its exact text
+or affected record number was requested. Populated scenarios use disposable
+Development fixtures rather than invented changes to an existing record.
+
+REVIEW PRESENTATION
+Review & Submit now has General Information, Problem Description, Summary &
+Root Cause and Action Management sections. Short metadata uses two balanced
+columns on desktop and one on mobile. Narratives occupy the full content width.
+Paragraphs, numbered text and line breaks remain visible with pre-wrap styling.
+Theme tokens, rounded borders and green section accents follow the supplied
+HSE MS UI references. The five-step navigation remains intact.
+
+Actions have individual cards showing action number, full description, proposed
+responsible personnel, target completion date and current status. Corrective
+and preventive groups remain separate. Saved stable numbers and statuses are
+retained; a read-only metadata lookup confirms saved action numbers, including
+numbering gaps caused by withdrawal. Unsaved numbers are marked as proposed.
+Retained preventive actions remain visible in review when the choice is NO,
+with an explanation. No action records are combined or rewritten by the view.
+PDF action mapping continues to use existing native action records, personnel,
+dates, types and fixed approved rows.
+
+DRAFTS AND PRESERVATION
+The draft persistence engine, schema, optimistic versions, idempotency recovery,
+autosave and incomplete-draft rules were not changed. Manual saving refreshes
+only the review presentation after persistence succeeds. Genuine PDF overflow
+still prevents preview/export/final submission while saved drafts retain text.
+All nine capa_v2 tables, including all 61 CAPA records, match the existing
+preservation backup. No shared business-data write was used for testing.
+
+Original PDF and runtime controlled master SHA-256 both remain:
+21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e
+Original DOCX SHA-256:
+f75a01f4b3bb56a1ef846414aa1170a1ee3efa9cd494e261e406ac27668b7f94
+PDF tests also verify original page drawing streams are retained byte for byte.
+No font replacement, resized table, changed border or additional page was used.
+
+VERIFICATION
+30 checks passed with zero failures or skips in the acceptance run:
+- actual glyph boundaries within the original description cell;
+- fitting numbered text and preserved blank paragraphs;
+- real overflow warnings and no partial/clipped PDF output;
+- independent description, summary, cause and impact mapping;
+- separate corrective/preventive records and correct PDF row/PIC/date mapping;
+- desktop/mobile review widths, cards, draft saving and refresh recovery;
+- incomplete and overflowing draft saves, failed autosave pause/retry;
+- conflict/number uniqueness protection and lost-response recovery;
+- authenticated session renewal/expiry, owner isolation and workflow permissions;
+- approvals, rejection, closure, amendments and immutable issued PDFs.
+Final targeted reruns cover the final review metadata presentation and preserved
+row numbers following action withdrawal. See final-ui.tap and row-verification.tap.
+
+Evidence: generated-artifacts/capa-capacity-review/
+  acceptance.tap; final-ui.tap; row-verification.tap
+  preservation.json; existing-copy-verification.json
+  capacity-proof.pdf; actions-proof.pdf
+  review-1440.png; review-390.png; actions-1440.png; actions-390.png
+
+Only Development Preview was restarted, using --managed --capa-v2 with the
+existing database/session key. CAPA table hashes were checked after restart.
