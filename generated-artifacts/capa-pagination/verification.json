@@ -1,0 +1,65 @@
+[
+  {
+    "sample": "short",
+    "pages": 2,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 2
+  },
+  {
+    "sample": "five-lines",
+    "pages": 2,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 2
+  },
+  {
+    "sample": "long-problem",
+    "pages": 3,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 3
+  },
+  {
+    "sample": "summaries-and-causes",
+    "pages": 2,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 2
+  },
+  {
+    "sample": "long-actions",
+    "pages": 4,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 4
+  },
+  {
+    "sample": "extensive-closure",
+    "pages": 3,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 3
+  },
+  {
+    "sample": "extensive-four-plus",
+    "pages": 6,
+    "allTextPreserved": true,
+    "allGlyphsWithinRows": true,
+    "headingsWithContent": true,
+    "headersAndNumberingVerified": true,
+    "rasterizedPages": 6
+  }
+]

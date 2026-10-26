@@ -1,0 +1,1115 @@
+[
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 136,
+    "width": 86.36000000000001,
+    "height": 19.6,
+    "lines": [
+      "Source of Problem:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Source of Problem",
+    "x": 173.84,
+    "top": 136,
+    "width": 118.02000000000001,
+    "height": 19.6,
+    "lines": [
+      "Internal equipment check"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 302.18,
+    "top": 136,
+    "width": 48.2,
+    "height": 19.6,
+    "lines": [
+      "CAPA No."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "CAPA Number",
+    "x": 360.7,
+    "top": 136,
+    "width": 18.36,
+    "height": 19.6,
+    "lines": [
+      "001"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 389.38,
+    "top": 136,
+    "width": 32.22,
+    "height": 19.6,
+    "lines": [
+      "Date"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Date Issued",
+    "x": 431.92,
+    "top": 136,
+    "width": 95.64000000000004,
+    "height": 19.6,
+    "lines": [
+      "22/10/2026"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "1. Problem Description",
+    "top": 159.6,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "1. Problem Description",
+    "x": 77.16,
+    "top": 183.6,
+    "width": 450.40000000000003,
+    "height": 27.64,
+    "lines": [
+      "Investigate inspection gaps"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 216.24,
+    "width": 89.22900390625,
+    "height": 11.4,
+    "lines": [
+      "Impacted Department:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Impacted Department:",
+    "x": 176.70900390625,
+    "top": 216.24,
+    "width": 350.85099609375004,
+    "height": 11.4,
+    "lines": [
+      "Operations"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 229.64000000000001,
+    "width": 74.96435546875,
+    "height": 11.4,
+    "lines": [
+      "Error Detected By:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Error Detected By:",
+    "x": 162.44435546875,
+    "top": 229.64000000000001,
+    "width": 365.11564453125004,
+    "height": 11.4,
+    "lines": [
+      "Test Inspector"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 243.04000000000002,
+    "width": 62.24658203124999,
+    "height": 29.8,
+    "lines": [
+      "Name Involved:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Name Involved:",
+    "x": 149.72658203125,
+    "top": 243.04000000000002,
+    "width": 377.83341796875004,
+    "height": 29.8,
+    "lines": [
+      "Test Employee"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 274.84000000000003,
+    "width": 78.958984375,
+    "height": 11.4,
+    "lines": [
+      "Date of Occurrence:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Date of Occurrence:",
+    "x": 166.438984375,
+    "top": 274.84000000000003,
+    "width": 361.12101562500004,
+    "height": 11.4,
+    "lines": [
+      "20/10/2026"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 288.24,
+    "width": 119.48095703125,
+    "height": 11.4,
+    "lines": [
+      "Date of Problem Identified By:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Date of Problem Identified By:",
+    "x": 206.96095703125,
+    "top": 288.24,
+    "width": 320.59904296875004,
+    "height": 11.4,
+    "lines": [
+      "21/10/2026"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 301.64,
+    "width": 46.74267578125,
+    "height": 11.4,
+    "lines": [
+      "Event Title:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Event Title:",
+    "x": 134.22267578125,
+    "top": 301.64,
+    "width": 393.33732421875004,
+    "height": 11.4,
+    "lines": [
+      "Development pagination verification"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 315.03999999999996,
+    "width": 48.24999999999999,
+    "height": 11.4,
+    "lines": [
+      "Event Type:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Event Type:",
+    "x": 135.73,
+    "top": 315.03999999999996,
+    "width": 391.83000000000004,
+    "height": 11.4,
+    "lines": [
+      "Process nonconformity"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 328.43999999999994,
+    "width": 31.493652343749993,
+    "height": 28,
+    "lines": [
+      "Impact:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Impact:",
+    "x": 118.97365234374999,
+    "top": 328.43999999999994,
+    "width": 408.58634765625004,
+    "height": 28,
+    "lines": [
+      "Inspection delayed"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "2. Executive Summary",
+    "top": 357.43999999999994,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "2. Executive Summary",
+    "x": 77.16,
+    "top": 381.43999999999994,
+    "width": 450.40000000000003,
+    "height": 49.6,
+    "lines": [
+      "An inspection gap was identified and the equipment was isolated for follow-up."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "3. Issue Summary",
+    "top": 435.03999999999996,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "3. Issue Summary",
+    "x": 77.16,
+    "top": 459.03999999999996,
+    "width": 450.40000000000003,
+    "height": 66.76,
+    "lines": [
+      "Backup ownership was missing."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Root Cause:",
+    "x": 77.16,
+    "top": 549.8,
+    "width": 450.40000000000003,
+    "height": 17,
+    "lines": [
+      "Missed checklist control"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "4. Action Summary",
+    "top": 570.8,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 616.8,
+    "width": 18.06,
+    "height": 136.8,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 616.8,
+    "width": 216.26000000000002,
+    "height": 136.8,
+    "lines": [
+      "1. CA10001 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "2. CA10002 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "3. CA10003 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "4. CA10004 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "5. CA10005 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "6. CA10006 Retain the original inspection finding and ",
+      "verify the recorded control."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 616.8,
+    "width": 60.559999999999995,
+    "height": 136.8,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 616.8,
+    "width": 60.54,
+    "height": 136.8,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 616.8,
+    "width": 53.70000000000004,
+    "height": 136.8,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "4. Action Summary - Corrective Actions (continued)",
+    "top": 107,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 153,
+    "width": 18.06,
+    "height": 604.2,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 153,
+    "width": 216.26000000000002,
+    "height": 604.2,
+    "lines": [
+      "7. CA10007 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "8. CA10008 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "9. CA10009 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "10. CA10010 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "11. CA10011 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "12. CA10012 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "13. CA10013 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "14. CA10014 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "15. CA10015 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "16. CA10016 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "17. CA10017 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "18. CA10018 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "19. CA10019 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "20. CA10020 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "21. CA10021 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "22. CA10022 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "23. CA10023 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "24. CA10024 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "25. CA10025 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "26. CA10026 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "27. CA10027 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "28. CA10028 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "29. CA10029 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "30. CA10030 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "31. CA10031 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "32. CA10032 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "33. CA10033 Retain the original inspection finding and "
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 153,
+    "width": 60.559999999999995,
+    "height": 604.2,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 153,
+    "width": 60.54,
+    "height": 604.2,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 153,
+    "width": 53.70000000000004,
+    "height": 604.2,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 3,
+    "title": "4. Action Summary - Corrective Actions (continued)",
+    "top": 107,
+    "height": 20
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 153,
+    "width": 18.06,
+    "height": 57,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 153,
+    "width": 216.26000000000002,
+    "height": 57,
+    "lines": [
+      "verify the recorded control.",
+      "34. CA10034 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "35. CA10035 Retain the original inspection finding and ",
+      "verify the recorded control."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 153,
+    "width": 60.559999999999995,
+    "height": 57,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 153,
+    "width": 60.54,
+    "height": 57,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 153,
+    "width": 53.70000000000004,
+    "height": 57,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 2 0",
+    "x": 77.16,
+    "top": 218,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "2."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 2 1",
+    "x": 105.53999999999999,
+    "top": 218,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "CA2 - Keep this separate corrective action."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 2 2",
+    "x": 332.12000000000006,
+    "top": 218,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "2"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 2 3",
+    "x": 403.00000000000006,
+    "top": 218,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "12/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 2 4",
+    "x": 473.86000000000007,
+    "top": 218,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 3 0",
+    "x": 77.16,
+    "top": 260,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "3."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 3 1",
+    "x": 105.53999999999999,
+    "top": 260,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "CA3 - Keep this separate corrective action."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 3 2",
+    "x": 332.12000000000006,
+    "top": 260,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "3"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 3 3",
+    "x": 403.00000000000006,
+    "top": 260,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "13/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 3 4",
+    "x": 473.86000000000007,
+    "top": 260,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 4 0",
+    "x": 77.16,
+    "top": 302,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "4."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 4 1",
+    "x": 105.53999999999999,
+    "top": 302,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "CA4 - Keep this separate corrective action."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 4 2",
+    "x": 332.12000000000006,
+    "top": 302,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "4"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 4 3",
+    "x": 403.00000000000006,
+    "top": 302,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "14/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 4 4",
+    "x": 473.86000000000007,
+    "top": 302,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 5 0",
+    "x": 77.16,
+    "top": 344,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "5."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 5 1",
+    "x": 105.53999999999999,
+    "top": 344,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "CA5 - Keep this separate corrective action."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 5 2",
+    "x": 332.12000000000006,
+    "top": 344,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "5"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 5 3",
+    "x": 403.00000000000006,
+    "top": 344,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "15/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 5 4",
+    "x": 473.86000000000007,
+    "top": 344,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 6 0",
+    "x": 77.16,
+    "top": 386,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "6."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 6 1",
+    "x": 105.53999999999999,
+    "top": 386,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "CA6 - Keep this separate corrective action."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 6 2",
+    "x": 332.12000000000006,
+    "top": 386,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "6"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 6 3",
+    "x": 403.00000000000006,
+    "top": 386,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "16/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 6 4",
+    "x": 473.86000000000007,
+    "top": 386,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "",
+    "x": 77.16,
+    "top": 425,
+    "width": 153.47265625,
+    "height": 18,
+    "lines": [
+      "Whether Preventive Action Is Required"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Whether Preventive Action Is Required",
+    "x": 240.95265625,
+    "top": 425,
+    "width": 286.60734375000004,
+    "height": 18,
+    "lines": [
+      "YES"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 0",
+    "x": 77.16,
+    "top": 470,
+    "width": 18.06,
+    "height": 285,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 1",
+    "x": 105.53999999999999,
+    "top": 470,
+    "width": 216.26000000000002,
+    "height": 285,
+    "lines": [
+      "1. PA10001 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "2. PA10002 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "3. PA10003 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "4. PA10004 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "5. PA10005 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "6. PA10006 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "7. PA10007 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "8. PA10008 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "9. PA10009 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "10. PA10010 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "11. PA10011 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "12. PA10012 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "13. PA10013 Retain the original inspection finding and "
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 2",
+    "x": 332.12000000000006,
+    "top": 470,
+    "width": 60.559999999999995,
+    "height": 285,
+    "lines": [
+      "PIC Preventive ",
+      "1"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 3",
+    "x": 403.00000000000006,
+    "top": 470,
+    "width": 60.54,
+    "height": 285,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 4",
+    "x": 473.86000000000007,
+    "top": 470,
+    "width": 53.70000000000004,
+    "height": 285,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 4,
+    "title": "4. Action Summary - Preventive Actions (continued)",
+    "top": 107,
+    "height": 20
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 0",
+    "x": 77.16,
+    "top": 153,
+    "width": 18.06,
+    "height": 262.2,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 1",
+    "x": 105.53999999999999,
+    "top": 153,
+    "width": 216.26000000000002,
+    "height": 262.2,
+    "lines": [
+      "verify the recorded control.",
+      "14. PA10014 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "15. PA10015 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "16. PA10016 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "17. PA10017 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "18. PA10018 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "19. PA10019 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "20. PA10020 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "21. PA10021 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "22. PA10022 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "23. PA10023 Retain the original inspection finding and ",
+      "verify the recorded control.",
+      "24. PA10024 Retain the original inspection finding and ",
+      "verify the recorded control."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 2",
+    "x": 332.12000000000006,
+    "top": 153,
+    "width": 60.559999999999995,
+    "height": 262.2,
+    "lines": [
+      "PIC Preventive ",
+      "1"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 3",
+    "x": 403.00000000000006,
+    "top": 153,
+    "width": 60.54,
+    "height": 262.2,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 4",
+    "x": 473.86000000000007,
+    "top": 153,
+    "width": 53.70000000000004,
+    "height": 262.2,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 2 0",
+    "x": 77.16,
+    "top": 423.2,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "2."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 2 1",
+    "x": 105.53999999999999,
+    "top": 423.2,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "PA2 - Keep this separate preventive action."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 2 2",
+    "x": 332.12000000000006,
+    "top": 423.2,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Preventive ",
+      "2"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 2 3",
+    "x": 403.00000000000006,
+    "top": 423.2,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "12/11/2026"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 2 4",
+    "x": 473.86000000000007,
+    "top": 423.2,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Closure Remarks:",
+    "x": 77.16,
+    "top": 481.2,
+    "width": 450.40000000000003,
+    "height": 107,
+    "lines": []
+  },
+  {
+    "page": 4,
+    "field": "Approved By and Date",
+    "x": 77.16,
+    "top": 616.2,
+    "width": 214.70000000000002,
+    "height": 92,
+    "lines": []
+  },
+  {
+    "page": 4,
+    "field": "Approver Comments",
+    "x": 302.18,
+    "top": 616.2,
+    "width": 225.38000000000002,
+    "height": 92,
+    "lines": []
+  }
+]

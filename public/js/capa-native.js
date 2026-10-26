@@ -187,6 +187,7 @@
       baseNodes.get('dueDate')?.remove();
       const approval=sectionGroup('STEP 5 — REVIEW AND SUBMIT',[]);
       approval.append(node('p','Closure Remarks, Approved By, Approval Date and Administrator Comments are recorded only through the authorized Administrator workflow. They are not required at initial submission.','muted'));
+      if(screen.config.pdfFormat==='proposed-continuation')approval.append(node('p','Development report format: proposed continuation layout, pending document-control approval. CAPA workflow approval does not approve this document format.','muted'));
       const reviewSummary=node('div',undefined,'capa-review-summary');approval.append(reviewSummary);
       const note=node('p','* Required before final submission. Save as Draft allows incomplete information.');element.prepend(note);
     }
@@ -555,7 +556,7 @@
     if (record.issuedReports?.length) {
       const issued = node('details', undefined, 'native-capa-history'); issued.append(node('summary', 'Retained approved / closed reports'));
       for (const report of record.issuedReports) {
-        const link = node('a', `Version ${report.record_version} · ${report.issue_event === 'close' ? 'Closed' : 'Approved'} · ${report.issued_at}`);
+        const link = node('a', `${report.template_document?.startsWith('PROPOSED')?'Development snapshot · Proposed format pending document-control approval · ':''}Version ${report.record_version} · ${report.issue_event === 'close' ? 'Closed' : 'Approved'} · ${report.issued_at}`);
         link.href = `/api/capa/reports/${encodeURIComponent(record.id)}/issued/${report.record_version}/pdf`; link.target = '_blank'; link.rel = 'noopener';
         const entry = node('p'); entry.append(link); issued.append(entry);
       }

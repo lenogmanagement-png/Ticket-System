@@ -1,0 +1,553 @@
+[
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 136,
+    "width": 86.36000000000001,
+    "height": 19.6,
+    "lines": [
+      "Source of Problem:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Source of Problem",
+    "x": 173.84,
+    "top": 136,
+    "width": 118.02000000000001,
+    "height": 19.6,
+    "lines": [
+      "Internal equipment check"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 302.18,
+    "top": 136,
+    "width": 48.2,
+    "height": 19.6,
+    "lines": [
+      "CAPA No."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "CAPA Number",
+    "x": 360.7,
+    "top": 136,
+    "width": 18.36,
+    "height": 19.6,
+    "lines": [
+      "001"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 389.38,
+    "top": 136,
+    "width": 32.22,
+    "height": 19.6,
+    "lines": [
+      "Date"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Date Issued",
+    "x": 431.92,
+    "top": 136,
+    "width": 95.64000000000004,
+    "height": 19.6,
+    "lines": [
+      "22/10/2026"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "1. Problem Description",
+    "top": 159.6,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "1. Problem Description",
+    "x": 77.16,
+    "top": 183.6,
+    "width": 450.40000000000003,
+    "height": 570,
+    "lines": [
+      "1. LONGPROBLEM0001 Retain the original inspection finding and verify the recorded control.",
+      "2. LONGPROBLEM0002 Retain the original inspection finding and verify the recorded control.",
+      "3. LONGPROBLEM0003 Retain the original inspection finding and verify the recorded control.",
+      "4. LONGPROBLEM0004 Retain the original inspection finding and verify the recorded control.",
+      "5. LONGPROBLEM0005 Retain the original inspection finding and verify the recorded control.",
+      "6. LONGPROBLEM0006 Retain the original inspection finding and verify the recorded control.",
+      "7. LONGPROBLEM0007 Retain the original inspection finding and verify the recorded control.",
+      "8. LONGPROBLEM0008 Retain the original inspection finding and verify the recorded control.",
+      "9. LONGPROBLEM0009 Retain the original inspection finding and verify the recorded control.",
+      "10. LONGPROBLEM0010 Retain the original inspection finding and verify the recorded control.",
+      "11. LONGPROBLEM0011 Retain the original inspection finding and verify the recorded control.",
+      "12. LONGPROBLEM0012 Retain the original inspection finding and verify the recorded control.",
+      "13. LONGPROBLEM0013 Retain the original inspection finding and verify the recorded control.",
+      "14. LONGPROBLEM0014 Retain the original inspection finding and verify the recorded control.",
+      "15. LONGPROBLEM0015 Retain the original inspection finding and verify the recorded control.",
+      "16. LONGPROBLEM0016 Retain the original inspection finding and verify the recorded control.",
+      "17. LONGPROBLEM0017 Retain the original inspection finding and verify the recorded control.",
+      "18. LONGPROBLEM0018 Retain the original inspection finding and verify the recorded control.",
+      "19. LONGPROBLEM0019 Retain the original inspection finding and verify the recorded control.",
+      "20. LONGPROBLEM0020 Retain the original inspection finding and verify the recorded control.",
+      "21. LONGPROBLEM0021 Retain the original inspection finding and verify the recorded control.",
+      "22. LONGPROBLEM0022 Retain the original inspection finding and verify the recorded control.",
+      "23. LONGPROBLEM0023 Retain the original inspection finding and verify the recorded control.",
+      "24. LONGPROBLEM0024 Retain the original inspection finding and verify the recorded control.",
+      "25. LONGPROBLEM0025 Retain the original inspection finding and verify the recorded control.",
+      "26. LONGPROBLEM0026 Retain the original inspection finding and verify the recorded control.",
+      "27. LONGPROBLEM0027 Retain the original inspection finding and verify the recorded control.",
+      "28. LONGPROBLEM0028 Retain the original inspection finding and verify the recorded control.",
+      "29. LONGPROBLEM0029 Retain the original inspection finding and verify the recorded control.",
+      "30. LONGPROBLEM0030 Retain the original inspection finding and verify the recorded control.",
+      "31. LONGPROBLEM0031 Retain the original inspection finding and verify the recorded control.",
+      "32. LONGPROBLEM0032 Retain the original inspection finding and verify the recorded control.",
+      "33. LONGPROBLEM0033 Retain the original inspection finding and verify the recorded control.",
+      "34. LONGPROBLEM0034 Retain the original inspection finding and verify the recorded control.",
+      "35. LONGPROBLEM0035 Retain the original inspection finding and verify the recorded control.",
+      "36. LONGPROBLEM0036 Retain the original inspection finding and verify the recorded control.",
+      "37. LONGPROBLEM0037 Retain the original inspection finding and verify the recorded control.",
+      "38. LONGPROBLEM0038 Retain the original inspection finding and verify the recorded control.",
+      "39. LONGPROBLEM0039 Retain the original inspection finding and verify the recorded control.",
+      "40. LONGPROBLEM0040 Retain the original inspection finding and verify the recorded control.",
+      "41. LONGPROBLEM0041 Retain the original inspection finding and verify the recorded control.",
+      "42. LONGPROBLEM0042 Retain the original inspection finding and verify the recorded control.",
+      "43. LONGPROBLEM0043 Retain the original inspection finding and verify the recorded control.",
+      "44. LONGPROBLEM0044 Retain the original inspection finding and verify the recorded control.",
+      "45. LONGPROBLEM0045 Retain the original inspection finding and verify the recorded control.",
+      "46. LONGPROBLEM0046 Retain the original inspection finding and verify the recorded control.",
+      "47. LONGPROBLEM0047 Retain the original inspection finding and verify the recorded control.",
+      "48. LONGPROBLEM0048 Retain the original inspection finding and verify the recorded control.",
+      "49. LONGPROBLEM0049 Retain the original inspection finding and verify the recorded control.",
+      "50. LONGPROBLEM0050 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "1. Problem Description (continued)",
+    "top": 107,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "1. Problem Description",
+    "x": 77.16,
+    "top": 131,
+    "width": 450.40000000000003,
+    "height": 114,
+    "lines": [
+      "51. LONGPROBLEM0051 Retain the original inspection finding and verify the recorded control.",
+      "52. LONGPROBLEM0052 Retain the original inspection finding and verify the recorded control.",
+      "53. LONGPROBLEM0053 Retain the original inspection finding and verify the recorded control.",
+      "54. LONGPROBLEM0054 Retain the original inspection finding and verify the recorded control.",
+      "55. LONGPROBLEM0055 Retain the original inspection finding and verify the recorded control.",
+      "56. LONGPROBLEM0056 Retain the original inspection finding and verify the recorded control.",
+      "57. LONGPROBLEM0057 Retain the original inspection finding and verify the recorded control.",
+      "58. LONGPROBLEM0058 Retain the original inspection finding and verify the recorded control.",
+      "59. LONGPROBLEM0059 Retain the original inspection finding and verify the recorded control.",
+      "60. LONGPROBLEM0060 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 250,
+    "width": 89.22900390625,
+    "height": 11.4,
+    "lines": [
+      "Impacted Department:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Impacted Department:",
+    "x": 176.70900390625,
+    "top": 250,
+    "width": 350.85099609375004,
+    "height": 11.4,
+    "lines": [
+      "Operations"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 263.4,
+    "width": 74.96435546875,
+    "height": 11.4,
+    "lines": [
+      "Error Detected By:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Error Detected By:",
+    "x": 162.44435546875,
+    "top": 263.4,
+    "width": 365.11564453125004,
+    "height": 11.4,
+    "lines": [
+      "Test Inspector"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 276.79999999999995,
+    "width": 62.24658203124999,
+    "height": 29.8,
+    "lines": [
+      "Name Involved:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Name Involved:",
+    "x": 149.72658203125,
+    "top": 276.79999999999995,
+    "width": 377.83341796875004,
+    "height": 29.8,
+    "lines": [
+      "Test Employee"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 308.59999999999997,
+    "width": 78.958984375,
+    "height": 11.4,
+    "lines": [
+      "Date of Occurrence:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Date of Occurrence:",
+    "x": 166.438984375,
+    "top": 308.59999999999997,
+    "width": 361.12101562500004,
+    "height": 11.4,
+    "lines": [
+      "20/10/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 321.99999999999994,
+    "width": 119.48095703125,
+    "height": 11.4,
+    "lines": [
+      "Date of Problem Identified By:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Date of Problem Identified By:",
+    "x": 206.96095703125,
+    "top": 321.99999999999994,
+    "width": 320.59904296875004,
+    "height": 11.4,
+    "lines": [
+      "21/10/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 335.3999999999999,
+    "width": 46.74267578125,
+    "height": 11.4,
+    "lines": [
+      "Event Title:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Event Title:",
+    "x": 134.22267578125,
+    "top": 335.3999999999999,
+    "width": 393.33732421875004,
+    "height": 11.4,
+    "lines": [
+      "Development pagination verification"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 348.7999999999999,
+    "width": 48.24999999999999,
+    "height": 11.4,
+    "lines": [
+      "Event Type:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Event Type:",
+    "x": 135.73,
+    "top": 348.7999999999999,
+    "width": 391.83000000000004,
+    "height": 11.4,
+    "lines": [
+      "Process nonconformity"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 362.1999999999999,
+    "width": 31.493652343749993,
+    "height": 28,
+    "lines": [
+      "Impact:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Impact:",
+    "x": 118.97365234374999,
+    "top": 362.1999999999999,
+    "width": 408.58634765625004,
+    "height": 28,
+    "lines": [
+      "Inspection delayed"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "2. Executive Summary",
+    "top": 391.1999999999999,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "2. Executive Summary",
+    "x": 77.16,
+    "top": 415.1999999999999,
+    "width": 450.40000000000003,
+    "height": 49.6,
+    "lines": [
+      "An inspection gap was identified and the equipment was isolated for follow-up."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "3. Issue Summary",
+    "top": 468.7999999999999,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "3. Issue Summary",
+    "x": 77.16,
+    "top": 492.7999999999999,
+    "width": 450.40000000000003,
+    "height": 66.76,
+    "lines": [
+      "Backup ownership was missing."
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Root Cause:",
+    "x": 77.16,
+    "top": 583.56,
+    "width": 450.40000000000003,
+    "height": 17,
+    "lines": [
+      "Missed checklist control"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "4. Action Summary",
+    "top": 604.56,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 650.56,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 650.56,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "Verify the corrective control."
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 650.56,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 650.56,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 650.56,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "",
+    "x": 77.16,
+    "top": 108,
+    "width": 153.47265625,
+    "height": 18,
+    "lines": [
+      "Whether Preventive Action Is Required"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Whether Preventive Action Is Required",
+    "x": 240.95265625,
+    "top": 108,
+    "width": 286.60734375000004,
+    "height": 18,
+    "lines": [
+      "YES"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 0",
+    "x": 77.16,
+    "top": 153,
+    "width": 18.06,
+    "height": 34,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 1",
+    "x": 105.53999999999999,
+    "top": 153,
+    "width": 216.26000000000002,
+    "height": 34,
+    "lines": [
+      "Prevent recurrence through inspection."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 2",
+    "x": 332.12000000000006,
+    "top": 153,
+    "width": 60.559999999999995,
+    "height": 34,
+    "lines": [
+      "PIC Preventive ",
+      "1"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 3",
+    "x": 403.00000000000006,
+    "top": 153,
+    "width": 60.54,
+    "height": 34,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Preventive Action 1 4",
+    "x": 473.86000000000007,
+    "top": 153,
+    "width": 53.70000000000004,
+    "height": 34,
+    "lines": [
+      "Pending"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Closure Remarks:",
+    "x": 77.16,
+    "top": 211,
+    "width": 450.40000000000003,
+    "height": 107,
+    "lines": []
+  },
+  {
+    "page": 3,
+    "field": "Approved By and Date",
+    "x": 77.16,
+    "top": 346,
+    "width": 214.70000000000002,
+    "height": 92,
+    "lines": []
+  },
+  {
+    "page": 3,
+    "field": "Approver Comments",
+    "x": 302.18,
+    "top": 346,
+    "width": 225.38000000000002,
+    "height": 92,
+    "lines": []
+  }
+]

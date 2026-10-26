@@ -1,0 +1,156 @@
+LENOG CAPA — AUTOMATIC PAGINATION, PROPOSED CONTROLLED FORMAT
+Development implementation and verification, 26 October 2026.
+Not published. No production data, permissions or controlled master changed.
+
+CONFIRMED ROOT CAUSE
+The existing renderer loads the two-page controlled-master.pdf and writes every
+field into fixed coordinates and fixed cell heights. Its put() helper rejects
+text whose wrapped glyph height exceeds that allocation; no layout cursor or
+additional-page mechanism existed. Problem Description had a 34.44 pt ink area.
+The reported five-line / approximately 43.4 pt finding therefore exceeds that
+original allocation, even though it is valid report information. Submission
+invoked this same renderer and rolled back final submission on its capacity
+error. The PDF also limited each action type to five original table positions.
+Draft persistence itself was correctly independent of PDF generation.
+
+SEPARATE PROPOSED FORMAT
+src/capa-v2/paginatedPdf.js implements a separate content-aware renderer.
+The original approved renderer, source PDF/DOCX and controlled master remain
+untouched. Its strict approved-format behavior is still available independently.
+The new format is enabled by the Development launcher only, with an explicit
+Development-only flag and a guard rejecting published/production runtimes.
+No request parameter or CAPA approval can turn it into an approved format.
+
+All dynamic-format output, including two-page samples, is identified as:
+PROPOSED CONTINUATION FORMAT - DOCUMENT-CONTROL APPROVAL PENDING
+This appears on every PDF page, in document metadata, the preview, the review
+step and the retained Development snapshot labels. HTTP PDF responses identify
+the proposed document status separately from the CAPA business workflow status.
+
+PAGINATION MECHANISM
+The same licensed Times New Roman 9 pt body and bold fonts measure wrapping
+and render the text. Original heading typography, page size (595.44 x 841.68 pt),
+margins, column arrangement and black table styling are retained. The exact logo,
+header, document-control fields and first-page report title are extracted from
+an in-memory copy of the master drawing streams, preserving their original
+artwork and fonts. The original files are never edited or resaved.
+
+A page cursor measures each row using the wrapped line count of every cell,
+including personnel, dates and status. Narrative rows grow with their contents;
+subsequent sections move down. Small rows and their headings stay together.
+Large rows use the remaining space and continue on another page with a repeated
+section/table heading. A split action repeats its number, personnel, target
+date and status so its description remains associated with the correct record.
+
+Problem Description, Impact, Executive Summary, Issue Summary, Root Cause,
+corrective/preventive actions, Closure Remarks and Approver Comments all flow.
+Paragraphs, blank lines, bullets, numbering and original wording are retained.
+Long individual words/references wrap without losing characters. No automatic
+summary, truncation, font-size reduction or fixed maximum page count is used.
+Duplicate action numbers and unsupported glyphs remain genuine rendering errors.
+
+Tables contain actual saved action records, with one empty row for an empty
+group, instead of paginating unused slots from the paper form. The original
+paper master's five rows are unchanged. Empty digital review panels can use
+available space to avoid an additional page solely for empty remark/signature
+boxes. Actual approval information/comments are measured in full and retained.
+A short report preserves the form's two-page baseline with prevention/closure
+on page two. Additional pages are created for content when needed. Each page
+receives the copied header, CAPA reference, proposal notice and Page N of M.
+
+SUBMISSION, APPROVAL AND RECORD PRESERVATION
+Development final submission validates the complete paginated report rather
+than the old cell capacities. Required fields, number uniqueness, owner checks,
+version protection, assignment rules and independent approval/closure checks
+remain unchanged. Generating a PDF never creates a business approval.
+
+Explicit authorized Development approvals/closures retain immutable version
+snapshots as before. New-format snapshots carry the proposed document identity
+and are labeled Development snapshots pending document-control approval. Old
+retained report bytes are not regenerated, relabeled or overwritten.
+Business approval is distinct from document-format approval; these files are
+not released as an unchanged approved Rev 0 document.
+
+The draft engine, autosave, record IDs, numeric-only CAPA numbering and draft
+recovery were not changed. Incomplete or long drafts remain saveable; actual
+font/rendering failures do not remove their saved information. This task needed
+no schema migration. All nine capa_v2 tables and all 61 existing Development
+records match the hashes collected before work, including actions, approvals,
+audit history, issued-report bytes, counter and receipts. Development health
+returns 200 after restart with the existing database and session key.
+
+Original PDF and controlled master SHA-256:
+21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e
+Original DOCX SHA-256:
+f75a01f4b3bb56a1ef846414aa1170a1ee3efa9cd494e261e406ac27668b7f94
+
+CONTINUOUS PREVIEW, DOWNLOAD AND PRINT
+The preview displays a continuous vertical page stack. Mouse-wheel scrolling
+works without Next Page; optional navigation buttons remain available.
+Fixed-height page placeholders preserve scroll/zoom position. At most two nearby
+pages render concurrently; distant canvases are released, and close cancels
+rendering. Zoom, accurate page counter, download, print and close remain present.
+
+Download uses the same PDF Blob as preview; a byte-hash comparison passed.
+Print preparation renders every page from that same parsed PDF at 180 DPI,
+with one image per paper page and no browser-added headers. Browser fixtures
+verify all print images load, the page count matches and printing is invoked.
+Physical printer output was not part of the automated fixture.
+
+GENERATED REPRESENTATIVE SAMPLES AND VISUAL RESULTS
+All samples are in generated-artifacts/capa-pagination/:
+  short.pdf                  2 pages — short report
+  five-lines.pdf             2 pages — the original five-line capacity case
+  long-problem.pdf           3 pages — description continued with full wording
+  summaries-and-causes.pdf   2 pages — multiple entries, bullets and blank lines
+  long-actions.pdf           4 pages — six corrective records, two preventive
+                                      records and long individual descriptions
+  extensive-closure.pdf      3 pages — lengthy closure remarks and comments
+  extensive-four-plus.pdf    6 pages — extensive narratives, actions and review
+
+All 22 pages were rasterized at 100 DPI and visually inspected in paired page
+sheets, including every continuation page. No clipping, text/border overlap,
+orphaned section heading or unnecessary blank continuation page was observed.
+The repeated static header pixels match the original master on all 22 pages;
+only the intentionally filled issuing-department area is masked in both images
+for that comparison. Source control labels, logo, revision and borders match.
+The three browser-download pages were also rasterized and visually inspected,
+for 25 inspected output pages in total. The extensive comments sample spans
+pages five and six with the approval identity/date intact on both parts.
+Automated glyph bounds confirm text remains inside its rows and page boundaries.
+Content extraction and per-field line queues confirm all test wording survives.
+Page N of M is correct on every page; action headers repeat and data stays in
+its corresponding row/columns. Approval name/date remain together and repeat
+when an unusually long comments panel must continue.
+
+FUNCTIONAL AND REGRESSION RESULTS
+41 integration/regression checks passed, with zero failures and zero skips.
+Four final focused pagination/workflow/viewer checks passed after layout fixes.
+A final real mouse-wheel/zoom/download/print browser check also passed.
+Tests used disposable Development SQLite databases and an isolated temporary
+PostgreSQL cluster. No shared database was used for test writes.
+
+Regression fixtures keep testing the unchanged approved renderer separately.
+New fixtures opt into the proposed format and exercise the real Development
+API, including successful submission of the formerly blocked five-line finding,
+large PDF generation, incomplete long-draft saving, refresh recovery, genuine
+font failures, permission denials, explicit approval/closure and immutable
+proposed snapshots. Numbering, concurrency, lost-response recovery, session
+renewal/expiry, assignments and original controlled-template behavior passed.
+
+Evidence files:
+  acceptance.tap; final-focused.tap; wheel-print-check.tap; layout-proof.tap
+  verification.json; visual-review.json; header-pixel-verification.json
+  preservation-before.json; preservation-after.json
+  *-layout.json; *-page-*.png; visual-*.png
+  preview.png; browser-download.pdf
+
+DOCUMENT-CONTROL APPROVAL REQUIRED
+Document control must review and approve the proposed variable-row layout,
+continuation headings, repeated action identity columns, approval/comment
+continuations, digital blank-panel behavior and Page N of M convention, and
+assign the appropriate approved format identity/revision before official release.
+The copied Rev 0 header identifies the source form; it does not approve the
+changed body/page structure. The prominent proposal notice remains until an
+approved release is explicitly commissioned. No publication or official release
+was performed, and the production renderer was not switched to this proposal.

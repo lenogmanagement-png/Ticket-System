@@ -1,0 +1,282 @@
+{
+  "method": "Every representative and browser-download page rasterized at 100 DPI and visually reviewed in paired page sheets; supplemented by glyph bounds, exact content extraction, and static-header pixel comparison.",
+  "representativePages": 22,
+  "browserPages": 3,
+  "pages": [
+    {
+      "sample": "short",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/short-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-short-1.png",
+      "sha256": "d7b7a176cfbe2e227eb94e424a56a2b7b49049651bee46333c1de47ba6098c2e",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "short",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/short-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-short-1.png",
+      "sha256": "28a284df9c4029a2a69766050b7157ee19ba8170a3813d8a70637786c6392e6f",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "five-lines",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/five-lines-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-five-lines-1.png",
+      "sha256": "142c90a6d58caff8a3e8d82eaa4558257d2064de25cc61c3b9e73f60ee61d4a7",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "five-lines",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/five-lines-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-five-lines-1.png",
+      "sha256": "28a284df9c4029a2a69766050b7157ee19ba8170a3813d8a70637786c6392e6f",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-problem",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/long-problem-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-problem-1.png",
+      "sha256": "f698174344efd47646f58861de9b99a6dd8d645c141f1139139a6f807bddb36f",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-problem",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/long-problem-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-problem-1.png",
+      "sha256": "b053616f76c9839fed83d3efe26d5f3f3535ae22312df60a7c85e84c79adbc93",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-problem",
+      "page": 3,
+      "raster": "generated-artifacts/capa-pagination/long-problem-page-3.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-problem-2.png",
+      "sha256": "3c6e9ebc6a205c1970b76cc13051e2fb7ea8de651b3c297e26f67690ecc767f1",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "summaries-and-causes",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/summaries-and-causes-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-summaries-and-causes-1.png",
+      "sha256": "85c6e8db0d16e74de85bfd873a8aebfac518d121f8185b9576d562bae5df8c65",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "summaries-and-causes",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/summaries-and-causes-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-summaries-and-causes-1.png",
+      "sha256": "58e7a58e56a4119c587e2f4a761b966898927b2a311fea1f35567d8cebccf196",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-actions",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/long-actions-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-actions-1.png",
+      "sha256": "d709a284e86f046cea3184cbf11a19ec88c0d398a3ef7d890b65518ebb231e21",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-actions",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/long-actions-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-actions-1.png",
+      "sha256": "3269af0d702e952a41051379450210fbf7ec4536675407e1d60abf8c851a9c89",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-actions",
+      "page": 3,
+      "raster": "generated-artifacts/capa-pagination/long-actions-page-3.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-actions-2.png",
+      "sha256": "e9b1fca16d0af84ad3109deb670c1bc83f6c84863c1ef766df9edccdc509ec11",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "long-actions",
+      "page": 4,
+      "raster": "generated-artifacts/capa-pagination/long-actions-page-4.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-long-actions-2.png",
+      "sha256": "2f4bd33ecd196ae55b0a8cd3abaebbe8b35f42d8f75a3e070eae0985cd8cd15a",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-closure",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/extensive-closure-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-closure-1.png",
+      "sha256": "c07f46f10b2868e30d42390836b61d17de1e668562843b9600fab3ccf484c815",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-closure",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/extensive-closure-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-closure-1.png",
+      "sha256": "bb032c9b810df3a7ed96234ceeff14e0716dcedbdca1aaa1385040ad52fb5e41",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-closure",
+      "page": 3,
+      "raster": "generated-artifacts/capa-pagination/extensive-closure-page-3.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-closure-2.png",
+      "sha256": "bead34144c2c0f747baa337da3c5b0c6e0168d519aacc31adddfcf8a1a0f215c",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-1.png",
+      "sha256": "96188b110e12ac73444992b25ba961511affb124dd5d96fbc680345c005e35a6",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-1.png",
+      "sha256": "31a9322595aae554960f9e543668224478d61b273b8cb9c935c1a315d7fb6521",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 3,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-3.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-2.png",
+      "sha256": "4971837aa4e232bd4062561a722740fd796de5c858a4c0a0830951a35fe02d07",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 4,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-4.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-2.png",
+      "sha256": "98939e6485cf3c8a484bf4d447aa53f5048d637ff13dfb219b71f18c693e2e41",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 5,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-5.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-3.png",
+      "sha256": "ee3a23c55035c4250a21b27c68d50738844ae32b7191069e5d2af656f9d79928",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "extensive-four-plus",
+      "page": 6,
+      "raster": "generated-artifacts/capa-pagination/extensive-four-plus-page-6.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-extensive-four-plus-3.png",
+      "sha256": "bfaa3345a908415748cf88b42e29ec117b954181b32dc884a7d70b2c9f1b07f0",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "browser-download",
+      "page": 1,
+      "raster": "generated-artifacts/capa-pagination/browser-download-page-1.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-browser-download-1.png",
+      "sha256": "0c91aab22408f00fabb686c4a9e1bbcfd1e6ad75f26ad4f130aeec4374a09494",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "browser-download",
+      "page": 2,
+      "raster": "generated-artifacts/capa-pagination/browser-download-page-2.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-browser-download-1.png",
+      "sha256": "c67e1fbf1fb763fe3db5c6f466160ae09775b5fb8f5d514756222a456f3d3ba1",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    },
+    {
+      "sample": "browser-download",
+      "page": 3,
+      "raster": "generated-artifacts/capa-pagination/browser-download-page-3.png",
+      "contactSheet": "generated-artifacts/capa-pagination/visual-browser-download-2.png",
+      "sha256": "74a70edd4d52860b17624724d03001be35d2d343e6e5ad65a56c752dedee62ef",
+      "visuallyReviewed": true,
+      "clipping": false,
+      "overlappingBorders": false,
+      "unnecessaryBlankPage": false
+    }
+  ]
+}

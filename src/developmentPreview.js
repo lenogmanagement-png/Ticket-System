@@ -41,7 +41,7 @@ export function developmentPreviewConfig(source, root) {
     TICKETING_DEV_PREVIEW: '1', TICKETING_DEV_ORIGIN: origin.origin,
     TICKETING_DEV_ISSUES: JSON.stringify(issues),
   });
-  if (source.DEV_CAPA_V2 === '1') environment.TICKETING_DEV_CAPA_V2 = '1';
+  if (source.DEV_CAPA_V2 === '1') { environment.TICKETING_DEV_CAPA_V2 = '1'; environment.TICKETING_DEV_CAPA_PAGINATION = '1'; }
   if (capaSimulator) environment.TICKETING_DEV_CAPA_SIMULATOR = '1';
   if (source.DEV_CAPA_NATIVE === '1') environment.TICKETING_DEV_CAPA_NATIVE = '1';
   if (source.DEV_CAPA_POSTGRES === '1') {

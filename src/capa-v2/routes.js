@@ -1,7 +1,8 @@
+import { publishedRuntime } from '../ssoDeployment.js';
 import { stableSummary, sendSummary, reportError } from '../reports/snapshot.js';
 import { capaSummary, renderCapaSummary } from '../reports/capaSummary.js';
 import { seedCapaV2TestData } from './testData.js';
-import { generateCapaPdf, displayCapaReference, OFFICIAL_REPORT_DOCUMENT } from './pdf.js';
+import { generateCapaReport, displayCapaReference } from './pdf.js';
 import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, validateReportFields, parseReportFields, parseDraftInputs } from './reportFields.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
 import { checkNumber, manualNumber, nextNumber, numericSeries, unnumbered } from './numbering.js';
@@ -53,6 +54,8 @@ function fields(body, incomplete = false) {
 
 export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false, proposedActionsAvailable = false }) {
   const router = Router();
+  const proposedContinuation=process.env.NODE_ENV==='development'&&!publishedRuntime()&&process.env.TICKETING_DEV_CAPA_PAGINATION==='1';
+  const renderReport=report=>generateCapaReport(report,{allowProposedContinuation:proposedContinuation});
   router.use(asyncHandler(async (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!req.user || req.session?.userId !== req.user.id) return res.status(401).json({ code: 'CAPA_SESSION_REQUIRED', error: 'Sign in to LENOG Management System to view CAPA.' });
@@ -145,7 +148,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       }
       const review=reportDecisions(result);
       result.reviewDetails={closureRemarks:review.closureRemarks,approverComments:review.approverComments,approvedBy:review.approvedBy,approvedById:review.approvedById,approvalDate:review.approvalDate,approvalTimestamp:review.approvalTimestamp,decision:review.decision,decisionBy:review.decisionBy,decisionTimestamp:review.decisionTimestamp};
-      result.issuedReports = officialFieldsAvailable ? await db.prepare('SELECT record_version, issued_at, issue_event FROM capa_v2_issued_reports WHERE capa_id = ? ORDER BY record_version').all(record.id) : [];
+      result.issuedReports = officialFieldsAvailable ? await db.prepare('SELECT record_version, issued_at, issue_event, template_document FROM capa_v2_issued_reports WHERE capa_id = ? ORDER BY record_version').all(record.id) : [];
     }
     return result;
   };
@@ -221,7 +224,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, pdfFormat:proposedContinuation?'proposed-continuation':'controlled-rev0', currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/next-number', async (_req, res) => res.json({capaNo:await nextNumber(db),series:'official-numeric'}));
   router.get('/number-availability', async (req, res) => {
     const number = manualNumber(req.query.number, true);
@@ -352,25 +355,28 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       if (latest.version === record.version) { report = candidate; break; }
     }
     if (!report) fail(409, 'CAPA is being updated. Please generate the report again.');
-    let pdf;
-    try { pdf = await generateCapaPdf(report); }
+    let rendered;
+    try { rendered = await renderReport(report); }
     catch (error) { if (error instanceof CapaError) throw error; fail(503, 'Unable to generate the CAPA PDF. Please try again.'); }
     // Visibility or saved content may have changed while rendering a long report.
     const latest = await row(req.params.id, req.capaUser);
     if (latest.version !== report.version) fail(409, 'CAPA changed while generating the PDF. Please generate it again.');
     const filename = `${displayCapaReference(report.capa_no).replace(/[^A-Za-z0-9_-]/g, '_')}_Report.pdf`;
     res.set('Content-Type', 'application/pdf');
+    res.set('X-CAPA-Document-Status',rendered.proposed?'proposed-pending-document-control':'controlled-rev0');
+    res.set('X-CAPA-Page-Count',String(rendered.pageCount));
     res.set('X-Content-Type-Options', 'nosniff');
-    res.set('Content-Disposition', `${req.query.preview === '1' ? 'inline' : 'attachment'}; filename="${filename}"`).send(pdf);
+    res.set('Content-Disposition', `${req.query.preview === '1' ? 'inline' : 'attachment'}; filename="${filename}"`).send(rendered.bytes);
   });
   router.get('/reports/:id/issued/:version/pdf', async (req, res) => {
     const record = await row(req.params.id, req.capaUser);
     if (!officialFieldsAvailable) fail(404, 'Issued CAPA report not found.');
-    const issued = await db.prepare('SELECT pdf_base64 FROM capa_v2_issued_reports WHERE capa_id = ? AND record_version = ?').get(id(req.params.id), id(req.params.version));
+    const issued = await db.prepare('SELECT pdf_base64, template_document FROM capa_v2_issued_reports WHERE capa_id = ? AND record_version = ?').get(id(req.params.id), id(req.params.version));
     if (!issued) fail(404, 'Issued CAPA report not found.');
     await row(req.params.id, req.capaUser);
     res.set('Content-Type', 'application/pdf');
     res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-CAPA-Document-Status',issued.template_document.startsWith('PROPOSED')?'proposed-pending-document-control':'controlled-rev0');
     const reference = displayCapaReference(record.capa_no).replace(/[^A-Za-z0-9_-]/g, '_');
     res.set('Content-Disposition', `inline; filename="${reference}_Version-${req.params.version}.pdf"`).send(Buffer.from(issued.pdf_base64, 'base64'));
   });
@@ -390,7 +396,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       const record = await row(result.lastInsertRowid, req.capaUser);
       await saveDetails(record.id, values.reportFields || (values.draftInputs ? {} : undefined), values.draftInputs);
       await saveProposals(record,req.capaUser,values);
-      if(!values.draft) { await validateSavedActions(record,values.reportFields||{}); await generateCapaPdf(await decorate(record,req.capaUser,true)); }
+      if(!values.draft) { await validateSavedActions(record,values.reportFields||{}); await renderReport(await decorate(record,req.capaUser,true)); }
       await audit(record.id, req.capaUser, 'create', null, { ...record, ...(values.reportFields ? { reportFields: values.reportFields } : {}), ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });
       return record.id;
     }))();
@@ -541,15 +547,15 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       await validateSavedActions(record,draft.reportFields);
       await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?').run(values.title,values.description,values.capaType,values.department,values.dateIssued,values.dueDate,values.rootCause,record.id);
       await saveDetails(record.id,draft.reportFields);
-      await generateCapaPdf(await decorate(await row(record.id,req.capaUser),req.capaUser,true));
+      await renderReport(await decorate(await row(record.id,req.capaUser),req.capaUser,true));
     }
     await db.prepare('UPDATE capa_v2_records SET status=? WHERE id=?').run(transition[action], record.id);
     await audit(record.id, req.capaUser, action, record, {...await row(record.id, req.capaUser),...(review?{review}:{})}, note);
     if (officialFieldsAvailable && ['approve', 'close'].includes(action)) {
       const saved = await decorate(await row(record.id, req.capaUser), req.capaUser, true);
-      const pdf = await generateCapaPdf(saved);
+      const rendered = await renderReport(saved);
       await db.prepare('INSERT INTO capa_v2_issued_reports(capa_id,record_version,issued_by,issued_at,issue_event,template_document,pdf_base64) VALUES (?,?,?,?,?,?,?)')
-        .run(record.id, saved.version, req.capaUser.id, saved.history.at(-1).created_at, action, OFFICIAL_REPORT_DOCUMENT, pdf.toString('base64'));
+        .run(record.id, saved.version, req.capaUser.id, saved.history.at(-1).created_at, action, rendered.document, rendered.bytes.toString('base64'));
     }
   });
   router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));

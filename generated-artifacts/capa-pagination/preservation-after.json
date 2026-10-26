@@ -1,0 +1,73 @@
+{
+  "tables": [
+    {
+      "name": "capa_v2_action_types",
+      "rows": 1,
+      "hash": "765347c300131476d62bfc01b08d161c83159455c166665f955192cfcefec1bc",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_actions",
+      "rows": 61,
+      "hash": "64f75467eb2aefc041ea2fd311fe746e3426afc57b94416ca50215f19746fb3f",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_comments",
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_counter",
+      "rows": 1,
+      "hash": "f740666f63a260053dbec0979d90f547cb5c3a7e543db7c6b237fbb87ad624ad",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_events",
+      "rows": 62,
+      "hash": "72f0309084ed81bd9cf0170c0abff85902d9fcca7bcc42edef865d96117e52aa",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_issued_reports",
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_receipts",
+      "rows": 1,
+      "hash": "36292b476254850b6032ae39dd9b1150a0496a48e0167545fb240cf5e6c768b9",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_records",
+      "rows": 61,
+      "hash": "3883fcede30f115ecfd5dcb7845263731337428548b2a7f610038988f9afd916",
+      "unchanged": true
+    },
+    {
+      "name": "capa_v2_report_details",
+      "rows": 1,
+      "hash": "2dbbb7377929bb7d81a04566fe55b0e5c5eb91b9e37c51171a2ea99f200d3c9c",
+      "unchanged": true
+    }
+  ],
+  "templates": [
+    {
+      "path": "templates/capa/CAPA Report Template.pdf",
+      "sha256": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e"
+    },
+    {
+      "path": "src/capa-v2/template/controlled-master.pdf",
+      "sha256": "21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e"
+    },
+    {
+      "path": "templates/capa/CAPA Report Template.docx",
+      "sha256": "f75a01f4b3bb56a1ef846414aa1170a1ee3efa9cd494e261e406ac27668b7f94"
+    }
+  ],
+  "developmentHealth": 200
+}

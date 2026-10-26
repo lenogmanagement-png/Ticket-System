@@ -1,0 +1,152 @@
+[
+  {
+    "sample": "short",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "short",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "five-lines",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "five-lines",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-problem",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-problem",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-problem",
+    "page": 3,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "summaries-and-causes",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "summaries-and-causes",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-actions",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-actions",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-actions",
+    "page": 3,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "long-actions",
+    "page": 4,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-closure",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-closure",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-closure",
+    "page": 3,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 3,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 4,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 5,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "extensive-four-plus",
+    "page": 6,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "browser-download",
+    "page": 1,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "browser-download",
+    "page": 2,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  },
+  {
+    "sample": "browser-download",
+    "page": 3,
+    "identicalHeaderPixels": true,
+    "sha256": "9b4f87743fffebd488109c8fe063163e8106e13858813be863542039c72b48d9"
+  }
+]

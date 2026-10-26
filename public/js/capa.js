@@ -245,25 +245,27 @@
     const download=()=>{const link=node('a');link.href=url;link.download=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||`CAPA-${id}_Report.pdf`;link.click();};
     if(mode==='download'){download();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
     screen.pdfPreview?.close();
-    const dialog=node('dialog',undefined,'capa-pdf-preview');dialog.setAttribute('aria-label','Official CAPA PDF preview');
+    const proposed=response.headers.get('X-CAPA-Document-Status')==='proposed-pending-document-control';
+    const reportLabel=proposed?'Proposed CAPA format - document-control approval pending':'Official saved CAPA report';
+    const dialog=node('dialog',undefined,'capa-pdf-preview');dialog.setAttribute('aria-label',proposed?'Proposed CAPA PDF preview':'Official CAPA PDF preview');
     const toolbar=node('div',undefined,'ticket-actions capa-pdf-toolbar'),pages=node('div',undefined,'capa-pdf-pages');
     const status=node('p','Rendering official report…','muted');status.setAttribute('role','status');
     const counter=node('span','Page 1');counter.setAttribute('aria-live','polite');
-    let task,pdf,current=1,zoom=1,busy=false,printFrame;
+    let task,pdf,current=1,zoom=1,busy=false,printFrame,observer,renderEpoch=0;const renderTasks=new Set();
     const print=async()=>{
       if(!pdf||busy)return;
-      printButton.disabled=true;status.textContent='Preparing both pages for printing…';
+      printButton.disabled=true;status.textContent=`Preparing all ${pdf.numPages} pages for printing…`;
       try{
         // Print the same PDF bytes as the preview/download. Render at 180 DPI,
         // without browser page headers or changes to the controlled PDF.
         printFrame?.remove();printFrame=node('iframe');printFrame.className='capa-print-frame';printFrame.title='Print official CAPA PDF';document.body.append(printFrame);
         const doc=printFrame.contentDocument;const style=doc.createElement('style');style.textContent='@page { size: A4; margin: 0; } body {margin:0} img {display:block;width:210mm;height:297mm;break-after:page} img:last-child {break-after:auto}';doc.head.append(style);
-        for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i),view=page.getViewport({scale:2.5}),canvas=node('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const img=doc.createElement('img');img.src=canvas.toDataURL();doc.body.append(img);await img.decode();}
+        for(let i=1;i<=pdf.numPages;i++){if(!dialog.open||window.TicketContinuity.paused)return;const page=await pdf.getPage(i),view=page.getViewport({scale:2.5}),canvas=node('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const img=doc.createElement('img');img.src=canvas.toDataURL();doc.body.append(img);await img.decode();}
         printFrame.contentWindow.focus();printFrame.contentWindow.print();status.textContent='Print prepared from the previewed PDF.';
       }catch(error){status.textContent=error.message;}finally{printButton.disabled=false;}
     };
     const printButton=button('Print PDF',print);
-    const scrollToPage=number=>{const canvas=pages.children[number-1];if(canvas)pages.scrollTo({top:canvas.offsetTop-pages.offsetTop-12,behavior:'smooth'});};
+    const scrollToPage=number=>{const target=pages.children[number-1];if(target)pages.scrollTo({top:target.getBoundingClientRect().top-pages.getBoundingClientRect().top+pages.scrollTop-12,behavior:'smooth'});};
     const previous=button('Previous page',()=>scrollToPage(Math.max(1,current-1))),next=button('Next page',()=>scrollToPage(Math.min(pdf.numPages,current+1)));
     const less=button('Zoom out',()=>{zoom=Math.max(.5,zoom-.25);draw();}),more=button('Zoom in',()=>{zoom=Math.min(3,zoom+.25);draw();});
     toolbar.append(button('Close Preview',()=>dialog.close()),previous,counter,next,less,more,button('Download PDF',download),printButton);
@@ -278,20 +280,41 @@
     };
     pages.addEventListener('scroll',updatePage,{passive:true});
     dialog.append(toolbar,status,pages);document.body.append(dialog);screen.pdfPreview=dialog;
-    dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;task?.destroy().catch(()=>{});URL.revokeObjectURL(url);printFrame?.remove();dialog.remove();if(screen.pdfPreview===dialog)screen.pdfPreview=null;});
+    dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;observer?.disconnect();renderEpoch++;for(const renderTask of renderTasks)renderTask.cancel();task?.destroy().catch(()=>{});URL.revokeObjectURL(url);printFrame?.remove();dialog.remove();if(screen.pdfPreview===dialog)screen.pdfPreview=null;});
     dialog.showModal();
     async function draw(){
       if(busy||!pdf||!dialog.open)return;busy=true;controls.forEach(control=>control.disabled=true);
+      observer?.disconnect();const epoch=++renderEpoch;for(const job of renderTasks)job.cancel();
       try{
-        const fraction=pages.scrollTop/Math.max(1,pages.scrollHeight),left=pages.scrollLeft;
-        const rendered=document.createDocumentFragment(),width=Math.max(200,pages.clientWidth-24),ratio=Math.max(2,Math.min(devicePixelRatio||1,3));
+        const anchor=pages.children[current-1],offset=anchor?(pages.getBoundingClientRect().top-anchor.getBoundingClientRect().top)/Math.max(1,anchor.clientHeight):0;
+        const left=pages.scrollLeft,width=Math.max(200,pages.clientWidth-24),ratio=Math.max(1.5,Math.min(devicePixelRatio||2,2));
+        const base=(await pdf.getPage(1)).getViewport({scale:1}),scale=width/base.width*zoom;
+        if(epoch!==renderEpoch||!dialog.open)return;
+        const shells=[],queue=new Set();let active=0;
+        const pump=()=>{
+          if(epoch!==renderEpoch||!dialog.open)return;
+          while(active<2&&queue.size){
+            const shell=queue.values().next().value;queue.delete(shell);
+            if(!shell.near||shell.rendering||shell.querySelector('canvas'))continue;
+            shell.rendering=true;active++;
+            (async()=>{
+              const p=await pdf.getPage(Number(shell.dataset.page));if(epoch!==renderEpoch||!shell.near||!dialog.open)return;const view=p.getViewport({scale:scale*ratio}),canvas=node('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);canvas.style.width=`${view.width/ratio}px`;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Report page ${shell.dataset.page} of ${pdf.numPages}`);
+              const job=p.render({canvasContext:canvas.getContext('2d'),viewport:view});renderTasks.add(job);
+              try{await job.promise;if(epoch===renderEpoch&&shell.near&&shell.isConnected)shell.replaceChildren(canvas);}finally{renderTasks.delete(job);}
+            })().catch(error=>{if(epoch===renderEpoch&&error.name!=='RenderingCancelledException')status.textContent=`Page ${shell.dataset.page}: ${error.message}`;}).finally(()=>{shell.rendering=false;active--;pump();});
+          }
+        };
         for(let i=1;i<=pdf.numPages;i++){
-          if(!dialog.open)return;
-          const page=await pdf.getPage(i),base=page.getViewport({scale:1});
-          const viewport=page.getViewport({scale:width/base.width*zoom*ratio}),canvas=node('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${viewport.width/ratio}px`;canvas.style.maxWidth='none';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Report page ${i} of ${pdf.numPages}`);
-          await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;rendered.append(canvas);
+          const shell=node('div',undefined,'capa-pdf-page');shell.dataset.page=i;shell.style.width=`${base.width*scale}px`;shell.style.height=`${base.height*scale}px`;shell.setAttribute('aria-label',`Page ${i} of ${pdf.numPages}`);shells.push(shell);
         }
-        if(dialog.open){pages.replaceChildren(rendered);pages.scrollTop=fraction*pages.scrollHeight;pages.scrollLeft=left;status.textContent=`Official saved CAPA report · Zoom ${Math.round(zoom*100)}%`;}
+        pages.replaceChildren(...shells);pages.scrollLeft=left;
+        const target=shells[current-1];pages.scrollTop=target.offsetTop-pages.offsetTop+offset*target.clientHeight;
+        observer=new IntersectionObserver(entries=>{
+          for(const entry of entries){const shell=entry.target;shell.near=entry.isIntersecting;if(shell.near)queue.add(shell);else{queue.delete(shell);shell.replaceChildren();}}
+          pump();
+        },{root:pages,rootMargin:'1000px 0px'});
+        shells.forEach(shell=>observer.observe(shell));
+        status.textContent=`${reportLabel} · ${pdf.numPages} pages · Zoom ${Math.round(zoom*100)}%`;
       }catch(error){if(dialog.open)status.textContent=error.message;}finally{busy=false;controls.forEach(control=>control.disabled=false);updatePage();}
     }
     try{

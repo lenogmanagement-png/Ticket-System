@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: proposed pagination: complete narrative/action content, glyph/cell bounds, repeated source headers, exact page totals and every-page raster proofs
+ok 1 - proposed pagination: complete narrative/action content, glyph/cell bounds, repeated source headers, exact page totals and every-page raster proofs
+  ---
+  duration_ms: 5083.529762
+  ...
+# Subtest: unchanged approved renderer stays strict; Development proposal handles long words, blank paragraphs, arbitrary action counts, and genuine rendering failures
+ok 2 - unchanged approved renderer stays strict; Development proposal handles long words, blank paragraphs, arbitrary action counts, and genuine rendering failures # SKIP test name does not match pattern
+  ---
+  duration_ms: 0.25496
+  ...
+# Subtest: Development workflow: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably
+ok 3 - Development workflow: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably # SKIP test name does not match pattern
+  ---
+  duration_ms: 0.106144
+  ...
+# Subtest: continuous preview scrolls all pages, preserves zoom position and shares complete PDF bytes with download/print; autosave restores long input
+ok 4 - continuous preview scrolls all pages, preserves zoom position and shares complete PDF bytes with download/print; autosave restores long input # SKIP test name does not match pattern
+  ---
+  duration_ms: 0.057893
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 7038.946087

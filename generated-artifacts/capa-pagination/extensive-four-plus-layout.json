@@ -1,0 +1,846 @@
+[
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 136,
+    "width": 86.36000000000001,
+    "height": 19.6,
+    "lines": [
+      "Source of Problem:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Source of Problem",
+    "x": 173.84,
+    "top": 136,
+    "width": 118.02000000000001,
+    "height": 19.6,
+    "lines": [
+      "Internal equipment check"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 302.18,
+    "top": 136,
+    "width": 48.2,
+    "height": 19.6,
+    "lines": [
+      "CAPA No."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "CAPA Number",
+    "x": 360.7,
+    "top": 136,
+    "width": 18.36,
+    "height": 19.6,
+    "lines": [
+      "001"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 389.38,
+    "top": 136,
+    "width": 32.22,
+    "height": 19.6,
+    "lines": [
+      "Date"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Date Issued",
+    "x": 431.92,
+    "top": 136,
+    "width": 95.64000000000004,
+    "height": 19.6,
+    "lines": [
+      "22/10/2026"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 1,
+    "title": "1. Problem Description",
+    "top": 159.6,
+    "height": 20
+  },
+  {
+    "page": 1,
+    "field": "1. Problem Description",
+    "x": 77.16,
+    "top": 183.6,
+    "width": 450.40000000000003,
+    "height": 513,
+    "lines": [
+      "1. PROBLEM0001 Retain the original inspection finding and verify the recorded control.",
+      "2. PROBLEM0002 Retain the original inspection finding and verify the recorded control.",
+      "3. PROBLEM0003 Retain the original inspection finding and verify the recorded control.",
+      "4. PROBLEM0004 Retain the original inspection finding and verify the recorded control.",
+      "5. PROBLEM0005 Retain the original inspection finding and verify the recorded control.",
+      "6. PROBLEM0006 Retain the original inspection finding and verify the recorded control.",
+      "7. PROBLEM0007 Retain the original inspection finding and verify the recorded control.",
+      "8. PROBLEM0008 Retain the original inspection finding and verify the recorded control.",
+      "9. PROBLEM0009 Retain the original inspection finding and verify the recorded control.",
+      "10. PROBLEM0010 Retain the original inspection finding and verify the recorded control.",
+      "11. PROBLEM0011 Retain the original inspection finding and verify the recorded control.",
+      "12. PROBLEM0012 Retain the original inspection finding and verify the recorded control.",
+      "13. PROBLEM0013 Retain the original inspection finding and verify the recorded control.",
+      "14. PROBLEM0014 Retain the original inspection finding and verify the recorded control.",
+      "15. PROBLEM0015 Retain the original inspection finding and verify the recorded control.",
+      "16. PROBLEM0016 Retain the original inspection finding and verify the recorded control.",
+      "17. PROBLEM0017 Retain the original inspection finding and verify the recorded control.",
+      "18. PROBLEM0018 Retain the original inspection finding and verify the recorded control.",
+      "19. PROBLEM0019 Retain the original inspection finding and verify the recorded control.",
+      "20. PROBLEM0020 Retain the original inspection finding and verify the recorded control.",
+      "21. PROBLEM0021 Retain the original inspection finding and verify the recorded control.",
+      "22. PROBLEM0022 Retain the original inspection finding and verify the recorded control.",
+      "23. PROBLEM0023 Retain the original inspection finding and verify the recorded control.",
+      "24. PROBLEM0024 Retain the original inspection finding and verify the recorded control.",
+      "25. PROBLEM0025 Retain the original inspection finding and verify the recorded control.",
+      "26. PROBLEM0026 Retain the original inspection finding and verify the recorded control.",
+      "27. PROBLEM0027 Retain the original inspection finding and verify the recorded control.",
+      "28. PROBLEM0028 Retain the original inspection finding and verify the recorded control.",
+      "29. PROBLEM0029 Retain the original inspection finding and verify the recorded control.",
+      "30. PROBLEM0030 Retain the original inspection finding and verify the recorded control.",
+      "31. PROBLEM0031 Retain the original inspection finding and verify the recorded control.",
+      "32. PROBLEM0032 Retain the original inspection finding and verify the recorded control.",
+      "33. PROBLEM0033 Retain the original inspection finding and verify the recorded control.",
+      "34. PROBLEM0034 Retain the original inspection finding and verify the recorded control.",
+      "35. PROBLEM0035 Retain the original inspection finding and verify the recorded control.",
+      "36. PROBLEM0036 Retain the original inspection finding and verify the recorded control.",
+      "37. PROBLEM0037 Retain the original inspection finding and verify the recorded control.",
+      "38. PROBLEM0038 Retain the original inspection finding and verify the recorded control.",
+      "39. PROBLEM0039 Retain the original inspection finding and verify the recorded control.",
+      "40. PROBLEM0040 Retain the original inspection finding and verify the recorded control.",
+      "41. PROBLEM0041 Retain the original inspection finding and verify the recorded control.",
+      "42. PROBLEM0042 Retain the original inspection finding and verify the recorded control.",
+      "43. PROBLEM0043 Retain the original inspection finding and verify the recorded control.",
+      "44. PROBLEM0044 Retain the original inspection finding and verify the recorded control.",
+      "45. PROBLEM0045 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 701.6,
+    "width": 89.22900390625,
+    "height": 11.4,
+    "lines": [
+      "Impacted Department:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Impacted Department:",
+    "x": 176.70900390625,
+    "top": 701.6,
+    "width": 350.85099609375004,
+    "height": 11.4,
+    "lines": [
+      "Operations"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 715,
+    "width": 74.96435546875,
+    "height": 11.4,
+    "lines": [
+      "Error Detected By:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Error Detected By:",
+    "x": 162.44435546875,
+    "top": 715,
+    "width": 365.11564453125004,
+    "height": 11.4,
+    "lines": [
+      "Test Inspector"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "",
+    "x": 77.16,
+    "top": 728.4,
+    "width": 62.24658203124999,
+    "height": 29.8,
+    "lines": [
+      "Name Involved:"
+    ]
+  },
+  {
+    "page": 1,
+    "field": "Name Involved:",
+    "x": 149.72658203125,
+    "top": 728.4,
+    "width": 377.83341796875004,
+    "height": 29.8,
+    "lines": [
+      "Test Employee"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 108,
+    "width": 78.958984375,
+    "height": 11.4,
+    "lines": [
+      "Date of Occurrence:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Date of Occurrence:",
+    "x": 166.438984375,
+    "top": 108,
+    "width": 361.12101562500004,
+    "height": 11.4,
+    "lines": [
+      "20/10/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 121.4,
+    "width": 119.48095703125,
+    "height": 11.4,
+    "lines": [
+      "Date of Problem Identified By:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Date of Problem Identified By:",
+    "x": 206.96095703125,
+    "top": 121.4,
+    "width": 320.59904296875004,
+    "height": 11.4,
+    "lines": [
+      "21/10/2026"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 134.8,
+    "width": 46.74267578125,
+    "height": 11.4,
+    "lines": [
+      "Event Title:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Event Title:",
+    "x": 134.22267578125,
+    "top": 134.8,
+    "width": 393.33732421875004,
+    "height": 11.4,
+    "lines": [
+      "Development pagination verification"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 148.20000000000002,
+    "width": 48.24999999999999,
+    "height": 11.4,
+    "lines": [
+      "Event Type:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Event Type:",
+    "x": 135.73,
+    "top": 148.20000000000002,
+    "width": 391.83000000000004,
+    "height": 11.4,
+    "lines": [
+      "Process nonconformity"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "",
+    "x": 77.16,
+    "top": 161.60000000000002,
+    "width": 31.493652343749993,
+    "height": 136.8,
+    "lines": [
+      "Impact:"
+    ]
+  },
+  {
+    "page": 2,
+    "field": "Impact:",
+    "x": 118.97365234374999,
+    "top": 161.60000000000002,
+    "width": 408.58634765625004,
+    "height": 136.8,
+    "lines": [
+      "1. EFFECT0001 Retain the original inspection finding and verify the recorded control.",
+      "2. EFFECT0002 Retain the original inspection finding and verify the recorded control.",
+      "3. EFFECT0003 Retain the original inspection finding and verify the recorded control.",
+      "4. EFFECT0004 Retain the original inspection finding and verify the recorded control.",
+      "5. EFFECT0005 Retain the original inspection finding and verify the recorded control.",
+      "6. EFFECT0006 Retain the original inspection finding and verify the recorded control.",
+      "7. EFFECT0007 Retain the original inspection finding and verify the recorded control.",
+      "8. EFFECT0008 Retain the original inspection finding and verify the recorded control.",
+      "9. EFFECT0009 Retain the original inspection finding and verify the recorded control.",
+      "10. EFFECT0010 Retain the original inspection finding and verify the recorded control.",
+      "11. EFFECT0011 Retain the original inspection finding and verify the recorded control.",
+      "12. EFFECT0012 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "2. Executive Summary",
+    "top": 299.40000000000003,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "2. Executive Summary",
+    "x": 77.16,
+    "top": 323.40000000000003,
+    "width": 450.40000000000003,
+    "height": 136.8,
+    "lines": [
+      "1. SUMMARY0001 Retain the original inspection finding and verify the recorded control.",
+      "2. SUMMARY0002 Retain the original inspection finding and verify the recorded control.",
+      "3. SUMMARY0003 Retain the original inspection finding and verify the recorded control.",
+      "4. SUMMARY0004 Retain the original inspection finding and verify the recorded control.",
+      "5. SUMMARY0005 Retain the original inspection finding and verify the recorded control.",
+      "6. SUMMARY0006 Retain the original inspection finding and verify the recorded control.",
+      "7. SUMMARY0007 Retain the original inspection finding and verify the recorded control.",
+      "8. SUMMARY0008 Retain the original inspection finding and verify the recorded control.",
+      "9. SUMMARY0009 Retain the original inspection finding and verify the recorded control.",
+      "10. SUMMARY0010 Retain the original inspection finding and verify the recorded control.",
+      "11. SUMMARY0011 Retain the original inspection finding and verify the recorded control.",
+      "12. SUMMARY0012 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 2,
+    "title": "3. Issue Summary",
+    "top": 464.20000000000005,
+    "height": 20
+  },
+  {
+    "page": 2,
+    "field": "3. Issue Summary",
+    "x": 77.16,
+    "top": 488.20000000000005,
+    "width": 450.40000000000003,
+    "height": 250.8,
+    "lines": [
+      "1. ISSUES0001 Retain the original inspection finding and verify the recorded control.",
+      "2. ISSUES0002 Retain the original inspection finding and verify the recorded control.",
+      "3. ISSUES0003 Retain the original inspection finding and verify the recorded control.",
+      "4. ISSUES0004 Retain the original inspection finding and verify the recorded control.",
+      "5. ISSUES0005 Retain the original inspection finding and verify the recorded control.",
+      "6. ISSUES0006 Retain the original inspection finding and verify the recorded control.",
+      "7. ISSUES0007 Retain the original inspection finding and verify the recorded control.",
+      "8. ISSUES0008 Retain the original inspection finding and verify the recorded control.",
+      "9. ISSUES0009 Retain the original inspection finding and verify the recorded control.",
+      "10. ISSUES0010 Retain the original inspection finding and verify the recorded control.",
+      "11. ISSUES0011 Retain the original inspection finding and verify the recorded control.",
+      "12. ISSUES0012 Retain the original inspection finding and verify the recorded control.",
+      "13. ISSUES0013 Retain the original inspection finding and verify the recorded control.",
+      "14. ISSUES0014 Retain the original inspection finding and verify the recorded control.",
+      "15. ISSUES0015 Retain the original inspection finding and verify the recorded control.",
+      "16. ISSUES0016 Retain the original inspection finding and verify the recorded control.",
+      "17. ISSUES0017 Retain the original inspection finding and verify the recorded control.",
+      "18. ISSUES0018 Retain the original inspection finding and verify the recorded control.",
+      "19. ISSUES0019 Retain the original inspection finding and verify the recorded control.",
+      "20. ISSUES0020 Retain the original inspection finding and verify the recorded control.",
+      "21. ISSUES0021 Retain the original inspection finding and verify the recorded control.",
+      "22. ISSUES0022 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Root Cause:",
+    "x": 77.16,
+    "top": 127,
+    "width": 450.40000000000003,
+    "height": 228,
+    "lines": [
+      "1. ROOT0001 Retain the original inspection finding and verify the recorded control.",
+      "2. ROOT0002 Retain the original inspection finding and verify the recorded control.",
+      "3. ROOT0003 Retain the original inspection finding and verify the recorded control.",
+      "4. ROOT0004 Retain the original inspection finding and verify the recorded control.",
+      "5. ROOT0005 Retain the original inspection finding and verify the recorded control.",
+      "6. ROOT0006 Retain the original inspection finding and verify the recorded control.",
+      "7. ROOT0007 Retain the original inspection finding and verify the recorded control.",
+      "8. ROOT0008 Retain the original inspection finding and verify the recorded control.",
+      "9. ROOT0009 Retain the original inspection finding and verify the recorded control.",
+      "10. ROOT0010 Retain the original inspection finding and verify the recorded control.",
+      "11. ROOT0011 Retain the original inspection finding and verify the recorded control.",
+      "12. ROOT0012 Retain the original inspection finding and verify the recorded control.",
+      "13. ROOT0013 Retain the original inspection finding and verify the recorded control.",
+      "14. ROOT0014 Retain the original inspection finding and verify the recorded control.",
+      "15. ROOT0015 Retain the original inspection finding and verify the recorded control.",
+      "16. ROOT0016 Retain the original inspection finding and verify the recorded control.",
+      "17. ROOT0017 Retain the original inspection finding and verify the recorded control.",
+      "18. ROOT0018 Retain the original inspection finding and verify the recorded control.",
+      "19. ROOT0019 Retain the original inspection finding and verify the recorded control.",
+      "20. ROOT0020 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 3,
+    "title": "4. Action Summary",
+    "top": 359,
+    "height": 20
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 405,
+    "width": 18.06,
+    "height": 353.40000000000003,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 405,
+    "width": 216.26000000000002,
+    "height": 353.40000000000003,
+    "lines": [
+      "1. CORRECTION0001 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "2. CORRECTION0002 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "3. CORRECTION0003 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "4. CORRECTION0004 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "5. CORRECTION0005 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "6. CORRECTION0006 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "7. CORRECTION0007 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "8. CORRECTION0008 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "9. CORRECTION0009 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "10. CORRECTION0010 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "11. CORRECTION0011 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "12. CORRECTION0012 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "13. CORRECTION0013 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "14. CORRECTION0014 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "15. CORRECTION0015 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "16. CORRECTION0016 Retain the original inspection "
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 405,
+    "width": 60.559999999999995,
+    "height": 353.40000000000003,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 405,
+    "width": 60.54,
+    "height": 353.40000000000003,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 3,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 405,
+    "width": 53.70000000000004,
+    "height": 353.40000000000003,
+    "lines": [
+      "Completed"
+    ]
+  },
+  {
+    "kind": "heading",
+    "page": 4,
+    "title": "4. Action Summary - Corrective Actions (continued)",
+    "top": 107,
+    "height": 20
+  },
+  {
+    "page": 4,
+    "field": "Corrective Action 1 0",
+    "x": 77.16,
+    "top": 153,
+    "width": 18.06,
+    "height": 57,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Corrective Action 1 1",
+    "x": 105.53999999999999,
+    "top": 153,
+    "width": 216.26000000000002,
+    "height": 57,
+    "lines": [
+      "finding and verify the recorded control.",
+      "17. CORRECTION0017 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "18. CORRECTION0018 Retain the original inspection ",
+      "finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Corrective Action 1 2",
+    "x": 332.12000000000006,
+    "top": 153,
+    "width": 60.559999999999995,
+    "height": 57,
+    "lines": [
+      "PIC Corrective ",
+      "1"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Corrective Action 1 3",
+    "x": 403.00000000000006,
+    "top": 153,
+    "width": 60.54,
+    "height": 57,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Corrective Action 1 4",
+    "x": 473.86000000000007,
+    "top": 153,
+    "width": 53.70000000000004,
+    "height": 57,
+    "lines": [
+      "Completed"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "",
+    "x": 77.16,
+    "top": 215,
+    "width": 153.47265625,
+    "height": 18,
+    "lines": [
+      "Whether Preventive Action Is Required"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Whether Preventive Action Is Required",
+    "x": 240.95265625,
+    "top": 215,
+    "width": 286.60734375000004,
+    "height": 18,
+    "lines": [
+      "YES"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 0",
+    "x": 77.16,
+    "top": 260,
+    "width": 18.06,
+    "height": 410.40000000000003,
+    "lines": [
+      "1."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 1",
+    "x": 105.53999999999999,
+    "top": 260,
+    "width": 216.26000000000002,
+    "height": 410.40000000000003,
+    "lines": [
+      "1. PREVENTION0001 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "2. PREVENTION0002 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "3. PREVENTION0003 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "4. PREVENTION0004 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "5. PREVENTION0005 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "6. PREVENTION0006 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "7. PREVENTION0007 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "8. PREVENTION0008 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "9. PREVENTION0009 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "10. PREVENTION0010 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "11. PREVENTION0011 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "12. PREVENTION0012 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "13. PREVENTION0013 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "14. PREVENTION0014 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "15. PREVENTION0015 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "16. PREVENTION0016 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "17. PREVENTION0017 Retain the original inspection ",
+      "finding and verify the recorded control.",
+      "18. PREVENTION0018 Retain the original inspection ",
+      "finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 2",
+    "x": 332.12000000000006,
+    "top": 260,
+    "width": 60.559999999999995,
+    "height": 410.40000000000003,
+    "lines": [
+      "PIC Preventive ",
+      "1"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 3",
+    "x": 403.00000000000006,
+    "top": 260,
+    "width": 60.54,
+    "height": 410.40000000000003,
+    "lines": [
+      "11/11/2026"
+    ]
+  },
+  {
+    "page": 4,
+    "field": "Preventive Action 1 4",
+    "x": 473.86000000000007,
+    "top": 260,
+    "width": 53.70000000000004,
+    "height": 410.40000000000003,
+    "lines": [
+      "Completed"
+    ]
+  },
+  {
+    "page": 5,
+    "field": "Closure Remarks:",
+    "x": 77.16,
+    "top": 127,
+    "width": 450.40000000000003,
+    "height": 273.6,
+    "lines": [
+      "1. CLOSURE0001 Retain the original inspection finding and verify the recorded control.",
+      "2. CLOSURE0002 Retain the original inspection finding and verify the recorded control.",
+      "3. CLOSURE0003 Retain the original inspection finding and verify the recorded control.",
+      "4. CLOSURE0004 Retain the original inspection finding and verify the recorded control.",
+      "5. CLOSURE0005 Retain the original inspection finding and verify the recorded control.",
+      "6. CLOSURE0006 Retain the original inspection finding and verify the recorded control.",
+      "7. CLOSURE0007 Retain the original inspection finding and verify the recorded control.",
+      "8. CLOSURE0008 Retain the original inspection finding and verify the recorded control.",
+      "9. CLOSURE0009 Retain the original inspection finding and verify the recorded control.",
+      "10. CLOSURE0010 Retain the original inspection finding and verify the recorded control.",
+      "11. CLOSURE0011 Retain the original inspection finding and verify the recorded control.",
+      "12. CLOSURE0012 Retain the original inspection finding and verify the recorded control.",
+      "13. CLOSURE0013 Retain the original inspection finding and verify the recorded control.",
+      "14. CLOSURE0014 Retain the original inspection finding and verify the recorded control.",
+      "15. CLOSURE0015 Retain the original inspection finding and verify the recorded control.",
+      "16. CLOSURE0016 Retain the original inspection finding and verify the recorded control.",
+      "17. CLOSURE0017 Retain the original inspection finding and verify the recorded control.",
+      "18. CLOSURE0018 Retain the original inspection finding and verify the recorded control.",
+      "19. CLOSURE0019 Retain the original inspection finding and verify the recorded control.",
+      "20. CLOSURE0020 Retain the original inspection finding and verify the recorded control.",
+      "21. CLOSURE0021 Retain the original inspection finding and verify the recorded control.",
+      "22. CLOSURE0022 Retain the original inspection finding and verify the recorded control.",
+      "23. CLOSURE0023 Retain the original inspection finding and verify the recorded control.",
+      "24. CLOSURE0024 Retain the original inspection finding and verify the recorded control."
+    ]
+  },
+  {
+    "page": 5,
+    "field": "Approved By and Date",
+    "x": 77.16,
+    "top": 428.6,
+    "width": 214.70000000000002,
+    "height": 330.6,
+    "lines": [
+      "Development Reviewer",
+      "26/10/2026"
+    ]
+  },
+  {
+    "page": 5,
+    "field": "Approver Comments",
+    "x": 302.18,
+    "top": 428.6,
+    "width": 225.38000000000002,
+    "height": 330.6,
+    "lines": [
+      "1. COMMENTS0001 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "2. COMMENTS0002 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "3. COMMENTS0003 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "4. COMMENTS0004 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "5. COMMENTS0005 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "6. COMMENTS0006 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "7. COMMENTS0007 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "8. COMMENTS0008 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "9. COMMENTS0009 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "10. COMMENTS0010 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "11. COMMENTS0011 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "12. COMMENTS0012 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "13. COMMENTS0013 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "14. COMMENTS0014 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "15. COMMENTS0015 Retain the original inspection finding "
+    ]
+  },
+  {
+    "page": 6,
+    "field": "Approved By and Date",
+    "x": 77.16,
+    "top": 131,
+    "width": 214.70000000000002,
+    "height": 581.4,
+    "lines": [
+      "Development Reviewer",
+      "26/10/2026"
+    ]
+  },
+  {
+    "page": 6,
+    "field": "Approver Comments",
+    "x": 302.18,
+    "top": 131,
+    "width": 225.38000000000002,
+    "height": 581.4,
+    "lines": [
+      "and verify the recorded control.",
+      "16. COMMENTS0016 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "17. COMMENTS0017 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "18. COMMENTS0018 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "19. COMMENTS0019 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "20. COMMENTS0020 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "21. COMMENTS0021 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "22. COMMENTS0022 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "23. COMMENTS0023 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "24. COMMENTS0024 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "25. COMMENTS0025 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "26. COMMENTS0026 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "27. COMMENTS0027 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "28. COMMENTS0028 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "29. COMMENTS0029 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "30. COMMENTS0030 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "31. COMMENTS0031 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "32. COMMENTS0032 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "33. COMMENTS0033 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "34. COMMENTS0034 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "35. COMMENTS0035 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "36. COMMENTS0036 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "37. COMMENTS0037 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "38. COMMENTS0038 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "39. COMMENTS0039 Retain the original inspection finding ",
+      "and verify the recorded control.",
+      "40. COMMENTS0040 Retain the original inspection finding ",
+      "and verify the recorded control."
+    ]
+  }
+]

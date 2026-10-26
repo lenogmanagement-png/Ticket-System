@@ -1,3 +1,4 @@
+import { generatePaginatedCapaPdf } from './paginatedPdf.js';
 import { readFileSync } from 'node:fs';
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -137,3 +138,9 @@ async function render(report, { blankProof = false } = {}) {
 }
 export const generateCapaPdf = report => render(report);
 export const generateIsoFormProof = () => render({}, {blankProof:true});
+
+// Opt-in Development proposal; the approved fixed Rev 0 renderer remains available.
+export async function generateCapaReport(report,{allowProposedContinuation=false}={}){
+  if(allowProposedContinuation)return generatePaginatedCapaPdf(report);
+  return {bytes:await generateCapaPdf(report),document:OFFICIAL_REPORT_DOCUMENT,proposed:false,pageCount:2};
+}

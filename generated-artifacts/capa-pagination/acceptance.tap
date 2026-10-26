@@ -1,0 +1,226 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 3324.638206
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 2599.692723
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 989.122293
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 2005.112402
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 2951.730253
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 17459.02259
+  ...
+# Subtest: controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+ok 7 - controlled header uses issuing department only, measured two-line capacity, unchanged template and no false warnings
+  ---
+  duration_ms: 1123.193695
+  ...
+# Subtest: issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+ok 8 - issuer account mapping is authoritative; long impacted departments and overflowing PDF fields save/recover independently
+  ---
+  duration_ms: 3311.526507
+  ...
+# Subtest: browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+ok 9 - browser saves and recovers full values, pauses failed autosaves, reports actual failure and previews/downloads/prints fitting data
+  ---
+  duration_ms: 23569.572744
+  ...
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# Subtest: supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+ok 10 - supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+  ---
+  duration_ms: 1975.737739
+  ...
+# Subtest: draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+ok 11 - draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+  ---
+  duration_ms: 3034.884723
+  ...
+# Subtest: guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+ok 12 - guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+  ---
+  duration_ms: 11735.748568
+  ...
+# Subtest: manual numbers normalize zeros and reject nonnumeric/zero input
+ok 13 - manual numbers normalize zeros and reject nonnumeric/zero input
+  ---
+  duration_ms: 1.70708
+  ...
+# Subtest: manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+ok 14 - manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+  ---
+  duration_ms: 2048.738398
+  ...
+# Subtest: historical aliases stay separate from official numbers; database catches same-series bypasses
+ok 15 - historical aliases stay separate from official numbers; database catches same-series bypasses
+  ---
+  duration_ms: 857.74964
+  ...
+# Subtest: browser: compact numeric input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+ok 16 - browser: compact numeric input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+  ---
+  duration_ms: 8380.57852
+  ...
+# Subtest: final submission rechecks numeric-series collisions even if an external writer bypassed the normalized index
+ok 17 - final submission rechecks numeric-series collisions even if an external writer bypassed the normalized index
+  ---
+  duration_ms: 1091.838823
+  ...
+# Subtest: new 001 beside historical CAPA-001; default suggestion, autosave, register, view and controlled PDF; all historical relationships preserved
+ok 18 - new 001 beside historical CAPA-001; default suggestion, autosave, register, view and controlled PDF; all historical relationships preserved
+  ---
+  duration_ms: 9485.476487
+  ...
+# Subtest: migration preserves a genuine existing numeric 001 and reports its conflict without any overwrite
+ok 19 - migration preserves a genuine existing numeric 001 and reports its conflict without any overwrite
+  ---
+  duration_ms: 1026.381214
+  ...
+# Subtest: proposed pagination: complete narrative/action content, glyph/cell bounds, repeated source headers, exact page totals and every-page raster proofs
+ok 20 - proposed pagination: complete narrative/action content, glyph/cell bounds, repeated source headers, exact page totals and every-page raster proofs
+  ---
+  duration_ms: 6980.935217
+  ...
+# Subtest: unchanged approved renderer stays strict; Development proposal handles long words, blank paragraphs, arbitrary action counts, and genuine rendering failures
+ok 21 - unchanged approved renderer stays strict; Development proposal handles long words, blank paragraphs, arbitrary action counts, and genuine rendering failures
+  ---
+  duration_ms: 215.752456
+  ...
+# Subtest: Development workflow: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably
+ok 22 - Development workflow: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably
+  ---
+  duration_ms: 2427.297759
+  ...
+# Subtest: continuous preview scrolls all pages, preserves zoom position and shares complete PDF bytes with download/print; autosave restores long input
+ok 23 - continuous preview scrolls all pages, preserves zoom position and shares complete PDF bytes with download/print; autosave restores long input
+  ---
+  duration_ms: 12233.009512
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 24 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 3928.086907
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 25 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1095.390537
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 26 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1018.850274
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 27 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 177.578705
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 28 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 10529.785156
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 29 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1340.637576
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 30 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 46153.012143
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 31 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5061.327932
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 32 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2118.264084
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 33 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 7102.412857
+  ...
+# (node:15435) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V2 target requires the existing pool to match managed Production without switching Ticketing
+ok 34 - V2 target requires the existing pool to match managed Production without switching Ticketing
+  ---
+  duration_ms: 6.172393
+  ...
+# Subtest: target fingerprints follow pg query overrides and never expose credentials
+ok 35 - target fingerprints follow pg query overrides and never expose credentials
+  ---
+  duration_ms: 0.757548
+  ...
+# Subtest: CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+ok 36 - CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+  ---
+  duration_ms: 1.493168
+  ...
+# Subtest: V2 write boundary retains identities and audit history without custom database triggers
+ok 37 - V2 write boundary retains identities and audit history without custom database triggers
+  ---
+  duration_ms: 1.508599
+  ...
+# Subtest: real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+ok 38 - real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+  ---
+  duration_ms: 1779.534925
+  ...
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 39 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 1.956111
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 40 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 0.594702
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 41 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 8385.649922
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96204.40529
