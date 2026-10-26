@@ -132,9 +132,11 @@ test('CAPA remains operational before additive report tables are available; lega
  assert.equal(snapshot(app),before);
 });
 
-test('saved multi-action report hides blank viewer entries and scrolls continuously through both controlled PDF pages',{timeout:90000,skip:!executablePath},async t=>{
+test('saved CAPA-005 fixture renders three causes, hides blank entries and scrolls through both controlled PDF pages',{timeout:90000,skip:!executablePath},async t=>{
  const app=await capaV2App(t);
- const created=await app.request('/reports',{method:'POST',body:{...fields,draft:true,rootCause:'Missing checklist.\nUnclear ownership.',reportFields:{...info,preventiveRequired:'YES'},proposedActions:Array.from({length:4},(_,i)=>({clientKey:randomUUID(),actionType:i<2?'Corrective':'Preventive',description:`Scroll verification ${i+1}`,proposedPersonnel:'assignee',dueDate:fields.dueDate}))}});assert.equal(created.status,201,JSON.stringify(created));
+ for(let i=0;i<4;i++)assert.equal((await app.request('/reports',{method:'POST',body:{...fields,draft:true}})).status,201);
+ const created=await app.request('/reports',{method:'POST',body:{...fields,draft:true,rootCause:'Missing checklist.\nNo owner.\nNo review.',reportFields:{...info,preventiveRequired:'YES'},proposedActions:Array.from({length:4},(_,i)=>({clientKey:randomUUID(),actionType:i<2?'Corrective':'Preventive',description:`Scroll verification ${i+1}`,proposedPersonnel:'assignee',dueDate:fields.dueDate}))}});assert.equal(created.status,201,JSON.stringify(created));
+ assert.equal(created.body.data.id,5);
  let record=await change(app,created.body.data,'/workflow',{action:'submit'});
  for(const action of record.nativeActions)record=await change(app,record,`/actions/${action.id}/assignment`,{description:action.description,actionType:action.action_type,assignedTo:app.users.assignee.id,dueDate:fields.dueDate},'admin');
  const before=snapshot(app),master=readFileSync(new URL('../src/capa-v2/template/controlled-master.pdf',import.meta.url));
@@ -176,11 +178,25 @@ test('saved multi-action report hides blank viewer entries and scrolls continuou
   await preview.locator('[role="status"]').filter({hasText:'Print prepared from the previewed PDF.'}).waitFor();
   assert.equal(await page.locator('.capa-print-frame').evaluate(frame=>frame.contentDocument.images.length),2);assert.equal(await page.evaluate(()=>window.__printed),1);
   const downloading=page.waitForEvent('download');await preview.getByRole('button',{name:'Download PDF',exact:true}).click();const download=await downloading;
-  assert.equal(await download.failure(),null);const text=extracted(readFileSync(await download.path()),`continuous-${width}.pdf`);for(let i=1;i<=4;i++)assert.ok(text.includes(`Scroll verification ${i}`));
+  assert.equal(await download.failure(),null);const text=extracted(readFileSync(await download.path()),`continuous-${width}.pdf`);for(let i=1;i<=4;i++)assert.ok(text.includes(`Scroll verification ${i}`));for(const cause of ['- Missing checklist.','- No owner.','- No review.'])assert.ok(text.includes(cause));
   await page.screenshot({path:new URL(`continuous-${width}.png`,folder).pathname});
   await preview.getByRole('button',{name:'Close Preview',exact:true}).click();await preview.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);await context.close();
  }
  assert.equal(snapshot(app),before,'view, zoom, scrolling, printing and downloading preserve business data');
  assert.deepEqual(readFileSync(new URL('../src/capa-v2/template/controlled-master.pdf',import.meta.url)),master);
+});
+
+test('genuine root-cause overflow preserves saved draft text, edit permissions and subsequent PDF exports',async t=>{
+ const app=await capaV2App(t),long='A detailed saved cause that genuinely exceeds the controlled cell. '.repeat(20);
+ let r=(await app.request('/reports',{method:'POST',body:{...fields,draft:true,rootCause:long,reportFields:info}})).body.data;
+ assert.ok(r.permissions.edit);assert.equal(r.rootCause,long.trim());
+ const before=snapshot(app),rejected=await pdf(app,r.id,{preview:true});assert.equal(rejected.response.status,400);assert.match(rejected.bytes.toString(),/Root Cause exceeds/);assert.equal(snapshot(app),before);
+ await app.stop();await app.startV2();
+ r=(await app.request(`/reports/${r.id}`)).body.data;assert.equal(r.rootCause,long.trim());assert.ok(r.permissions.edit);
+ const shorter='First cause.\nSecond cause.\nThird cause.';
+ r=await change(app,r,'',{...fields,rootCause:shorter,reportFields:info});assert.equal(r.status,'Draft');assert.equal(r.rootCause,shorter);assert.ok(r.permissions.edit);
+ const ready=snapshot(app);
+ for(const preview of [true,false]){const output=await pdf(app,r.id,{preview});assert.equal(output.response.status,200);const text=extracted(output.bytes,`root-capacity-${preview?'preview':'download'}.pdf`);for(const line of shorter.split('\n'))assert.ok(text.includes(`- ${line}`));}
+ assert.equal(snapshot(app),ready);
 });

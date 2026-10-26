@@ -1,0 +1,110 @@
+LENOG CAPA — ISSUING DEPARTMENT AND DRAFT PERSISTENCE
+Development fix and verification, 26 October 2026. Not published or deployed.
+
+CONFIRMED ROOT CAUSES
+1. src/capa-v2/pdf.js populated both header DEPARTMENT and Section 1 Impacted
+   Department from report.department. That CAPA record column is entered as
+   Impacted Department. A list of affected departments was therefore sent into
+   the smaller header cell as well as the intended body field.
+2. Header validation used a 179 x 15 pt text area. Inspection of the original PDF
+   drawing streams confirmed that its blank header cell is 190.58 x 22.44 pt.
+   The old area allowed just one line under its fixed line-height calculation,
+   rejecting valid longer department names that fit the actual controlled cell.
+3. Draft saves were already separate from PDF generation on the backend, but
+   the Department API field had a separate 100-character data limit, also
+   reflected in the single-line form. Long impacted-department values could
+   therefore fail persistence before any PDF was generated.
+4. The draft engine replaced many server failures with a generic connection or
+   validation warning and retried unchanged failed autosaves on subsequent
+   timer ticks. Its combined save-and-submit error handler could also obscure
+   the difference between a confirmed saved Draft and a blocked final submission.
+
+SOURCE INSPECTION AND MISSING DATA
+The existing authorized source is users.department for the CAPA creator, joined
+through the unchanged created_by relationship. No separately editable CAPA
+issuing-department field or approved abbreviation catalog was found.
+All accounts in the local Development database currently have department NULL.
+The existing non-test Draft has an empty impacted department; the failing
+unsaved text from the user's page was not available as a stored record.
+Reproductions used disposable Development fixtures, without guessing its text.
+
+IMPLEMENTED MAPPING
+The API exposes issuingDepartment and issuingDepartmentSource from the issuer's
+account. Request-body issuingDepartment values cannot override this mapping.
+The PDF header reads that value exclusively; department continues to mean the
+full impacted-department value. No fallback from impacted to issuing is used.
+The form and report viewer explicitly identify missing issuer-account data and
+explain that the report header remains blank. No account department, approved
+name, abbreviation or historical record was invented or changed.
+The mapping uses the current authorized issuer-account value. Previously issued
+approval/closure PDF bytes remain retained and are not regenerated in place.
+
+CAPACITY
+Original controlled PDF rectangle: 269.48 748.38 190.58 22.44 re.
+Page height: 841.68 pt; header cell top/bottom: 70.86 / 93.30 pt.
+Entered text retains the existing Times New Roman 9 pt. The text area preserves
+5.16 pt horizontal padding and 0.6 pt vertical ink clearance:
+  x 274.64, top 71.46, width 180.26, height 21.24 pt.
+Capacity uses embedded-font text widths and actual glyph ink bounds, including
+descenders/accents, within the original cell. Text is vertically centered there.
+The 52-character fixture Quality, Health, Safety and Environmental Management
+fits on two lines. A genuine overflow still fails explicitly as Header department
+(issuing department). Other overflowing fields retain their own field warnings.
+There is no header character-count limit, silent abbreviation, text truncation,
+font-size reduction, replacement template or additional page.
+
+DRAFT SAVING
+Impacted departments now use a multiline input and a 5000-character data limit,
+independent of the much smaller PDF cell. Full accepted values are persisted.
+Incomplete Drafts remain supported. Draft create/edit does not invoke PDF
+capacity validation. Preview/export and final submission continue to validate
+PDF capacity safely; a blocked submission leaves the already-saved Draft intact.
+
+Save status follows confirmed persistence or verified recovery from a lost
+response. API error reasons/statuses are displayed instead of the generic warning.
+Unchanged failed autosaves pause rather than repeating on timer/visibility events.
+Users can retry manually; editing a value permits autosaving again. Transient
+failures can retry once on a network/session recovery event. Validation failures
+wait for correction or a manual retry. Known rejected payloads can be corrected;
+unknown-outcome requests keep their original recovery/idempotency protection.
+Version conflicts stop writes, retain local work and require explicit review.
+An unchanged local Draft also checks for conflicting newer server content before
+claiming success or submitting. Existing record IDs, numbers, permissions,
+idempotency receipts and workflow/version safeguards remain in place.
+
+TEST RESULTS
+26 checks passed; zero failures and zero skips.
+Evidence: generated-artifacts/capa-department-drafts/acceptance.tap
+The focused scenarios verified:
+- HSE as a short issuing department, separately from five impacted departments;
+- the longer two-line issuing department without a false warning;
+- missing authorized issuing data without any impacted-department fallback;
+- ignored forged issuing-department request data;
+- impacted-department values longer than the former 100-character limit;
+- incomplete/un-numbered Draft creation, save, restart and refresh recovery;
+- full long values surviving blocked previews and failed final submissions;
+- genuine issuing-header and problem-description overflow with specific errors;
+- a simulated 503 save failure showing its actual reason, with zero business
+  writes and no repeated autosave after another timer interval;
+- manual recovery after that failure, with a single persisted Draft;
+- fitting official PDF preview, download and both-page printing;
+- original PDF drawing streams, page dimensions and 9 pt entered typography;
+- manual number uniqueness, lost-response retries, active/expired authentication,
+  owner restrictions, PostgreSQL concurrency, approvals and immutable issued PDFs.
+All mutations in tests used disposable /tmp SQLite databases or a disposable
+local PostgreSQL cluster. No shared database was used as a test write target.
+
+PRESERVATION AND DEVELOPMENT RUNTIME
+The uploaded DOCX/PDF and runtime controlled master were not changed.
+Byte-identical blank-proof SHA-256:
+21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e
+
+All 61 local Development CAPA records and every capa_v2 table still exactly match
+the earlier preservation backup from the numbering task. No existing CAPA,
+approval, action, audit, issued-report, counter or relationship row was changed.
+This fix required no new schema migration or shared business-data write.
+Earlier authorized numbering work and pre-existing PDF edits were preserved.
+
+Development Preview was restarted with --managed --capa-v2, retaining the
+existing isolated SQLite database and session key. No publication, deployment,
+production database connection or production data modification occurred.

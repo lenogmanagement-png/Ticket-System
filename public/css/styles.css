@@ -830,3 +830,9 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 @keyframes capa-slide-in { from {transform:translateX(100%)} to {transform:translateX(0)} }
 @media(prefers-reduced-motion:reduce) { .capa-report-drawer { animation:none; } }
 @media(max-width:800px) { .capa-report-drawer { width:100%; max-width:100%; padding:12px; } .native-capa-iso-section { grid-template-columns:1fr; padding:16px; } .capa-step-navigation { grid-template-columns:1fr 1fr; } .capa-step-navigation .btn { min-height:42px; } .capa-action-dialog .capa-report { grid-template-columns:1fr; } }
+
+/* Compact manual CAPA number uses the shared ticket-form input styling. */
+.native-capa-number { max-width: 18rem; }
+.native-capa-number-control { display:flex; align-items:center; gap:.5rem; width:fit-content; }
+.native-capa-number-control input { width:7.5rem; min-width:0; }
+.native-capa-number-feedback { display:block; min-height:3em; }

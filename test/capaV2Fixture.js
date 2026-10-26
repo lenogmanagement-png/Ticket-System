@@ -11,6 +11,13 @@ export async function showCapaField(form,name) {
   if(index>=0)await form.locator('.capa-step-navigation button').nth(index).click();
 }
 export async function fillCapaBase(form,values=fields) {
+  const number=form.locator('[name="capaNumber"]');
+  if(await number.count()&&!await number.inputValue()){
+    await showCapaField(form,'capaNumber');
+    let entered=values.capaNumber||'001';
+    if(!values.capaNumber){for(let candidate=1;candidate<1000;candidate++){entered=String(candidate).padStart(3,'0');const response=await form.page().request.get(new URL(`/api/capa/number-availability?number=${entered}`,form.page().url()).href);if(response.status()===200)break;if(response.status()!==409)throw new Error('Fixture could not validate manual CAPA number.');}}
+    await number.fill(entered);
+  }
   for(const[name,value]of Object.entries(values)){
     if(name==='dueDate')continue;
     await showCapaField(form,name);
@@ -42,10 +49,12 @@ export async function capaV2App(t) {
   }
   const startV2 = (extra={}) => app.start({NODE_ENV:'development',TICKETING_DEV_PREVIEW:'1',TICKETING_DEV_CAPA_V2:'1',...extra});
   await startV2();
+  let manualNumber = 0; const enteredNumbers = new Map(); // Routine fixtures explicitly enter unique manual numbers.
   const request = async (path,{actor='owner',method='GET',body,key=randomUUID(),headers={}}={}) => {
     // Routine workflow fixtures represent complete initial ISO submissions.
     // Validation tests pass an explicit empty/partial reportFields object.
     if(path==='/reports'&&method==='POST'&&body&&body.reportFields===undefined) body={...body,reportFields:isoFields};
+    if(path==='/reports'&&method==='POST'&&body&&!Object.hasOwn(body,'capaNumber')) {if(!enteredNumbers.has(key))enteredNumbers.set(key,String(++manualNumber).padStart(3,'0'));body={...body,capaNumber:enteredNumbers.get(key)};}
     const response = await fetch(`${app.origin}/api/capa${path}`,{method,headers:{...(actor?{Cookie:users[actor].cookie}:{}),'Content-Type':'application/json','Idempotency-Key':key,...headers},body:body?JSON.stringify(body):undefined});
     return {status:response.status,body:await response.json()};
   };

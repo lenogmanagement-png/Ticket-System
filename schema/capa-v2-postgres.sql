@@ -79,7 +79,7 @@ BEGIN RAISE EXCEPTION 'CAPA records and audit history are retained' USING ERRCOD
 $$;
 CREATE OR REPLACE FUNCTION public.capa_v2_pg_number_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.capa_no IS DISTINCT FROM OLD.capa_no THEN
+  IF NEW.capa_no IS DISTINCT FROM OLD.capa_no AND OLD.status <> 'Draft' THEN
     RAISE EXCEPTION 'CAPA numbers are immutable' USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
@@ -127,3 +127,7 @@ CREATE TABLE IF NOT EXISTS capa_v2_issued_reports (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_capa_v2_proposal_key ON capa_v2_actions(capa_id, proposal_key) WHERE proposal_key <> '';
+
+-- Apply explicitly to a verified Development target only, inside a transaction.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_capa_v2_number_key ON public.capa_v2_records
+((CASE WHEN capa_no ~ '^(CAPA-(V2-)?)?[0-9]+$' THEN ltrim(regexp_replace(capa_no, '^CAPA-(V2-)?', ''), '0') ELSE capa_no END));

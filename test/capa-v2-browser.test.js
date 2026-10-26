@@ -67,6 +67,7 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await page.locator('[data-view="capa-submit"]').click();
   await page.getByRole('button',{name:'Submit another CAPA',exact:true}).click();await form.waitFor();
   await fillCapaBase(form);
+  await form.locator('.capa-step-navigation button').first().click();await form.locator('[name="capaNumber"]').fill('002');
   await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');await page.getByRole('button',{name:'View report',exact:true}).first().click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
   await page.locator('.capa-report-drawer').getByRole('button',{name:'Submit CAPA',exact:true}).click();
@@ -121,7 +122,7 @@ test('V2 existing references display consistently, retain unique TEST labels, se
     await panel.locator('.capa-table tbody tr').first().waitFor();
     assert.deepEqual(await panel.locator('.capa-table tbody tr td:first-child').allTextContents(),['TEST-CAPA-001 — TEST DATA','CAPA-1000','CAPA-100','CAPA-015','CAPA-001']);
     await panel.locator('[name="q"]').fill('CAPA-015');
-    const response=page.waitForResponse(r=>r.url().includes('/api/capa/reports?')&&new URL(r.url()).searchParams.get('q')==='CAPA-V2-000015');
+    const response=page.waitForResponse(r=>r.url().includes('/api/capa/reports?')&&new URL(r.url()).searchParams.get('q')==='CAPA-015');
     await panel.getByRole('button',{name:'Apply filters',exact:true}).click();await response;
     await panel.locator('.capa-table tbody tr[data-capa-id="15"]').waitFor();
     assert.equal(await panel.locator('.capa-table tbody tr').count(),1);

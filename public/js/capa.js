@@ -141,11 +141,7 @@
     function apply() {
       screen.query = new URLSearchParams({ page: '1', pageSize: '25' });
       box.querySelectorAll('input, select').forEach(input => { if (input.value.trim()) {
-        let value = input.value.trim();
-        if (input.name === 'q' && screen.config?.version === 2) {
-          const match = value.match(/^(TEST-)?CAPA-(\d{3,})$/i);
-          if (match) value = `${match[1] ? 'TEST-' : ''}CAPA-V2-${match[2].replace(/^0+(?=\d)/, '').padStart(match[1] ? 3 : 6, '0')}`;
-        }
+        const value = input.value.trim();
         screen.query.set(input.name, value);
       } });
       screen.detailId = null;
@@ -336,7 +332,7 @@
     if(screen.native&&screen.config.version===2){
       const r=result.data,f=r.reportFields||{};
       card.append(node('h3',r.title),node('p',r.status,'capa-report-status'));
-      const groups=[['General Information',[['CAPA Number',reference(screen,r)],['Date Issued',r.dateIssued],['Source of Problem',f.sourceOfProblem],['Impacted Department',r.department],['CAPA Type',r.capaType],['Issued By',r.issuedBy]]],['Problem Description',[['Description',r.description],['Error Detected By',f.errorDetectedBy],['Personnel Involved',f.namesInvolved],['Date of Occurrence',f.occurrenceDate],['Date of Problem Identified By',f.identificationDate],['Event Title',r.title],['Event Type',f.eventType],['Impact',f.impact]]],['Executive Summary',[['Executive Summary',f.executiveSummary]]],['Issue Summary and Root Causes',[['Issue Summary',f.issueSummary],['Root Causes',r.rootCause]]]];
+      const groups=[['General Information',[['CAPA Number',reference(screen,r)],['Date Issued',r.dateIssued],['Source of Problem',f.sourceOfProblem],['Impacted Department',r.department],['CAPA Type',r.capaType],['Issued By',r.issuedBy],['Issuing Department',r.issuingDepartment||'Not recorded on the issuer’s account; report header left blank.']]],['Problem Description',[['Description',r.description],['Error Detected By',f.errorDetectedBy],['Personnel Involved',f.namesInvolved],['Date of Occurrence',f.occurrenceDate],['Date of Problem Identified By',f.identificationDate],['Event Title',r.title],['Event Type',f.eventType],['Impact',f.impact]]],['Executive Summary',[['Executive Summary',f.executiveSummary]]],['Issue Summary and Root Causes',[['Issue Summary',f.issueSummary],['Root Causes',r.rootCause]]]];
       for(const [heading,values]of groups){const group=node('section',undefined,'capa-report-section');group.append(node('h3',heading));const list=node('dl',undefined,'capa-report');for(const[label,value]of values){const entry=node('div');entry.append(node('dt',label),node('dd',value||'Not recorded'));list.append(entry);}group.append(list);card.append(group);}
     }else{
     if (screen.native) card.append(node('h3', result.data.title), node('p', `Due ${result.data.due_date} · Version ${result.data.version}`));

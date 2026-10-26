@@ -4,7 +4,8 @@ import { seedCapaV2TestData } from './testData.js';
 import { generateCapaPdf, displayCapaReference, OFFICIAL_REPORT_DOCUMENT } from './pdf.js';
 import { REPORT_FIELDS, REQUIRED_REPORT_FIELDS, requireInitialReportFields, validateReportFields, parseReportFields, parseDraftInputs } from './reportFields.js';
 import { Router, asyncHandler } from '../asyncRouter.js';
-import { createHash } from 'node:crypto';
+import { checkNumber, manualNumber, numberKey, unnumbered } from './numbering.js';
+import { randomUUID, createHash } from 'node:crypto';
 import { CapaError } from '../capa/errors.js';
 import { validateProposals, requireCompleteActions } from './actionProposals.js';
 import { reportDecisions } from './reviewDetails.js';
@@ -34,7 +35,7 @@ const rejectReviewFields = body => {
 function fields(body, incomplete = false) {
   const title = text(body.title ?? '', 'Title', 200, !incomplete);
   const description = text(body.description ?? '', 'Description', 20000, !incomplete);
-  const department = text(body.department ?? '', 'Department', 100, !incomplete);
+  const department = text(body.department ?? '', 'Impacted Department', 5000, !incomplete);
   const capaType = body.capaType || (incomplete ? 'Corrective' : undefined);
   if (!TYPES.includes(capaType)) fail(400, 'Choose Corrective or Preventive CAPA.');
   const dateIssued = dateFilter(body.dateIssued, 'Date issued');
@@ -69,7 +70,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   const requireActive = record => { if (record.retired === 1) fail(409, 'This test CAPA has been retired and is read-only.'); };
   const row = async (recordId, user, lock = false) => {
     const access = scope(user);
-    const sql = `SELECT r.*, u.name AS creator_name, CASE WHEN ${active} THEN 0 ELSE 1 END AS retired FROM capa_v2_records r JOIN users u ON u.id = r.created_by WHERE r.id = ? AND ${access.sql}`;
+    const sql = `SELECT r.*, u.name AS creator_name, u.department AS issuing_department, CASE WHEN ${active} THEN 0 ELSE 1 END AS retired FROM capa_v2_records r JOIN users u ON u.id = r.created_by WHERE r.id = ? AND ${access.sql}`;
     let record = await db.prepare(`${sql}${lock && db.kind === 'postgres' ? ' FOR UPDATE OF r' : ''}`).get(id(recordId), ...access.params);
     // A waiting writer rechecks visibility against the committed assignment,
     // as well as the current version, after acquiring the PostgreSQL row lock.
@@ -120,7 +121,8 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const assigned = (await actions(record.id)).map(action=>action.proposal_state==='Proposed'?{...action,assigned_to:null,assigned_name:action.proposed_personnel,description:action.description.trim(),due_date:action.proposed_due_date,status:'Proposed'}:action);
     const details = officialFieldsAvailable ? await db.prepare('SELECT fields_json FROM capa_v2_report_details WHERE capa_id = ?').get(record.id) : null;
     const draftInputs = record.status === 'Draft' ? parseDraftInputs(details?.fields_json) : null;
-    const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
+    const result = { ...record, isTestData: record.is_test_data === 1, testLabel: record.is_test_data === 1 ? 'TEST DATA' : '', capaNo: unnumbered(record.capa_no) ? '' : record.capa_no, capaType: record.capa_type, dateIssued: record.date_issued,
+      issuingDepartment: record.issuing_department || '', issuingDepartmentSource: record.issuing_department ? 'issuer_account' : 'missing',
       issuedBy: record.creator_name, issuedTo: record.department, nonconformityDescription: record.description,
       responsiblePersonnel: [...new Set(assigned.map(action => `${action.assigned_name||'Not recorded'}${action.proposal_state==='Proposed'?' (proposed)':''}`))].join(', '),
       rootCause: record.root_cause, createdAt: record.created_at, updatedAt: record.updated_at,
@@ -219,7 +221,13 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/number-availability', async (req, res) => {
+    const number = manualNumber(req.query.number, true);
+    const exclude = req.query.recordId ? await row(req.query.recordId, req.capaUser) : null;
+    await checkNumber(db, number, exclude?.id);
+    res.json({ available: true, capaNo: number });
+  });
   router.get('/options', async (req, res) => res.json({ users: staff(req.capaUser)
     ? (listUsers ? await listUsers() : await db.prepare("SELECT id, name FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY name, id").all()) : [] }));
   const dashboardData = async user => {
@@ -268,7 +276,14 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     }
     for (const [key, columns] of [['q', ['r.capa_no', 'r.title', 'r.description', 'r.department']], ['issuedBy', ['u.name']], ['issuedTo', ['r.department']]]) {
       const value = queryText(req.query[key], key);
-      if (value) { clauses.push(`(${columns.map(column => `${column} LIKE ?`).join(' OR ')})`); params.push(...columns.map(() => `%${value}%`)); }
+      if (value) {
+        const match = key === 'q' && value.match(/^(TEST-)?CAPA-(?:V2-)?(\d+)$/i);
+        if (match) {
+          const digits=match[2].replace(/^0+(?=\d)/,'');
+          const refs=[`${match[1]||''}CAPA-${digits.padStart(3,'0')}`,`${match[1]||''}CAPA-V2-${digits.padStart(match[1]?3:6,'0')}`,digits];
+          clauses.push(`(${columns.map(column => `${column} LIKE ?`).join(' OR ')} OR r.capa_no IN (?,?,?))`);params.push(...columns.map(()=>`%${value}%`),...refs);
+        } else { clauses.push(`(${columns.map(column => `${column} LIKE ?`).join(' OR ')})`); params.push(...columns.map(() => `%${value}%`)); }
+      }
     }
     const from = dateFilter(req.query.dateIssuedFrom, 'Issued from'), to = dateFilter(req.query.dateIssuedTo, 'Issued to');
     if (from && to && from > to) fail(400, 'Issued date range is invalid.');
@@ -277,7 +292,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     const where = clauses.join(' AND ');
     const { total } = await db.prepare(`SELECT count(*) AS total FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where}`).get(...params);
     const totalPages = Math.ceil(total / pageSize), actualPage = Math.min(page, Math.max(1, totalPages));
-    const rows = await db.prepare(`SELECT r.*, u.name AS creator_name, 0 AS retired FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
+    const rows = await db.prepare(`SELECT r.*, u.name AS creator_name, u.department AS issuing_department, 0 AS retired FROM capa_v2_records r JOIN users u ON u.id=r.created_by WHERE ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, (actualPage - 1) * pageSize);
     res.json({ ...envelope(await Promise.all(rows.map(record => decorate(record, req.capaUser)))), pagination: { page: actualPage, pageSize, total, totalPages } });
   });
   router.patch('/reports/:id/classify-test', objectBody, async (req, res) => {
@@ -360,26 +375,17 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   });
   router.post('/reports', objectBody, async (req, res) => {
     rejectReviewFields(req.body);
-    const values = { ...fields(req.body, officialFieldsAvailable && req.body.draft === true), draft: req.body.draft === true,
+    const values = { ...fields(req.body, officialFieldsAvailable && req.body.draft === true), draft: req.body.draft === true, capaNumber: manualNumber(req.body.capaNumber, req.body.draft !== true),
       ...(req.body.proposedActions!==undefined?{proposedActions:validateProposals(req.body.proposedActions)}:{}),
       ...(req.body.reportFields !== undefined ? { reportFields: validateReportFields(req.body.reportFields) } : {}) };
     if(req.body.removedActionIds?.length)fail(400,'New CAPAs cannot remove saved actions.');
     if (!values.draft && !values.rootCause) fail(400, 'Root cause is required before submitting. Save a draft to finish later.');
     if (!values.draft && officialFieldsAvailable) requireInitialReportFields(values.reportFields);
     const recordId = await db.transaction(() => once(req, 'create', values, async () => {
-      const sequence = await db.prepare(db.kind === 'postgres'
-        ? "SELECT nextval(pg_get_serial_sequence('public.capa_v2_records', 'id')) AS allocated_number"
-        : 'SELECT next_number AS allocated_number FROM capa_v2_counter WHERE singleton = 1').get();
-      if (!sequence || !Number.isSafeInteger(sequence.allocated_number) || sequence.allocated_number < 1) fail(503, 'CAPA numbering is unavailable.');
-      const number = `CAPA-V2-${String(sequence.allocated_number).padStart(6, '0')}`;
-      if (db.kind !== 'postgres') await db.prepare('UPDATE capa_v2_counter SET next_number = next_number + 1 WHERE singleton = 1').run();
-      // Reserve the existing identity once, then use it for both ID and reference.
-      // PostgreSQL sequences can have gaps after rollback; values are never reset.
-      // The UNIQUE reference constraint also protects pre-existing legacy numbers.
-      const result = await db.prepare(db.kind === 'postgres'
-        ? 'INSERT INTO capa_v2_records(id,capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
-        : 'INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        .run(...(db.kind === 'postgres' ? [sequence.allocated_number] : []), number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
+      const number = values.capaNumber || `DRAFT-${randomUUID()}`;
+      await checkNumber(db, number);
+      const result = await db.prepare('INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,root_cause,created_by,status) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .run(number, values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, req.capaUser.id, values.draft ? 'Draft' : 'Open');
       const record = await row(result.lastInsertRowid, req.capaUser);
       await saveDetails(record.id, values.reportFields || (values.draftInputs ? {} : undefined), values.draftInputs);
       await saveProposals(record,req.capaUser,values);
@@ -394,6 +400,13 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (!permissions(record, req.capaUser, []).edit) fail(403, 'CAPA details cannot be edited by this account or in this status.');
     const values = fields(req.body, officialFieldsAvailable);
     const before = await decorate(record, req.capaUser, true);
+    if (Object.hasOwn(req.body, 'capaNumber')) {
+      const number = manualNumber(req.body.capaNumber) || (unnumbered(record.capa_no) ? record.capa_no : `DRAFT-${randomUUID()}`);
+      if (number !== record.capa_no && !(numberKey(number) && numberKey(number) === numberKey(record.capa_no))) {
+        await checkNumber(db, number, record.id);
+        await db.prepare("UPDATE capa_v2_records SET capa_no=? WHERE id=? AND status='Draft'").run(number, record.id);
+      }
+    }
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
       .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
     await saveDetails(record.id, req.body.reportFields ?? before.reportFields, values.draftInputs);
@@ -508,6 +521,10 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
       review={closureRemarks:action==='reject'?'':closureRemarks,approverComments:comments,actorName:actor.name,actorId:req.capaUser.id,decision:action==='approve'?'Approved':action==='reject'?'Rejected':previous.decision};
       note=['close','editReview'].includes(action)?closureRemarks:comments;
     }
+    if (action === 'submit') {
+      if (unnumbered(record.capa_no)) manualNumber('', true);
+      await checkNumber(db, record.capa_no, record.id);
+    }
     if (['submit', 'submitReview'].includes(action) && !record.root_cause.trim()) fail(400, 'Record the root cause before submitting for review.');
     if (action === 'submit' && officialFieldsAvailable) {
       const draft = await decorate(record, req.capaUser, true);
@@ -530,6 +547,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
   });
   router.use((req, res) => res.status(req.method === 'DELETE' ? 405 : 404).json({ error: req.method === 'DELETE' ? 'CAPA records and history are permanently retained.' : 'CAPA endpoint not found.' }));
   router.use((error, _req, res, _next) => {
+    if ((error.code === '23505' && /capa.*(?:number|no)/i.test(error.constraint || '')) || /UNIQUE constraint failed: (?:index 'idx_capa_v2_number_key'|capa_v2_records.capa_no)/.test(error.message || '')) return res.status(409).json({code:'CAPA_NUMBER_CONFLICT',error:'This CAPA Number is already used. Choose a different number.'});
     const status = [400, 403, 404, 409, 503].includes(error.status) ? error.status : 500;
     res.status(status).json({ code: error.code || 'CAPA_V2_ERROR', error: status === 500 ? 'CAPA could not be saved. Please retry with the same submission key.' : error.message });
   });

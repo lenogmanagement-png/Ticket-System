@@ -1,0 +1,236 @@
+TAP version 13
+# Subtest: employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+ok 1 - employee proposals use existing action rows; atomic create retries, PDF, tracking, confirmed assignments and locked findings
+  ---
+  duration_ms: 1711.236814
+  ...
+# Subtest: incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+ok 2 - incomplete drafts, multiple actions, safe YES/NO retention, soft withdrawal, optimistic saves and final validation
+  ---
+  duration_ms: 2926.256214
+  ...
+# Subtest: partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+ok 3 - partial action/audit failures roll back parent data, numbering, action rows, types, version and receipts
+  ---
+  duration_ms: 1209.404145
+  ...
+# Subtest: removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+ok 4 - removing a saved proposal retains its row/history and never renumbers subsequent ISO actions
+  ---
+  duration_ms: 1728.223067
+  ...
+# Subtest: older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+ok 5 - older action schemas retain legacy exports and draft editing while proposal writes require the additive upgrade
+  ---
+  duration_ms: 3301.330651
+  ...
+# Subtest: desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+ok 6 - desktop/mobile repeatable submission forms, radio confirmation, draft editing, tracking and locked submission
+  ---
+  duration_ms: 16009.859559
+  ...
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"
+# Subtest: supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+ok 7 - supplied controlled master is untouched, two-page layout and static PDF art are retained; overflow never truncates
+  ---
+  duration_ms: 1830.08718
+  ...
+# Subtest: draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+ok 8 - draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues
+  ---
+  duration_ms: 3582.745981
+  ...
+# Subtest: guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+ok 9 - guided browser form, draft recovery, two-page preview, register drawer and centered action update preserve context
+  ---
+  duration_ms: 10800.580118
+  ...
+# Subtest: manual numbers normalize zeros and reject nonnumeric/zero input
+ok 10 - manual numbers normalize zeros and reject nonnumeric/zero input
+  ---
+  duration_ms: 2.123638
+  ...
+# Subtest: manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+ok 11 - manual numbering: conflicts, race, recovery, final lock, PDF and audit reference
+  ---
+  duration_ms: 2869.956571
+  ...
+# Subtest: legacy aliases collide without renumbering; database catches bypasses
+ok 12 - legacy aliases collide without renumbering; database catches bypasses
+  ---
+  duration_ms: 999.97392
+  ...
+# Subtest: browser: compact prefixed input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+ok 13 - browser: compact prefixed input, duplicate feedback, leading zeros, blank draft recovery and consistent PDF download
+  ---
+  duration_ms: 7706.316618
+  ...
+# Subtest: final submission rechecks legacy collisions even if an external writer bypassed the normalized index
+ok 14 - final submission rechecks legacy collisions even if an external writer bypassed the normalized index
+  ---
+  duration_ms: 1006.217615
+  ...
+# Subtest: root causes sit below the original heading with the same dashes as issues; master bytes remain unchanged
+ok 15 - root causes sit below the original heading with the same dashes as issues; master bytes remain unchanged
+  ---
+  duration_ms: 1032.594647
+  ...
+# Subtest: controlled original typography stays embedded; entered text uses Times New Roman 9 pt on two pages
+ok 16 - controlled original typography stays embedded; entered text uses Times New Roman 9 pt on two pages
+  ---
+  duration_ms: 254.719044
+  ...
+# Subtest: controlled form never shrinks text or adds continuation pages; original source is unchanged on rejection
+ok 17 - controlled form never shrinks text or adds continuation pages; original source is unchanged on rejection
+  ---
+  duration_ms: 259.528076
+  ...
+# Subtest: missing dates stay blank and unsupported characters fail explicitly without font substitutions
+ok 18 - missing dates stay blank and unsupported characters fail explicitly without font substitutions
+  ---
+  duration_ms: 102.557798
+  ...
+# Subtest: three short causes fit at 9 pt; capacity follows wrapped glyph bounds rather than bullet or character count
+ok 19 - three short causes fit at 9 pt; capacity follows wrapped glyph bounds rather than bullet or character count
+  ---
+  duration_ms: 787.685003
+  ...
+# Subtest: separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+ok 20 - separate permanent review fields, authenticated name/date/timestamp, closure validation, audited amendments and immutable issues
+  ---
+  duration_ms: 4834.350955
+  ...
+# Subtest: rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+ok 21 - rejection comments are mandatory, review fields cannot be forged, and old approvals never populate pending review
+  ---
+  duration_ms: 1640.546284
+  ...
+# Subtest: closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+ok 22 - closure rechecks all mandatory actions and audit/archive failures cannot partially save a closure
+  ---
+  duration_ms: 1478.922302
+  ...
+# Subtest: legacy review notes remain readable and structured metadata does not invent missing approvals
+ok 23 - legacy review notes remain readable and structured metadata does not invent missing approvals
+  ---
+  duration_ms: 221.577118
+  ...
+# Subtest: desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+ok 24 - desktop/mobile Administrator review fields, rejection validation, closure remarks and saved Details
+  ---
+  duration_ms: 8178.751521
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 25 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1303.633664
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 26 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 44438.310254
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 27 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5698.012836
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 28 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2937.731141
+  ...
+# Subtest: V2 restores dynamic filters on repeated register and action navigation without runtime errors
+ok 29 - V2 restores dynamic filters on repeated register and action navigation without runtime errors
+  ---
+  duration_ms: 3327.012967
+  ...
+# Subtest: V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+ok 30 - V2 browser submits, saves, lists, opens details, handles draft and action evidence with V1 layout
+  ---
+  duration_ms: 10222.300987
+  ...
+# Subtest: V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+ok 31 - V2 existing references display consistently, retain unique TEST labels, search and open original records with 18px spacing
+  ---
+  duration_ms: 3251.833898
+  ...
+# Subtest: V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+ok 32 - V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries, actions, simulator and restart durability
+  ---
+  duration_ms: 6400.275518
+  ...
+# (node:11582) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V2 target requires the existing pool to match managed Production without switching Ticketing
+ok 33 - V2 target requires the existing pool to match managed Production without switching Ticketing
+  ---
+  duration_ms: 7.45766
+  ...
+# Subtest: target fingerprints follow pg query overrides and never expose credentials
+ok 34 - target fingerprints follow pg query overrides and never expose credentials
+  ---
+  duration_ms: 0.807743
+  ...
+# Subtest: CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+ok 35 - CAPA target mismatch is rejected before any query and does not close or replace Ticketing pool
+  ---
+  duration_ms: 2.022573
+  ...
+# Subtest: V2 write boundary retains identities and audit history without custom database triggers
+ok 36 - V2 write boundary retains identities and audit history without custom database triggers
+  ---
+  duration_ms: 1.754658
+  ...
+# Subtest: real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+ok 37 - real SQLite Production misconfiguration disables CAPA while Ticketing and existing sessions continue
+  ---
+  duration_ms: 1634.685707
+  ...
+# Subtest: V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+ok 38 - V2 submit, retry, retrieve, locked details, role visibility and persistent restart
+  ---
+  duration_ms: 1856.777468
+  ...
+# Subtest: V2 draft editing, conflict protection and one-way submission
+ok 39 - V2 draft editing, conflict protection and one-way submission
+  ---
+  duration_ms: 866.650682
+  ...
+# Subtest: V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+ok 40 - V2 multiple actions, evidence requirements, admin-only review and self-approval protection
+  ---
+  duration_ms: 1052.308757
+  ...
+# Subtest: V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+ok 41 - V2 seed is explicit, CAPA-only, repeatable, 40 Open/20 Closed, retained across restart
+  ---
+  duration_ms: 1407.323222
+  ...
+# Subtest: V2 absent schema does not prevent Ticketing startup
+ok 42 - V2 absent schema does not prevent Ticketing startup
+  ---
+  duration_ms: 734.982704
+  ...
+# Subtest: V2 documented administrator evidence exception and reject workflow are audited
+ok 43 - V2 documented administrator evidence exception and reject workflow are audited
+  ---
+  duration_ms: 812.513115
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72364.396328

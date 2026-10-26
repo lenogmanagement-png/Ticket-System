@@ -1,0 +1,88 @@
+LENOG CAPA — MANUAL NUMBER ENTRY
+Development implementation and verification, 26 October 2026. Not published.
+
+LATEST REQUIREMENT
+The latest request supersedes the earlier numeric-only display correction:
+new references use a fixed CAPA- prefix and a manually entered numerical portion.
+
+EXISTING-NUMBER CONFLICT REPORTED BEFORE FINALIZATION
+Development record ID 61 retains CAPA-V2-000001 (Draft), displayed under the
+existing display convention as CAPA-001. Entering 001, 01, 1 or 0001 conflicts
+with this existing reference and is rejected. No historical number is reset.
+The other 60 existing records have explicitly labelled TEST references, retained
+in their existing separate TEST namespace. No duplicate ordinary numerical
+aliases were found. Production records were not queried or changed.
+
+IMPLEMENTATION
+Step 1 begins with a compact shared-style input and fixed CAPA- prefix. The
+numeric input starts blank with placeholder 001, so it does not preselect an
+occupied number. Blur normalizes leading zeros to at least three digits. Zero,
+non-digit strings and inputs longer than nine digits are rejected. Existing
+historical numbering schemes are read-only in the form.
+
+Authenticated availability checks, create/save checks and final-submission
+rechecks compare canonical numerical aliases across retained V2 CAPA records,
+including historical CAPA-V2 and numeric-only references, regardless of the
+caller's record visibility. Conflict messages do not expose private record data.
+A normalized unique database index prevents concurrent and direct SQL aliases.
+The request idempotency receipts and record version checks remain in use.
+
+Incomplete drafts can be saved with no CAPA number. An opaque internal Draft
+reservation satisfies the existing non-null unique column without assigning
+an official number, rebuilding tables, resetting sequences or changing IDs.
+The reservation is hidden from register references and PDF output and labelled
+Not assigned (Draft) in visible audit history. Manual numbers remain separate
+from database IDs and the old automatic counter is no longer consumed.
+
+Draft edits preserve number input, version recovery and unknown-response retry
+behavior. Known failed validation requests can be corrected and retried. The
+number update SQL is restricted to Drafts at the store boundary; database
+triggers also prevent changing finalized numbers. Existing workflow permissions
+continue to reject detail edits after submission, including after reopening.
+
+Submission, register, report viewer, audit history and official PDF read the
+same saved reference. Register searching finds both historical and new formats.
+The entered reference populates CAPA No. in the existing official report overlay.
+DOC NO., Issue No. and Rev No. remain distinct controlled document fields.
+The uploaded DOCX, uploaded PDF and runtime controlled master are untouched.
+The original CAPA No. cell may wrap a reference across its existing lines.
+PDF template SHA-256:
+21a972413bfe60cf3e4dc4e3eaccd9c6269e407f0ccadc7c79f5a21c9d48174e
+
+DEVELOPMENT DATABASE
+Applied schema/capa-v2-manual-number-development.sql to the fixed local
+Development SQLite database using scripts/apply-capa-manual-number-development.js
+--execute. Its default mode is inspection only; production runtimes and symlinked
+development storage are rejected. It never reads a database connection URL.
+A verified native SQLite backup was created first:
+backups/development/capa-manual-number-1792984776340.db
+All business table rows were hashed inside the schema transaction before and
+after the change, with matching SHA-256:
+a5701824da834fe7f4b003000f9d794830caa524fbfca4d2edcad48798eb1af1
+All 61 CAPA records, original references, relationships, users, action rows,
+history, issued PDFs and counter values were retained without business edits.
+
+The PostgreSQL Development migration was exercised only against a disposable
+local test cluster. It was not applied to any shared or production database.
+The production publish schema, startup/deployment configuration, credentials
+and package dependencies were not changed.
+
+VALIDATION
+43 checks passed; zero failures, zero skips.
+Evidence: generated-artifacts/capa-manual-number/acceptance.tap
+Coverage includes numeric/leading-zero formatting, legacy collisions, concurrent
+SQLite/PostgreSQL creation, multiple PostgreSQL app instances, database bypass
+prevention, final-submission collision rechecks, incomplete/invalid draft saves,
+refresh/restart recovery, lost-response idempotency, session expiry and renewal,
+wrong-owner restrictions, final number locking, retained audit references,
+register search, desktop/mobile workflows, action proposals, approval/closure,
+official PDF generation, preview/download, printing, controlled template byte
+integrity and fixed typography. No production test target was used.
+
+Development Preview was restarted with --managed --capa-v2 using the existing
+isolated SQLite database and existing session key. Local health returned 200;
+the updated input script is served; unauthenticated number checks return 401.
+No real Development CAPA submission was created for testing.
+
+Existing unrelated PDF source/test edits present before this task were preserved.
+No publication, deployment, production connection or production data write occurred.

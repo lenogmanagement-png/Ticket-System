@@ -30,7 +30,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const engine of engines)engine.flush().catch(()=>{});else heartbeat();});
   const date=value=>value?`${new Date(String(value).replace(' ','T')+(String(value).includes('Z')?'':'Z')).toLocaleString('en-GB',{timeZone:'UTC'})} UTC`:'';
   const capture=draft=>{
-    const body={};for(const key of ['title','description','department','capaType','dateIssued','dueDate','rootCause'])body[key]=draft.values[key]??'';
+    const body={};for(const key of ['capaNumber','title','description','department','capaType','dateIssued','dueDate','rootCause'])body[key]=draft.values[key]??'';
     body.reportFields=structuredClone(draft.values.reportFields||{});
     if(draft.values.proposedActions)body.proposedActions=structuredClone(draft.values.proposedActions);
     if(draft.values.removedActionIds)body.removedActionIds=[...draft.values.removedActionIds];
@@ -47,7 +47,7 @@
   }
   function attach(target,draft,element,status,{kind,recordId,restored=false}){
     if(draft.persistence){draft.persistence.mount(element,status,target);return draft.persistence;}
-    let host=element,label=status,context=target,stopped=false,manual=false,inFlight=null,conflict=false;
+    let host=element,label=status,context=target,stopped=false,manual=false,inFlight=null,conflict=false,autoPaused=false,failedFingerprint=null,retryOnRecovery=false;
     const prior=pointer(target.userId);
     const state={recordId:recordId||null,creationKey:prior?.kind===kind&&(!recordId||prior.recordId===recordId)?prior.creationKey:crypto.randomUUID(),pendingCreation:null,pendingUpdate:null,lastSaved:recordId?draft.values.updatedAt||'':'',savedFingerprint:recordId?JSON.stringify(capture(draft)):null};
     let lastEdit=0,firstEdit=0;const boundHosts=new WeakSet();
@@ -58,12 +58,16 @@
     const savedText=()=>state.lastSaved?` Last saved ${date(state.lastSaved)}.`:'';
     const say=text=>{if(label&&label.textContent!==text)label.textContent=text;};
     const failed=error=>{
+      autoPaused=true;failedFingerprint=JSON.stringify(capture(draft));
+      retryOnRecovery=!error.status||[401,500,502,503,504].includes(error.status);
       if(error.code==='CAPA_IDENTITY_CHANGED'){window.TicketContinuity.expire();window.CapaViews?.lockIdentity(true);}
-      if(error.status===409){conflict=true;say('Draft changed elsewhere. Review the latest record before saving; your work is retained on this page.'+savedText());}
-      else say((window.TicketContinuity.paused||error.status===401?'Session expired — please sign in again. Work retained on this page.':'Draft not saved yet — connection or validation needs attention. Work retained on this page.')+savedText());
+      if(error.status===409&&error.code!=='CAPA_NUMBER_CONFLICT'){conflict=true;say(`${error.message||'Draft changed elsewhere.'} Your work is retained on this page. Review the latest record before saving.`+savedText());}
+      else if(error.code==='CAPA_NUMBER_CONFLICT'||error.status===400){state.pendingCreation=null;state.pendingUpdate=null;say(`Draft not saved: ${error.message} Your work is retained on this page. Correct the value and save again.`+savedText());}
+      else say(`Draft not saved: ${window.TicketContinuity.paused||error.status===401?'Session expired — sign in again. ':''}${error.message||'The save request did not complete.'}${error.status?` (HTTP ${error.status})`:''} Work retained on this page. Automatic saving paused; use Save as Draft to retry.`+savedText());
     };
     function acknowledge(record,sent){
-      state.recordId=record.id;draft.values.capaNo=record.capaNo;const number=host.querySelector('[data-capa-number]');if(number)number.textContent=`CAPA Number: ${window.NativeCapa.reference(record.capaNo)}`;draft.version=record.version;state.lastSaved=record.updated_at||record.updatedAt;
+      autoPaused=false;failedFingerprint=null;retryOnRecovery=false;
+      state.recordId=record.id;draft.values.capaNo=record.capaNo;draft.version=record.version;state.lastSaved=record.updated_at||record.updatedAt;
       const acknowledged=structuredClone(sent),returned=new Map(record.nativeActions.map(action=>[action.proposal_key,action]));
       for(const action of acknowledged.proposedActions||[]){const saved=returned.get(action.clientKey);if(saved)action.id=saved.id;}
       const live=draft.values.proposedActions||[];
@@ -80,6 +84,7 @@
       if(record.status!=='Draft'||!record.permissions?.edit)return false;
       const trim=value=>String(value??'').trim();
       const derived=(sent.proposedActions||[]).filter(a=>!(a.actionType==='Preventive'&&sent.reportFields?.preventiveRequired==='NO')).map(a=>a.dueDate).filter(Boolean).sort().at(-1)||sent.dateIssued||'';
+      if(sent.capaNumber!==undefined && (window.NativeCapa.reference(record.capaNo)||'') !== (sent.capaNumber?`CAPA-${sent.capaNumber.replace(/^0+(?=\d)/,'').padStart(3,'0')}`:''))return false;
       for(const[key,field]of Object.entries({title:'title',description:'description',department:'department',capaType:'capaType',dateIssued:'dateIssued',dueDate:'due_date',rootCause:'rootCause'}))if(trim(record[field])!==trim(key==='dueDate'?(sent[key]||derived):sent[key]))return false;
       for(const[key,value]of Object.entries(record.reportFields||{}))if(trim(value)!==trim(sent.reportFields?.[key]))return false;
       for(const action of sent.proposedActions||[]){const saved=record.nativeActions.find(a=>a.proposal_key===action.clientKey);if(!saved||saved.proposal_state!=='Proposed'||saved.action_type!==action.actionType||trim(saved.description)!==trim(action.description)||trim(saved.proposed_personnel)!==trim(action.proposedPersonnel)||trim(saved.due_date)!==trim(action.dueDate))return false;}
@@ -128,23 +133,33 @@
       if(state.pendingUpdate){const recovered=await reconcileUpdate();if(!recovered)await sendUpdate();}
       const body=capture(draft);
       if(JSON.stringify(body)!==state.savedFingerprint){state.pendingUpdate={body:structuredClone(body),version:draft.version};return sendUpdate();}
-      return api(context,`/capa/reports/${state.recordId}`);
+      const latest=await api(context,`/capa/reports/${state.recordId}`);
+      if(latest.data.version!==draft.version){
+        if(!sameSavedInput(latest.data,body))throw Object.assign(new Error('Draft changed elsewhere. Your local work is retained; review the latest record before saving.'),{status:409});
+        acknowledge(latest.data,body);
+      }
+      return latest;
     }
     const engine={
       get recordId(){return state.recordId;},get unsaved(){return !stopped&&(Boolean(state.pendingUpdate||state.pendingCreation)||JSON.stringify(capture(draft))!==state.savedFingerprint);},
       mount(nextHost,nextLabel,nextContext){host=nextHost;label=nextLabel;context=nextContext;say((restored?'Recovered saved Draft.':'Draft protection active.')+savedText());
         if(!boundHosts.has(host)){boundHosts.add(host);host.addEventListener('input',()=>engine.changed());host.addEventListener('change',()=>engine.changed());host.addEventListener('click',event=>{if(event.target.closest('button[type="button"]')&&!event.target.closest('.capa-step-navigation'))engine.changed();});}},
-      changed(){if(stopped)return;if(conflict){say('Draft changed elsewhere. Review the latest record before saving; your local work is retained.'+savedText());return;}if(!permitted(target.userId)){say('Authentication recovery pending. Your unsaved changes are retained on this page.'+savedText());return;}if(!engine.unsaved){say('All changes are saved as a Draft.'+savedText());return;}lastEdit=Date.now();firstEdit ||= lastEdit;say('Unsaved changes — automatic Draft save pending.'+savedText());},
-      tick(){if(!stopped&&!manual&&!inFlight&&!conflict&&permitted(target.userId)&&engine.unsaved&&firstEdit&&(Date.now()-lastEdit>=2000||Date.now()-firstEdit>=10000))engine.flush().catch(()=>{});},
-      retry(){if(!conflict&&engine.unsaved)engine.flush().catch(()=>{});},
-      flush(force=false){if(stopped||manual||!force&&!firstEdit&&!state.recordId&&!state.pendingCreation)return Promise.resolve();if(inFlight)return inFlight;if(!engine.unsaved)return Promise.resolve();
+      changed(){if(stopped)return;if(autoPaused){if(JSON.stringify(capture(draft))===failedFingerprint)return;autoPaused=false;failedFingerprint=null;retryOnRecovery=false;}if(conflict){say('Draft changed elsewhere. Review the latest record before saving; your local work is retained.'+savedText());return;}if(!permitted(target.userId)){say('Authentication recovery pending. Your unsaved changes are retained on this page.'+savedText());return;}if(!engine.unsaved){say('All changes are saved as a Draft.'+savedText());return;}lastEdit=Date.now();firstEdit ||= lastEdit;say('Unsaved changes — automatic Draft save pending.'+savedText());},
+      tick(){if(!stopped&&!manual&&!inFlight&&!conflict&&!autoPaused&&permitted(target.userId)&&engine.unsaved&&firstEdit&&(Date.now()-lastEdit>=2000||Date.now()-firstEdit>=10000))engine.flush().catch(()=>{});},
+      retry(){if(autoPaused&&!retryOnRecovery)return;if(!conflict&&engine.unsaved){autoPaused=false;engine.flush().catch(()=>{});}},
+      flush(force=false){if(stopped||manual||autoPaused||!force&&!firstEdit&&!state.recordId&&!state.pendingCreation)return Promise.resolve();if(inFlight)return inFlight;if(!engine.unsaved)return Promise.resolve();
         inFlight=saveDraft().then(result=>{firstEdit=engine.unsaved?Date.now():0;return result;}).catch(error=>{failed(error);throw error;}).finally(()=>{inFlight=null;});return inFlight;},
-      acceptVersion(version){draft.version=version;state.pendingUpdate=null;conflict=false;},
+      acceptVersion(version){draft.version=version;state.pendingUpdate=null;conflict=false;autoPaused=false;failedFingerprint=null;},
       async commit(incomplete){
-        manual=true;try{if(inFlight)await inFlight;const result=await saveDraft();
-          if(!incomplete)return await api(context,`/capa/reports/${state.recordId}/workflow`,{method:'PATCH',body:{version:draft.version,action:'submit'}});
+        manual=true;try{
+          let result;
+          try{if(inFlight)await inFlight;result=await saveDraft();}catch(error){failed(error);throw error;}
+          if(!incomplete){
+            try{return await api(context,`/capa/reports/${state.recordId}/workflow`,{method:'PATCH',body:{version:draft.version,action:'submit'}});}
+            catch(error){say(`Draft ${window.NativeCapa.reference(draft.values.capaNo)} saved. Final submission blocked: ${error.message}`+savedText());throw error;}
+          }
           return result;
-        }catch(error){failed(error);throw error;}finally{manual=false;}
+        }finally{manual=false;}
       },
       stop(){stopped=true;engines.delete(engine);if(pointer(target.userId)?.creationKey===state.creationKey)forget(target.userId);},
     };

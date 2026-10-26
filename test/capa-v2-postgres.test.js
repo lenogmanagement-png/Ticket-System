@@ -35,6 +35,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   assert.deepEqual(await snapshot(),before);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (SELECT oid FROM pg_class WHERE relname LIKE 'capa_v2_%')")).rows[0].n,0,'portable schema has no custom triggers');
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM pg_proc WHERE proname LIKE 'capa_v2_%'")).rows[0].n,0,'portable schema has no custom functions');
+  await pool.query(readFileSync(new URL('../schema/capa-v2-manual-number-postgres-development.sql',import.meta.url),'utf8'));
   const secret='isolated-v2-postgres-session-secret',cookies={};
   for(const [name,id] of [['owner',1],['admin',2],['reviewer',3]]) {const fixture=sessionFixture(id,secret);await pool.query('INSERT INTO sessions(sid,expires,data) VALUES($1,$2,$3)',[fixture.sid,fixture.expires,fixture.data]);cookies[name]=fixture.cookie;}
   for(const file of ['src','public','server.js','package.json']) cpSync(new URL(`../${file}`,import.meta.url),join(root,file),{recursive:true});
@@ -51,11 +52,15 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     const response=await fetch(app.origin+'/api/capa'+path,{method,headers:{Cookie:cookies[actor],'Content-Type':'application/json','Idempotency-Key':key},body:body?JSON.stringify(body):undefined});return {status:response.status,body:await response.json()};
   };
   const key=randomUUID();
-  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:{...fields,reportFields:{...isoFields,sourceOfProblem:'Managed PostgreSQL saved source'}}})));
+  const responses=await Promise.all(Array.from({length:8},(_,i)=>request(i%2?a:b,'/reports',{method:'POST',key,body:{...fields,capaNumber:'001',reportFields:{...isoFields,sourceOfProblem:'Managed PostgreSQL saved source'}}})));
   assert.ok(responses.every(r=>r.status===201),JSON.stringify(responses));
   assert.equal(new Set(responses.map(r=>r.body.data.id)).size,1);
   let r=responses[0].body.data;assert.equal(r.dateIssued,fields.dateIssued);assert.equal(r.isTestData,false);
   assert.equal(r.reportFields.sourceOfProblem,'Managed PostgreSQL saved source');
+  const numberRace=await Promise.all([a,b].map(app=>request(app,'/reports',{method:'POST',body:{...fields,capaNumber:'099',title:'Manual numbering race',description:'Number uniqueness check',reportFields:isoFields}})));
+  assert.deepEqual(numberRace.map(result=>result.status).sort(),[201,409]);
+  await assert.rejects(pool.query("UPDATE capa_v2_records SET capa_no='CAPA-999' WHERE id=$1",[r.id]),/immutable/);
+  await assert.rejects(pool.query("INSERT INTO capa_v2_records(capa_no,title,description,capa_type,department,date_issued,due_date,created_by) VALUES('CAPA-V2-000001','Duplicate','Duplicate','Corrective','Operations','2026-10-22','2026-11-22',1)"),/unique/);
   // Disposable fixture only: force an audit constraint failure and verify that
   // no business write commits without its history, with no custom trigger.
   await pool.query("ALTER TABLE capa_v2_events ADD CONSTRAINT fixture_audit_failure CHECK (action <> 'comment')");
@@ -150,7 +155,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   // Proposals exercise the same DATE/FK-constrained action store across two
   // instances. Empty draft targets remain empty in responses, never fabricated.
   const proposedActions=[{clientKey:randomUUID(),actionType:'Corrective',description:'',proposedPersonnel:'',dueDate:''},{clientKey:randomUUID(),actionType:'Preventive',description:'Proposed preventive control',proposedPersonnel:'Owner',dueDate:fields.dueDate}];
-  const proposalKey=randomUUID(),proposalBody={...fields,draft:true,reportFields:{...isoFields,preventiveRequired:'YES'},proposedActions};
+  const proposalKey=randomUUID(),proposalBody={...fields,capaNumber:'002',draft:true,reportFields:{...isoFields,preventiveRequired:'YES'},proposedActions};
   const proposedCreates=await Promise.all([a,b,a,b].map(app=>request(app,'/reports',{method:'POST',key:proposalKey,body:proposalBody})));
   assert.ok(proposedCreates.every(result=>result.status===201),JSON.stringify(proposedCreates));
   let proposed=proposedCreates[0].body.data;assert.equal(new Set(proposedCreates.map(result=>result.body.data.id)).size,1);assert.equal(proposed.nativeActions.length,2);assert.equal(proposed.nativeActions[0].due_date,'');assert.equal(proposed.nativeActions[0].assigned_to,null);
@@ -165,7 +170,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
   const confirmed=await request(b,`${proposedPath}/actions/${proposed.nativeActions[0].id}/assignment`,{actor:'admin',method:'PATCH',body:{version:proposed.version,description:'Confirmed corrective control',assignedTo:1,dueDate:fields.dueDate,actionType:'Corrective'}});assert.equal(confirmed.status,200,JSON.stringify(confirmed));assert.equal(confirmed.body.data.nativeActions[0].id,proposed.nativeActions[0].id);assert.equal(confirmed.body.data.nativeActions[0].proposal_state,'Assigned');
   await pool.query("ALTER TABLE capa_v2_events ADD CONSTRAINT fixture_proposal_audit_failure CHECK (action <> 'propose_action') NOT VALID");
   const countBefore=(await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n;
-  assert.equal((await request(a,'/reports',{method:'POST',body:proposalBody})).status,500);
+  assert.equal((await request(a,'/reports',{method:'POST',body:{...proposalBody,capaNumber:'003'}})).status,500);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,countBefore);
   await pool.query('ALTER TABLE capa_v2_events DROP CONSTRAINT fixture_proposal_audit_failure');
   assert.deepEqual(await snapshot(),before,'proposal creation, confirmation and rollback preserve Ticketing records');
