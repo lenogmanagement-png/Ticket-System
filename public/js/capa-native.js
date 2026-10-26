@@ -460,8 +460,9 @@
       return item;
     };
     if(record.reportFields?.preventiveRequired==='NO')actionBox.append(node('p','Preventive Action Required: NO'));
-    for(const action of record.nativeActions){if(record.reportFields?.preventiveRequired==='NO'&&action.action_type==='Preventive'&&action.proposal_state==='Proposed'&&!action.description.trim()&&!action.assigned_name&&!action.due_date)continue;actionBox.append(paintAction(action));}
-    if(!record.nativeActions.length) actionBox.append(node('p','No corrective actions assigned.'));
+    const populatedActions=record.nativeActions.filter(action=>[action.description,action.assigned_name,action.proposed_personnel,action.due_date,action.proposed_due_date].some(value=>String(value??'').trim()));
+    for(const action of populatedActions)actionBox.append(paintAction(action));
+    if(!populatedActions.length) actionBox.append(node('p','No actions recorded.'));
     card.append(actionBox);
     if(screen.config.version===2){
       const review=record.reviewDetails||{},box=node('section',undefined,'native-capa-review-details');box.append(node('h3','Closure and approval'));

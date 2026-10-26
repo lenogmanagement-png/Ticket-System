@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
@@ -130,4 +130,57 @@ test('CAPA remains operational before additive report tables are available; lega
  const output=await pdf(app,id);assert.equal(output.response.status,200);
  assert.match(extracted(output.bytes,'legacy-schema-report.pdf'),/1. Problem Description/);
  assert.equal(snapshot(app),before);
+});
+
+test('saved multi-action report hides blank viewer entries and scrolls continuously through both controlled PDF pages',{timeout:90000,skip:!executablePath},async t=>{
+ const app=await capaV2App(t);
+ const created=await app.request('/reports',{method:'POST',body:{...fields,draft:true,rootCause:'Missing checklist.\nUnclear ownership.',reportFields:{...info,preventiveRequired:'YES'},proposedActions:Array.from({length:4},(_,i)=>({clientKey:randomUUID(),actionType:i<2?'Corrective':'Preventive',description:`Scroll verification ${i+1}`,proposedPersonnel:'assignee',dueDate:fields.dueDate}))}});assert.equal(created.status,201,JSON.stringify(created));
+ let record=await change(app,created.body.data,'/workflow',{action:'submit'});
+ for(const action of record.nativeActions)record=await change(app,record,`/actions/${action.id}/assignment`,{description:action.description,actionType:action.action_type,assignedTo:app.users.assignee.id,dueDate:fields.dueDate},'admin');
+ const before=snapshot(app),master=readFileSync(new URL('../src/capa-v2/template/controlled-master.pdf',import.meta.url));
+ const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+ for(const width of [1440,390]){
+  const context=await browser.newContext({viewport:{width,height:1000},acceptDownloads:true});
+  await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);
+  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  // Simulate blank controlled-table slots in a response, keeping saved data intact.
+  await page.route(`**/api/capa/reports/${record.id}`,async route=>{
+   const response=await route.fetch(),body=await response.json();
+   for(const action_type of ['Corrective','Preventive'])body.data.nativeActions.push({id:`empty-${action_type}`,action_type,description:'  ',assigned_name:'',proposed_personnel:'',due_date:'',status:'Pending',progress:0});
+   await route.fulfill({response,json:body});
+  });
+  await page.goto(app.origin+'/?login=admin&view=capa-register');
+  await page.locator(`[data-capa-id="${record.id}"]`).getByRole('button',{name:'View report',exact:true}).click();
+  await page.locator('.native-capa-action').first().waitFor();
+  assert.equal(await page.locator('.native-capa-action').count(),4);
+  assert.equal(await page.locator('[data-action-id^="empty-"]').count(),0);
+  const headings=await page.locator('.native-capa-action h4').allTextContents();assert.equal(headings.filter(x=>x.startsWith('Corrective')).length,2);assert.equal(headings.filter(x=>x.startsWith('Preventive')).length,2);
+  await page.getByRole('button',{name:'PDF Preview',exact:true}).click();
+  const preview=page.locator('.capa-pdf-preview'),scroller=preview.locator('.capa-pdf-pages');
+  await preview.locator('[role="status"]').filter({hasText:/Zoom 100%/}).waitFor();
+  assert.equal(await scroller.locator('canvas').count(),2);
+  const geometry=await scroller.evaluate(el=>({height:el.clientHeight,total:el.scrollHeight,pages:[...el.children].map(c=>({top:c.offsetTop,width:c.width,height:c.height}))}));
+  assert.ok(geometry.total>geometry.height);assert.ok(geometry.pages[1].top>geometry.pages[0].top+100);assert.ok(Math.abs(geometry.pages[0].height/geometry.pages[0].width-Math.SQRT2)<.01);
+  await scroller.hover();await page.mouse.wheel(0,geometry.total);
+  await page.waitForFunction(()=>{const el=document.querySelector('.capa-pdf-pages'),canvas=el.children[1];return el.scrollTop>0&&canvas.getBoundingClientRect().top<el.getBoundingClientRect().bottom;});
+  await preview.locator('span').filter({hasText:'Page 2 of 2'}).waitFor();
+  await preview.getByRole('button',{name:'Zoom in',exact:true}).click();
+  await preview.locator('[role="status"]').filter({hasText:/Zoom 125%/}).waitFor();
+  assert.equal(await scroller.locator('canvas').count(),2);assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
+  await preview.getByRole('button',{name:'Zoom out',exact:true}).click();await preview.locator('[role="status"]').filter({hasText:/Zoom 100%/}).waitFor();
+  // Exercise print rendering without opening the OS print dialog.
+  await page.evaluate(()=>{window.__printed=0;});
+  // Each iframe has its own Window; install the stub immediately when attached.
+  page.on('frameattached',frame=>{frame.evaluate(()=>{window.print=()=>window.top.__printed++;}).catch(()=>{});});
+  await preview.getByRole('button',{name:'Print PDF',exact:true}).click();
+  await preview.locator('[role="status"]').filter({hasText:'Print prepared from the previewed PDF.'}).waitFor();
+  assert.equal(await page.locator('.capa-print-frame').evaluate(frame=>frame.contentDocument.images.length),2);assert.equal(await page.evaluate(()=>window.__printed),1);
+  const downloading=page.waitForEvent('download');await preview.getByRole('button',{name:'Download PDF',exact:true}).click();const download=await downloading;
+  assert.equal(await download.failure(),null);const text=extracted(readFileSync(await download.path()),`continuous-${width}.pdf`);for(let i=1;i<=4;i++)assert.ok(text.includes(`Scroll verification ${i}`));
+  await page.screenshot({path:new URL(`continuous-${width}.png`,folder).pathname});
+  await preview.getByRole('button',{name:'Close Preview',exact:true}).click();await preview.waitFor({state:'detached'});
+  assert.deepEqual(errors,[]);await context.close();
+ }
+ assert.equal(snapshot(app),before,'view, zoom, scrolling, printing and downloading preserve business data');
+ assert.deepEqual(readFileSync(new URL('../src/capa-v2/template/controlled-master.pdf',import.meta.url)),master);
 });

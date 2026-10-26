@@ -267,22 +267,36 @@
       }catch(error){status.textContent=error.message;}finally{printButton.disabled=false;}
     };
     const printButton=button('Print PDF',print);
-    const previous=button('Previous page',()=>{current=Math.max(1,current-1);draw();}),next=button('Next page',()=>{current=Math.min(pdf.numPages,current+1);draw();});
+    const scrollToPage=number=>{const canvas=pages.children[number-1];if(canvas)pages.scrollTo({top:canvas.offsetTop-pages.offsetTop-12,behavior:'smooth'});};
+    const previous=button('Previous page',()=>scrollToPage(Math.max(1,current-1))),next=button('Next page',()=>scrollToPage(Math.min(pdf.numPages,current+1)));
     const less=button('Zoom out',()=>{zoom=Math.max(.5,zoom-.25);draw();}),more=button('Zoom in',()=>{zoom=Math.min(3,zoom+.25);draw();});
     toolbar.append(button('Close Preview',()=>dialog.close()),previous,counter,next,less,more,button('Download PDF',download),printButton);
     const controls=[previous,next,less,more,printButton];controls.forEach(control=>control.disabled=true);
+    const updatePage=()=>{
+      if(!pdf||busy)return;
+      const midpoint=pages.getBoundingClientRect().top+pages.clientHeight/2;
+      const index=[...pages.children].findIndex(canvas=>canvas.getBoundingClientRect().bottom>midpoint);
+      current=index<0?pdf.numPages:index+1;
+      counter.textContent=`Page ${current} of ${pdf.numPages}`;
+      previous.disabled=current===1;next.disabled=current===pdf.numPages;
+    };
+    pages.addEventListener('scroll',updatePage,{passive:true});
     dialog.append(toolbar,status,pages);document.body.append(dialog);screen.pdfPreview=dialog;
     dialog.addEventListener('close',()=>{if(dialog.dataset.sessionPaused)return;task?.destroy().catch(()=>{});URL.revokeObjectURL(url);printFrame?.remove();dialog.remove();if(screen.pdfPreview===dialog)screen.pdfPreview=null;});
     dialog.showModal();
     async function draw(){
       if(busy||!pdf||!dialog.open)return;busy=true;controls.forEach(control=>control.disabled=true);
       try{
-        const page=await pdf.getPage(current),base=page.getViewport({scale:1});
-        const cssScale=Math.max(200,pages.clientWidth-24)/base.width*zoom,ratio=Math.max(2,Math.min(devicePixelRatio||1,3));
-        const viewport=page.getViewport({scale:cssScale*ratio}),canvas=node('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${viewport.width/ratio}px`;canvas.style.maxWidth='none';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Report page ${current} of ${pdf.numPages}`);
-        await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-        if(dialog.open){pages.replaceChildren(canvas);counter.textContent=`Page ${current} of ${pdf.numPages}`;status.textContent=`Official saved CAPA report · Zoom ${Math.round(zoom*100)}%`;}
-      }catch(error){if(dialog.open)status.textContent=error.message;}finally{busy=false;controls.forEach(control=>control.disabled=false);previous.disabled=current===1;next.disabled=current===pdf.numPages;}
+        const fraction=pages.scrollTop/Math.max(1,pages.scrollHeight),left=pages.scrollLeft;
+        const rendered=document.createDocumentFragment(),width=Math.max(200,pages.clientWidth-24),ratio=Math.max(2,Math.min(devicePixelRatio||1,3));
+        for(let i=1;i<=pdf.numPages;i++){
+          if(!dialog.open)return;
+          const page=await pdf.getPage(i),base=page.getViewport({scale:1});
+          const viewport=page.getViewport({scale:width/base.width*zoom*ratio}),canvas=node('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=`${viewport.width/ratio}px`;canvas.style.maxWidth='none';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Report page ${i} of ${pdf.numPages}`);
+          await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;rendered.append(canvas);
+        }
+        if(dialog.open){pages.replaceChildren(rendered);pages.scrollTop=fraction*pages.scrollHeight;pages.scrollLeft=left;status.textContent=`Official saved CAPA report · Zoom ${Math.round(zoom*100)}%`;}
+      }catch(error){if(dialog.open)status.textContent=error.message;}finally{busy=false;controls.forEach(control=>control.disabled=false);updatePage();}
     }
     try{
       const pdfjs=await import('/vendor/pdfjs/pdf.mjs');if(!dialog.open)return;pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';

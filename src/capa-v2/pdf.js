@@ -11,6 +11,7 @@ export const displayCapaReference = value => String(value ?? '').replace(/^(TEST
 const MASTER = readFileSync(new URL('./template/controlled-master.pdf', import.meta.url));
 const SIZE = 9, LEADING = 10.4;
 const date = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split('-').reverse().join('/') : '';
+const bullets = value => String(value ?? '').replace(/\r\n?/g, '\n').split('\n').map(line => line.trim()).filter(Boolean).map(line => `- ${line.replace(/^(?:[-–—*]\s+|•\s*)/, '')}`).join('\n');
 const overflow = label => { throw new CapaError(400, 'CAPA_CONTINUATION_REQUIRED', `${label} exceeds the capacity of the official two-page CAPA form. An approved continuation method is required; no content has been truncated. Save as Draft to retain your information.`); };
 
 // Measured blank cell interiors of the uploaded PDF, in points from its top.
@@ -63,8 +64,8 @@ async function render(report, { blankProof = false } = {}) {
   put(0, 'Event Type', f.eventType, 130, 303.2, 396, 11.1);
   put(0, 'Impact', f.impact, 114, 314.3, 412, 29);
   put(0, 'Executive Summary', f.executiveSummary, 77.4, 366, 449, 53);
-  put(0, 'Issue Summary', f.issueSummary, 77.4, 447, 449, 70);
-  put(0, 'Root Cause', report.root_cause, 131, 519.32, 395, 33);
+  put(0, 'Issue Summary', bullets(f.issueSummary), 77.4, 447, 449, 70);
+  put(0, 'Root Cause', bullets(report.root_cause), 77.4, 531, 449, 22);
   const all = report.nativeActions || [];
   for (const type of ['Corrective', 'Preventive']) {
     const entries = all.filter(a => (a.action_type || report.capa_type) === type).filter(a=>!(type==='Preventive'&&f.preventiveRequired==='NO'&&a.proposal_state==='Proposed'&&!a.description?.trim()&&!a.assigned_name&&!a.due_date));
