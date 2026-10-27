@@ -25,7 +25,7 @@ export async function fillCapaBase(form,values=fields) {
   }
 }
 export async function saveCapaDraft(form){await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('..').getByRole('button',{name:'Cancel editing',exact:true}).click();}
-export async function reviewCapa(form){await form.locator('.capa-step-navigation button').nth(4).click();}
+export async function reviewCapa(form){await form.locator('.capa-step-navigation button').last().click();}
 export async function fillIsoFields(form, values = isoFields) {
   for (const [name,value] of Object.entries(values)) {
     if (name === 'identifiedBy') continue; // Preserved legacy metadata has no form input.

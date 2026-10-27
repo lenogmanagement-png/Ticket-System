@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PDFDocument, PDFArray, PDFName, decodePDFRawStream, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { officialPdfFonts, requireFontCharacters } from './pdfFonts.js';
-import { reportDecisions } from './reviewDetails.js';
+import { reportPdfDetails } from './reviewDetails.js';
 import { CapaError } from '../capa/errors.js';
 
 export const PROPOSED_REPORT_DOCUMENT = 'PROPOSED CAPA continuation format - pending document-control approval';
@@ -58,7 +58,7 @@ export async function generatePaginatedCapaPdf(report){
  const body=await pdf.embedFont(officialPdfFonts.body.bytes,{subset:true}),bold=await pdf.embedFont(officialPdfFonts.bold.bytes,{subset:true});
  const {header,title}=await exactHeader(pdf),pages=[],layout=[];
  let page,y;
- const f=report.reportFields||{},review=reportDecisions(report);
+ const f=report.reportFields||{},review=reportPdfDetails(report);
  const department=report.issuingDepartment??report.issuing_department??'';
  const departmentOverflow=wrapReportText(department,body,180.26).length*10.4>21.24;
  const draw=(text,x,top,font=body,size=SIZE)=>{if(text)page.drawText(text,{x,y:H-top-size,size,font,color:black});};

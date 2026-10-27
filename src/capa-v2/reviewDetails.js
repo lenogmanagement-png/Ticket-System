@@ -41,3 +41,11 @@ export function reportDecisions(report) {
     approvalDate:reviewDate(approval?.created_at),approvalTimestamp:approval?.created_at||'',
     decision:status,decisionBy:current?(savedReview(current)?.actorName||current.actor_name||''):'',decisionTimestamp:current?.created_at||''};
 }
+
+// Submission notes are separate from authenticated workflow decisions. Existing
+// administrator review text remains authoritative when a decision supplies it.
+export function reportPdfDetails(report) {
+  const review=reportDecisions(report),fields=report.reportFields||{};
+  return {...review,closureRemarks:review.closureRemarks||fields.closureRemarks||'',
+    approverComments:review.approverComments||fields.comments||''};
+}

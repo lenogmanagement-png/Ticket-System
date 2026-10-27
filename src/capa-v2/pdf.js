@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { officialPdfFonts, requireFontCharacters } from './pdfFonts.js';
-import { reportDecisions } from './reviewDetails.js';
+import { reportPdfDetails } from './reviewDetails.js';
 import { CapaError } from '../capa/errors.js';
 export { reportDecisions } from './reviewDetails.js';
 
@@ -77,7 +77,7 @@ async function render(report, { blankProof = false } = {}) {
     if (size+descent+(lines.length-1)*LEADING > height + .01) overflow(label);
     lines.forEach((line, i) => pages[page].drawText(line, { x, y: pages[page].getHeight() - top - size - i * LEADING, size, font, color: rgb(0,0,0) }));
   }
-  const f = report.reportFields || {}, review = reportDecisions(report);
+  const f = report.reportFields || {}, review = reportPdfDetails(report);
   for (let page = 0; page < 2; page++) {
     // No approved document-control number is provided by the source or current
     // database. Its blank cells remain blank, distinct from the CAPA reference.

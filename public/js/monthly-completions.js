@@ -54,7 +54,7 @@
         return;
       }
       const selectedYear = year.value;
-      const years = [...new Set([Number(current.year), Number(selectedYear), ...data.available_years])].sort((a, b) => b - a);
+      const years = [...new Set([Number(current.year), Number(selectedYear), ...data.available_years, ...(window.TicketPerformance?.availableYears() || [])])].sort((a, b) => b - a);
       year.replaceChildren(...years.map(value => new Option(String(value), String(value)))); year.value = selectedYear;
       renderedData = data;
       renderSummary(data); renderTable(data); summary.hidden = false; toggle.disabled = false; syncView();

@@ -420,7 +420,11 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     }
     await db.prepare('UPDATE capa_v2_records SET title=?, description=?, capa_type=?, department=?, date_issued=?, due_date=?, root_cause=? WHERE id=?')
       .run(values.title, values.description, values.capaType, values.department, values.dateIssued, values.dueDate, values.rootCause, record.id);
-    await saveDetails(record.id, req.body.reportFields ?? before.reportFields, values.draftInputs);
+    const reportFields=req.body.reportFields ?? before.reportFields;
+    const nextReportFields=validateReportFields(reportFields);
+    // Older clients omit these optional keys; omission must not erase saved notes.
+    for(const key of ['closureRemarks','comments'])if(!Object.hasOwn(reportFields,key))nextReportFields[key]=before.reportFields[key]||'';
+    await saveDetails(record.id, nextReportFields, values.draftInputs);
     await saveProposals(record,req.capaUser,req.body,before.reportFields);
     const after = await row(record.id, req.capaUser);
     await audit(record.id, req.capaUser, 'edit', { ...record, reportFields: before.reportFields, draftInputs:{title:before.title,description:before.description,department:before.department,capaType:before.capaType,dateIssued:before.dateIssued,dueDate:before.due_date,rootCause:before.rootCause} }, { ...after, reportFields: (await decorate(after, req.capaUser)).reportFields, ...(values.draftInputs ? {draftInputs:values.draftInputs} : {}) });

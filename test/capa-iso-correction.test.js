@@ -35,13 +35,13 @@ test('controlled cells reject overflowing text and action counts without changin
  await assert.rejects(generateCapaPdf({...report,description:fields.description,nativeActions:Array.from({length:6},()=>({action_type:'Corrective'}))}),/maximum five/);
 });
 const executablePath=process.env.CHROMIUM_PATH||spawnSync('which',['chromium'],{encoding:'utf8'}).stdout.trim();
-test('five guided steps and incomplete draft saves work on desktop and phone',{timeout:60000,skip:!executablePath},async t=>{
+test('six guided steps and incomplete draft saves work on desktop and phone',{timeout:60000,skip:!executablePath},async t=>{
  const app=await capaV2App(t),browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:1000}});await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app.origin+'/?login=admin&view=capa-submit');const form=page.locator('[data-capa-draft="create"]');await form.waitFor();assert.equal(await form.locator('.capa-step-navigation button').count(),5);assert.equal(await form.locator('.native-capa-iso-section:visible').count(),1);
+  await page.goto(app.origin+'/?login=admin&view=capa-submit');const form=page.locator('[data-capa-draft="create"]');await form.waitFor();assert.equal(await form.locator('.capa-step-navigation button').count(),6);assert.equal(await form.locator('.native-capa-iso-section:visible').count(),1);
   await reviewCapa(form);await form.getByRole('button',{name:'Submit CAPA',exact:true}).click();assert.equal(await form.locator('.native-capa-iso-section').first().isVisible(),true);
-  await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();
+  await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft (?:\d+)? saved/}).waitFor();
   await fillCapaBase(form);await fillIsoFields(form,{...isoFields,namesInvolved:'Person One\nPerson Two'});assert.equal(await form.locator('.native-capa-personnel-entry').count(),2);
   await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('button:not(:disabled)').filter({hasText:/^Save as Draft$/}).waitFor();await page.reload();await form.waitFor();assert.deepEqual(await form.locator('.native-capa-personnel-entry input').evaluateAll(inputs=>inputs.map(i=>i.value)),['Person One','Person Two']);
   await page.screenshot({path:new URL(`form-${width}.png`,folder).pathname,fullPage:true});assert.deepEqual(errors,[]);await context.close();

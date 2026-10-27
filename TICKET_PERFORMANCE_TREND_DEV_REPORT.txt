@@ -1,0 +1,26 @@
+TICKET PERFORMANCE TREND — DEV COMPLETION REPORT
+
+Implemented a full-width section directly below Tickets by Status/Category and above Request Register. Reuses existing SVG chart helpers, card/filter styles, fonts, colors and theme variables. No new dependencies.
+
+Indicators: Tickets Created vs Completed (default), Average Resolution Time (days), Overdue Ticket Trend, Ticket Backlog, SLA Compliance Rate (%). Indicator switching is local. Weekly grouping follows the selected Month/Year, monthly follows Year, and yearly shows ten years ending in Year. System remains the existing Ticketing-only source. Historical creation years remain available in the shared Year dropdown.
+
+Read-only authenticated endpoint: GET /api/dashboard/performance-trend.
+Uses the same ownership and removed-ticket scope as the existing dashboard. Database creation timestamps and genuine completion/direct-closure/reopen events establish reporting history. Done-to-Closed does not duplicate a completion. Recompleted tickets count once per reporting period. Resolution duration runs from original creation to that period's latest completion. Stock metrics measure outstanding tickets at each period end, including older outstanding tickets; partial periods use now. SLA uses unchanged High=5, Medium=10, Low=30-day limits; equality meets SLA.
+
+Actual lines are solid; one regression is dashed (completed volume only in the comparison view). Least squares uses at least three complete observed measurements; missing values retain temporal spacing. Future, partial, clipped weekly periods and periods before the first recorded ticket do not qualify. Non-volume direction accounts for whether rising or falling is beneficial. Stable tolerance: 2 percentage points for SLA; otherwise 5% of observed mean with floors of 0.25 days or 1 ticket over the fitted range. Legends, mouse/keyboard tooltips, interpretations and expandable calculation notes explain the results.
+
+Missing/invalid dates, unverified legacy completions and incomplete lifecycle evidence are disclosed and excluded from affected metrics. Missing durations and compliance rates are gaps, not zeros. Error/retry, stale responses and empty results are handled without full-page navigation.
+
+Verification:
+- Final analytics suite: 6 passed, 0 failed, 0 skipped.
+  npm test -- test/ticket-performance.test.js
+- Analytics + existing monthly-completion suite after shared filter integration: 13 passed, 0 failed, 0 skipped (before adding the additional missing-cycle unit test).
+  npm test -- test/ticket-performance.test.js test/monthly-completions.test.js
+- Existing monthly-completion, ticket-status-chart, urgent-ticket and dashboard-summary-PDF regression tests all passed (23 existing tests).
+- SQLite/PostgreSQL parity verified using isolated temporary databases.
+- Browser coverage: all five indicators; weekly/monthly/yearly controls; shared filters/reset; local indicator switching; failed endpoint/retry; stale-response handling; keyboard tooltips; light/dark themes at 1440, 900, 390 and 320px; placement and overflow; unchanged dashboard response/KPIs/distributions; unchanged database records; no page reloads or JavaScript errors.
+- Syntax checks and git diff --check passed.
+- Read-only check of data/development/ticketing.db found zero tickets. All grouping modes returned safe empty results and ticket/event/comment/attachment record digests remained unchanged. Populated analytics were therefore verified using database-backed test records in isolated DEV instances, not populated local or production records.
+- Screenshots: generated-artifacts/ticket-performance/{light,dark}-{1440,320}.png (isolated DEV test records).
+
+No deployment/publication, record changes, migrations, priority/SLA/status changes, permission/auth changes, existing KPI changes, production settings or secret changes. Pre-existing CAPA work was preserved.

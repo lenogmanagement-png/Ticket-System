@@ -13,6 +13,8 @@ export const REPORT_FIELDS = {
   executiveSummary: ['Executive Summary / Background and actions taken', 'textarea', 10000],
   issueSummary: ['Issue Summary / Identified issues', 'textarea', 5000],
   preventiveRequired: ['Whether Preventive Action Is Required', 'select'],
+  closureRemarks: ['Closure Remarks', 'textarea', 5000],
+  comments: ['Comments', 'textarea', 5000],
 };
 export const REQUIRED_REPORT_FIELDS = ['sourceOfProblem','errorDetectedBy','namesInvolved','occurrenceDate','identificationDate','eventType','impact','executiveSummary','issueSummary','preventiveRequired'];
 export function requireInitialReportFields(value) {

@@ -171,7 +171,7 @@
         <label for="dashboard-system">System<select id="dashboard-system" disabled title="Ticketing is the only supported dashboard data source"><option>Ticketing</option></select></label>
         <button id="dashboard-reset" class="btn small ghost" type="button">↺ Reset Filters</button>
       </div>
-      <p class="muted dashboard-filter-scope">Month and Year apply to weekly completions. KPIs, urgency and ticket distributions cover all time within your permitted scope.</p>
+      <p class="muted dashboard-filter-scope">Month and Year apply to weekly completions and performance trends (weekly: selected month; monthly: selected year; yearly: ten years ending in selected year). KPIs, urgency and ticket distributions cover all time within your permitted scope.</p>
 
       <section id="job-record" class="card job-record hidden"></section>
 
@@ -231,6 +231,26 @@
 
       </div>
 
+      <section id="ticket-performance" class="card" aria-labelledby="performance-title">
+        <h2 id="performance-title">TICKET PERFORMANCE TREND</h2>
+        <div class="filters" aria-label="Ticket performance controls">
+          <label for="performance-indicator">Indicator<select id="performance-indicator">
+            <option value="volume">Tickets Created vs Completed</option>
+            <option value="resolution">Average Resolution Time (days)</option>
+            <option value="overdue">Overdue Ticket Trend</option>
+            <option value="backlog">Ticket Backlog</option>
+            <option value="sla">SLA Compliance Rate (%)</option>
+          </select></label>
+          <label for="performance-group">Group by<select id="performance-group"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+        </div>
+        <p id="performance-notice" class="muted" role="status">Loading performance trend…</p>
+        <div id="performance-chart" class="chart"></div>
+        <div id="performance-legend" class="performance-legend"></div>
+        <p id="performance-interpretation" class="muted" aria-live="polite"></p>
+        <details class="performance-details"><summary>Calculation notes · Malaysia time</summary><p id="performance-note" class="muted"></p></details>
+        <button id="performance-retry" class="btn small ghost" type="button" hidden>Retry</button>
+      </section>
+
       <section class="card">
         <div class="list-header">
           <h2>Request register</h2>
@@ -270,6 +290,7 @@
   <script src="/js/monthly-completions.js?v=20261024-priority"></script>
   <script src="/js/ticket-resolution.js?v=20261023"></script>
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
+  <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/app.js?v=20261024-priority"></script>
 </body>
 </html>

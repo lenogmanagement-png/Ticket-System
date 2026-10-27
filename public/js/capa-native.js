@@ -185,8 +185,14 @@
         for(const type of ['Corrective','Preventive']){actions.append(node('h4',`${type} Actions`));for(const action of assignedActions.filter(a=>a.action_type===type))actions.append(node('p',`${action.description} · ${action.assigned_name} · ${action.due_date} · ${action.status}`));}
       }
       baseNodes.get('dueDate')?.remove();
-      const approval=sectionGroup('STEP 5 — REVIEW AND SUBMIT',[]);
-      approval.append(node('p','Closure Remarks, Approved By, Approval Date and Administrator Comments are recorded only through the authorized Administrator workflow. They are not required at initial submission.','muted'));
+      const closure=sectionGroup('STEP 5 — CLOSURE INFORMATION',['closureRemarks','comments']);
+      for(const [label,type] of [['Approved By (KIV)','text'],['Date (KIV)','date']]){
+        const wrapper=node('label',label),input=node('input');
+        input.type=type;input.disabled=true;input.readOnly=true;input.value='';
+        if(type==='text')input.placeholder='Reserved for future development';
+        wrapper.append(input);closure.append(wrapper);
+      }
+      const approval=sectionGroup('STEP 6 — REVIEW AND SUBMIT',[]);
       if(screen.config.pdfFormat==='automatic-continuation')approval.append(node('p','PDF rows expand and additional pages are added when needed. Expanded reports carry a continuation-format notice pending document-control approval.','muted'));
       const reviewSummary=node('div',undefined,'capa-review-summary');approval.append(reviewSummary);
       const note=node('p','* Required before final submission. Save as Draft allows incomplete information.');element.prepend(note);
@@ -207,7 +213,7 @@
     element.append(error, submit);
     if (isoRecord) {
       const steps=[...element.querySelectorAll(':scope > .native-capa-iso-section')];
-      const labels=['General Information','Problem Description','Summary & Root Cause','Action Management','Review & Submit'];
+      const labels=['General Information','Problem Description','Summary & Root Cause','Action Management','Closure Information','Review & Submit'];
       const navigation=node('nav',undefined,'capa-step-navigation');navigation.setAttribute('aria-label','CAPA submission steps');
       let current=draft.step||0;
       const stepButtons=labels.map((label,index)=>{const control=button(`${index+1}. ${label}`,()=>show(index));navigation.append(control);return control;});
@@ -255,6 +261,7 @@
             ]));actions.append(card);if(action.clientKey)proposalCards.push([card,action.clientKey]);
           }
         }
+        group('Closure Information',[['Closure Remarks',f.closureRemarks,true],['Comments',f.comments,true],['Approved By (KIV)','Reserved for future development'],['Date (KIV)','Reserved for future development']]);
         // Read saved row numbers, including gaps retained by withdrawn actions.
         // This only updates displayed metadata; draft values and saves are untouched.
         if(protection?.recordId)screen.api(`/capa/reports/${protection.recordId}`).then(result=>{
@@ -273,17 +280,17 @@
       let savingDraft=false;
       const saveCurrentDraft=async()=>{await protection.commit(true);};
       const lockDraft=()=>{const controls=[...section.querySelectorAll('input,textarea,select,button')].map(input=>[input,input.disabled]);for(const[input]of controls)input.disabled=true;return()=>{for(const[input,disabled]of controls)input.disabled=disabled;};};
-      const saveIncomplete=button('Save as Draft',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(protection){await saveCurrentDraft();if(current===4)review();}else{saveDraft.checked=true;unlock();element.requestSubmit(submit);}}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
+      const saveIncomplete=button('Save as Draft',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(protection){await saveCurrentDraft();if(current===steps.length-1)review();}else{saveDraft.checked=true;unlock();element.requestSubmit(submit);}}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
       const preview=button('Preview CAPA Report',async()=>{if(savingDraft)return;savingDraft=true;error.textContent='';const unlock=lockDraft();try{if(!protection)throw new Error('Saved draft preview is unavailable.');await saveCurrentDraft();if(!protection.recordId)throw new Error('Save this draft before previewing.');await screen.openPdf(protection.recordId);}catch(failure){error.textContent=failure.message;}finally{unlock();savingDraft=false;}});
       submit.textContent='Submit CAPA';
       commands.append(previous,saveIncomplete,preview,next,submit);element.append(commands);
       function show(index){
-        current=Math.max(0,Math.min(4,index));draft.step=current;
+        current=Math.max(0,Math.min(steps.length-1,index));draft.step=current;
         steps.forEach((step,i)=>{step.hidden=i!==current;});
         stepButtons.forEach((control,i)=>{control.setAttribute('aria-current',i===current?'step':'false');});
-        previous.disabled=current===0;next.hidden=current===4;submit.hidden=current!==4;
+        previous.disabled=current===0;next.hidden=current===steps.length-1;submit.hidden=current!==steps.length-1;
         const eventTitle=element.querySelector('[data-capa-event-title]');if(eventTitle)eventTitle.textContent=`Event Title: ${draft.values.title||'Enter the CAPA Title in General Information'}`;
-        if(current===4)review();
+        if(current===steps.length-1)review();
         steps[current].querySelector('input,textarea,select')?.focus({preventScroll:true});
       }
       wizard={show,steps};show(current);

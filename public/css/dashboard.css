@@ -326,3 +326,21 @@
 #dashboard-view #ticket-priority-chart:not([hidden]) { grid-template-columns: 140px minmax(0, 1fr); gap: 12px; margin-top: 8px; }
 #dashboard-view #ticket-priority-chart .status-donut { width: 140px; }
 #dashboard-view #ticket-priority-chart .priority-unavailable { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+
+/* Ticket performance uses the existing card, filter and SVG chart presentation. */
+#ticket-performance { min-width: 0; margin-bottom: 14px; padding: 16px; }
+#ticket-performance .filters { flex-wrap: wrap; }
+#ticket-performance .filters label { min-width: 0; max-width: 100%; }
+#ticket-performance select { max-width: 100%; }
+#performance-chart { width: 100%; min-width: 0; }
+#performance-chart svg { display: block; width: 100%; }
+#ticket-performance p { font-size: 12px; }
+.performance-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; color: var(--muted); }
+.performance-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.performance-legend i { width: 22px; border-top: 3px solid var(--trend-color); }
+.performance-legend i.dashed { border-top-style: dashed; }
+#performance-chart circle:focus { outline: none; stroke: var(--heading); stroke-width: 2px; }
+#ticket-performance .chart svg { min-width: 0; }
+
+.performance-details { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.performance-details summary { cursor: pointer; }

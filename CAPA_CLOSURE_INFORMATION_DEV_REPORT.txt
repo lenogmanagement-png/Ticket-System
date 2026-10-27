@@ -1,0 +1,53 @@
+CAPA Closure Information — Development implementation, 27 October 2026
+
+CHANGES
+Added Step 5, Closure Information; Review & Submit moves to Step 6.
+Closure Remarks and Comments are optional textareas, using existing fieldset,
+label, textarea, review-summary, navigation and unsaved-work components.
+Approved By (KIV) and Date (KIV) are separate, blank, disabled and read-only
+controls. They sit side by side on desktop and follow the existing stacked
+phone layout. Neither has a saved approval value or approval handler. Existing authenticated administrator
+workflows and historical approval PDFs remain unchanged.
+
+STORAGE
+No database/schema migration. New optional keys closureRemarks and comments
+reuse capa_v2_report_details.fields_json. Existing records read as empty.
+Older clients that omit these keys preserve existing saved notes; explicit empty
+strings clear them. Existing required fields and validation remain unchanged.
+Draft save, autosave, recovery, owner-only draft editing, submission, workflow
+transitions and reopening retain the notes under the existing permissions.
+Reopening does not expand edit permissions: edits still follow the original
+owner/status policy.
+
+PDF
+reportPdfDetails() supplies the new notes to the existing Closure Remarks and
+Comments boxes when administrator workflow review text is absent. Existing
+review text remains authoritative. The KIV control never supplies an approval
+identity or date. Controlled master artwork, fonts, tables and coordinates are
+unchanged. The existing automatic continuation path handles long entries.
+Previously issued report bytes remain immutable.
+
+FILES
+public/js/capa-native.js — section, disabled KIV, review summary, six steps.
+src/capa-v2/reportFields.js — optional field definitions and existing validation.
+src/capa-v2/routes.js — preserve new notes when older clients omit them.
+src/capa-v2/reviewDetails.js — additive reportPdfDetails() helper.
+src/capa-v2/pdf.js and paginatedPdf.js — consume helper in existing boxes.
+test/capa-closure-information.test.js — new storage/PDF/browser coverage.
+test/capaV2Fixture.js, capa-capacity-review.test.js,
+  capa-guided-workflow.test.js, capa-iso-correction.test.js — six-step fixtures.
+
+VERIFICATION
+42 distinct focused/regression checks passed across the completed runs:
+3 new closure tests, 3 guided-workflow, 4 ISO-template, 5 pagination,
+5 administrator-review/closure, 2 capacity-review, 6 core CAPA,
+14 session/authentication/Ticketing/Switch System checks.
+Desktop and phone tests cover save/reload/edit/review/submit, optional fields,
+read-only KIV, and computed textarea styles matching Action Management.
+PDF tests verify original-master byte identity, short two-page reports and
+complete long text with continuation. Workflow tests cover corrective and
+preventive actions, permissions, independent approval, closure, reopening and
+immutable historical reports. Malformed payloads remain rejected.
+Shared development data was not used for test writes. Hash comparisons of
+14 local CAPA/user/ticketing tables before/after the development restart matched.
+No production database operation, publication or deployment was performed.

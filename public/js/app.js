@@ -1070,6 +1070,7 @@ async function loadDashboard({ background = false } = {}) {
   const results = await Promise.all([
     window.TicketMonthlyCompletions?.refresh({ background }),
     window.TicketUrgent?.refresh({ background }),
+    window.TicketPerformance?.refresh({ background }),
   ]);
   return results.every(result => result !== false);
 }

@@ -3,6 +3,7 @@ import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
 import { STATUSES, CATEGORIES, PRIORITIES, DEPARTMENTS } from '../workflow.js';
 import { urgentTickets } from '../reports/urgentTickets.js';
+import { ticketPerformance } from '../reports/ticketPerformance.js';
 import { monthlyCompletions } from '../reports/monthlyCompletions.js';
 import { ticketDashboardData } from '../reports/ticketDashboardData.js';
 import { ticketSummaryPdf } from '../reports/ticketSummary.js';
@@ -21,6 +22,10 @@ router.get('/urgent-tickets', async (req, res) => {
 router.get('/weekly-completions', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   res.json(await monthlyCompletions(db, req.user, req.query));
+});
+router.get('/performance-trend', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  res.json(await ticketPerformance(db, req.user, req.query));
 });
 router.get('/summary.pdf', (req, res) => sendSummary(res,
   () => ticketSummaryPdf(db, req.user, req.query), 'LENOG-Ticketing-Dashboard-Summary.pdf'));
