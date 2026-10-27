@@ -59,13 +59,13 @@ export async function generatePaginatedCapaPdf(report){
  const {header,title}=await exactHeader(pdf),pages=[],layout=[];
  let page,y;
  const f=report.reportFields||{},review=reportDecisions(report);
+ const department=report.issuingDepartment??report.issuing_department??'';
+ const departmentOverflow=wrapReportText(department,body,180.26).length*10.4>21.24;
  const draw=(text,x,top,font=body,size=SIZE)=>{if(text)page.drawText(text,{x,y:H-top-size,size,font,color:black});};
  const rect=(x,top,width,height,fill)=>page.drawRectangle({x,y:H-top-height,width,height,borderWidth:.48,borderColor:black,...(fill?{color:fill}:{})});
  function newPage(){
   page=pdf.addPage([W,H]);pages.push(page);page.drawPage(header,{x:0,y:H-100,width:W,height:100});y=START;
-  const department=report.issuingDepartment??report.issuing_department??'';
-  const lines=wrapReportText(department,body,180.26);
-  if(lines.length*10.4>21.24)throw new CapaError(400,'CAPA_HEADER_CAPACITY','Issuing department cannot fit the repeated document-control header at the official font size.');
+  const lines=wrapReportText(departmentOverflow?'See Issuing Department below':department,body,180.26);
   lines.forEach((line,i)=>draw(line,274.64,71.46+(21.24-lines.length*10.4)/2+i*10.4));
  }
  function heading(title,height=20){
@@ -142,6 +142,7 @@ export async function generatePaginatedCapaPdf(report){
  newPage();
  page.drawPage(title,{x:0,y:H-120,width:W,height:20});y=132;
  row([{value:'Source of Problem:',width:96.68},{value:f.sourceOfProblem,width:128.34,field:'Source of Problem'},{value:'CAPA No.',width:58.52},{value:reference(report.capa_no),width:28.68,field:'CAPA Number'},{value:'Date',width:42.54},{value:date(report.date_issued||report.dateIssued),width:WIDTH-354.76,field:'Date Issued'}],{minimum:27.6});
+ if(departmentOverflow)inline('Issuing Department:',department);
  narrative('1. Problem Description',report.description,35.64);
  inline('Impacted Department:',report.department);
  inline('Error Detected By:',f.errorDetectedBy);
@@ -176,9 +177,9 @@ export async function generatePaginatedCapaPdf(report){
  row([{value:approvedText,width:225.02,repeat:true,field:'Approved By and Date'},{value:review.approverComments,width:WIDTH-225.02,field:'Approver Comments'}],{minimum:approvalMinimum,repeat:approvalHeading,keepHeading:20});
  for(let i=0;i<pages.length;i++){
   page=pages[i];draw(PROPOSED_NOTICE,LEFT,785,bold,7);
-  draw(`CAPA ${reference(report.capa_no)} - Development review copy`,LEFT,800,body,8);
+  draw(`CAPA ${reference(report.capa_no)} - Continuation report`,LEFT,800,body,8);
   const label=`Page ${i+1} of ${pages.length}`;draw(label,RIGHT-body.widthOfTextAtSize(label,8),800,body,8);
  }
- pdf.setTitle(`${reference(report.capa_no)} - CAPA Report - PROPOSED`);pdf.setSubject(PROPOSED_REPORT_DOCUMENT);pdf.setCreator('LENOG CAPA Development - proposed continuation');
+ pdf.setTitle(`${reference(report.capa_no)} - CAPA Report - PROPOSED`);pdf.setSubject(PROPOSED_REPORT_DOCUMENT);pdf.setCreator('LENOG CAPA - proposed continuation');
  return {bytes:Buffer.from(await pdf.save()),document:PROPOSED_REPORT_DOCUMENT,proposed:true,pageCount:pages.length,layout};
 }

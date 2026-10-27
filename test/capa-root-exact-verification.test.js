@@ -38,7 +38,7 @@ test('exact CAPA-005 offboarding causes fit horizontally but genuinely exceed th
 });
 
 const executablePath = process.env.CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout.trim();
-test('exact CAPA-005 isolated draft: preview/download/print safely warn and preserve all text and unsaved edits', { timeout: 60000, skip: !executablePath }, async t => {
+test('exact CAPA-005 isolated draft: preview/download/print automatically expand and preserve all text and unsaved edits', { timeout: 60000, skip: !executablePath }, async t => {
   const app = await capaV2App(t);
   for (let i = 0; i < 4; i++) assert.equal((await app.request('/reports', { method: 'POST', body: { ...fields, draft: true } })).status, 201);
   const created = await app.request('/reports', { method: 'POST', body: { ...fields, title: 'Isolated offboarding verification', draft: true, rootCause } });
@@ -52,6 +52,7 @@ test('exact CAPA-005 isolated draft: preview/download/print safely warn and pres
   t.after(() => browser.close());
   const context = await browser.newContext({ acceptDownloads: true });
   await context.addCookies([{ name: 'connect.sid', value: app.users.owner.cookie.slice('connect.sid='.length), url: app.origin }]);
+  await context.addInitScript(()=>{window.print=()=>{window.__printCalled=true;};});
   const page = await context.newPage(), errors = [], downloads = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('download', download => downloads.push(download));
@@ -61,21 +62,30 @@ test('exact CAPA-005 isolated draft: preview/download/print safely warn and pres
   const form = page.locator('[data-capa-draft="edit"]');
   await showCapaField(form, 'rootCause');
   assert.equal(await form.locator('[name="rootCause"]').inputValue(), rootCause);
+  // Keep edits unsaved while the slower successful preview/print runs across autosave ticks.
+  await page.route('**/api/capa/reports/5',route=>route.request().method()==='PATCH'
+    ?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Autosave paused for isolated PDF verification.'})})
+    :route.continue());
   await showCapaField(form, 'title');
   await form.locator('[name="title"]').fill('Unsaved verification edit');
   for (const label of ['PDF Preview', 'Download PDF', 'Print PDF']) {
     const response = page.waitForResponse(response => response.url().endsWith('/api/capa/reports/5/pdf?preview=1'));
     await page.getByRole('button', { name: label, exact: true }).click();
     const result = await response;
-    assert.equal(result.status(), 400, label);
-    assert.equal((await result.json()).code, 'CAPA_CONTINUATION_REQUIRED');
-    await page.getByRole('alert').filter({ hasText: 'Root Cause exceeds the capacity' }).waitFor();
-    assert.equal(await page.locator('.capa-pdf-preview').count(), 0, 'no partial preview');
-    assert.equal(await page.locator('.capa-print-frame').count(), 0, 'no partial print');
+    assert.equal(result.status(), 200, label);
+    assert.equal(result.headers()['x-capa-document-status'], 'proposed-pending-document-control');
+    if(label==='Download PDF'){
+      await page.waitForFunction(()=>!document.querySelector('.capa-pdf-preview'));
+    }else{
+      const preview=page.locator('.capa-pdf-preview');
+      await preview.locator('canvas').first().waitFor();
+      if(label==='Print PDF')await page.waitForFunction(()=>document.querySelector('.capa-print-frame')?.contentWindow.__printCalled);
+      await preview.getByRole('button',{name:'Close Preview',exact:true}).click();
+    }
     assert.equal(await form.locator('[name="title"]').inputValue(), 'Unsaved verification edit');
     assert.equal(await form.locator('[name="rootCause"]').inputValue(), rootCause);
   }
-  assert.equal(downloads.length, 0, 'no incomplete PDF downloaded');
+  assert.ok(downloads.length <= 1, 'only the requested complete PDF is downloaded');
   assert.deepEqual(errors, []);
   assert.equal(snapshot(app), before, 'all saved fixture business data remains unchanged');
   const saved = (await app.request('/reports/5')).body.data;

@@ -1,3 +1,31 @@
+UPDATE — 27 October 2026: automatic overflow enabled for normal CAPA routes
+This update supersedes the Development-only activation described below.
+
+Root cause: normal submission and PDF routes still selected the fixed two-page
+renderer unless a Development-only flag was enabled. The paginated renderer
+already existed but could not help ordinary users.
+
+All normal CAPA V2 routes now use automatic overflow handling, independently of
+runtime or environment flags. Fitting reports keep the controlled two-page form.
+Only CAPA_CONTINUATION_REQUIRED triggers the measured expanding layout, which
+retains 9 pt text, adds pages as required, and preserves complete field wording.
+Long issuing departments are retained in a flexible body row, with a reference
+in the repeated header. Other rendering failures remain explicit errors.
+
+Submission, preview, download, print and retained approval/closure snapshots use
+the same report selector. Continuation output retains the pending document-
+control notice; this implementation does not claim document-format approval.
+Previously issued PDF bytes and the controlled master remain unchanged.
+
+Verified: five-line submission without pagination flags; two-page short reports;
+three to six page reports; glyph and row bounds; complete narrative/action text;
+long issuing departments; browser scrolling/zoom/download/print; draft recovery;
+permissions; immutable issued PDFs; desktop/mobile previews; exact offboarding
+root-cause reproduction; unsaved edits with paused autosave. Local app restarted
+and /healthz returns 200. No production publication performed.
+
+Original implementation record follows:
+
 LENOG CAPA — AUTOMATIC PAGINATION, PROPOSED CONTROLLED FORMAT
 Development implementation and verification, 26 October 2026.
 Not published. No production data, permissions or controlled master changed.

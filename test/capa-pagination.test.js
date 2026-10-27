@@ -53,15 +53,30 @@ test('proposed pagination: complete narrative/action content, glyph/cell bounds,
 });
 
 test('unchanged approved renderer stays strict; Development proposal handles long words, blank paragraphs, arbitrary action counts, and genuine rendering failures',async()=>{
- await assert.rejects(generateCapaReport({...baseReport,description:narrative('LONG',20)}),e=>e.code==='CAPA_CONTINUATION_REQUIRED');
+ await assert.rejects(generateCapaReport({...baseReport,description:narrative('LONG',20)},{allowProposedContinuation:false}),e=>e.code==='CAPA_CONTINUATION_REQUIRED');
  const proposed=await generateCapaReport({...baseReport,description:'1. First paragraph.\n\n• Second paragraph.\n'+'W'.repeat(400)},{allowProposedContinuation:true});assert.ok(proposed.proposed);const cells=proposed.layout.filter(c=>c.field==='1. Problem Description');assert.ok(cells.flatMap(c=>c.lines).includes(''));assert.equal(cells.flatMap(c=>c.lines).join(''),'1. First paragraph.• Second paragraph.'+'W'.repeat(400));
  await assert.rejects(generatePaginatedCapaPdf({...baseReport,nativeActions:[baseReport.nativeActions[0],baseReport.nativeActions[0]]}),e=>e.code==='CAPA_ACTION_NUMBER_INVALID');
  await assert.rejects(generatePaginatedCapaPdf({...baseReport,description:'Unrenderable character: 🧪'}),e=>e.code==='CAPA_FONT_UNSUPPORTED');
 });
 
+test('automatic report layout retains short controlled reports and expands every capacity failure without losing text',async()=>{
+ const short=await generateCapaReport(baseReport);assert.equal(short.proposed,false);assert.equal(short.pageCount,2);
+ for(const [,report] of paginationSamples){
+  const result=await generateCapaReport(report);
+  assert.ok(result.pageCount>=2);
+  const text=(await extracted(result.bytes)).flat().map(item=>item.str).join(' ');
+  for(const marker of report.description.match(/\b[A-Z]+\d{4}\b/g)||[])assert.ok(text.includes(marker));
+ }
+ const department='Operations and Maintenance '.repeat(30).trim();
+ const extended=await generateCapaReport({...baseReport,issuingDepartment:department});
+ assert.ok(extended.proposed);
+ assert.equal(extended.layout.filter(cell=>cell.field==='Issuing Department:').flatMap(cell=>cell.lines).join(''),department);
+ await assert.rejects(generateCapaReport({...baseReport,description:'Unrenderable character: 🧪'}),error=>error.code==='CAPA_FONT_UNSUPPORTED');
+});
+
 const dbSnapshot=app=>JSON.stringify(['capa_v2_records','capa_v2_actions','capa_v2_events','capa_v2_issued_reports'].map(table=>[table,app.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
-test('Development workflow: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably',{timeout:60000},async t=>{
- const app=await capaV2App(t,{pagination:true});assert.equal((await app.request('/config')).body.pdfFormat,'proposed-continuation');
+test('default workflow without pagination flags: five-line finding submits; large reports save/preview, permissions stay enforced, explicit approvals archive marked proposals immutably',{timeout:60000},async t=>{
+ const app=await capaV2App(t);assert.equal((await app.request('/config')).body.pdfFormat,'automatic-continuation');
  let response=await app.request('/reports',{method:'POST',body:{...fields,description:narrative('FINDING',5),draft:true}});assert.equal(response.status,201);let r=response.body.data;
  const before=dbSnapshot(app),preview=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf?preview=1`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(preview.status,200);assert.equal(preview.headers.get('X-CAPA-Document-Status'),'proposed-pending-document-control');assert.equal(dbSnapshot(app),before);
  const submit=await app.request(`/reports/${r.id}/workflow`,{method:'PATCH',body:{version:r.version,action:'submit'}});assert.equal(submit.status,200,JSON.stringify(submit));r=submit.body.data;assert.equal(r.status,'Open');assert.equal(r.reviewDetails.approvedBy,'');assert.equal(r.issuedReports.length,0);
@@ -78,7 +93,7 @@ test('Development workflow: five-line finding submits; large reports save/previe
 });
 
 test('continuous preview scrolls all pages, preserves zoom position and shares complete PDF bytes with download/print; autosave restores long input',{timeout:90000},async t=>{
- const app=await capaV2App(t,{pagination:true});const browser=await chromium.launch({executablePath:execFileSync('which',['chromium'],{encoding:'utf8'}).trim(),headless:true,args:['--no-sandbox']});t.after(()=>browser.close());const context=await browser.newContext({viewport:{width:1440,height:1000}});await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);await context.addInitScript(()=>{window.print=()=>window.__printCalled=true;const create=URL.createObjectURL;URL.createObjectURL=function(blob){if(blob.type==='application/pdf')window.__capaBlob=blob;return create.call(URL,blob);};});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const app=await capaV2App(t);const browser=await chromium.launch({executablePath:execFileSync('which',['chromium'],{encoding:'utf8'}).trim(),headless:true,args:['--no-sandbox']});t.after(()=>browser.close());const context=await browser.newContext({viewport:{width:1440,height:1000}});await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);await context.addInitScript(()=>{window.print=()=>window.__printCalled=true;const create=URL.createObjectURL;URL.createObjectURL=function(blob){if(blob.type==='application/pdf')window.__capaBlob=blob;return create.call(URL,blob);};});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(app.origin+'/?login=admin&view=capa-submit');const form=page.locator('[data-capa-draft="create"]');await fillCapaBase(form);await fillIsoFields(form);await showCapaField(form,'description');const description=narrative('BROWSER',100);await form.locator('[name="description"]').fill(description);await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft 001 saved/}).waitFor();
  await page.reload();await form.waitFor();assert.equal(await form.locator('[name="description"]').inputValue(),description);await reviewCapa(form);
  const responseWait=page.waitForResponse(r=>r.url().endsWith('/pdf?preview=1'));await form.getByRole('button',{name:'Preview CAPA Report',exact:true}).click();const response=await responseWait;const preview=page.locator('.capa-pdf-preview');await preview.locator('canvas').first().waitFor();await preview.getByText(/document-control approval pending/).waitFor();const bytes=Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await window.__capaBlob.arrayBuffer()))));const total=Number(response.headers()['x-capa-page-count']);assert.ok(total>=3);const lastText=(await extracted(bytes)).at(-1).map(item=>item.str).join(' ');assert.match(lastText,/BROWSER\d+|Proposed inspection control|Test Inspector|Backup ownership/,'the final page must contain report content, not only empty approval panels');assert.equal(await preview.locator('.capa-pdf-page').count(),total);

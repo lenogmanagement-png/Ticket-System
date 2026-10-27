@@ -139,8 +139,15 @@ async function render(report, { blankProof = false } = {}) {
 export const generateCapaPdf = report => render(report);
 export const generateIsoFormProof = () => render({}, {blankProof:true});
 
-// Opt-in Development proposal; the approved fixed Rev 0 renderer remains available.
-export async function generateCapaReport(report,{allowProposedContinuation=false}={}){
-  if(allowProposedContinuation)return generatePaginatedCapaPdf(report);
-  return {bytes:await generateCapaPdf(report),document:OFFICIAL_REPORT_DOCUMENT,proposed:false,pageCount:2};
+// Normal reports retain the controlled form. Capacity overflow automatically uses
+// the measured continuation layout; other rendering failures remain visible.
+// Explicit false is reserved for callers verifying the original controlled form.
+export async function generateCapaReport(report,{allowProposedContinuation='auto'}={}){
+  if(allowProposedContinuation===true)return generatePaginatedCapaPdf(report);
+  try {
+    return {bytes:await generateCapaPdf(report),document:OFFICIAL_REPORT_DOCUMENT,proposed:false,pageCount:2};
+  } catch(error) {
+    if(!allowProposedContinuation || error.code!=='CAPA_CONTINUATION_REQUIRED')throw error;
+    return generatePaginatedCapaPdf(report);
+  }
 }

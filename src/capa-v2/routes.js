@@ -1,4 +1,3 @@
-import { publishedRuntime } from '../ssoDeployment.js';
 import { stableSummary, sendSummary, reportError } from '../reports/snapshot.js';
 import { capaSummary, renderCapaSummary } from '../reports/capaSummary.js';
 import { seedCapaV2TestData } from './testData.js';
@@ -54,8 +53,7 @@ function fields(body, incomplete = false) {
 
 export function createCapaV2Router({ db, resolveUser = async user => user, listUsers, activePerson, testSeedApproved = false, officialFieldsAvailable = false, proposedActionsAvailable = false }) {
   const router = Router();
-  const proposedContinuation=process.env.NODE_ENV==='development'&&!publishedRuntime()&&process.env.TICKETING_DEV_CAPA_PAGINATION==='1';
-  const renderReport=report=>generateCapaReport(report,{allowProposedContinuation:proposedContinuation});
+  const renderReport=report=>generateCapaReport(report);
   router.use(asyncHandler(async (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!req.user || req.session?.userId !== req.user.id) return res.status(401).json({ code: 'CAPA_SESSION_REQUIRED', error: 'Sign in to LENOG Management System to view CAPA.' });
@@ -224,7 +222,7 @@ export function createCapaV2Router({ db, resolveUser = async user => user, listU
     if (req.body.confirm !== 'CREATE 60 CAPA V2 TEST RECORDS') fail(400, 'Explicit TEST DATA confirmation required.');
     res.json(await seedCapaV2TestData(db, req.capaUser.id));
   });
-  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, pdfFormat:proposedContinuation?'proposed-continuation':'controlled-rev0', currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
+  router.get('/config', (req, res) => res.json({ mode: 'native', version: 2, statuses: CAPA_STATUSES, actionStatuses: ACTION_STATUSES, types: TYPES, pdfFormat:'automatic-continuation', currentPerson: req.user.name || '', currentDepartment: req.user.department || '', proposedActionsAvailable:proposedActionsAvailable&&officialFieldsAvailable, requiredReportFields: REQUIRED_REPORT_FIELDS, officialReportFields: officialFieldsAvailable ? REPORT_FIELDS : null }));
   router.get('/next-number', async (_req, res) => res.json({capaNo:await nextNumber(db),series:'official-numeric'}));
   router.get('/number-availability', async (req, res) => {
     const number = manualNumber(req.query.number, true);

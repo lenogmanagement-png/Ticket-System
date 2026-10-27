@@ -44,15 +44,14 @@ test('issuer account mapping is authoritative; long impacted departments and ove
  response=await app.request(`/reports/${r.id}`,{method:'PATCH',body:{...fields,department:many,description:'Original long information '.repeat(100),reportFields:isoFields,version:r.version}});assert.equal(response.status,200,JSON.stringify(response));r=response.body.data;
  assert.equal(r.department,many);assert.equal(r.description,'Original long information '.repeat(100).trim());
  const before=JSON.stringify(app.db.prepare('SELECT * FROM capa_v2_records').all());
- const blocked=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf?preview=1`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(blocked.status,400);assert.match((await blocked.json()).error,/Problem Description exceeds/);
- const final=await app.request(`/reports/${r.id}/workflow`,{method:'PATCH',body:{version:r.version,action:'submit'}});assert.equal(final.status,400);assert.equal(final.body.code,'CAPA_CONTINUATION_REQUIRED');assert.equal(JSON.stringify(app.db.prepare('SELECT * FROM capa_v2_records').all()),before);
+ const blocked=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf?preview=1`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(blocked.status,200);assert.equal(blocked.headers.get('X-CAPA-Document-Status'),'proposed-pending-document-control');assert.equal(JSON.stringify(app.db.prepare('SELECT * FROM capa_v2_records').all()),before);
  await app.stop();await app.startV2();r=(await app.request(`/reports/${r.id}`)).body.data;assert.equal(r.department,many);
  response=await app.request(`/reports/${r.id}`,{method:'PATCH',body:{...fields,department:affected,reportFields:isoFields,version:r.version}});assert.equal(response.status,200);r=response.body.data;
  app.db.prepare('UPDATE users SET department=? WHERE id=?').run(longer,app.users.owner.id);
  for(const suffix of ['/pdf','/pdf?preview=1'])assert.equal((await fetch(`${app.origin}/api/capa/reports/${r.id}${suffix}`,{headers:{Cookie:app.users.owner.cookie}})).status,200);
  app.db.prepare('UPDATE users SET department=? WHERE id=?').run('Operations and Maintenance '.repeat(20),app.users.owner.id);
  const overflowSave=await app.request(`/reports/${r.id}`,{method:'PATCH',body:{...fields,department:affected,reportFields:isoFields,version:r.version}});assert.equal(overflowSave.status,200);r=overflowSave.body.data;
- const headerBlocked=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(headerBlocked.status,400);assert.match((await headerBlocked.json()).error,/Header department \(issuing department\) exceeds/);
+ const headerBlocked=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(headerBlocked.status,200);assert.equal(headerBlocked.headers.get('X-CAPA-Document-Status'),'proposed-pending-document-control');
  app.db.prepare('UPDATE users SET department=NULL WHERE id=?').run(app.users.owner.id);
  r=(await app.request(`/reports/${r.id}`)).body.data;assert.equal(r.issuingDepartment,'');assert.equal(r.issuingDepartmentSource,'missing');assert.equal(r.department,affected);
  const blank=await app.request('/reports',{method:'POST',body:{draft:true,capaNumber:'',reportFields:{}}});assert.equal(blank.status,201);assert.equal(blank.body.data.title,'');
@@ -76,8 +75,7 @@ test('browser saves and recovers full values, pauses failed autosaves, reports a
  await showCapaField(form,'description');const overflow='Complete preserved description '.repeat(100);await form.locator('[name="description"]').fill(overflow);
  await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft 001 saved/}).waitFor();
  assert.equal(app.db.prepare('SELECT description FROM capa_v2_records').get().description,overflow.trim());
- await form.getByRole('button',{name:'Preview CAPA Report',exact:true}).click();await form.getByRole('alert').filter({hasText:/Problem Description exceeds/}).waitFor();assert.match(await form.locator('.capa-draft-status').innerText(),/saved/);
- await form.getByRole('button',{name:'Submit CAPA',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/saved\. Final submission blocked/}).waitFor();assert.equal(app.db.prepare('SELECT status FROM capa_v2_records').get().status,'Draft');
+ await form.getByRole('button',{name:'Preview CAPA Report',exact:true}).click();await page.locator('.capa-pdf-preview canvas').first().waitFor();assert.match(await form.locator('.capa-draft-status').innerText(),/saved/);await page.getByRole('button',{name:'Close Preview',exact:true}).click();
  await showCapaField(form,'description');await form.locator('[name="description"]').fill(fields.description);await reviewCapa(form);
  await form.getByRole('button',{name:'Preview CAPA Report',exact:true}).click();const preview=page.locator('.capa-pdf-preview');await preview.locator('canvas').first().waitFor();
  const download=page.waitForEvent('download');await preview.getByRole('button',{name:'Download PDF',exact:true}).click();const file=await download;assert.match(file.suggestedFilename(),/001/);

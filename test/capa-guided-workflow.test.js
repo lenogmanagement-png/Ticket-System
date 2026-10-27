@@ -44,7 +44,7 @@ test('supplied controlled master is untouched, two-page layout and static PDF ar
  }
  writeFileSync(new URL('visual-verification.json',folder),JSON.stringify(results,null,2));
 });
-test('draft retention, capacity rejection rollback, scoped PDF, PIC updates, review and immutable final issues',async t=>{
+test('draft retention, automatic overflow preview, scoped PDF, PIC updates, review and immutable final issues',async t=>{
  const app=await capaV2App(t);
  const originalUsers=JSON.stringify(app.db.prepare('SELECT * FROM users').all());
  let r=(await app.request('/reports',{method:'POST',body:{draft:true,reportFields:{},proposedActions:[proposal('Corrective','')]}})).body.data;assert.equal(r.status,'Draft');assert.equal(r.title,'');
@@ -53,7 +53,7 @@ test('draft retention, capacity rejection rollback, scoped PDF, PIC updates, rev
  r=await change(app,r,'',{...fields,dueDate:'',reportFields:{...isoFields,namesInvolved:'Person One\nPerson Two',preventiveRequired:'YES'},proposedActions:[{...proposal(),id:r.nativeActions[0].id,clientKey:r.nativeActions[0].proposal_key},proposal('Corrective','Second corrective action'),proposal('Preventive','Prevent recurrence')]});
  assert.equal(r.nativeActions.length,3);assert.equal(r.due_date,fields.dueDate);
  r=await change(app,r,'',{...fields,description:'Overflow '.repeat(600),reportFields:r.reportFields});
- let before=snapshot(app),response=await app.request(`/reports/${r.id}/workflow`,{method:'PATCH',body:{version:r.version,action:'submit'}});assert.equal(response.status,400);assert.equal(response.body.code,'CAPA_CONTINUATION_REQUIRED');assert.equal(snapshot(app),before);
+ let before=snapshot(app),response;const expanded=await getPdf(app,r);assert.equal(expanded.response.status,200);assert.equal(expanded.response.headers.get('X-CAPA-Document-Status'),'proposed-pending-document-control');assert.equal(snapshot(app),before);
  r=await change(app,r,'',{...fields,reportFields:r.reportFields});
  const preview=await getPdf(app,r);assert.equal(preview.response.status,200);assert.equal((await PDFDocument.load(preview.bytes)).getPageCount(),2);
  assert.equal((await getPdf(app,r,'outsider')).response.status,404);assert.equal((await getPdf(app,r,null)).response.status,401);

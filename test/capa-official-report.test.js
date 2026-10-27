@@ -96,7 +96,7 @@ test('official form fields save, restore, preview and download at desktop/mobile
   const form=page.locator('[data-capa-draft="create"]');await form.waitFor();
   await fillCapaBase(form);
   await fillIsoFields(form,info);
-  await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');const newest=(await app.request('/reports')).body.data[0];await page.locator(`[data-capa-id="${newest.id}"]`).getByRole('button',{name:'View report',exact:true}).click();
+  await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft \d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');const newest=(await app.request('/reports')).body.data[0];await page.locator(`[data-capa-id="${newest.id}"]`).getByRole('button',{name:'View report',exact:true}).click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).click();
   const edit=page.locator('[data-capa-draft="edit"]');
   assert.equal(await edit.locator('[name="reportFields.sourceOfProblem"]').inputValue(),info.sourceOfProblem);
@@ -160,15 +160,15 @@ test('saved CAPA-005 fixture renders three causes, hides blank entries and scrol
   await page.getByRole('button',{name:'PDF Preview',exact:true}).click();
   const preview=page.locator('.capa-pdf-preview'),scroller=preview.locator('.capa-pdf-pages');
   await preview.locator('[role="status"]').filter({hasText:/Zoom 100%/}).waitFor();
-  assert.equal(await scroller.locator('canvas').count(),2);
-  const geometry=await scroller.evaluate(el=>({height:el.clientHeight,total:el.scrollHeight,pages:[...el.children].map(c=>({top:c.offsetTop,width:c.width,height:c.height}))}));
+  await scroller.locator('canvas').first().waitFor();assert.equal(await scroller.locator('.capa-pdf-page').count(),2);
+  const geometry=await scroller.evaluate(el=>({height:el.clientHeight,total:el.scrollHeight,pages:[...el.children].map(c=>({top:c.offsetTop,width:c.clientWidth,height:c.clientHeight}))}));
   assert.ok(geometry.total>geometry.height);assert.ok(geometry.pages[1].top>geometry.pages[0].top+100);assert.ok(Math.abs(geometry.pages[0].height/geometry.pages[0].width-Math.SQRT2)<.01);
   await scroller.hover();await page.mouse.wheel(0,geometry.total);
   await page.waitForFunction(()=>{const el=document.querySelector('.capa-pdf-pages'),canvas=el.children[1];return el.scrollTop>0&&canvas.getBoundingClientRect().top<el.getBoundingClientRect().bottom;});
   await preview.locator('span').filter({hasText:'Page 2 of 2'}).waitFor();
   await preview.getByRole('button',{name:'Zoom in',exact:true}).click();
   await preview.locator('[role="status"]').filter({hasText:/Zoom 125%/}).waitFor();
-  assert.equal(await scroller.locator('canvas').count(),2);assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
+  await scroller.locator('canvas').first().waitFor();assert.equal(await scroller.locator('.capa-pdf-page').count(),2);assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
   await preview.getByRole('button',{name:'Zoom out',exact:true}).click();await preview.locator('[role="status"]').filter({hasText:/Zoom 100%/}).waitFor();
   // Exercise print rendering without opening the OS print dialog.
   await page.evaluate(()=>{window.__printed=0;});
@@ -191,7 +191,7 @@ test('genuine root-cause overflow preserves saved draft text, edit permissions a
  const app=await capaV2App(t),long='A detailed saved cause that genuinely exceeds the controlled cell. '.repeat(20);
  let r=(await app.request('/reports',{method:'POST',body:{...fields,draft:true,rootCause:long,reportFields:info}})).body.data;
  assert.ok(r.permissions.edit);assert.equal(r.rootCause,long.trim());
- const before=snapshot(app),rejected=await pdf(app,r.id,{preview:true});assert.equal(rejected.response.status,400);assert.match(rejected.bytes.toString(),/Root Cause exceeds/);assert.equal(snapshot(app),before);
+ const before=snapshot(app),rejected=await pdf(app,r.id,{preview:true});assert.equal(rejected.response.status,200);const fullText=extracted(rejected.bytes,'root-overflow-continued.pdf').replace(/\s+/g,' ');assert.ok(fullText.includes(long.trim()));assert.equal(snapshot(app),before);
  await app.stop();await app.startV2();
  r=(await app.request(`/reports/${r.id}`)).body.data;assert.equal(r.rootCause,long.trim());assert.ok(r.permissions.edit);
  const shorter='First cause.\nSecond cause.\nThird cause.';

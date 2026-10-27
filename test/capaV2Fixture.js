@@ -39,7 +39,7 @@ export async function fillIsoFields(form, values = isoFields) {
     for(const [name,value]of Object.entries({description:'Proposed inspection control',proposedPersonnel:'Test Inspector',dueDate:fields.dueDate}))if(!await entry.locator(`[data-action-field="${name}"]`).inputValue())await entry.locator(`[data-action-field="${name}"]`).fill(value);
   }
 }
-export async function capaV2App(t,{pagination=false}={}) {
+export async function capaV2App(t) {
   const app = await isolatedApp(t,{developmentPreview:true});
   app.db.exec(readFileSync(new URL('../schema/capa-v2-development.sql',import.meta.url),'utf8'));
   const users = {};
@@ -47,7 +47,7 @@ export async function capaV2App(t,{pagination=false}={}) {
     const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)').run(name,`${name}@v2.test`,'unused',role).lastInsertRowid;
     users[name] = { id,cookie:issueFixtureSession(app.db,id,app.secret) };
   }
-  const startV2 = (extra={}) => app.start({NODE_ENV:'development',TICKETING_DEV_PREVIEW:'1',TICKETING_DEV_CAPA_V2:'1',TICKETING_DEV_CAPA_PAGINATION:pagination?'1':'0',...extra});
+  const startV2 = (extra={}) => app.start({NODE_ENV:'development',TICKETING_DEV_PREVIEW:'1',TICKETING_DEV_CAPA_V2:'1',...extra});
   await startV2();
   let manualNumber = 0; const enteredNumbers = new Map(); // Routine fixtures explicitly enter unique manual numbers.
   const request = async (path,{actor='owner',method='GET',body,key=randomUUID(),headers={}}={}) => {
