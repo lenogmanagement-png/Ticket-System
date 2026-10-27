@@ -1,0 +1,155 @@
+
+> improvement-ticketing-system@1.0.0 test
+> node scripts/run-isolated-tests.js test/user-management-module.test.js test/management-navigation.test.js test/user-deletion.test.js test/protected-admin.test.js test/lenog-sso.test.js test/browser-sso.test.js test/session-reauthorization.test.js
+
+TAP version 13
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 1 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 24.271927
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.785957
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 3 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.22936
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 4 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.853436
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 5 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.648891
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 6 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.373682
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 7 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 9.339875
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 8 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.296779
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 9 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 2.966381
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 10 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 0.773783
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 11 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 13.129976
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 12 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.878834
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 13 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 2.099677
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 14 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 4.615916
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 15 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.497861
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 16 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 1746.357376
+  ...
+# (node:13711) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 17 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 1707.003082
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 18 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 1355.860198
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 19 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1552.399934
+  ...
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 20 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 5398.240762
+  ...
+# Subtest: permanent Portal administrator requires the exact trusted issuer and subject
+ok 21 - permanent Portal administrator requires the exact trusted issuer and subject
+  ---
+  duration_ms: 0.985604
+  ...
+# Subtest: import validation refuses a stale snapshot that downgrades the permanent Admin
+ok 22 - import validation refuses a stale snapshot that downgrades the permanent Admin
+  ---
+  duration_ms: 0.46451
+  ...
+# Subtest: permanent Admin survives profile changes and restart; other accounts remain manageable
+ok 23 - permanent Admin survives profile changes and restart; other accounts remain manageable
+  ---
+  duration_ms: 1881.624315
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 24 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 1431.701184
+  ...
+# Subtest: all admins can delete accounts while preserving history and enforcing access
+ok 25 - all admins can delete accounts while preserving history and enforcing access
+  ---
+  duration_ms: 1102.106407
+  ...
+# Subtest: Admin module follows UAUC, reuses the same users/bookmark/actions, filters locally and preserves all records and assignments
+ok 26 - Admin module follows UAUC, reuses the same users/bookmark/actions, filters locally and preserves all records and assignments
+  ---
+  duration_ms: 2895.997245
+  ...
+# Subtest: User and Management accounts cannot reach the module via bookmarks, altered registry entries or direct APIs and keep their sessions
+ok 27 - User and Management accounts cannot reach the module via bookmarks, altered registry entries or direct APIs and keep their sessions
+  ---
+  duration_ms: 2005.648533
+  ...
+# Subtest: existing role editing, approvals, reactivation and access removal work from the relocated UI without changing IDs, credentials or assignment references
+ok 28 - existing role editing, approvals, reactivation and access removal work from the relocated UI without changing IDs, credentials or assignment references
+  ---
+  duration_ms: 1727.53287
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12258.224405

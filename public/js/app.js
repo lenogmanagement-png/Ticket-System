@@ -310,7 +310,7 @@ let focusJob = Number(urlParams.get('job')) || null;
 
 function showView(view) {
   const allowed = navFor(currentUser.role).map(([v]) => v);
-  if (!allowed.includes(view)) view = allowed[0];
+  if (!allowed.includes(view) || (view === 'users' && currentUser.role !== 'admin')) view = allowed[0];
 
   window.CapaViews.unmount();
   currentView = view;
@@ -329,7 +329,7 @@ function showView(view) {
       const user = currentUser;
       window.CapaViews.mount($('#information-view'), { view, api, userId: user.id, navigate: showView, isCurrent: () => currentUser === user && currentView === view });
     } else {
-      TicketingShell.renderInformation(view, showView);
+      TicketingShell.renderInformation(view, showView, currentUser);
       if (view === 'uauc-dashboard') window.LENOGDashboard?.placeholder($('#information-view'));
     }
     $('#information-view').classList.remove('hidden');
@@ -386,6 +386,10 @@ async function enterApp(user) {
   const previousView = currentView;
   window.TicketContinuity.remember(user);
   currentUser = user;
+  if (user.role !== 'admin') {
+    userDirectory = [];
+    ['#pending-users', '#users', '#rejected-users'].forEach(selector => $(selector).replaceChildren());
+  }
   $('#retained-records-control').classList.toggle('hidden', user.role !== 'admin');
   if (user.role !== 'admin') $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
@@ -838,31 +842,47 @@ async function refreshPendingBadge() {
   }
 }
 
-let usersLoadSequence = 0;
+let usersLoadSequence = 0, userDirectory = [];
+$('#user-directory-search').addEventListener('input', renderUserDirectory);
+$('#user-directory-role').addEventListener('change', renderUserDirectory);
 async function loadUsers() {
+  if (currentUser?.role !== 'admin' || currentView !== 'users') return;
   const sequence = ++usersLoadSequence;
   const user = currentUser;
   try {
     const { users } = await api('/users');
-    if (sequence !== usersLoadSequence || currentUser !== user) return;
-    const groups = { pending: [], active: [], rejected: [] };
-    users.forEach((u) => groups[u.status]?.push(u));
-    setPendingCount(groups.pending.length);
-
-    const fill = (sel, list, render, emptyText) => {
-      const box = $(sel);
-      box.innerHTML = '';
-      if (!list.length) box.appendChild(el(`<p class="empty">${esc(emptyText)}</p>`));
-      list.forEach((u) => box.appendChild(render(u)));
-    };
-    fill('#pending-users', groups.pending, renderPendingUser, 'No accounts waiting for approval.');
-    fill('#users', groups.active, renderUser, 'No active accounts.');
-    fill('#rejected-users', groups.rejected, renderPendingUser, '');
-    $('#rejected-card').classList.toggle('hidden', !groups.rejected.length);
+    if (sequence !== usersLoadSequence || currentUser !== user || currentUser?.role !== 'admin' || currentView !== 'users') return;
+    userDirectory = users;
+    setPendingCount(users.filter(u => u.status === 'pending').length);
+    renderUserDirectory();
   } catch (err) {
-    if (sequence !== usersLoadSequence || currentUser !== user) return;
+    if (sequence !== usersLoadSequence || currentUser !== user || currentUser?.role !== 'admin' || currentView !== 'users') return;
     $('#users').innerHTML = `<p class="error">${esc(err.message)}</p>`;
   }
+}
+
+function renderUserDirectory() {
+  if (currentUser?.role !== 'admin') return;
+  const groups = { pending: [], active: [], rejected: [] };
+  const search = $('#user-directory-search').value.trim().toLocaleLowerCase();
+  const role = $('#user-directory-role').value;
+  userDirectory.filter(u => (!role || u.role === role) && (!search || [u.name, u.email, u.department].some(value => String(value || '').toLocaleLowerCase().includes(search))))
+    .forEach(u => groups[u.status]?.push(u));
+
+  const fill = (sel, list, render, emptyText) => {
+    const box = $(sel);
+    box.innerHTML = '';
+    if (!list.length) box.appendChild(el(`<p class="empty">${esc(emptyText)}</p>`));
+    list.forEach((u) => box.appendChild(render(u)));
+  };
+  fill('#pending-users', groups.pending, renderPendingUser, 'No matching accounts waiting for approval.');
+  fill('#users', groups.active, renderUser, 'No matching active accounts.');
+  fill('#rejected-users', groups.rejected, renderPendingUser, '');
+  $('#rejected-card').classList.toggle('hidden', !groups.rejected.length);
+}
+
+function userDirectoryDetails(u) {
+  return `<div class="muted">Department: ${esc(u.department || 'Not recorded')} · System Role: ${esc(roleLabel(u.role))} · Account Status: ${esc(u.status)}</div>`;
 }
 
 async function setUserStatus(u, status) {
@@ -921,10 +941,11 @@ function renderPendingUser(u) {
       ? `Rejected ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
       : `Signed up ${esc(fmtDate(u.created_at))}`;
   const row = el(`
-    <div class="user-row">
+    <div class="user-row" data-user-id="${u.id}">
       <div class="user-info">
         <div>${esc(u.name)}</div>
         <div class="muted">${esc(u.email)} · ${when}</div>
+        ${userDirectoryDetails(u)}
       </div>
       <div class="user-actions">
         <button class="btn small primary approve">Approve</button>
@@ -958,10 +979,11 @@ function renderUser(u) {
     ? ` · approved ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
     : '';
   const row = el(`
-    <div class="user-row">
+    <div class="user-row" data-user-id="${u.id}">
       <div class="user-info">
         <div>${esc(u.name)}${u.id === currentUser.id ? ' (you)' : ''}</div>
         <div class="muted">${esc(u.email)}${approved}${u.protected_admin ? ' · Permanent Admin' : ''}</div>
+        ${userDirectoryDetails(u)}
       </div>
       <div class="user-actions">
         <select aria-label="Role for ${esc(u.name)}" ${u.protected_admin ? 'disabled title="Permanent Admin"' : ''}>
@@ -980,6 +1002,7 @@ function renderUser(u) {
     try {
       await api(`/users/${u.id}/role`, { method: 'PATCH', body: { role: select.value } });
       u.role = select.value;
+      renderUserDirectory();
       if (u.id === currentUser.id) {
         // You changed your own role — refresh what the UI exposes.
         currentUser.role = select.value;

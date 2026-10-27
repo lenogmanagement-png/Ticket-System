@@ -6,7 +6,6 @@
       { id: 'tickets', label: 'All Tickets', icon: 'tickets', roles: ['personnel', 'admin'] },
       { id: 'submit', label: 'Submit a Ticket', icon: 'submit' },
       { id: 'mine', label: 'My Requests', icon: 'mine' },
-      { id: 'users', label: 'Manage Users', icon: 'users', roles: ['admin'] },
     ] },
     { id: 'capa', label: 'CAPA Management', icon: 'capa', source: 'LENOG Management System', views: [
       { id: 'capa-dashboard', label: 'CAPA Dashboard', icon: 'dashboard' },
@@ -20,10 +19,13 @@
       { id: 'uauc-submit', label: 'Submit Observation', icon: 'submit' },
       { id: 'uauc-actions', label: 'Action Tracking', icon: 'tracking' },
     ] },
+    { id: 'user-management', label: 'User Management', icon: 'users', available: true, roles: ['admin'], views: [
+      { id: 'users', label: 'Manage Users', icon: 'users', roles: ['admin'] },
+    ] },
   ];
   const main = { id: 'main', label: 'Main Dashboard', icon: 'dashboard' };
   const visible = (view, role) => !view.roles || view.roles.includes(role);
-  const viewsFor = role => [main, ...modules.flatMap(module => module.views.filter(view => visible(view, role)))];
+  const viewsFor = role => [main, ...modules.filter(module => visible(module, role)).flatMap(module => module.views.filter(view => visible(view, role)))];
   const moduleFor = view => modules.find(module => module.views.some(item => item.id === view));
   const viewFor = view => [main, ...modules.flatMap(module => module.views)].find(item => item.id === view);
   window.LENOGModules = { modules, main, visible, viewsFor, moduleFor, viewFor };

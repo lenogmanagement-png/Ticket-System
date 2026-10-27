@@ -124,6 +124,7 @@
     }
     appendView(nav, registry.main);
     registry.modules.forEach(module => {
+      if (!registry.visible(module, user.role)) return;
       const views = module.views.filter(view => registry.visible(view, user.role));
       if (!views.length) return;
       const group = document.createElement('details');
@@ -155,7 +156,7 @@
       nav.appendChild(group);
     });
   }
-  function renderInformation(view, onNavigate) {
+  function renderInformation(view, onNavigate, user) {
     const panel = document.querySelector('#information-view');
     panel.replaceChildren();
     if (view === 'main') {
@@ -165,14 +166,17 @@
       const grid = document.createElement('div');
       grid.className = 'management-modules';
       registry.modules.forEach(module => {
+        if (!registry.visible(module, user?.role)) return;
+        const views = module.views.filter(view => registry.visible(view, user?.role));
+        if (!views.length) return;
         const card = document.createElement('section');
         card.className = 'card module-overview';
-        card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><h2>${module.label}</h2><p class="muted">${module.id === 'capa' ? 'Manage corrective and preventive actions within Lenog AMPS.' : module.available ? 'Submit requests, track tickets, and follow their progress.' : `Coming Soon. Continue using ${module.source} for this module.`}</p>`;
+        card.innerHTML = `<span class="module-emblem">${icon(module.icon)}</span><h2>${module.label}</h2><p class="muted">${module.id === 'user-management' ? 'Centralized administration for Ticketing, CAPA and UAUC Management.' : module.id === 'capa' ? 'Manage corrective and preventive actions within Lenog AMPS.' : module.available ? 'Submit requests, track tickets, and follow their progress.' : `Coming Soon. Continue using ${module.source} for this module.`}</p>`;
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'btn ghost';
-        link.textContent = module.available ? 'Open Ticket Dashboard' : `Explore ${module.label.split(' ')[0]}`;
-        link.addEventListener('click', () => onNavigate(module.views[0].id));
+        link.textContent = module.id === 'user-management' ? 'Manage Users' : module.available ? 'Open Ticket Dashboard' : `Explore ${module.label.split(' ')[0]}`;
+        link.addEventListener('click', () => onNavigate(views[0].id));
         card.appendChild(link);
         grid.appendChild(card);
       });

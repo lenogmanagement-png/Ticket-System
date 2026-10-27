@@ -1,0 +1,52 @@
+CENTRALIZED USER MANAGEMENT — PHASE 1 DEV COMPLETION
+
+Sidebar and route
+- Added Admin-only User Management directly below UAUC Management, containing Manage Users.
+- Removed Manage Users from Ticketing Management. Ticketing, CAPA and UAUC submenu entries retain their existing access rules and order.
+- Preserved the existing route /?view=users and existing users-view component, so old bookmarks continue working.
+- Reused sidebar icon, collapse/expand preference, active-page indicator and pending-approval badge.
+- Main Dashboard shows the new administration card only to Admins.
+
+Interface and reuse
+- Added USER MANAGEMENT header and requested centralized-administration subtitle.
+- Existing pending, active and rejected account groups and their permitted actions are retained.
+- Directory shows name, email, department (or Not recorded), existing system role and account status.
+- Local search uses existing name/email/department data; role filtering uses only existing user/personnel/admin values. Filtering does not issue extra user API requests or change pending-approval totals.
+- Reused existing page/card/button/select styles, logo, shell, themes, Home and Switch System controls. A scoped mobile rule places account details above the existing action controls to keep text readable.
+- Independent module registration provides a location for future Phase 2 integration. No CAPA/UAUC permission controls, module roles, or access grants were introduced.
+
+Authorization and data
+- Reused unchanged /api/users endpoints and backend requireRole('admin'). Existing protected-Admin, self-delete and last-Admin protections remain intact.
+- Module/sidebar/home-card visibility checks use the existing Admin role.
+- Explicit page/load guards reject non-Admins even if frontend registry entries are manipulated; late responses cannot populate the directory after access or view changes. Leaving Admin access clears cached directory rows.
+- Same users table, user IDs, password hashes, SSO mappings, role/status fields, ticket assignments and CAPA assignments. No migration, import, seed, backend permission change or account modification was performed on DEV/production records.
+
+Files modified
+- public/js/modules.js: independent Admin module and module-level visibility.
+- public/js/shell.js: authorized sidebar/home-module rendering and new module entry point.
+- public/js/app.js: reuse existing directory/actions; local filters, displayed metadata and frontend access guards.
+- public/index.html: page heading, scope/provisioning explanation and directory controls.
+- public/css/styles.css: User Management-only mobile account layout.
+- test/management-navigation.test.js: Admin overview now includes the fourth module.
+- test/browser-sso.test.js: update its minimal DOM stub and active-view setup for the directory controls/access guard.
+- test/user-management-module.test.js: new functional, access, record-preservation, cross-module and responsive checks.
+- generated-artifacts/user-management/: fixture screenshots and test logs.
+
+Tests actually run
+1. npm test -- test/user-management-module.test.js test/management-navigation.test.js test/user-deletion.test.js test/protected-admin.test.js test/lenog-sso.test.js test/browser-sso.test.js test/session-reauthorization.test.js
+   Result: 28 passed, 0 failed, 0 skipped.
+2. Final focused run after mobile and cross-module verification refinements:
+   npm test -- test/user-management-module.test.js
+   Result: 3 passed, 0 failed, 0 skipped.
+3. Coverage includes Admin-only sidebar position; old entry removal; existing bookmark; all directory account IDs; search/role filters; badge totals; collapse/expand; role editing; approval/reactivation; delete confirmation/cancellation and retained identities; denial to user/personnel via direct bookmarks, manipulated registry and GET/PATCH/DELETE APIs; active sessions after denied requests; clearing access after Admin self-demotion; no full-page navigation; no JavaScript errors.
+4. Existing SSO tests verified account provisioning, linking/reuse, role preservation, login, and session behavior. Existing protected-Admin and deletion tests passed. No registration or SSO implementation changed.
+5. Ticket Dashboard, native CAPA Register and Action Tracking, and UAUC Dashboard were navigated successfully. Existing ticket/CAPA records and assignment references were compared unchanged. UAUC retains its existing availability/integration behavior.
+6. Chromium checks passed at 1440, 900, 390 and 320px in light/dark themes. Screenshots reviewed; mobile details remain readable and pages have no horizontal overflow.
+7. Local DEV read-only comparison: 1 existing user before and after; same IDs, identical complete user-field digest (including credential/SSO fields), and unchanged business-record digest. No accounts were duplicated.
+8. Existing DEV server serves the updated page, module registry and CSS. UI-only update required no server restart. JavaScript syntax checks and git diff --check passed.
+
+Existing limits / publishing readiness
+- Account creation is already owned by LENOG Portal SSO; local /api/auth/register remains disabled (410). No new account-creation path was added. Existing role/approval/access-removal editing remains available; profile information continues through its existing Portal flow.
+- CAPA/UAUC module-specific permissions remain outside Phase 1 and unchanged.
+- Browser automation used Chromium; Firefox/Safari were not separately tested.
+- Ready for publishing review and explicit authorization. Not published or deployed. No production database, configuration, secrets or authentication changes.

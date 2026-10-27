@@ -852,3 +852,10 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
 /* Fixed page shells keep scrolling/zoom stable while nearby PDF pages render. */
 .capa-pdf-page { position:relative; margin:0 auto 12px; flex-shrink:0; background:white; box-shadow:0 1px 5px #0002; }
 .capa-pdf-page canvas { margin:0; display:block; max-width:none; }
+
+/* Keep centralized account details readable beside the existing Admin controls. */
+@media (max-width: 640px) {
+  #users-view .user-row .user-info { flex-basis: 100%; }
+  #users-view .user-actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+  #users-view .user-actions select { max-width: 100%; }
+}

@@ -44,7 +44,7 @@ test('Management navigation preserves drafts and records, supports keyboard expa
     assert.match(await page.locator('#information-view').innerText(), /CAPA awaiting activation/);
     await page.locator('[data-view="main"]').click();
     await page.locator('#information-view .module-overview').first().waitFor();
-    assert.equal(await page.locator('#information-view .module-overview').count(), 3);
+    assert.equal(await page.locator('#information-view .module-overview').count(), 4);
     mkdirSync('generated-artifacts/management-phase1', { recursive: true });
     await page.screenshot({ path: 'generated-artifacts/management-phase1/main-dashboard.png', fullPage: true });
     await page.locator('[data-view="submit"]').click();

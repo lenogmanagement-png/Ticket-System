@@ -135,8 +135,17 @@
       </section>
     </main>
 
-    <!-- ----- Manage users (admins) ----- -->
-    <main id="users-view" class="container hidden">
+    <!-- ----- Centralized User Management: existing Admin-only accounts ----- -->
+    <main id="users-view" class="container hidden" aria-labelledby="user-management-title">
+      <section class="card">
+        <h1 id="user-management-title">USER MANAGEMENT</h1>
+        <p class="muted">Centralized administration for Ticketing, CAPA and UAUC Management.</p>
+        <p class="muted">Phase 1 uses existing accounts and system roles. CAPA and UAUC access remains governed by their current authorization. New accounts are provisioned through LENOG Portal; profile information is maintained there.</p>
+        <div class="filters" aria-label="User directory filters">
+          <input id="user-directory-search" type="search" aria-label="Search users" placeholder="Search name, email or department…" />
+          <select id="user-directory-role" aria-label="Filter by existing system role"><option value="">All roles</option><option value="user">User</option><option value="personnel">Management</option><option value="admin">Admin</option></select>
+        </div>
+      </section>
       <section class="card">
         <h2>Pending approval <span id="pending-count" class="count-pill hidden"></span></h2>
         <p class="muted">People who signed up and are waiting for you to activate their account.</p>

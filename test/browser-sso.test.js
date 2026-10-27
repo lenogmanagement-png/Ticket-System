@@ -21,7 +21,7 @@ function browser(path) {
   };
   const node = (selector) => {
     if (!nodes.has(selector)) nodes.set(selector, {
-      classList: { add() {}, remove() {} }, innerHTML: '', textContent: '',
+      classList: { add() {}, remove() {} }, innerHTML: '', textContent: '', addEventListener() {},
     });
     return nodes.get(selector);
   };
@@ -279,6 +279,7 @@ test('confirmation page reports a network outage without an unhandled rejection 
 test('late account and focused-job results cannot restore a previous account or hidden record', async () => {
   const { context, node } = browser('/?view=dashboard');
   context.currentUser = { id: 1, role: 'admin' };
+  context.currentView = 'users';
   const pending = [];
   context.api = () => new Promise(resolve => pending.push(resolve));
   vm.runInContext(app.slice(app.indexOf('let usersLoadSequence'), app.indexOf('async function setUserStatus')), context);
