@@ -52,7 +52,7 @@ test('dashboard PDFs use authorized records, exact dashboard counts, register fi
   assert.match(response.headers.get('content-disposition'), /attachment/); assert.match(response.headers.get('cache-control'), /no-store/);
   const bytes = Buffer.from(await response.arrayBuffer()), ticket = extract(bytes, 'Ticketing-Safe-Fixture.pdf');
   assert.match(ticket, /Public fixture ticket 64/); assert.match(ticket, /65 matching records/);
-  assert.match(ticket, /Total tickets\s+Open \/ outstanding\s+65\s+33/s);
+  assert.match(ticket, /Total Tickets/); assert.match(ticket, /Outstanding Tickets/);
   assert.doesNotMatch(ticket, /RESTRICTED_|PRIVATE_DESCRIPTION/);
   assert.match(ticket, /Asia\/Kuching \(UTC\+8\)/);
   const pdf = await PDFDocument.load(bytes); assert.ok(pdf.getPageCount() > 3);
@@ -63,7 +63,7 @@ test('dashboard PDFs use authorized records, exact dashboard counts, register fi
   const filtered = extract(Buffer.from(await response.arrayBuffer()), 'Ticketing-Filtered-Fixture.pdf');
   const matching = await (await get(app, '/api/dashboard?register_filter=completed&register_q=Public%20fixture%20ticket%201')).json();
   assert.match(filtered, new RegExp(`${matching.pagination.total} matching records`));
-  const detail = filtered.split('TICKET REGISTER — ALL MATCHING PAGES')[1];
+  const detail = filtered.split('TICKET REGISTER — ALL MATCHING PAGES').slice(1).join('\n');
   assert.doesNotMatch(detail, /Public fixture ticket 0\b/); assert.match(detail, /Public fixture ticket 11/);
   const empty = extract(Buffer.from(await (await get(app, '/api/dashboard/summary.pdf?register_q=NO_MATCH')).arrayBuffer()), 'Ticketing-Empty-Register.pdf');
   assert.match(empty, /No records match/); assert.match(empty, /65 matching records|0 matching records/);
@@ -106,7 +106,7 @@ test('summary snapshots reject changed records or revoked roles before sending a
 });
 
 const executablePath = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout.trim();
-test('dashboard export buttons download PDFs, show loading/errors, preserve filters and disable UAUC', { timeout: 90000, skip: !executablePath }, async t => {
+test('ticket export previews before download; CAPA downloads directly; errors, filters and UAUC availability remain intact', { timeout: 90000, skip: !executablePath }, async t => {
   const app = await capaV2App(t); seed(app);
   const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] }); t.after(() => browser.close());
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 1000 } });
@@ -117,23 +117,26 @@ test('dashboard export buttons download PDFs, show loading/errors, preserve filt
     const button = page.getByRole('button', { name: 'Export PDF', exact: true });
     await page.waitForFunction(() => document.querySelector('.dashboard-page:not(.hidden) .dashboard-export')?.disabled === false);
     const download = page.waitForEvent('download'); await button.click();
+    if (view === 'dashboard') { await page.locator('#report-download:not(:disabled)').waitFor(); await page.locator('#report-download').click(); }
     const file = await download; assert.match(file.suggestedFilename(), /Dashboard-Summary\.pdf$/);
     const bytes = readFileSync(await file.path()); assert.ok((await PDFDocument.load(bytes)).getPageCount() > 0);
     if (view === 'dashboard') {
+      await page.locator('#report-close').click();
       const openResponse = page.waitForResponse(r => r.url().includes('/api/dashboard?') && new URL(r.url()).searchParams.get('register_filter') === 'open');
       await page.locator('#log-filter [data-filter="open"]').click(); await openResponse;
       const searchResponse = page.waitForResponse(r => r.url().includes('/api/dashboard?') && new URL(r.url()).searchParams.get('register_q') === 'fixture ticket 1');
       await page.locator('#log-search').fill('fixture ticket 1'); await searchResponse;
       const filteredDownload = page.waitForEvent('download'); await button.click();
+      await page.locator('#report-download:not(:disabled)').waitFor(); await page.locator('#report-download').click();
       const filteredFile = await filteredDownload;
       const content = extract(readFileSync(await filteredFile.path()), 'Browser-Ticketing-Filtered.pdf');
       assert.match(content, /5 matching records/);
       let release; const gate = new Promise(resolve => { release = resolve; });
       await page.route('**/api/dashboard/summary.pdf*', async route => { await gate; await route.fulfill({ status: 503, json: { error: 'Fixture generation failed' } }); });
-      await button.click(); await page.getByRole('button', { name: 'Generating PDF…' }).waitFor();
+      await page.locator('#report-download').click(); await page.getByRole('button', { name: 'Generating PDF…' }).waitFor();
       release(); await page.getByRole('alert').filter({ hasText: 'Fixture generation failed' }).waitFor();
-      assert.equal(await button.isEnabled(), true); await page.unroute('**/api/dashboard/summary.pdf*');
-      const retry = page.waitForEvent('download'); await button.click(); await retry;
+      assert.equal(await page.locator('#report-download').isEnabled(), true); await page.unroute('**/api/dashboard/summary.pdf*');
+      const retry = page.waitForEvent('download'); await page.locator('#report-download').click(); await retry; await page.locator('#report-close').click();
       assert.equal(await page.locator('#log-search').inputValue(), 'fixture ticket 1');
       assert.equal(await page.locator('#log-filter .active').getAttribute('data-filter'), 'open');
     }

@@ -275,6 +275,28 @@
     </div>
   </div>
 
+  <dialog id="ticket-report-preview" class="dashboard-page ticket-report-dialog" aria-labelledby="report-preview-title">
+    <div class="report-toolbar">
+      <h2 id="report-preview-title">Ticketing Report Preview</h2>
+      <div class="report-actions">
+        <button id="report-refresh" class="btn small ghost" type="button">Refresh preview</button>
+        <button id="report-download" class="btn small" type="button" disabled>Download PDF</button>
+        <button id="report-close" class="btn small ghost" type="button">Close Preview</button>
+      </div>
+    </div>
+    <div class="filters report-filters" aria-label="Report filters">
+      <label>Month<select id="report-month"></select></label>
+      <label>Year<select id="report-year"></select></label>
+      <label>Trend grouping<select id="report-group"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+      <label>Department<select disabled title="The current dashboard covers all departments in your permitted scope"><option>All permitted departments</option></select></label>
+      <label>System<select disabled><option>Ticketing</option></select></label>
+    </div>
+    <p id="report-status" class="muted" role="status" aria-live="polite"></p>
+    <div id="report-error" class="error" role="alert" hidden></div>
+    <div id="report-content" hidden></div>
+    <div id="report-tooltip" class="tooltip hidden" role="status"></div>
+  </dialog>
+
   <div id="tooltip" class="tooltip hidden" role="status"></div>
   <div id="notice" class="notice hidden" role="status"></div>
 
@@ -291,6 +313,7 @@
   <script src="/js/ticket-resolution.js?v=20261023"></script>
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
   <script src="/js/ticket-performance.js?v=20261027"></script>
+  <script src="/js/ticket-report.js?v=20261028"></script>
   <script src="/js/app.js?v=20261024-priority"></script>
 </body>
 </html>

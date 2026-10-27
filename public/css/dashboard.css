@@ -344,3 +344,60 @@
 
 .performance-details { margin-top: 12px; color: var(--muted); font-size: 12px; }
 .performance-details summary { cursor: pointer; }
+
+/* Ticket report preview: existing dashboard cards, typography and theme tokens. */
+.ticket-report-dialog { width: min(1280px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: 92dvh; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--ink); overflow: auto; }
+.ticket-report-dialog::backdrop { background: #001c1866; }
+.ticket-report-dialog .report-toolbar, .ticket-report-dialog .report-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ticket-report-dialog .report-toolbar { margin-bottom: 16px; }
+.ticket-report-dialog .report-toolbar h2 { margin: 0; font-size: 16px; color: var(--heading); }
+.ticket-report-dialog .report-filters { flex-wrap: wrap; }
+.ticket-report-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; min-width: 0; }
+.ticket-report-dialog select { max-width: 100%; }
+.ticket-report-dialog p { font-size: 12px; }
+.ticket-report-dialog .report-brand { display: flex; gap: 16px; align-items: flex-start; margin: 20px 0; }
+.ticket-report-dialog .report-brand img { width: 45px; height: auto; }
+.ticket-report-dialog .report-brand h1 { font-size: 20px; letter-spacing: .1em; color: var(--heading); }
+.ticket-report-dialog .report-brand p { margin: 4px 0; }
+.ticket-report-dialog .kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.ticket-report-dialog .kpi-value { font-size: 24px; overflow-wrap: anywhere; }
+.ticket-report-dialog .report-chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.ticket-report-dialog .card { margin-bottom: 14px; min-width: 0; }
+.ticket-report-dialog .report-chart-grid .card { margin: 0 0 14px; }
+.ticket-report-dialog .report-donut-layout { display: grid; grid-template-columns: minmax(100px,180px) minmax(0,1fr); align-items: center; gap: 10px; }
+.ticket-report-dialog .report-donut { width: 100%; }
+.ticket-report-dialog .report-donut .status-total { fill: var(--heading); font-size: 25px; font-weight: 700; }
+.ticket-report-dialog .report-donut .axis { fill: var(--muted); font-size: 12px; }
+.ticket-report-dialog .chart svg { min-width: 0; width: 100%; }
+.ticket-report-dialog .report-trend { overflow-x: auto; }
+.ticket-report-dialog .report-trend svg { min-width: 580px; }
+.ticket-report-dialog .report-legend { padding: 0; list-style: none; margin: 8px 0; font-size: 12px; }
+.ticket-report-dialog .report-legend-button { display: flex; width: 100%; align-items: center; gap: 6px; border: 1px solid transparent; background: transparent; color: var(--ink); text-align: left; padding: 5px; border-radius: 5px; font: inherit; cursor: pointer; }
+.ticket-report-dialog .report-legend-button[aria-pressed="true"] { border-color: var(--primary); background: var(--mint-100); }
+.ticket-report-dialog .report-legend-button span { overflow-wrap: anywhere; }
+.ticket-report-dialog .report-legend-button strong { margin-left: auto; }
+.ticket-report-dialog .report-legend i { display: inline-block; flex: none; width: 18px; border-top: 3px solid var(--report-color); }
+.ticket-report-dialog .report-legend i.dashed { border-top-style: dashed; }
+.ticket-report-dialog .report-line-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.ticket-report-dialog .report-line-legend > li > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px; }
+.ticket-report-dialog .report-series-muted { opacity: .2; }
+.ticket-report-dialog .report-bar-row { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(30px,1fr) auto; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; }
+.ticket-report-dialog .report-bar-row > span { overflow-wrap: anywhere; }
+.ticket-report-dialog .report-bar-row > div { height: 9px; background: var(--border); border-radius: 3px; }
+.ticket-report-dialog .report-bar-row i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.ticket-report-dialog .report-distribution:not(:has(.report-donut)) .report-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.ticket-report-dialog .table-wrap { overflow: auto; }
+.ticket-report-dialog table { min-width: 760px; }
+.ticket-report-dialog td { white-space: normal; overflow-wrap: anywhere; max-width: 300px; }
+.ticket-report-dialog .report-methodology summary { cursor: pointer; font-size: 12px; color: var(--heading); }
+@media(max-width:700px) {
+  .ticket-report-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); padding: 12px; }
+  .ticket-report-dialog .report-chart-grid { grid-template-columns: minmax(0,1fr); }
+  .ticket-report-dialog .kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ticket-report-dialog .report-filters label { flex: 1 1 100px; }
+  .ticket-report-dialog .report-brand h1 { font-size: 15px; }
+  .ticket-report-dialog .report-donut-layout { grid-template-columns: minmax(90px,130px) minmax(0,1fr); }
+}
+.ticket-report-dialog .chart { overflow-x: auto; }
+#report-completion-chart svg { min-width: 420px; }
+.ticket-report-dialog .filters select { flex: none; height: 36px; min-height: 36px; }

@@ -38,7 +38,7 @@
     const button = panel.querySelector('.dashboard-export');
     if (!button) return;
     button.dataset.available = String(available);
-    button.title = available ? 'Download the authorized dashboard summary' : message;
+    button.title = available ? (panel.id === 'dashboard-view' ? 'Preview the authorized dashboard report' : 'Download the authorized dashboard summary') : message;
     const help = panel.querySelector('.dashboard-export-help');
     help.textContent = available ? '' : message; help.hidden = available;
     syncExport(panel);
@@ -100,7 +100,10 @@
     const exportButton = document.createElement('button');
     exportButton.type = 'button'; exportButton.className = 'btn small ghost dashboard-export';
     exportButton.innerHTML = `${pdfIcon}<span>Export PDF</span>`;
-    if (name === 'dashboard' || name === 'capa') exportButton.addEventListener('click', () => exportPdf(panel, name, exportButton));
+    if (name === 'dashboard' || name === 'capa') exportButton.addEventListener('click', () => {
+      if (name === 'dashboard') window.TicketReport.open(exportButton);
+      else exportPdf(panel, name, exportButton);
+    });
     actions.append(exportButton);
     for (const action of [...heading.children].filter(node => node.matches('button, a'))) actions.append(action);
     heading.append(actions);

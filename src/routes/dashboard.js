@@ -6,7 +6,7 @@ import { urgentTickets } from '../reports/urgentTickets.js';
 import { ticketPerformance } from '../reports/ticketPerformance.js';
 import { monthlyCompletions } from '../reports/monthlyCompletions.js';
 import { ticketDashboardData } from '../reports/ticketDashboardData.js';
-import { ticketSummaryPdf } from '../reports/ticketSummary.js';
+import { ticketSummaryPdf, ticketReportPreview } from '../reports/ticketSummary.js';
 import { sendSummary } from '../reports/snapshot.js';
 
 const router = Router();
@@ -27,6 +27,10 @@ router.get('/performance-trend', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   res.json(await ticketPerformance(db, req.user, req.query));
 });
+router.get('/report-preview', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  res.json(await ticketReportPreview(db, req.user, req.query, req.sessionID));
+});
 router.get('/summary.pdf', (req, res) => sendSummary(res,
-  () => ticketSummaryPdf(db, req.user, req.query), 'LENOG-Ticketing-Dashboard-Summary.pdf'));
+  () => ticketSummaryPdf(db, req.user, req.query, req.sessionID), 'LENOG-Ticketing-Dashboard-Summary.pdf'));
 export default router;

@@ -1,0 +1,54 @@
+LENOG TICKETING DASHBOARD — INTERACTIVE PDF DEV COMPLETION
+
+Implemented
+- Existing Ticket Dashboard Export PDF opens an accessible modal preview. Report-only month/year/grouping controls preserve dashboard filters, position and focus.
+- Six dashboard KPI cards; status/priority donuts; category/department bars; verified weekly completions; all five performance indicators with guarded linear regression and interpretations; SLA assessment; complete permitted ticket register.
+- Interactive mouse/keyboard tooltips and legends highlight underlying values. Indicator switching requires no server request. Register preview paginates locally; downloaded PDF contains every matching record.
+- Download PDF has visible generation state, understandable failures/retry, and no page navigation. Saved PDF is ready to open/print in an A4 landscape PDF viewer.
+- Dedicated landscape vector PDF with LENOG branding, existing exported fonts, green/teal accents, current priority colors, page numbers, generation time, reporting periods and clickable internal navigation.
+- Automatic continuation pages, repeated table headers, measured word wrapping and oversized-row splitting. Overflowing distributions continue with full labels/counts in distribution detail tables. No records are discarded to meet a page limit. Empty and two-record reports fit two pages in the tests.
+- Signed, session-bound 15-minute snapshot receipts revalidate server data and account permissions when downloading. Data changes produce a clear refresh-preview message rather than a PDF with different figures. No private dataset cache or database schema changes.
+
+Correctness / reused components
+- ticketDashboardData supplies unchanged KPI definitions, status/category counts, visibility/retention rules and existing register filters. An optional fixed clock stabilizes the existing SLA calculation for preview/download; ordinary dashboard calls retain the default live clock.
+- ticketResolution supplies the current validated SLA assessment. Thresholds remain High=5, Medium=10, Low=30 days. The old PDF's hardcoded 'no SLA rule is defined' statement was the discrepancy and has been removed from the Ticketing report.
+- monthlyCompletions supplies existing verified Malaysia weekly completions. ticketPerformance supplies historical stock, all five metrics, regression eligibility and tolerances.
+- stableSummary rechecks records and account access before/after rendering. Existing PDFKit, fonts/logo, dashboard SVG conventions, theme/card/filter styles and TicketContinuity request handling are reused. No dependencies added.
+- Dashboard Average Resolution Time retains its existing recorded-completion average. Separate verified-resolution/SLA statistics explicitly exclude incomplete completion evidence.
+
+Files modified
+- public/index.html: report dialog and report script.
+- public/css/dashboard.css: report-only responsive styling.
+- public/js/dashboard-ui.js: Ticketing export opens preview; CAPA export keeps its existing path.
+- public/js/ticket-report.js (new): preview, SVG charts, independent controls, snapshot download, errors and close/focus restoration.
+- src/routes/dashboard.js: authenticated preview endpoint and snapshot-aware PDF download.
+- src/reports/ticketSummary.js: shared report model, signed receipts, validated snapshot generation.
+- src/reports/ticketManagementPdf.js (new): dedicated vector renderer and pagination.
+- src/reports/ticketDashboardData.js: optional fixed report clock; existing KPI definitions remain unchanged.
+- test/ticket-report.test.js (new): integration, browser, pagination and PostgreSQL checks.
+- test/dashboard-summary-pdf.test.js: updated Ticketing workflow expectations; existing CAPA/UAUC checks retained.
+- generated-artifacts/ticket-report/: DEV/fixture PDFs, responsive screenshots and test logs.
+
+Checks actually run
+1. Combined report/dashboard regression command:
+   npm test -- test/ticket-report.test.js test/dashboard-summary-pdf.test.js test/ticket-performance.test.js test/monthly-completions.test.js test/ticket-status-chart.test.js test/urgent-tickets.test.js test/capa-pdf-typography.test.js
+   Result: 40 passed, 0 failed, 0 skipped.
+2. Final focused report command after priority-color and session-error refinements:
+   npm test -- test/ticket-report.test.js
+   Result: 6 passed, 0 failed, 0 skipped.
+3. Report tests cover dashboard/preview KPI equality; verified SLA and exact deadlines; selected chart and generated-time matching in PDF; all five indicators; legend and keyboard tooltips; monthly/weekly/yearly controls; unchanged dashboard filters and records; no navigation or JavaScript errors; loading/failure/retry; stale responses; expired/tampered/cross-session receipts; changed data/access; and closing during a pending request.
+4. PDF tests use empty, 2-record and 350-record datasets, a title spanning multiple pages and long distribution labels. Every record and the ends of long strings were recovered from PDF text. All text was checked against A4 landscape margins and the reserved footer region; register headers repeat on continuation pages. Generated pages were also rasterized and visually reviewed.
+5. Browser checks used Chromium in light/dark themes at 1440, 900, 390 and 320px; screenshots retained.
+6. PostgreSQL checks used an isolated temporary cluster with existing schema; SQLite tests used isolated development instances. No production data was used.
+7. Read-only local DEV check: zero tickets; empty report and PDF generated safely; ticket/event/comment/attachment digests unchanged.
+8. Existing managed DEV launcher was refreshed using its existing --managed --capa-v2 command. DEV business-record digests matched before/after reload. Health/static-report script returned 200, and unauthenticated preview access returned 401. Existing configuration and session-secret storage were retained.
+9. JavaScript syntax checks and git diff --check passed.
+
+Scope / limitations
+- Period controls apply to trends. KPIs and distributions remain all time, exactly as on the existing dashboard; register search/status filters apply only to the register. Every report section identifies its scope.
+- The existing dashboard supports Ticketing and all permitted departments. Department/System controls are read-only scope indicators; unsupported new department or cross-system filtering was not introduced.
+- Snapshot receipts require refresh after 15 minutes, a session/server change, or report data changes.
+- Local DEV has no populated tickets. Populated reporting was verified against isolated database-backed test records; no production figures were claimed or altered.
+- Chromium was automated. Safari/Firefox and a physical printer were not tested; generated PDF structure, rendering and print-size layout were checked.
+
+Ready for publishing review and explicit authorization. Not published or deployed. No production changes, migrations, new dependencies, ticket edits, SLA/priority/status changes, authentication/role changes, or CAPA/UAUC functional changes.

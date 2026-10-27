@@ -4,7 +4,7 @@ import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { pagination, resultPagination, queryText } from '../requestValidation.js';
 
 // Shared unchanged dashboard definitions; PDF detail tables omit pagination only.
-export async function ticketDashboardData(db, user, query = {}, { fullRegister = false } = {}) {
+export async function ticketDashboardData(db, user, query = {}, { fullRegister = false, now = Date.now() } = {}) {
   const requested = pagination(query, 'register_page');
   const registerFilter = queryText(query.register_filter, 'register_filter', 20) || 'all';
   const registerQuery = queryText(query.register_q, 'register_q');
@@ -34,7 +34,7 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
 
   // Reuse the monitor's exact SLA boundaries and permission/retention scope.
   const outstanding = monitorTickets(await all(`SELECT t.id, t.status, t.priority, t.created_at
-    FROM tickets t ${scope} AND t.status NOT IN ('Done', 'Closed')`), { unresolved: '1' });
+    FROM tickets t ${scope} AND t.status NOT IN ('Done', 'Closed')`), { unresolved: '1' }, now);
   totals.overdue = outstanding.filter(ticket => ticket.resolution_monitor.indicator === 'red').length;
   totals.near_due = outstanding.filter(ticket => ticket.resolution_monitor.indicator === 'yellow').length;
 

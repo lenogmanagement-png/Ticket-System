@@ -1,60 +1,106 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
+import { ticketResolution, timestamp, malaysiaTime, RESOLUTION_LIMITS } from '../ticketResolution.js';
+import { queryText } from '../requestValidation.js';
 import { ticketDashboardData } from './ticketDashboardData.js';
+import { ticketPerformance } from './ticketPerformance.js';
+import { monthlyCompletions, malaysiaMonth } from './monthlyCompletions.js';
 import { stableSummary, distribution, reportError } from './snapshot.js';
-import { summaryPdf } from './summaryPdf.js';
+import { ticketManagementPdf } from './ticketManagementPdf.js';
 
-const duration = hours => hours === null || hours === undefined ? '—'
-  : hours < 1 ? `${Math.max(1, Math.round(hours * 60))} min`
-  : hours < 48 ? `${hours.toFixed(1)} h` : `${(hours / 24).toFixed(1)} days`;
+const signingKey = randomBytes(32), TTL = 15 * 60 * 1000;
+export const REPORT_INDICATORS = Object.freeze({ volume: 'Tickets Created vs Completed', resolution: 'Average Resolution Time (days)', overdue: 'Overdue Ticket Trend', backlog: 'Ticket Backlog', sla: 'SLA Compliance Rate (%)' });
+const hash = model => createHash('sha256').update(JSON.stringify(model)).digest('base64url');
+const signature = (payload, user, session) => createHmac('sha256', signingKey).update(JSON.stringify([payload, user.id, user.role, session])).digest('base64url');
+function options(query, now) {
+  if (Object.keys(query).some(k => !['month','year','group','register_filter','register_q','indicator'].includes(k))) throw reportError(400, 'Unsupported report filter.');
+  const defaults = malaysiaMonth(new Date(now));
+  const register_filter = queryText(query.register_filter, 'register_filter', 20) || 'all';
+  if (!['all','open','completed'].includes(register_filter)) throw reportError(400, 'Invalid register filter.');
+  return { month: query.month ?? String(defaults.month), year: query.year ?? String(defaults.year), group: query.group ?? 'monthly',
+    register_filter, register_q: queryText(query.register_q, 'register_q') };
+}
+function indicator(value = 'volume') {
+  if (typeof value !== 'string' || !Object.hasOwn(REPORT_INDICATORS, value)) throw reportError(400, 'Invalid report indicator.');
+  return value;
+}
 
-export async function ticketSummaryPdf(db, user, query) {
-  if (Object.keys(query).some(key => !['register_filter', 'register_q'].includes(key))) {
-    throw reportError(400, 'Only the existing request register filters are supported.');
-  }
-  const own = user.role === 'user';
-  const read = () => db.prepare(`SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status,
-    t.created_at, t.updated_at, t.completed_at, t.resolution_note,
-    c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
-    FROM tickets t JOIN users c ON c.id = t.created_by
-    LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by
-    WHERE ${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''} ORDER BY t.id`).all(...(own ? [user.id] : []));
-  return stableSummary({ db, user, read,
-    summarize: async records => {
-      const data = await ticketDashboardData(db, user, query, { fullRegister: true });
-      const count = status => Number(data.byStatus.find(row => row.status === status)?.count || 0);
-      const totals = data.totals;
-      return {
-        title: 'Ticketing Dashboard Summary', generatedAt: new Date(),
-        period: 'All time through generation; no dashboard date filter exists.',
-        scope: own ? 'Only tickets submitted by your account; removed records excluded.' : 'All tickets available to your Management account; removed records excluded.',
-        notes: [
-          `Register filters: ${query.register_filter || 'all'}; search: ${query.register_q || 'none'}. Filters apply ONLY to the register table, matching the dashboard. Summary statistics and charts cover the full authorized scope.`,
-          'Monthly totals and the existing 12-week completion series use UTC. Stored timestamps below are UTC; the Asia/Kuching generation time is a reference conversion only.',
-          'Outstanding tickets follow the Open definition: New, Acknowledged or In Progress. Overdue tickets cannot be assessed: no ticket due-date or SLA rule is defined.',
-        ],
-        kpis: [
-          ['Total tickets', totals.total || 0], ['Open / outstanding', totals.open || 0],
-          ['Awaiting acknowledgement', totals.awaiting || 0], ['Jobs completed (Done + Closed)', totals.completed || 0],
-          ['Completed this month (UTC)', totals.completed_this_month || 0], ['Average time to complete', duration(totals.avg_hours_to_complete)],
-          ['In Progress', count('In Progress')], ['Closed', count('Closed')],
-        ],
-        charts: [
-          { title: 'Tickets by status', rows: data.byStatus.map(row => [row.status, Number(row.count)]) },
-          { title: 'Tickets by department', rows: distribution(records, 'department') },
-          { title: 'Tickets by category', rows: data.byCategory.map(row => [row.category, Number(row.total)]) },
-          { title: 'Priority distribution', rows: distribution(records, 'priority') },
-          { title: 'Jobs completed per week — existing 12-week series (UTC)', rows: data.weekly.map(row => [`Week of ${row.week_start}`, Number(row.completed)]) },
-        ],
-        tables: [
-          ...(own ? [] : [{ title: 'Staff workload — existing dashboard scope',
-            columns: [{ label: 'Staff member', width: 3 }, { label: 'Open assigned jobs', width: 1 }, { label: 'Completed jobs', width: 1 }],
-            rows: data.byAssignee.map(row => [row.name, row.open, row.completed]) }]),
-          { title: 'Ticket register — all matching pages',
-            note: `${data.pagination.total} matching records. This table follows the register filters; no descriptions, comments or attachments are included. Submitted timestamps are UTC.`,
-            columns: [{ label: 'Ticket', width: .6 }, { label: 'Title', width: 2.6 }, { label: 'Department', width: 1.2 },
-              { label: 'Category', width: 1.6 }, { label: 'Priority', width: .7 }, { label: 'Status', width: 1 }, { label: 'Submitted (UTC)', width: 1.4 }],
-            rows: data.register.map(row => [`#${row.id}`, row.title, row.department, row.category, row.priority, row.status, row.created_at]) },
+// One data model drives both interactive preview and the vector PDF. The signed,
+// session-bound receipt allows revalidation without caching private report datasets.
+async function build(db, user, filters, at, render, expectedHash) {
+  const own = user.role === 'user', params = own ? [user.id] : [];
+  const scope = `${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
+  const read = async () => ({
+    tickets: await db.prepare(`SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status, t.created_at, t.updated_at, t.completed_at, t.resolution_note, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
+      FROM tickets t JOIN users c ON c.id=t.created_by LEFT JOIN users a ON a.id=t.assigned_to LEFT JOIN users d ON d.id=t.completed_by
+      WHERE ${scope} ORDER BY t.id`).all(...params),
+    events: await db.prepare(`SELECT e.id, e.ticket_id, e.action, e.from_status, e.to_status, e.created_at
+      FROM ticket_events e JOIN tickets t ON t.id=e.ticket_id WHERE ${scope} ORDER BY e.id`).all(...params),
+  });
+  return stableSummary({ db, user, read, render,
+    summarize: async source => {
+      const data = await ticketDashboardData(db, user, { register_filter: filters.register_filter, register_q: filters.register_q }, { fullRegister: true, now: at });
+      const performance = await ticketPerformance(db, user, { month: filters.month, year: filters.year, group: filters.group }, at);
+      const completions = await monthlyCompletions(db, user, { month: filters.month, year: filters.year }, new Date(at));
+      const latest = new Map();
+      for (const e of source.events) if ((e.action === 'complete' && e.to_status === 'Done') || (e.action === 'close' && e.to_status === 'Closed' && !['Done','Closed'].includes(e.from_status))) {
+        const time = timestamp(e.created_at);
+        if (time !== null && (!latest.has(e.ticket_id) || time > latest.get(e.ticket_id).time)) latest.set(e.ticket_id, {time, raw:e.created_at});
+      }
+      const monitors = source.tickets.map(t => ticketResolution({ ...t, completion_event_at: latest.get(t.id)?.raw }, at));
+      const completed = monitors.filter(m=>m.resolved), measured = completed.filter(m=>m.elapsed_ms!==null);
+      const onTime = measured.filter(m=>m.indicator==='green').length;
+      const totals = Object.fromEntries(Object.entries(data.totals).map(([key,value])=>[key,value===null?null:Number(value)]));
+      const period = performance.group === 'weekly' ? new Date(Date.UTC(performance.year,performance.month-1,1)).toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})
+        : performance.group === 'monthly' ? String(performance.year) : `${Math.max(1000,performance.year-9)}–${performance.year}`;
+      const priorityCounts = distribution(source.tickets,'priority');
+      const knownPriorities = ['High','Medium','Low'];
+      const model = {
+        title:'Ticketing Performance Summary', generated_at:new Date(at).toISOString(), scope:own?'Only tickets submitted by your account':'All permitted tickets',
+        filters, period, timeZone:'Asia/Kuching', totals,
+        distributions: {
+          status:data.byStatus.map(r=>[r.status,Number(r.count)]), priority:[...knownPriorities.map(p=>[p,priorityCounts.find(r=>r[0]===p)?.[1]||0]),...priorityCounts.filter(r=>!knownPriorities.includes(r[0]))],
+          category:data.byCategory.map(r=>[r.category,Number(r.total)]), department:distribution(source.tickets,'department'),
+        },
+        completions, performance,
+        sla:{limits:RESOLUTION_LIMITS,on_time:onTime,late:measured.length-onTime,assessed:measured.length,unavailable:completed.length-measured.length,
+          compliance:measured.length?onTime/measured.length*100:null, average_verified_days:measured.length?measured.reduce((sum,m)=>sum+m.elapsed_days,0)/measured.length:null,
+          outstanding_unavailable:monitors.filter(m=>!m.resolved && m.elapsed_ms===null).length},
+        register:data.register.map(t=>({id:t.id,title:t.title,department:t.department||'Not recorded',priority:t.priority,status:t.status,
+          requested:malaysiaTime(timestamp(t.created_at))||'Unavailable',resolved:['Done','Closed'].includes(t.status) && latest.get(t.id)?.time===timestamp(t.completed_at)
+            && timestamp(t.completed_at)>=timestamp(t.created_at) && timestamp(t.completed_at)<=at ? malaysiaTime(timestamp(t.completed_at)) : ['Done','Closed'].includes(t.status)?'Unverified':'—'})),
+        notes:[
+          'KPIs and distributions: all time in your permitted scope, matching the dashboard. Period selection applies to performance trends; weekly completions use the selected month and year.',
+          `Register: ${filters.register_filter}; search: ${filters.register_q||'none'}. These filters apply only to the register. Removed tickets are excluded from all sections.`,
+          'Average Resolution Time KPI retains the dashboard’s existing average over recorded completion timestamps. Verified resolution and SLA analytics require genuine completion evidence; older estimated timestamps are excluded there.',
+          'Trend regression requires at least three complete observed periods. Partial/clipped periods and missing measurements are excluded; no predictions are made. Historical backlog and overdue use period-end outstanding tickets (now for partial periods).',
+          'SLA compliance covers currently resolved tickets with verifiable durations and known priority. High: 5 days; Medium: 10 days; Low: 30 days. Exactly at the deadline is compliant. Near due means the final 20% of the allowed duration.',
+          'All displayed dates and reporting boundaries use Asia/Kuching (UTC+8). An asterisk denotes a partial reporting period.',
         ],
       };
-    }, render: summaryPdf });
+      if (expectedHash && hash(model)!==expectedHash) throw reportError(409, 'Report data changed since the preview. Refresh the preview before downloading.');
+      return model;
+    },
+  });
+}
+export async function ticketReportPreview(db, user, query = {}, session = '', now = Date.now()) {
+  const filters = options(query, now); indicator(query.indicator);
+  const report = await build(db,user,filters,now,model=>model);
+  const payload = Buffer.from(JSON.stringify({filters,at:now,hash:hash(report)})).toString('base64url');
+  return { ...report, snapshot:`${payload}.${signature(payload,user,session)}` };
+}
+export async function ticketSummaryPdf(db, user, query = {}, session = '', now = Date.now()) {
+  const selected = indicator(query.indicator);
+  let filters, at=now, expected;
+  if (query.snapshot !== undefined) {
+    if (Object.keys(query).some(k=>!['snapshot','indicator'].includes(k)) || typeof query.snapshot!=='string' || query.snapshot.length>4096) throw reportError(400,'Invalid report snapshot.');
+    const [payload,sig,...extra]=query.snapshot.split('.');
+    const actual=signature(payload,user,session);
+    if (extra.length || !/^[A-Za-z0-9_-]{43}$/.test(sig || '') || sig.length!==actual.length || !timingSafeEqual(Buffer.from(sig),Buffer.from(actual))) throw reportError(403,'This report snapshot belongs to another session or is invalid. Reopen the preview.');
+    let receipt;
+    try { receipt=JSON.parse(Buffer.from(payload,'base64url').toString()); } catch { throw reportError(400,'Invalid report snapshot.'); }
+    if (!Number.isFinite(receipt.at) || now-receipt.at>TTL || receipt.at>now) throw reportError(409,'Report preview expired. Refresh the preview before downloading.');
+    at=receipt.at; filters=options(receipt.filters,at); expected=receipt.hash;
+  } else filters=options(query,now);
+  return build(db,user,filters,at,model=>ticketManagementPdf({...model,indicator:selected,indicator_title:REPORT_INDICATORS[selected]}),expected);
 }
