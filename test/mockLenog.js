@@ -31,7 +31,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
   const codes = new Map();
   const profiles = new Map();
   const tokenScopes = new Map(),refreshGrants=new Map();
-  let refreshStatus=null,refreshDelay=0,userInfoDelay=0;
+  let refreshStatus=null,refreshError=null,refreshDelay=0,userInfoDelay=0;
   let currentSystemId = 6, catalogEnabled = true;
   const userInfoStatuses = new Map();
   const userInfoBodies = new Map();
@@ -154,7 +154,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
           navigationEvents.push({kind:'refresh'});
           if(id!==clientId||secret!==clientSecret)return json(401,{error:'invalid_client'});
           if(refreshDelay)await new Promise(resolve=>setTimeout(resolve,refreshDelay));
-          if(refreshStatus)return json(refreshStatus,{error:refreshStatus>=500?'temporarily_unavailable':'invalid_grant'});
+          if(refreshStatus)return json(refreshStatus,{error:refreshError||(refreshStatus>=500?'temporarily_unavailable':'invalid_grant')});
           const key=form.get('refresh_token'),grant=refreshGrants.get(key);refreshGrants.delete(key);
           if(!grant)return json(400,{error:'invalid_grant'});
           const access=randomUUID(),refresh=randomUUID();profiles.set(access,grant.profile);tokenScopes.set(access,grant.scope);refreshGrants.set(refresh,grant);
@@ -201,6 +201,7 @@ export async function startMockLenog(root, { clientId, clientSecret, publicIssue
   return {
     issuer, networkOrigin, authorize,
     setRefreshStatus(status){refreshStatus=status;},
+    setRefreshError(error){refreshError=error;},
     setRefreshDelay(ms){refreshDelay=ms;},
     setUserInfoDelay(ms){userInfoDelay=ms;},
     setAuthorizationError(error) { authorizationError = error; },

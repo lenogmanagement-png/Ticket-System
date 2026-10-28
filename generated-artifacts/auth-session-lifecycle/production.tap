@@ -1,0 +1,11 @@
+# Production/development PostgreSQL excerpts from final validation.tap
+# Subtest: two PostgreSQL development instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 29 - two PostgreSQL development instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 4131.82448
+  ...
+# Subtest: two PostgreSQL production instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 30 - two PostgreSQL production instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 4012.956099
+  ...

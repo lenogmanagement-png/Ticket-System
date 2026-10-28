@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-28T00:46:53.583Z",
+  "bundleSha256": "40c4bf134339cc7158303f0c1e402da77f91fa77dad159895ead5e83cb23afb1",
+  "proxyUrl": "/api/__clerk",
+  "publishableKeyType": "production",
+  "singleSessionMode": true,
+  "urlBasedSessionSyncing": false,
+  "partitionedCookies": false,
+  "sessionLifetimeExposed": false
+}

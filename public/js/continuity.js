@@ -49,7 +49,9 @@
         const receive = async event => {
           if (event.origin !== location.origin || event.source !== frame.contentWindow
               || event.data?.type !== 'ticketing-session-renewed') return;
-          if (!event.data.ok) return finish(['unavailable', 'session', 'account_sync'].includes(event.data.error) ? null : false);
+          // prompt=none login_required is ambiguous in an embedded context:
+          // browsers may withhold the Portal cookie despite a valid LOS login.
+          if (!event.data.ok) return finish(['identity_mismatch', 'deleted', 'rejected', 'access_denied', 'expired'].includes(event.data.error) ? false : null);
           // A frame message alone never authenticates the working document.
           try {
             const check = await fetch('/api/auth/me', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
@@ -141,6 +143,11 @@
       paused = true;
       loginUrl = url;
       message.textContent = 'Session expired — please sign in again. Your current page and unsaved work are retained. ';
+      banner.classList.remove('hidden');
+    },
+    unavailable(url) {
+      loginUrl = url;
+      message.textContent = 'Unable to renew LENOG authentication automatically. Your work is retained; retrying in the background. You can also continue sign-in. ';
       banner.classList.remove('hidden');
     },
     validate(user) {

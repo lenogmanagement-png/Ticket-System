@@ -141,7 +141,7 @@ test('browser renews LOS tokens silently without navigation or draft loss; inter
   });
 
 
-test('missed renewal survives network interruptions, retries reads only, and logout prevents automatic recovery',
+test('missed renewal survives network interruptions, retries guard-rejected requests once, and logout prevents automatic recovery',
   { timeout: 90000, skip: executablePath ? false : 'Chromium required' }, async t => {
     const app = await fixture(t);
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
@@ -184,8 +184,8 @@ test('missed renewal survives network interruptions, retries reads only, and log
     writer.on('request', request => { if (request.url().endsWith('/api/tickets') && request.method() === 'POST') writes++; });
     assert.equal(await writer.evaluate(async () => {
       try { await api('/tickets', { method: 'POST', body: {} }); } catch (error) { return error.status; }
-    }), 401);
-    assert.equal(writes, 1, 'writes are never automatically replayed');
+    }), 400);
+    assert.equal(writes, 2, 'a guard-rejected write retries once and reaches ordinary input validation');
     assert.equal((await context.request.get(app.origin + '/api/auth/me')).status(), 200);
     await writer.close();
     assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n, 0);

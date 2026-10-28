@@ -1,0 +1,352 @@
+{
+  "checkedAt": "2026-10-28T00:44:45.944Z",
+  "authenticated": false,
+  "cases": [
+    {
+      "kind": "top_level_prompt_none",
+      "events": [
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize",
+            "prompt": "none",
+            "scope": "openid email profile los:systems",
+            "error": null
+          },
+          "status": 303
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/authorize",
+            "prompt": "none",
+            "scope": "openid email profile los:systems",
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/__clerk/v1/environment",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "callback": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          }
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize/approve",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        }
+      ],
+      "frames": [
+        {
+          "url": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          },
+          "text": "Diagnostic callback intercepted; no application login or data change."
+        }
+      ],
+      "cookies": [
+        {
+          "name": "GAESA",
+          "domain": "lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1795740286.502063,
+          "httpOnly": false,
+          "secure": false,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.198721,
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.21324,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat_m2ZMfjr6",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.213328,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        }
+      ]
+    },
+    {
+      "kind": "iframe_prompt_none",
+      "events": [
+        {
+          "consoleError": "Refused to load the script '[URL] because it violates the following Content Security Policy directive: \"script-src 'self'\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback.\n"
+        },
+        {
+          "consoleError": "Failed to load resource: the server responded with a status of 401 ()"
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize",
+            "prompt": "none",
+            "scope": "openid email profile los:systems",
+            "error": null
+          },
+          "status": 303
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/authorize",
+            "prompt": "none",
+            "scope": "openid email profile los:systems",
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/__clerk/v1/environment",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "callback": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          }
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize/approve",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        }
+      ],
+      "frames": [
+        {
+          "url": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "text": "Lenog AMPS\n\nAccess Lenog AMPS with your LENOG Portal account. No separate registration or password is needed.\n\nContinue with LENOG Portal\nExisting staff recovery login\nLog in as admin\nDark Theme"
+        },
+        {
+          "url": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          },
+          "text": "Diagnostic callback intercepted; no application login or data change."
+        }
+      ],
+      "cookies": [
+        {
+          "name": "GAESA",
+          "domain": "lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1795740286.502063,
+          "httpOnly": false,
+          "secure": false,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.198721,
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.21324,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat_m2ZMfjr6",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708288.213328,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "GAESA",
+          "domain": "lenogticketingsys.replit.app",
+          "path": "/",
+          "expires": 1795740301.436878,
+          "httpOnly": false,
+          "secure": false,
+          "sameSite": "Lax"
+        }
+      ]
+    },
+    {
+      "kind": "top_level_offline_access",
+      "events": [
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize",
+            "prompt": "none",
+            "scope": "openid email profile offline_access",
+            "error": null
+          },
+          "status": 303
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/authorize",
+            "prompt": "none",
+            "scope": "openid email profile offline_access",
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/__clerk/v1/environment",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        },
+        {
+          "callback": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          }
+        },
+        {
+          "url": {
+            "origin": "https://lenog-operating-system.replit.app",
+            "path": "/api/oidc/authorize/approve",
+            "prompt": null,
+            "scope": null,
+            "error": null
+          },
+          "status": 200
+        }
+      ],
+      "frames": [
+        {
+          "url": {
+            "origin": "https://lenogticketingsys.replit.app",
+            "path": "/api/auth/lenog/callback",
+            "prompt": null,
+            "scope": null,
+            "error": "login_required"
+          },
+          "text": "Diagnostic callback intercepted; no application login or data change."
+        }
+      ],
+      "cookies": [
+        {
+          "name": "GAESA",
+          "domain": "lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1795740286.502063,
+          "httpOnly": false,
+          "secure": false,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708317.475721,
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708317.498031,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "__client_uat_m2ZMfjr6",
+          "domain": ".lenog-operating-system.replit.app",
+          "path": "/",
+          "expires": 1827708317.498116,
+          "httpOnly": false,
+          "secure": true,
+          "sameSite": "Lax"
+        },
+        {
+          "name": "GAESA",
+          "domain": "lenogticketingsys.replit.app",
+          "path": "/",
+          "expires": 1795740301.436878,
+          "httpOnly": false,
+          "secure": false,
+          "sameSite": "Lax"
+        }
+      ]
+    }
+  ]
+}

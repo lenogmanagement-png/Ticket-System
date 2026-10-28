@@ -1,0 +1,85 @@
+{
+  "checkedAt": "2026-10-28T00:47:33.220Z",
+  "probes": [
+    {
+      "path": "/api/auth/me",
+      "status": 401,
+      "location": null,
+      "cookies": [
+        {
+          "name": "GAESA",
+          "flags": [
+            "expires=Fri, 27-Nov-2026 00:47:33 GMT",
+            "path=/"
+          ]
+        }
+      ],
+      "json": {
+        "error": "Not authenticated.",
+        "loginUrl": "/api/auth/lenog/login?silent=1"
+      }
+    },
+    {
+      "path": "/api/auth/lenog/login?background=1",
+      "status": 302,
+      "location": {
+        "origin": "https://lenogticketingsys.replit.app",
+        "path": "/auth-resumed.html",
+        "clientId": null,
+        "scope": null,
+        "responseType": null,
+        "prompt": null,
+        "callback": null,
+        "error": "expired",
+        "pkceMethod": null,
+        "hasState": false,
+        "hasNonce": false
+      },
+      "cookies": [
+        {
+          "name": "GAESA",
+          "flags": [
+            "expires=Fri, 27-Nov-2026 00:47:33 GMT",
+            "path=/"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/api/auth/lenog/login?silent=1&returnTo=%2F%3Fview%3Dusers",
+      "status": 302,
+      "location": {
+        "origin": "https://lenog-operating-system.replit.app",
+        "path": "/api/oidc/authorize",
+        "clientId": "sys_mUacQLKEZ_-WfXLl",
+        "scope": "openid email profile los:systems",
+        "responseType": "code",
+        "prompt": "none",
+        "callback": "https://lenogticketingsys.replit.app/api/auth/lenog/callback",
+        "error": null,
+        "pkceMethod": "S256",
+        "hasState": true,
+        "hasNonce": true
+      },
+      "cookies": [
+        {
+          "name": "connect.sid",
+          "flags": [
+            "Path=/",
+            "Expires=Wed, 28 Oct 2026 00:57:33 GMT",
+            "HttpOnly",
+            "Secure",
+            "SameSite=Lax"
+          ]
+        },
+        {
+          "name": "GAESA",
+          "flags": [
+            "expires=Fri, 27-Nov-2026 00:47:33 GMT",
+            "path=/"
+          ]
+        }
+      ]
+    }
+  ]
+}

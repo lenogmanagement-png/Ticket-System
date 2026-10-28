@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-10-28T00:49:48.776Z",
+  "marker": "noncredential cookie only; no identity or auth cookie fabricated",
+  "events": [
+    {
+      "kind": "top_level",
+      "markerCookieSent": true,
+      "noneMarkerCookieSent": true,
+      "secFetchSite": "none"
+    },
+    {
+      "kind": "iframe",
+      "markerCookieSent": false,
+      "noneMarkerCookieSent": true,
+      "secFetchSite": "cross-site"
+    }
+  ]
+}

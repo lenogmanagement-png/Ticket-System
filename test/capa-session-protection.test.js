@@ -45,7 +45,7 @@ test('active long CAPA work renews real OIDC sessions, survives a missed expiry 
   const app=await fixture(t),{page,context,errors}=await browserPage(t,app);const original=changeSession(app,data=>{data.portal.expiresAt=Date.now()+120000;});
   const form=page.locator('[data-capa-draft="create"]');let navigations=0;page.on('request',request=>{if(request.isNavigationRequest()&&request.frame()===page.mainFrame())navigations++;});
   await showCapaField(form,'description');await form.locator('[name="description"]').fill('LONG_CAPA_SESSION_MARKER: initial extensive work');
-  await until(()=>liveSession(app)?.sid!==original.sid);let current=liveSession(app);assert.equal(current.data.ssoLoginAt,original.data.ssoLoginAt);assert.ok(current.data.portal.expiresAt>Date.now()+500000);assert.notEqual(current.data.portal.token,original.data.portal.token);
+  await until(()=>{const session=liveSession(app);return session&&session.sid!==original.sid;});let current=liveSession(app);assert.equal(current.data.ssoLoginAt,original.data.ssoLoginAt);assert.ok(current.data.portal.expiresAt>Date.now()+500000);assert.notEqual(current.data.portal.token,original.data.portal.token);
   await fillCapaBase(form);
   await fillIsoFields(form,{...isoFields,namesInvolved:'Person One\nPerson Two',preventiveRequired:'YES'});
   const fillAction=async(entry,description)=>{for(const[name,value]of Object.entries({description,proposedPersonnel:'Proposed Inspector',dueDate:'2026-11-12'}))await entry.locator(`[data-action-field="${name}"]`).fill(value);};
@@ -57,7 +57,7 @@ test('active long CAPA work renews real OIDC sessions, survives a missed expiry 
   // A real outage carries the server token past its shortened test lifetime.
   // No mocked auth responses: the actual expiry middleware must deny it.
   current=changeSession(app,data=>{data.portal.expiresAt=Date.now()+2000;});await context.setOffline(true);await showCapaField(form,'rootCause');await form.locator('[name="rootCause"]').fill('OFFLINE_ROOT_MARKER');await page.waitForTimeout(6000);assert.equal(await form.locator('[name="rootCause"]').inputValue(),'OFFLINE_ROOT_MARKER');
-  await context.setOffline(false);await page.evaluate(()=>refreshSessionRole());await until(()=>liveSession(app)?.sid!==current.sid);assert.equal(liveSession(app).data.ssoLoginAt,original.data.ssoLoginAt);
+  await context.setOffline(false);await page.evaluate(()=>refreshSessionRole());await until(()=>{const session=liveSession(app);return session&&session.sid!==current.sid;});assert.equal(liveSession(app).data.ssoLoginAt,original.data.ssoLoginAt);
   await until(()=>app.db.prepare('SELECT root_cause FROM capa_v2_records WHERE id=?').get(recordId).root_cause==='OFFLINE_ROOT_MARKER');
   // Continue interacting across more than one polling/heartbeat interval.
   const start=Date.now();let revision=0;while(Date.now()-start<22000){await showCapaField(form,'rootCause');await form.locator('[name="rootCause"]').fill(`EXTENDED_ROOT_MARKER_${revision++}`);await page.waitForTimeout(4000);}

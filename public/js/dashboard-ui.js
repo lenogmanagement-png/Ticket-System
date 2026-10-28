@@ -55,13 +55,17 @@
         query.set('register_q', panel.querySelector('#log-search')?.value.trim() || '');
       }
       const endpoint = name === 'dashboard' ? '/api/dashboard/summary.pdf' : '/api/capa/dashboard/summary.pdf';
-      const response = await window.TicketContinuity.request(`${endpoint}${query.size ? `?${query}` : ''}`, {
+      const request = () => window.TicketContinuity.request(`${endpoint}${query.size ? `?${query}` : ''}`, {
         credentials: 'same-origin', cache: 'no-store',
         headers: name === 'capa' && owner !== undefined ? { 'X-LENOG-CAPA-Owner': String(owner) } : {},
       });
+      let response = await request();
+      if (response.status === 401 && await window.refreshSessionRole?.()
+          && owner === window.TicketContinuity?.userId && !window.TicketContinuity?.paused) {
+        response = await request();
+      }
       if (!response.ok) {
         const failure = await response.json().catch(() => ({}));
-        if (response.status === 401) window.TicketContinuity?.expire(failure.loginUrl);
         throw new Error(failure.error || 'Unable to generate the dashboard PDF. Please try again.');
       }
       if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new Error('The server did not return a valid PDF. Please try again.');

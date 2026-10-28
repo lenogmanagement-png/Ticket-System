@@ -859,3 +859,10 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
   #users-view .user-actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
   #users-view .user-actions select { max-width: 100%; }
 }
+
+/* Request Register navigation, using the existing theme colors. */
+#completed-log .register-ticket-row { cursor: pointer; }
+#completed-log .register-ticket-row:hover { background: var(--surface-2); }
+#completed-log .register-ticket-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+#selected-ticket { scroll-margin-top: 24px; }
+#selected-ticket .ticket-desc { white-space: pre-wrap; overflow-wrap: anywhere; }

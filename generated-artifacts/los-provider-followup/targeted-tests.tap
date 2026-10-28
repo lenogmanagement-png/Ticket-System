@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 1 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 19.846325
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 0.933185
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 3 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.18847
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 4 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 1.088351
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 5 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.711944
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 6 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.480465
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 7 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 10.515974
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 8 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 62.085588
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 9 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 3.268052
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 10 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 1.306028
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 11 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 3.247282
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 12 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 2.036732
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 13 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.400748
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 14 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 2.65608
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 15 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 1.676195
+  ...
+# Subtest: inconclusive renewal plus a local 401 never asserts Portal expiry or pauses polling
+ok 16 - inconclusive renewal plus a local 401 never asserts Portal expiry or pauses polling
+  ---
+  duration_ms: 0.758989
+  ...
+# Subtest: concurrent guard-rejected writes share recovery and retry once; unrelated 401/403 writes never replay
+ok 17 - concurrent guard-rejected writes share recovery and retry once; unrelated 401/403 writes never replay
+  ---
+  duration_ms: 3.508543
+  ...
+# Subtest: confirmation page does not mistake blocked silent authorization for an invalid LOS session
+ok 18 - confirmation page does not mistake blocked silent authorization for an invalid LOS session
+  ---
+  duration_ms: 2.943979
+  ...
+# Subtest: dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+ok 19 - dashboard PDFs use authorized records, exact dashboard counts, register filters, full pagination and SELECT-only exports
+  ---
+  duration_ms: 3298.118447
+  ...
+# Subtest: summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+ok 20 - summary pagination handles extremely long cells and UTC/Kuching conversion without overflow
+  ---
+  duration_ms: 204.31816
+  ...
+# Subtest: summary snapshots reject changed records or revoked roles before sending a PDF
+ok 21 - summary snapshots reject changed records or revoked roles before sending a PDF
+  ---
+  duration_ms: 1.641559
+  ...
+# Subtest: ticket export previews before download; CAPA downloads directly; errors, filters and UAUC availability remain intact
+ok 22 - ticket export previews before download; CAPA downloads directly; errors, filters and UAUC availability remain intact
+  ---
+  duration_ms: 6814.528679
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11888.926394

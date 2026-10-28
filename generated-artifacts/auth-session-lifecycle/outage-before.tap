@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: concurrent explicit renewal consumes one rotating grant with a 30s token
+ok 1 - concurrent explicit renewal consumes one rotating grant with a 30s token
+  ---
+  duration_ms: 1184.343978
+  ...
+# Subtest: concurrent explicit renewal consumes one rotating grant with a 600s token
+not ok 2 - concurrent explicit renewal consumes one rotating grant with a 600s token
+  ---
+  duration_ms: 3868.300367
+  location: '/home/runner/workspace/test/session-lifecycle.test.js:10:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    POST /api/auth/renew: UND_ERR_SOCKET; fixture server exit=null; (node:9583) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    STORE_CONFLICT {"path":"/api/auth/renew","loadedCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.501Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"actualCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.615Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"}} Error: set caller
+        at DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+        at Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+        at Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+        at ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+        at ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+        at ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+        at file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+        at file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+        at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    STORE_CONFLICT {"path":"/api/auth/renew","loadedCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.615Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"actualCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.617Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"}} Error: set caller
+        at DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+        at Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+        at Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+        at ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+        at ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+        at ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+        at file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+        at file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+        at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    STORE_CONFLICT {"path":"/api/auth/renew","loadedCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.617Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"actualCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.618Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"}} Error: set caller
+        at DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+        at Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+        at Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+        at ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+        at ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+        at ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+        at file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+        at file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+        at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    STORE_CONFLICT {"path":"/api/auth/renew","loadedCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.618Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"actualCookie":{"originalMaxAge":86400000,"expires":"2026-10-29T00:37:48.620Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"}} Error: set caller
+        at DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+        at Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+        at Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+        at ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+        at ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+        at ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+        at file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+        at file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+        at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    Request failed: SESSION_WRITE_CONFLICT
+    Request failed: SESSION_WRITE_CONFLICT
+    Request failed: SESSION_WRITE_CONFLICT
+    Request failed: SESSION_WRITE_CONFLICT
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+    Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+    Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+    ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+    ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+    ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+    file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+    file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+    Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+    Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+    ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+    ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+    ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+    file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+    file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+    Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+    Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+    ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+    ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+    ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+    file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+    file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    DatabaseSessionStore.set (file:///tmp/los-audit-app-28n2PK/src/sessionStore.js:75:18)
+    Session.save (/home/runner/workspace/node_modules/express-session/session/session.js:72:25)
+    Session.save (/home/runner/workspace/node_modules/express-session/index.js:421:15)
+    ServerResponse.end (/home/runner/workspace/node_modules/express-session/index.js:350:21)
+    ServerResponse.send (/home/runner/workspace/node_modules/express/lib/response.js:232:10)
+    ServerResponse.json (/home/runner/workspace/node_modules/express/lib/response.js:278:15)
+    file:///tmp/los-audit-app-28n2PK/src/routes/auth.js:121:7
+    file:///tmp/los-audit-app-28n2PK/src/asyncRouter.js:4:32
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    request (file:///home/runner/workspace/test/session-lifecycle.test.js:24:26)
+    async Promise.all (index 8)
+    async TestContext.<anonymous> (file:///home/runner/workspace/test/session-lifecycle.test.js:49:18)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Active Accounts survives repeated real 30-second token renewal with filters, drafts and permissions intact
+ok 3 - Active Accounts survives repeated real 30-second token renewal with filters, drafts and permissions intact # SKIP test name does not match pattern
+  ---
+  duration_ms: 1.195471
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 5471.683503

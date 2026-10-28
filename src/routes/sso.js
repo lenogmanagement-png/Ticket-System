@@ -272,6 +272,10 @@ const tokenLifetime=(tokens,catalog=false)=>{
   const seconds=Number(tokens.expires_in);
   return Math.min(Number.isFinite(seconds)&&seconds>0?seconds:(catalog?600:3600),SSO_SESSION_MAX_AGE/1000)*1000;
 };
+// Small provider lifetimes must still leave a usable interval after renewal.
+// Explicit renew requests use this same deadline, so queued requests cannot
+// each consume the next rotating refresh credential.
+const renewalTime=(issuedAt,expiresAt)=>expiresAt-Math.min(TOKEN_RENEWAL_LEAD,(expiresAt-issuedAt)/2);
 export const renewalDetails = session => session?.portal ? {
   expiresAt:session.portal.expiresAt,absoluteExpiresAt:session.ssoLoginAt+SSO_SESSION_MAX_AGE,
   strategy:session.portal.refreshToken?'refresh_token':'authorization_code',serverNow:Date.now(),
@@ -297,7 +301,7 @@ export async function expirePortalSession(req,res,next) {
 export async function refreshPortalSession(req,res,next) {
   if(!req.path.startsWith('/api/')||req.path==='/api/auth/lenog/callback'||req.path==='/api/auth/logout'
     ||(!req.session?.portal&&!req.session?.reauthBinding))return next();
-  let state='active';
+  let state='active',renewalFailure;
   try{
     await req.sessionStore.withLock(req,async()=>{
       if(!req.session)return;
@@ -305,7 +309,13 @@ export async function refreshPortalSession(req,res,next) {
       if(!portal)return;
       if(Date.now()-req.session.ssoLoginAt>=SSO_SESSION_MAX_AGE){await expirePortalSession(req,res,()=>{});return;}
       const expired=Date.now()>=portal.expiresAt;
-      const renew=portal.refreshToken&&(expired||portal.expiresAt-Date.now()<=TOKEN_RENEWAL_LEAD||req.path==='/api/auth/renew');
+      const renewAfter=portal.renewAfter<=portal.expiresAt?portal.renewAfter:portal.expiresAt-TOKEN_RENEWAL_LEAD;
+      const due=portal.refreshToken&&(expired||Date.now()>=renewAfter);
+      const backingOff=portal.refreshRetryAt>Date.now();
+      if(due&&backingOff&&(expired||req.path==='/api/auth/renew')){
+        renewalFailure=Object.assign(new Error('Portal renewal retry is pending'),{code:'AUTH_RENEWAL_BACKOFF'});return;
+      }
+      const renew=due&&!backingOff;
       let config;
       if(renew){
         try{
@@ -322,11 +332,16 @@ export async function refreshPortalSession(req,res,next) {
           portal.token=sealPortalToken(tokens.access_token);
           if(tokens.refresh_token)portal.refreshToken=sealPortalToken(tokens.refresh_token);
           portal.expiresAt=Math.min(issuedAt+tokenLifetime(tokens),req.session.ssoLoginAt+SSO_SESSION_MAX_AGE);
+          portal.renewAfter=renewalTime(issuedAt,portal.expiresAt);
+          delete portal.refreshRetryAt;
           portal.checkedAt=Date.now();await saveSession(req);state='renewed';
         }catch(error){
           const status=error.cause?.status||error.cause?.cause?.status;
-          const denied=['invalid_grant','invalid_client','unauthorized_client','access_denied'].includes(error.error)
-            ||[401,403].includes(status)||['AUTH_IDENTITY_MISMATCH','OAUTH_WWW_AUTHENTICATE_CHALLENGE','OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED'].includes(error.code);
+          // Client registration/authentication failures are service faults,
+          // not evidence that this user's authoritative LOS session expired.
+          const configurationError=['invalid_client','unauthorized_client','unsupported_grant_type','invalid_scope'].includes(error.error);
+          const denied=!configurationError&&(['invalid_grant','access_denied'].includes(error.error)
+            ||[401,403].includes(status)||['AUTH_IDENTITY_MISMATCH','OAUTH_WWW_AUTHENTICATE_CHALLENGE','OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED'].includes(error.code));
           if(denied){
             if(!expired&&error.code!=='AUTH_IDENTITY_MISMATCH'&&config?.serverMetadata().userinfo_endpoint){
               // Revoking a refresh credential does not by itself expire a valid
@@ -338,7 +353,12 @@ export async function refreshPortalSession(req,res,next) {
             }
             await expirePortalSession(req,res,()=>{});state='reauth-required';return;
           }
-          if(expired||req.path==='/api/auth/renew')throw error;
+          // Share failure suppression across requests, tabs, and instances too.
+          // Keep credentials and their real deadlines; an outage grants no access.
+          portal.refreshRetryAt=Date.now()+5000;await saveSession(req);
+          // Commit the shared retry deadline before returning a 503. Throwing
+          // inside withLock would roll it back on PostgreSQL.
+          if(expired||req.path==='/api/auth/renew'||configurationError){renewalFailure=error;return;}
           // A failed refresh never extends token expiry. A still-valid bearer
           // may continue through the unchanged periodic authorization check.
         }
@@ -364,11 +384,13 @@ export async function refreshPortalSession(req,res,next) {
         throw error;
       }
     });
+    if(renewalFailure)throw renewalFailure;
     res.set('X-LENOG-Auth-State',req.session?.userId?state:'reauth-required');next();
   }catch(error){
     // Storage conflicts, network failures and provider outages are unavailable,
     // not evidence that an authenticated user signed out.
     res.set('X-LENOG-Auth-Reason',error.code==='SESSION_WRITE_CONFLICT'?'concurrent_session_change':'portal_unavailable');
+    res.set('Retry-After','5');
     res.status(503).json({code:'SESSION_TEMPORARILY_UNAVAILABLE',error:'Authentication is temporarily unavailable. Your work is retained; please retry.'});
   }
 }
@@ -449,6 +471,7 @@ router.get('/callback', async (req, res) => {
       ...(tokens.refresh_token?{refreshToken:sealPortalToken(tokens.refresh_token)}:{}),
       expiresAt: Math.min(tokenIssuedAt+tokenLifetime(tokens,pending.catalogScope),req.session.ssoLoginAt+SSO_SESSION_MAX_AGE),
     };
+    req.session.portal.renewAfter=renewalTime(tokenIssuedAt,req.session.portal.expiresAt);
     req.session.cookie.maxAge = SSO_SESSION_MAX_AGE - (Date.now() - req.session.ssoLoginAt);
     req.session.save((err) => {
       if (err) return fail(res, 'session', pending.returnTo);

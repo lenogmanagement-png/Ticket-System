@@ -1,0 +1,41 @@
+{
+  "checkedAt": "2026-10-28T00:32:18.025054+00:00",
+  "requests": "Anonymous GET only; no cookies, client credentials or bearer tokens",
+  "productionDiscovery": {
+    "issuer": "https://lenog-operating-system.replit.app/api",
+    "grant_types_supported": [
+      "authorization_code",
+      "client_credentials"
+    ],
+    "scopes_supported": [
+      "openid",
+      "email",
+      "profile",
+      "los:systems"
+    ],
+    "authorization_endpoint": "https://lenog-operating-system.replit.app/api/oidc/authorize",
+    "token_endpoint": "https://lenog-operating-system.replit.app/api/oidc/token",
+    "status": 200
+  },
+  "developmentDiscoveryStatus": 404,
+  "publishedVersion": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "2103d1e453cebfb9c9cba5f269127bbc3f5cbce5c7d877f70541c3c270e4f164"
+  },
+  "publishedScriptsMatchStartingHEAD": {
+    "public/js/continuity.js": {
+      "matches": true,
+      "sha256": "205b1a4bd0c8b9bf7648651cd16c6c5e128d1e8cbc9e951ff091d5a72d590432"
+    },
+    "public/js/app.js": {
+      "matches": true,
+      "sha256": "50818d06440ccde2bc95da3b3e353508d4c21571cec778d5290b96c7c4d79bec"
+    },
+    "public/js/submitted.js": {
+      "matches": true,
+      "sha256": "4b39558a83cea965a71168a4299a52418bfe8d31dfb18404b1f57e98cee92c15"
+    }
+  },
+  "startingSourceSha256": "6987e5f911f6259ae3067028f1fbcba59929033cd0a4fc5c0b06ef25958c2eea",
+  "publishedVersionMatchesStartingSource": false
+}

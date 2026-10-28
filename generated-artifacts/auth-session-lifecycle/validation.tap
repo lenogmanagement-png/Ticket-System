@@ -1,0 +1,253 @@
+TAP version 13
+# Subtest: expired API sessions retain the working document without automatic navigation
+ok 1 - expired API sessions retain the working document without automatic navigation
+  ---
+  duration_ms: 22.389196
+  ...
+# Subtest: legacy login remains available when SSO is not configured
+ok 2 - legacy login remains available when SSO is not configured
+  ---
+  duration_ms: 1.022015
+  ...
+# Subtest: Preview password sessions recover through staff login even when SSO is configured
+ok 3 - Preview password sessions recover through staff login even when SSO is configured
+  ---
+  duration_ms: 1.365862
+  ...
+# Subtest: open pages refresh Admin navigation after promotion without a new login
+ok 4 - open pages refresh Admin navigation after promotion without a new login
+  ---
+  duration_ms: 0.864069
+  ...
+# Subtest: role refresh shares concurrent requests and cannot restore a logged-out account
+ok 5 - role refresh shares concurrent requests and cannot restore a logged-out account
+  ---
+  duration_ms: 0.61257
+  ...
+# Subtest: role refresh handles expired authentication and Portal outages
+ok 6 - role refresh handles expired authentication and Portal outages
+  ---
+  duration_ms: 1.228836
+  ...
+# Subtest: a completed background renewal cannot resume a logged-out working page
+ok 7 - a completed background renewal cannot resume a logged-out working page
+  ---
+  duration_ms: 6.901255
+  ...
+# Subtest: ordinary users land on their own Dashboard while retaining submission and tracking tabs
+ok 8 - ordinary users land on their own Dashboard while retaining submission and tracking tabs
+  ---
+  duration_ms: 1.51897
+  ...
+# Subtest: bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+ok 9 - bootstrap renews stale sessions but does not loop after SSO errors or override staff recovery
+  ---
+  duration_ms: 3.250513
+  ...
+# Subtest: bootstrap reports a Portal outage without triggering a fresh login
+ok 10 - bootstrap reports a Portal outage without triggering a fresh login
+  ---
+  duration_ms: 3.92663
+  ...
+# Subtest: ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+ok 11 - ticket confirmation expiry preserves the ticket URL, and access failures stop polling
+  ---
+  duration_ms: 12.925552
+  ...
+# Subtest: late ticket results and failures cannot overwrite a newer filter result
+ok 12 - late ticket results and failures cannot overwrite a newer filter result
+  ---
+  duration_ms: 1.755555
+  ...
+# Subtest: late dashboard results cannot overwrite current filters or pagination
+ok 13 - late dashboard results cannot overwrite current filters or pagination
+  ---
+  duration_ms: 1.149317
+  ...
+# Subtest: confirmation page reports a network outage without an unhandled rejection and keeps polling
+ok 14 - confirmation page reports a network outage without an unhandled rejection and keeps polling
+  ---
+  duration_ms: 4.981098
+  ...
+# Subtest: late account and focused-job results cannot restore a previous account or hidden record
+ok 15 - late account and focused-job results cannot restore a previous account or hidden record
+  ---
+  duration_ms: 5.72291
+  ...
+# Subtest: inconclusive renewal plus a local 401 never asserts Portal expiry or pauses polling
+ok 16 - inconclusive renewal plus a local 401 never asserts Portal expiry or pauses polling
+  ---
+  duration_ms: 0.938483
+  ...
+# Subtest: concurrent guard-rejected writes share recovery and retry once; unrelated 401/403 writes never replay
+ok 17 - concurrent guard-rejected writes share recovery and retry once; unrelated 401/403 writes never replay
+  ---
+  duration_ms: 7.442847
+  ...
+# Subtest: confirmation page does not mistake blocked silent authorization for an invalid LOS session
+ok 18 - confirmation page does not mistake blocked silent authorization for an invalid LOS session
+  ---
+  duration_ms: 1.265452
+  ...
+# Subtest: actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+ok 19 - actual password session heartbeat renews cookie/store securely; expiry, wrong owner and cross-origin requests stay denied
+  ---
+  duration_ms: 1019.923343
+  ...
+# Subtest: active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+ok 20 - active long CAPA work renews real OIDC sessions, survives a missed expiry and submits the one autosaved record
+  ---
+  duration_ms: 46453.029915
+  ...
+# Subtest: saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+ok 21 - saved Draft restores after refresh/navigation; unavoidable expiry retains work, same-account reauthentication resumes, other accounts cannot see/save it
+  ---
+  duration_ms: 5549.741138
+  ...
+# Subtest: unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+ok 22 - unknown autosave response retries its original key without duplicate records; absolute SSO expiry is not extended
+  ---
+  duration_ms: 2494.366042
+  ...
+# Continuity browser elapsed 6s; documents=0
+# {"elapsedSeconds":10.64,"documents":0,"ticketId":19,"restart":true,"recovered":true}
+# Subtest: browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+ok 23 - browser: polling, expiry, popup recovery, drafts, attachment, filters, pagination and scroll retain the working document
+  ---
+  duration_ms: 17166.882355
+  ...
+# Subtest: concurrent explicit renewal consumes one rotating grant with a 30s token
+ok 24 - concurrent explicit renewal consumes one rotating grant with a 30s token
+  ---
+  duration_ms: 1614.052728
+  ...
+# Subtest: concurrent explicit renewal consumes one rotating grant with a 600s token
+ok 25 - concurrent explicit renewal consumes one rotating grant with a 600s token
+  ---
+  duration_ms: 2260.738193
+  ...
+# {"activeAccountsSeconds":66.561,"providerTokenSeconds":30,"refreshes":4,"navigations":0}
+# Subtest: Active Accounts survives repeated real 30-second token renewal with filters, drafts and permissions intact
+ok 26 - Active Accounts survives repeated real 30-second token renewal with filters, drafts and permissions intact
+  ---
+  duration_ms: 69264.877971
+  ...
+# Subtest: sessions persist for 30 days and logout/expiry/invalid cookies end them
+ok 27 - sessions persist for 30 days and logout/expiry/invalid cookies end them
+  ---
+  duration_ms: 2848.120743
+  ...
+# Subtest: expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+ok 28 - expired-session reauthorization denies API access, rejects account switches and retains the absolute deadline
+  ---
+  duration_ms: 1751.968891
+  ...
+# Subtest: two PostgreSQL development instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 29 - two PostgreSQL development instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 4131.82448
+  ...
+# Subtest: two PostgreSQL production instances consume a rotating refresh token once; stale writes cannot restore logout
+ok 30 - two PostgreSQL production instances consume a rotating refresh token once; stale writes cannot restore logout
+  ---
+  duration_ms: 4012.956099
+  ...
+# Subtest: background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+ok 31 - background OIDC renewal binds identity, preserves absolute expiry, and never becomes interactive
+  ---
+  duration_ms: 1214.838126
+  ...
+# Subtest: browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+ok 32 - browser renews LOS tokens silently without navigation or draft loss; interaction and blocked frames fall back safely
+  ---
+  duration_ms: 23721.261568
+  ...
+# Subtest: missed renewal survives network interruptions, retries guard-rejected requests once, and logout prevents automatic recovery
+ok 33 - missed renewal survives network interruptions, retries guard-rejected requests once, and logout prevents automatic recovery
+  ---
+  duration_ms: 3089.756192
+  ...
+# Subtest: renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+ok 34 - renewal begins with two minutes remaining, waits for in-flight API requests across tabs and preserves the absolute deadline
+  ---
+  duration_ms: 2401.198726
+  ...
+# Subtest: provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+ok 35 - provider-issued lifetime is respected instead of silently forcing ten minutes for navigation sessions
+  ---
+  duration_ms: 881.735745
+  ...
+# Subtest: simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+ok 36 - simultaneous expired-token requests keep a single bound recovery session rather than rotating competing cookies
+  ---
+  duration_ms: 861.488038
+  ...
+# Subtest: cross-site Lax Portal cookies cannot support iframe-only silent renewal
+ok 37 - cross-site Lax Portal cookies cannot support iframe-only silent renewal
+  ---
+  duration_ms: 28132.5147
+  ...
+# Subtest: refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+ok 38 - refresh grants rotate encrypted credentials once across concurrent requests and survive restart without cookie rotation
+  ---
+  duration_ms: 1382.76666
+  ...
+# Subtest: temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+ok 39 - temporary provider failure does not revoke the session; denied refresh cannot authorize API access
+  ---
+  duration_ms: 720.698609
+  ...
+# Subtest: an in-flight revalidation cannot resurrect a session after explicit logout
+ok 40 - an in-flight revalidation cannot resurrect a session after explicit logout
+  ---
+  duration_ms: 994.804303
+  ...
+# Subtest: active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+ok 41 - active CAPA editing survives cookie-blocked Portal, token expiry, network outage, lost saves, restart and module navigation; stale edits stay blocked
+  ---
+  duration_ms: 7044.998216
+  ...
+# Subtest: a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+ok 42 - a rejected renewal does not prematurely end independently verified valid access, and cannot extend expiry
+  ---
+  duration_ms: 759.265266
+  ...
+# Subtest: returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+ok 43 - returning after simulated inactivity renews without navigation; absolute expiry requires explicit sign-in and retains ticket files
+  ---
+  duration_ms: 3430.460457
+  ...
+# Subtest: production uses the confirmed published callback and never trusts the request Host as its callback
+ok 44 - production uses the confirmed published callback and never trusts the request Host as its callback
+  ---
+  duration_ms: 8.320576
+  ...
+# Subtest: deployment diagnostic identifies the Replit hosting gate before checking app authentication
+ok 45 - deployment diagnostic identifies the Replit hosting gate before checking app authentication
+  ---
+  duration_ms: 18.730669
+  ...
+# Subtest: deployment diagnostic verifies hosting and authentication without claiming a real-user login
+ok 46 - deployment diagnostic verifies hosting and authentication without claiming a real-user login
+  ---
+  duration_ms: 6.273848
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 47 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 584.00057
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 48 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 653.671117
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 100870.959397

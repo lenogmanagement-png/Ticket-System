@@ -101,8 +101,16 @@ export default class DatabaseSessionStore extends Store {
       const work=async()=>{
         if(db.kind==='postgres')await db.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))').get(`session:${sid}`);
         if(req.session?.[snapshot]!==undefined){
+          const authenticationState=JSON.stringify(req.session,(key,value)=>key==='cookie'?undefined:value);
           try{await new Promise((resolve,reject)=>req.session.reload(error=>error?reject(error):resolve()));}
           catch(error){if(error.message!=='failed to load session')throw error;req.session=null;}
+          // express-session retains its original saved hash across reload().
+          // When another request renewed credentials, acknowledge that new
+          // state while still locked; otherwise res.end() saves it again after
+          // the lock is released and races newer credential/cookie snapshots.
+          if(req.session&&authenticationState!==JSON.stringify(req.session,(key,value)=>key==='cookie'?undefined:value)){
+            await new Promise((resolve,reject)=>req.session.save(error=>error?reject(error):resolve()));
+          }
         }
         return operation();
       };

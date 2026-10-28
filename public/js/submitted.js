@@ -73,7 +73,11 @@ async function load(retryAuth=true) {
   if (res.status === 401) {
     // Confirmation pages share the same bound renewal as the main shell.
     if(window.TicketContinuity.verify)try{let session=await window.TicketContinuity.verify();
-      if(session.status===401&&session.renewal?.recoverable){await window.TicketContinuity.renew(session.renewal);session=await window.TicketContinuity.verify();}
+      if(session.status===401&&session.renewal?.recoverable){
+        const renewed=await window.TicketContinuity.renew(session.renewal);
+        session=await window.TicketContinuity.verify();
+        if(session.status===401&&renewed===null){window.TicketContinuity.unavailable?.(data.loginUrl);return;}
+      }
       if(session.status===200&&window.TicketContinuity.validate(session.user)){if(sequence===loadSequence&&retryAuth)return load(false);return;}
       if(session.status!==401)return;
     }catch{return;}

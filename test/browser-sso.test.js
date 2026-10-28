@@ -298,3 +298,55 @@ test('late account and focused-job results cannot restore a previous account or 
   await oldJob;
   assert.equal(node('#job-record').innerHTML, '');
 });
+
+test('inconclusive renewal plus a local 401 never asserts Portal expiry or pauses polling', async () => {
+  const { context, redirects } = browser('/?view=users');
+  context.currentUser = { id: 13, role: 'admin' };
+  let unavailable = 0;
+  context.window.TicketContinuity.renew = async () => null;
+  context.window.TicketContinuity.verify = async () => ({ status: 401 });
+  context.window.TicketContinuity.unavailable = () => unavailable++;
+  context.api = async () => { throw Object.assign(new Error('Access expired'), { status: 401, loginUrl, renewal: { recoverable: true } }); };
+  vm.runInContext(roleRefresh, context);
+  assert.equal(await context.refreshSessionRole(), false);
+  assert.equal(context.expiryCount, undefined);
+  assert.equal(context.window.TicketContinuity.paused, false);
+  assert.equal(unavailable, 1);
+  assert.deepEqual(redirects, []);
+});
+
+test('concurrent guard-rejected writes share recovery and retry once; unrelated 401/403 writes never replay', async () => {
+  for (const [status, code, expectedWrites] of [[401, 'SESSION_AUTH_REQUIRED', 8], [401, undefined, 4], [403, undefined, 4]]) {
+    const { context } = browser('/?view=submit');
+    context.currentUser = { id: 13, role: 'user' };
+    let reads = 0, writes = 0;
+    context.fetch = async (url) => {
+      if (url === '/api/auth/me') {
+        reads++; await new Promise(setImmediate);
+        return { status: 200, ok: true, json: async () => ({ user: context.currentUser }) };
+      }
+      writes++;
+      const failed = writes <= 4;
+      return { status: failed ? status : 200, ok: !failed, json: async () => failed ? { code, error: 'Denied' } : { saved: true } };
+    };
+    vm.runInContext(helpers, context);
+    const results = await Promise.allSettled(Array.from({ length: 4 }, () => context.api('/tickets', { method: 'POST', body: { title: 'Retained intent' } })));
+    assert.equal(writes, expectedWrites);
+    assert.equal(reads, status === 401 ? 1 : 0);
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, code ? 4 : 0);
+  }
+});
+
+test('confirmation page does not mistake blocked silent authorization for an invalid LOS session', async () => {
+  const { context } = browser('/submitted.html?id=7');
+  let notices = 0;
+  context.window.TicketContinuity.userId = 13;
+  context.window.TicketContinuity.verify = async () => ({ status: 401, renewal: { recoverable: true } });
+  context.window.TicketContinuity.renew = async () => null;
+  context.window.TicketContinuity.unavailable = () => notices++;
+  context.fetch = async () => ({ status: 401, json: async () => ({ loginUrl }) });
+  vm.runInContext(submitted, context);
+  await new Promise(setImmediate);
+  assert.equal(notices, 1);
+  assert.equal(context.expiryCount, undefined);
+});

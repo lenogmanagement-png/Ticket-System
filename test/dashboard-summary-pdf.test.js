@@ -140,6 +140,25 @@ test('ticket export previews before download; CAPA downloads directly; errors, f
       assert.equal(await page.locator('#log-search').inputValue(), 'fixture ticket 1');
       assert.equal(await page.locator('#log-filter .active').getAttribute('data-filter'), 'open');
     }
+    if (view === 'capa-dashboard') {
+      const marker = await page.evaluate(() => {
+        window.pdfRecoveryMarker = crypto.randomUUID(); window.pdfExpiryCalls = 0;
+        const expire = TicketContinuity.expire;
+        TicketContinuity.expire = (...args) => { window.pdfExpiryCalls++; return expire(...args); };
+        return window.pdfRecoveryMarker;
+      });
+      let requests = 0;
+      await page.route('**/api/capa/dashboard/summary.pdf', route => {
+        requests++;
+        return requests === 1 ? route.fulfill({status:401,json:{error:'Controlled stale access response'}}) : route.continue();
+      });
+      const recovered = page.waitForEvent('download'); await button.click();
+      assert.equal(await (await recovered).failure(), null);
+      assert.equal(requests, 2, 'PDF reads retry once through the shared authentication recovery');
+      assert.equal(await page.evaluate(() => pdfExpiryCalls), 0, 'a PDF 401 cannot directly assert LOS expiry');
+      assert.equal(await page.evaluate(() => pdfRecoveryMarker), marker);
+      await page.unroute('**/api/capa/dashboard/summary.pdf');
+    }
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('#theme-toggle').click();
       for (const width of [1440, 390, 320]) {

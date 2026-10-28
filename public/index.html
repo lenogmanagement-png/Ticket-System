@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20261022-capa-reference" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261028-register" />
   <link rel="stylesheet" href="/css/dashboard.css?v=20261024-priority" />
 </head>
 <body>
@@ -129,6 +129,10 @@
         <div id="ticket-list-error" class="hidden" role="alert"><p id="ticket-list-error-text" class="error"></p><button id="ticket-list-retry" class="btn small ghost" type="button">Retry</button></div>
         <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts. Tickets are retained after completion and closure.</p>
         <div id="urgent-list-context" class="urgent-list-context" hidden></div>
+        <section id="selected-ticket" aria-label="Selected ticket details" tabindex="-1" hidden>
+          <button id="back-to-register" class="btn small ghost" type="button">← Back to Request Register</button>
+          <div id="selected-ticket-content" aria-live="polite"></div>
+        </section>
         <div id="tickets"></div>
         <section id="ticket-pinned-records" class="ticket-pinned-records" hidden></section>
         <div id="ticket-pages" class="pagination" aria-label="Ticket pages"></div>
@@ -323,6 +327,6 @@
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
   <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/ticket-report.js?v=20261028"></script>
-  <script src="/js/app.js?v=20261024-priority"></script>
+  <script src="/js/app.js?v=20261028-register"></script>
 </body>
 </html>

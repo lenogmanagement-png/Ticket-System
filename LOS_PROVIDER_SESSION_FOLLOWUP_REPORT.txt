@@ -1,0 +1,333 @@
+LOS PROVIDER / LIVE SSO FOLLOW-UP — 28 October 2026
+Classification: RESULT C — ADDITIONAL LOS CONFIGURATION REQUIRED.
+Authenticated positive acceptance is still blocked by missing authorized LOS
+source/administration and a signed-in test browser. No permanent-resolution or
+production-publication approval is given. Existing local lifecycle fixes remain.
+
+1. CURRENT AUTHENTICATION ARCHITECTURE / REAL ENDPOINTS
+
+LOS is a custom OpenID Connect facade over Clerk browser authentication.
+Its published React frontend uses a production Clerk publishable key and the
+same-origin Clerk proxy /api/__clerk. Provider backend source is not available
+in this workspace; its exact server-side library/configuration was not inspected.
+Ticketing uses openid-client 6.x and its existing Express database session store.
+
+Issuer:
+  https://lenog-operating-system.replit.app/api
+Authorization entry:
+  https://lenog-operating-system.replit.app/api/oidc/authorize
+Portal frontend continuation:
+  https://lenog-operating-system.replit.app/authorize
+Portal approval API, called by the Portal's own frontend:
+  https://lenog-operating-system.replit.app/api/oidc/authorize/approve
+Token endpoint:
+  https://lenog-operating-system.replit.app/api/oidc/token
+UserInfo:
+  https://lenog-operating-system.replit.app/api/oidc/userinfo
+JWKS:
+  https://lenog-operating-system.replit.app/api/sso/jwks.json
+Ticketing callback:
+  https://lenogticketingsys.replit.app/api/auth/lenog/callback
+Ticketing login start:
+  https://lenogticketingsys.replit.app/api/auth/lenog/login
+
+Live Ticketing login-start GET confirmed:
+  client_id: sys_mUacQLKEZ_-WfXLl (public identifier; matches workspace setting)
+  scopes: openid email profile los:systems
+  response_type: code
+  prompt: none
+  code_challenge_method: S256
+  fresh state and nonce: present
+  redirect_uri: exact Ticketing callback above
+The client secret stays on the Ticketing server, never in that authorization URL.
+Production secret validity for a successful code exchange remains unverified.
+
+Live redirect chain in an ordinary Chromium browser with no logged-in account:
+  /api/oidc/authorize -> 303 /authorize -> Clerk initialization
+  -> POST /api/oidc/authorize/approve
+  -> Ticketing callback with error=login_required
+The diagnostic intercepted the callback before contacting the Ticketing handler.
+No successful user token exchange, account linking or business write occurred.
+
+A normal successful callback, according to the existing Ticketing source, verifies
+state/nonce/PKCE/ID-token issuer, signature, audience and subject, checks UserInfo,
+links the verified identity through the existing rules, regenerates the SID and
+stores encrypted provider credentials server-side. Browser auth state is then
+confirmed through /api/auth/me. These local mechanisms were not redesigned.
+
+Cookies observed:
+- Ticketing connect.sid: signed opaque SID; HttpOnly; Secure; SameSite=Lax;
+  Path=/; host-only. Its pending OIDC login lifetime was live-confirmed as 600s.
+- LOS __client: Domain=.lenog-operating-system.replit.app; HttpOnly; Secure;
+  SameSite=Lax. Observed through genuine public Clerk initialization, not forged.
+- LOS __client_uat and suffixed marker: Secure; SameSite=Lax; JavaScript-readable
+  session/client timestamp markers, not proof of an authenticated user.
+- An authenticated Clerk __session cookie was NOT available in the test context;
+  its actual production attributes were not inferred from an invented login.
+- GAESA: hosting cookie. It is not authoritative LOS authentication.
+No cookie values, session identifiers, user tokens or client secrets are recorded
+in the attached evidence.
+
+2. EXACT ACCESS-TOKEN LIFETIME
+
+The supplied LOS-owned handover explicitly specifies 600 seconds (10 minutes)
+for LOS access tokens, and 60 seconds for single-use authorization codes:
+  integration/portal-handover/handoff-ticketing-switch-system.md, section C.
+This is an explicit documented duration, not a guess based on the Ticketing
+fallback. A successful CURRENT live token response was not available, so the
+current deployment's actual expires_in=600 has NOT been independently confirmed.
+Ticketing correctly uses the token response's issued expires_in.
+
+3. EXACT TICKETING SERVER-SESSION LIFETIME
+
+Repository policy: a finite 24-hour absolute SSO session measured from the original
+login, preserved across existing bound renewal. Pending login/recovery transaction:
+10 minutes. The latter was confirmed by the live Set-Cookie expiry.
+Database-backed session persistence, secure cookies and all previous coordination
+fixes remain unchanged. A successful live login's 24-hour cookie was not captured.
+Local password/recovery sessions are separate from authoritative LOS authentication.
+
+4. EXACT LOS / CLERK SESSION LIFETIME
+
+Not discoverable from the accessed public metadata. Clerk's public environment
+does not disclose the configured inactivity timeout / maximum authentication
+lifetime. Single-session mode=true and partitioned_cookies=false were observed.
+The long browser expiration on __client is NOT the logged-in session lifetime.
+Clerk documentation's default durations likewise do not establish this instance's
+actual settings. Inspect its authorized Sessions configuration and LOS validation
+code to supply the exact production values.
+
+5. REFRESH_TOKEN SUPPORT — TESTED, NOT ASSUMED FROM METADATA
+
+Discovery advertises authorization_code and client_credentials, not refresh_token.
+More decisively, the live token endpoint returned HTTP 400:
+  {"error":"unsupported_grant_type"}
+for grant_type=refresh_token using both advertised client authentication methods:
+client_secret_post and client_secret_basic. Deliberately invalid random refresh
+values ensured these probes could not issue credentials or impersonate a user.
+Credentials were transmitted only to the configured same-issuer HTTPS endpoint
+and were not printed or stored in artifacts.
+The supplied LOS handover also expressly states there is no refresh-token grant.
+Thus the deployed endpoint currently rejects the standard refresh mechanism;
+this conclusion is stronger than absent discovery metadata alone. These error
+responses do not prove that the client secret would pass a successful code grant.
+
+6. OFFLINE_ACCESS
+
+Ticketing does not request offline_access, and LOS discovery does not advertise it.
+An anonymous authorization request including offline_access was forwarded to the
+Portal /authorize page and then returned login_required. This does NOT demonstrate
+an approved offline scope or an issued refresh credential. Unknown scopes can be
+forwarded before authentication or ignored; no successful token response was seen.
+Adding offline_access alone cannot make the currently rejected refresh grant work.
+No scope, grant, consent, client registration or provider permission was changed.
+No provider-side refresh toggle was verified; claiming one exists would be guesswork.
+
+7. PROMPT=NONE / SILENT AUTHORIZATION
+
+Supported at the protocol entry and published frontend. The captured frontend
+explicitly handles prompt=none: after Clerk loads, it calls approve rather than
+immediately taking a signed-out browser to the login page. With no login, the
+live backend returned a standard callback error=login_required in both top-level
+and embedded tests. No interactive login form or authorization redirect loop was
+seen in these silent cases. Standard interaction_required/consent_required handling
+exists in the unchanged Ticketing callback; those errors were not generated live.
+
+Positive silent authorization with a VALID existing Clerk session is UNVERIFIED.
+The frontend does have a signed-in path which calls the same approval API; this
+is evidence that silent operation is intended, not proof that it succeeds live.
+
+Confirmed cookie boundary using the actual published origins:
+A real Chromium request sent a noncredential SameSite=Lax diagnostic cookie during
+top-level navigation to LOS. The same cookie was NOT sent from the Ticketing iframe;
+its Sec-Fetch-Site was cross-site. A SameSite=None; Secure noncredential control was
+sent in this Chromium configuration. No auth cookie or identity was fabricated.
+This proves the current host relationship excludes Lax cookies in the embedded
+context. Combined with the actual __client=Lax observation, it explains why an
+iframe cannot reliably reuse the first-party Clerk client session. The signed-out
+test does not prove the complete behavior of an already signed-in Clerk session.
+Other browsers can also block third-party cookies; a cookie flag change alone
+cannot be claimed a universal permanent fix.
+
+8. WHAT HAPPENS WHEN ONLY TICKETING EXPIRES: THREE SEPARATE LAYERS
+
+A. Provider access credential expires, Ticketing SID/binding still exists:
+The existing shared middleware attempts supported refresh if it has a refresh
+credential. This provider currently rejects that grant. Ticketing can then attempt
+its existing bound prompt=none authorization-code flow in an iframe. Current
+cross-site Clerk cookie availability prevents guaranteed unattended restoration.
+The previous inconclusive-renewal protections are intact; a failed iframe is not
+proof that the top-level LOS login ended.
+
+B. Ticketing SERVER session / recovery binding is absent or absolute-expired:
+This is NOT proof that LOS is invalid. Nevertheless, the existing background
+handler declines BEFORE contacting LOS. A live request without a Ticketing SID to
+/api/auth/lenog/login?background=1 returned:
+  302 /auth-resumed.html?sso_error=expired
+No provider authorization was attempted. Source also retains the previous 24-hour
+absolute cap and the 10-minute recovery window.
+Consequently, the requested complete A/B -> fresh LOS authentication behavior is
+NOT currently implemented for total local session loss. Provider cookie changes
+alone cannot fix that local gate. After the provider route is verified, this case
+needs a fresh, finite, cryptographically verified OIDC authentication transaction,
+with original-account protection for retained work. Simply extending the old SID,
+removing the absolute cap, or accepting browser-supplied identity is not a fix.
+This policy/flow was not silently altered during a provider-only investigation.
+
+C. Authoritative LOS authentication expires:
+LOS must decide this independently through its Clerk-backed approval or another
+verified session-bound provider mechanism. The signed-out probe demonstrated a
+proper login_required protocol result. Token expiry / missing SID / arbitrary
+resource 401 must not be substituted for that decision.
+
+9. WHAT HAPPENS WHEN LOS ITSELF EXPIRES
+
+A silent approval request without valid LOS authentication returns login_required;
+the existing Ticketing callback can then offer controlled interactive sign-in.
+Embedded login_required alone is ambiguous under the current cookie boundary:
+it can mean cookies were withheld rather than the top-level login ended.
+No actual authenticated Clerk session was terminated during this work. Immediate
+revocation of already-issued LOS access tokens upon Clerk logout is not established.
+The supplied handover explicitly does not promise global immediate logout/revocation.
+Inspect provider session/token binding and test real logout before asserting it.
+
+10. CODE / CONFIGURATION CHANGES IN THIS FOLLOW-UP
+
+No previous authentication/session fix was replaced or redesigned.
+No provider, client-registration, domain, database, role or permission was changed.
+
+One narrowly scoped remaining direct-expiry call was found by the requested audit:
+public/js/dashboard-ui.js: CAPA dashboard PDF export called TicketContinuity.expire
+straight from a resource 401. It now calls the existing refreshSessionRole helper,
+retries the PDF read at most once after recovery and the same-owner check, and lets
+the shared authentication flow classify the session. A second resource 401 does
+not itself display the expiry banner. No PDF content/business logic changed.
+
+Added a focused browser assertion in test/dashboard-summary-pdf.test.js: a first
+PDF 401 recovers through the existing helper, downloads once, retains the document
+marker, and makes zero direct expiry calls. Targeted validation:
+  node scripts/run-isolated-tests.js test/dashboard-summary-pdf.test.js
+    test/browser-sso.test.js
+  22 passed; 0 failed; 0 skipped.
+The earlier 48-test lifecycle suite was not repeated or reimplemented.
+
+Other expiry-call audit:
+- app.js and submitted.js: existing shared auth classification, including genuine
+  missing binding / absolute-policy outcomes; total-SID loss limitation above remains.
+- capa-draft-protection.js: an explicit CAPA_IDENTITY_CHANGED branch still pauses
+  and locks the original account's draft via expire(). This is an identity-security
+  condition, not proof of LOS logout; the current generic wording is broader than
+  the user's requested provider-only expiry rule. Its separate inline draft-save
+  error can also describe a 401 as session expiry. Those existing CAPA protections
+  were not redesigned in this provider-focused work. This is another reason not
+  to claim that every remaining UI occurrence has been provider-validated.
+- continuity.js: central banner renderer; unchanged in this follow-up.
+
+Production safety: no ticket/CAPA/UAUC mutation, role update, grant update, database
+reset, user creation or authentication bypass was performed. Public browser probes
+created normal anonymous Clerk/hosting cookies. A single Ticketing login-start
+probe created a normal short-lived pending OIDC session; it was not completed.
+The only token POSTs were deliberately invalid refresh-grant protocol probes.
+Signed-out approval requests were the Portal's normal frontend requests. Actual
+Ticketing callback requests were intercepted locally during browser probing.
+
+11. LIVE TESTS 1–8
+
+1. LOS normal login -> Ticketing: BLOCKED. No authorized signed-in account/browser.
+   Real anonymous Ticketing entry/client/scopes/callback/PKCE were verified.
+2. Local token expiry while LOS valid: BLOCKED for live positive acceptance.
+   Actual cookie exclusion is reproduced; no user token was issued/extracted.
+3. Repeat positive renewal: BLOCKED. Three signed-out protocol variants completed
+   with bounded login_required responses; this is NOT a successful renewal soak.
+4. Manage Users beyond the failure interval: BLOCKED in real production; no
+   authorized administrator session or recorded positive login is available.
+5. Authenticated module navigation: BLOCKED live. Existing fixtures are not relabeled
+   as a real LOS -> Dashboard/Tickets/CAPA/UAUC/Manage Users acceptance pass.
+6. Concurrent requests at real LOS-token expiry: BLOCKED live. Earlier coordinated
+   fixture results stand unchanged; the new PDF recovery test is also a fixture.
+7. Terminate an actual LOS session: PARTIAL ONLY. A genuinely signed-out browser
+   received login_required without an interactive form. No established session was
+   terminated, and access-token revocation behavior was not verified.
+8. Reauthenticate and recover route/unsaved work: BLOCKED live; earlier local state
+   preservation tests stand. The added PDF read test retains its document marker.
+
+No new business data or test users were needed for any live negative probe.
+No signed-in browser state, password, session cookie or token should be pasted in chat.
+
+12. RESULT C / MINIMUM REQUIRED CHANGE / ACCESS
+
+RESULT A is not justified: valid-LOS positive renewal has not been demonstrated.
+RESULT B is not justified: LOS DOES expose a prompt=none path, so it would be false
+to say this provider necessarily has no supported silent mechanism.
+RESULT C is the applicable configuration-dependent outcome: silent authorization
+exists, but the current cross-site cookie/session context does not establish the
+requested continuity, and live positive acceptance still requires authorized access.
+This is not a claim that one verified provider dashboard toggle is sufficient.
+
+Minimum confirmed provider/hosting requirement, retaining existing security:
+Make the existing Clerk-backed authorization page able to read the valid LOS session
+in the Ticketing renewal context. For dependable iframe reuse without relaxing Lax
+cookies, serve the applications in a SAME-SITE HTTPS context, under a verified
+organization-controlled registrable domain, and register the exact resulting
+Ticketing callback with the existing client. Merely sharing the textual suffix
+replit.app is insufficient: Chromium reports these existing origins as cross-site.
+Preserve exact callback validation, state/nonce/PKCE, existing users/grants/roles,
+HttpOnly/Secure cookies, and the configured provider session authority.
+
+The actual owned domain, editable LOS project and Clerk domain configuration were
+not supplied. Therefore new real hostname values, DNS records and vendor setting
+names cannot honestly be supplied as a ready-to-apply exact configuration. Do not
+blindly change the issuer: existing issuer/subject bindings and the protected
+administrator configuration must remain valid. Validate all affected production
+and development callbacks before any authorized hosting adjustment.
+
+Alternative if same-site hosting is unavailable: implement/enable a documented
+confidential-client, session-bound rotating refresh mechanism at LOS, with secure
+storage and revocation tied to authoritative LOS validity. Existing Ticketing code
+already consumes issued refresh credentials. The deployed provider currently
+rejects that grant; no configuration-only enable switch was discovered. Source
+review is required to distinguish an available setting from required provider code.
+Adding offline_access or only advertising refresh_token is not sufficient.
+Do not use a client_credentials machine token as an individual user session.
+
+In addition, total local-session loss must be allowed to start an independently
+verified, finite fresh silent OIDC authentication transaction, rather than returning
+local expired before LOS is asked. That is a separate confirmed Ticketing boundary
+from the already-fixed local access-token renewal logic. Until it is addressed,
+provider configuration alone cannot satisfy the full objective for layer B.
+
+Required access to finish, requested during this turn:
+- Authorized source/administration for the Portal publishing
+  lenog-operating-system.replit.app, including authorization/approval/token handlers
+  and Clerk session/domain settings. No such checkout is connected here.
+- An existing approved account through normal secure sign-in for positive validation,
+  and an existing administrator account for Manage Users. No new privileges needed.
+- The verified hosting/domain arrangement if choosing same-site authorization.
+Replit/GitHub plugin discovery found both uninstalled; there is no connected project
+reader. The local Replit CLI has no cross-project source-list/read capability.
+The user's access question remains unanswered at report generation.
+
+13. SAFE TO PUBLISH / DEPLOY
+
+NO — not as a permanent session-continuity resolution. The narrow PDF fix passes
+its targeted checks and the previous lifecycle work remains intact, but real positive
+LOS acceptance and the layer-B restoration condition are unresolved. Do not claim
+Tests 1–8 passed, change authentication lifetimes, or weaken cookie security to
+make an unverified deployment appear successful. No publication was performed.
+
+EVIDENCE
+  generated-artifacts/los-provider-followup/discovery.json
+  protocol-probes.json: explicit live unsupported refresh responses, scope probes
+  browser-probes.json: real signed-out top-level/iframe/offline_scope traces
+  cookie-boundary.json: real same-site classification and cookie presence only
+  ticketing-entry.json: actual production client/scopes/callback/flags and B rejection
+  public-configuration.json: selected public Clerk configuration and bundle hash
+  authorize-excerpt.txt: relevant published Portal frontend decision only
+  targeted-tests.tap: 22 focused local checks
+  probe-browser.mjs / probe-cookie-boundary.mjs: reproducible anonymous diagnostics
+
+Primary references:
+  https://lenog-operating-system.replit.app/api/.well-known/openid-configuration
+  https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess
+  https://clerk.com/docs/guides/secure/session-options
+Do not substitute generic provider defaults for observed production configuration.

@@ -1,0 +1,243 @@
+LENOG AUTHENTICATION SESSION LIFECYCLE — 28 October 2026
+Status: local defects corrected; permanent live SSO resolution remains dependent
+on the external LOS provider. NO DEPLOYMENT OR PRODUCTION MUTATION PERFORMED.
+
+1. EXACT ROOT CAUSE AND EVIDENCE
+
+The displayed sentence is created by TicketContinuity.expire() in
+public/js/continuity.js. In the starting/published code, refreshSessionRole()
+in public/js/app.js calls it when /api/auth/me returns 401 and either:
+- no recoverable identity binding exists; or
+- silent renewal returns false; or
+- silent renewal returns null (blocked frame, timeout, network failure, hidden
+  document, or retry suppression) and a second /api/auth/me still returns 401.
+The last condition mistakes expired LOCAL access for expired AUTHORITATIVE LOS
+login. public/js/submitted.js has the same inconclusive-renewal fallthrough.
+Calling expire pauses background updates and displays Continue sign-in.
+
+The server trigger for local token expiry is Date.now() >= portal.expiresAt in
+src/routes/sso.js:refreshPortalSession. When no usable refresh credential exists,
+expirePortalSession removes userId and portal bearer authority, retains a bounded
+identity binding, and /api/auth/me returns 401 with recovery hints. The fallback
+is hidden iframe authorization using prompt=none. Cross-site browser cookie
+restrictions can prevent that iframe from seeing a valid Portal login.
+
+On 28 October, anonymous production discovery returned HTTP 200 and advertised:
+  issuer: https://lenog-operating-system.replit.app/api
+  grant_types_supported: authorization_code, client_credentials
+  scopes_supported: openid, email, profile, los:systems
+It advertises neither refresh_token nor offline_access. This proves the public
+contract does not advertise supported refresh, not what every private client
+registration or historical token response contains. No authenticated production
+token response or affected user's request trace was available.
+
+The configured development discovery returned 404. Downloaded published app.js,
+continuity.js and submitted.js exactly matched their starting HEAD copies.
+The false-expiry code path is therefore present in the published frontend.
+The full /versionz source fingerprint differs from the reconstructed starting
+workspace fingerprint. Server-side production equivalence is NOT established;
+server fixes and integration behavior were verified against this repository.
+No production incident trace was obtained.
+
+Additional confirmed lifecycle defects:
+- express-session kept its original saved-state hash after session.reload().
+  Requests that loaded older credentials could re-save the reloaded state at
+  response end, outside the SID lock. Concurrent responses then failed the
+  snapshot compare-and-set with SESSION_WRITE_CONFLICT and could abort sockets.
+  This was reproduced with actual Express/SQLite requests; it is a server
+  lifecycle race in addition to the false frontend expiry classification.
+- /auth/renew forced a grant even after an earlier queued request had renewed.
+  Serialization alone therefore consumed multiple rotating credentials.
+- A fixed 60-second lead kept freshly issued tokens of <=60 seconds immediately
+  eligible for another grant.
+- Concurrent requests during a provider outage each attempted renewal.
+- invalid_client/unauthorized_client were classified as user authentication loss.
+- Generic API recovery retried reads only, so a write rejected BEFORE its handler
+  required another user action even after successful authentication recovery.
+
+Five new regressions fail against untouched HEAD: false local-401 expiry,
+confirmation-page false expiry, guard-rejected write recovery, and concurrent
+explicit renewal with 30s and 600s credentials. Evidence: before.tap.
+Existing real Chromium tests reproduce blocked cross-site Lax-cookie iframe
+renewal. No claim is made that an unrecorded individual live incident has only
+one possible cause.
+
+2. RESPONSIBLE FILES / COMPONENTS
+
+Changed runtime files:
+- src/routes/sso.js: expiry checks, refresh grant coordinator, failure classification,
+  stored renewal deadline, and shared outage retry deadline.
+- src/sessionStore.js: acknowledges changed reloaded session state inside the
+  SID lock, preventing duplicate response-end saves after lock release.
+- src/middleware.js: machine-readable SESSION_AUTH_REQUIRED on the existing
+  authentication guards, before any business handler runs.
+- public/js/app.js: global API recovery and refreshSessionRole.
+- public/js/continuity.js: iframe-result classification and recoverable service
+  availability notice; existing in-memory renewal coordinator retained.
+- public/js/submitted.js: matching confirmation-page recovery classification.
+
+Reviewed without changing policy:
+server.js (middleware order, persistent secret, proxy and cookie configuration),
+src/routes/auth.js (/me, /renew, /activity, logout), src/sessionPolicy.js,
+the existing durable storage, compare-and-set and per-SID/advisory locking,
+src/portalToken.js, frontend polling/navigation, CAPA guards/draft recovery,
+SSO callback and provider configuration, navigation identity checks, and browser
+storage use. Recursive source searches included the migration export; the active
+entry point is root server.js, not the historical exported app.
+
+3. EXPIRY CLASSIFICATION
+
+This is an access-token expiry / server authentication middleware / SSO-renewal /
+global API-401 classification interaction. The existing 24-hour absolute local
+SSO boundary is another intentional cause of expiry. It is not fixed by a page
+refresh timer or by increasing the browser cookie lifetime. The Portal access
+token may be opaque: the application uses token-response expires_in rather than
+assuming every access token is a JWT. ID tokens are verified through openid-client.
+403 permission denials remain permission denials and never trigger generic renewal.
+
+4. EXACT IMPLEMENTED FIX
+
+- Changed reloaded session state is saved/acknowledged under the SID lock.
+  Cookie-only touch differences do not cause an extra acknowledgment write.
+  The compare-and-set and no-resurrection protections remain in force.
+- Explicit and implicit renewal now share one persisted eligibility deadline.
+  Each request reloads session state under the existing SID lock; PostgreSQL
+  advisory locks coordinate different production instances. Requests queued after
+  a successful grant see the new deadline and reuse that credential.
+- Deadline = expiry - min(60 seconds, half the issued remaining lifetime).
+  This prevents immediate re-refresh for short tokens without extending expiry.
+- Transient/configuration failures retain credentials and record a 5-second retry
+  delay in shared session storage. This delay commits before returning 503, so it
+  also works across PostgreSQL instances. Responses include Retry-After: 5.
+- invalid_client, unauthorized_client, unsupported_grant_type and invalid_scope
+  are service/configuration failures, not proof that the user signed out.
+- Inconclusive iframe/transport outcomes plus another local 401 no longer call
+  expire(). A separate availability notice explains blocked automatic recovery;
+  work stays in the document and background recovery remains enabled.
+  Embedded login_required is inconclusive because Portal cookies may be withheld.
+- Reads and SESSION_AUTH_REQUIRED writes retry once after shared recovery.
+  The latter code is emitted only before a business handler runs. Ambiguous
+  write failures, business 401s and permission 403s are not blindly replayed.
+  retryAuth=false bounds replay; authentication endpoints cannot recursively
+  refresh themselves.
+- Existing revoked/deleted/identity-mismatch, explicit logout, invalid refresh
+  and absolute-expiry checks remain enforced. No role, privilege or business
+  workflow change was introduced.
+
+5. DURATIONS BEFORE AND AFTER
+
+Access token: provider expires_in, unchanged. Without a usable expiry value,
+existing fallback is 600 seconds for catalog authorization, 3600 otherwise;
+maximum remains the remaining 24-hour absolute SSO window. The actual affected
+production token's issued duration was not available and is not guessed.
+SSO local absolute session: 24 hours from original sign-in, unchanged.
+Password/recovery account cookie maximum: 30 days, unchanged.
+Pending OIDC / access-recovery transaction: 10 minutes, unchanged.
+UserInfo revalidation: 5 minutes, unchanged.
+Visible shell poll: normally 20 seconds, existing bounded failure backoff unchanged.
+Browser renewal eligibility: existing 180-second lookahead and 60-second
+credential-specific attempt suppression unchanged.
+Server renewal lead: previously fixed 60 seconds; now min(60 seconds, half lifetime).
+Server outage suppression: previously none; now 5 seconds persisted across instances.
+
+Cookie review: signed SID only; HttpOnly; SameSite=Lax; Secure when HTTPS is
+reported by the trusted reverse proxy; trust proxy = 1; no permanent credential
+in localStorage/sessionStorage. rolling remains false: the absolute SSO limit is
+intentional and is not reset by token renewal. Database-backed sessions and the
+persistent production SESSION_SECRET support restarts and multiple instances.
+SSO cookie/store expiry stays capped at the original 24-hour deadline.
+
+6. SILENT RENEWAL FLOW
+
+Visible-page polling / API activity reaches authentication middleware before
+protected business handlers. When renewal is due and a provider refresh credential
+exists, one server grant runs under the SID lock. The returned issuer/subject and
+local identity binding are verified, tokens remain encrypted server-side, rotating
+refresh credentials are saved, and queued requests continue with fresh authority.
+After sleep/idle, an expired access token follows the same server path.
+
+Without a refresh credential, the existing bound prompt=none iframe flow remains.
+Browser Web Locks coordinate it with ordinary requests and other tabs. Successful
+callback recovery is confirmed through /auth/me. No working-document navigation,
+React/DOM reset, filter reset, scroll reset, modal closure or draft clearing is
+introduced. Files remain in the original file inputs. Network failure does not
+pretend to grant access: protected APIs still reject expired credentials.
+
+7. TESTS A–H AND VALIDATION LIMITS
+
+A: PARTIAL. Real Chromium Active Accounts runs 66+ seconds across repeated actual
+30-second provider token lifetimes, using native polling and a cross-site Lax
+Portal cookie. Automatic grants succeed with no expiry popup or page navigation;
+search remains selected. A live-provider soak beyond the reported production
+failure period was NOT run; that exact period was not supplied.
+B: PASS in isolated integration/browser tests. Active polling and CAPA editing
+renew before expiry, retaining original forms, step, drafts, attachments and scroll.
+C: PASS with refresh-capable isolated provider. Hidden/idle return with an expired
+access token renews without popup/navigation. With a cookie-blocked provider and
+no refresh grant, uninterrupted recovery remains externally blocked; the UI now
+reports availability rather than falsely proving LOS expiry.
+D: PASS. Ten concurrent explicit renewals consume one grant for both 30s and
+600s tokens. Twelve requests across two PostgreSQL instances consume one grant.
+A concurrent 503 outage burst consumes one failed grant per retry window across
+both instances. Guard-rejected writes recover once; ambiguous writes do not replay.
+E: PASS for repository navigation: Dashboard, Tickets, CAPA shell, UAUC shell,
+Manage Users/Active Accounts and unsaved submission. UAUC entries are placeholders
+in this repository; external HSE observation business flows were not tested.
+F: PASS for isolated authorization regressions. Normal users still receive 403
+for administrator APIs; roles and account bindings remain unchanged through grants;
+identity mismatch, revoked access and logout remain denied.
+G: PASS for fixture record preservation and unchanged application authorization/
+business code. Production data was not written, seeded, migrated or deleted.
+No before/after authenticated production database comparison was performed.
+H: PASS for isolated PRODUCTION CONFIGURATION: NODE_ENV=production, published
+HTTPS provider/callback URLs, trusted HTTPS proxy, Secure/HttpOnly/SameSite cookies,
+two real PostgreSQL instances, rotating grants, outage suppression and logout races.
+Only test transport resolves the published-shaped provider to a local TLS fixture.
+Live production LOS authentication acceptance remains UNVERIFIED.
+
+Final combined validation: 48 passed, 0 failed, 0 skipped, in 100.9 seconds.
+Command: node scripts/run-isolated-tests.js test/browser-sso.test.js
+  test/session-lifecycle.test.js test/session-root-cause.test.js
+  test/session-renewal.test.js test/session-reauthorization.test.js
+  test/session-persistence.test.js test/capa-session-protection.test.js
+  test/session-refresh-postgres.test.js test/system-security.test.js
+  test/sso-deployment.test.js test/session-continuity-browser.test.js
+Results are recorded in validation.tap in the evidence folder. The tests also wait for complete HTTP response bodies before forcing
+fixture expiry, and CAPA SID-rotation waits require a real replacement session
+rather than treating a temporary absent row as successful rotation. All databases/providers/accounts used for authentication exchanges were
+disposable fixtures. Public production checks were anonymous GETs only.
+
+8. REMAINING EXTERNAL SSO / SECURITY LIMITATIONS
+
+The advertised production provider contract must support a confidential-client,
+server-side, session-bound refresh/renewal mechanism for this client, including
+rotating credentials and revocation when LOS access/session becomes invalid.
+Alternatively LOS must supply another documented silent renewal mechanism that
+works under production browser cookie/framing restrictions. Ticketing cannot
+mint provider credentials or safely bypass third-party-cookie restrictions.
+No extra offline scope, grant, client permission or provider setting was added.
+
+Restore the development issuer/discovery and verify its separate client/callback
+registration before live development acceptance. Provider source/admin controls
+were not present in the supplied repository, so that external work was not done.
+Discovery alone does not establish a private client's issuance or revocation policy.
+
+The existing 24-hour LOCAL absolute session limit still requires explicit sign-in
+even if LOS remains signed in. The bounded recovery transaction is also unchanged.
+Thus the requested rule “only invalid LOS requires sign-in” is not fully met by
+this existing security policy. Changing that boundary requires an agreed provider
+session-authority contract; this patch does not silently remove the security limit.
+A forced tab/process crash cannot recover unsaved in-memory files/text; normal
+silent renewal and popup sign-in keep the original working document alive.
+
+The new availability notice is intentionally not evidence of a permanent fix:
+where provider renewal is unavailable, the user may still need Continue sign-in.
+NO CLAIM OF PERMANENT LIVE RESOLUTION IS MADE UNTIL THAT DEPENDENCY IS SATISFIED
+AND THE LIVE A–H ACCEPTANCE CHECKS PASS. Nothing was published or deployed.
+
+Evidence directory: generated-artifacts/auth-session-lifecycle/
+  before.tap       five defects reproduced against unchanged starting HEAD
+  outage-before.tap response-end session write race reproduction
+  validation.tap   final combined regression results
+  production.tap   dedicated two-instance production/development results
+  provider.json    timestamped anonymous discovery and published-source checks

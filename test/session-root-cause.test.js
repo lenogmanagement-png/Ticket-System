@@ -52,7 +52,7 @@ test('refresh grants rotate encrypted credentials once across concurrent request
 test('temporary provider failure does not revoke the session; denied refresh cannot authorize API access',async t=>{
  const app=await fixture(t,{refreshTokens:true});const original=active(app);original.data.portal.expiresAt=Date.now()-1;app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(original.data),original.sid);
  app.portal.setRefreshStatus(503);assert.equal((await app.request('/api/auth/me')).status,503);assert.equal(active(app).sid,original.sid);assert.equal(active(app).data.portal.refreshToken,original.data.portal.refreshToken);
- app.portal.setRefreshStatus(null);assert.equal((await app.request('/api/auth/me')).status,200);
+ app.portal.setRefreshStatus(null);const retry=active(app);delete retry.data.portal.refreshRetryAt;app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(retry.data),retry.sid);assert.equal((await app.request('/api/auth/me')).status,200);
  const s=active(app);s.data.portal.expiresAt=Date.now()-1;app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(s.data),s.sid);app.portal.revoke(claims.sub);
  assert.equal((await app.request('/api/tickets')).status,401);assert.equal(active(app),undefined);assert.equal(app.db.prepare('SELECT count(*) AS n FROM tickets').get().n,0);
 });

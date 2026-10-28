@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-10-28T00:44:01.742Z",
+  "clientId": "sys_mUacQLKEZ_-WfXLl",
+  "clientSecretPresent": true,
+  "probes": [
+    {
+      "kind": "authorization_signed_out",
+      "scopes": "openid email profile",
+      "status": 303,
+      "redirect": {
+        "origin": "https://lenog-operating-system.replit.app",
+        "path": "/authorize",
+        "queryKeys": [
+          "client_id",
+          "redirect_uri",
+          "response_type",
+          "scope",
+          "prompt",
+          "state",
+          "nonce",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "prompt": "none",
+        "scope": "openid email profile",
+        "error": null
+      }
+    },
+    {
+      "kind": "authorization_signed_out",
+      "scopes": "openid email profile los:systems",
+      "status": 303,
+      "redirect": {
+        "origin": "https://lenog-operating-system.replit.app",
+        "path": "/authorize",
+        "queryKeys": [
+          "client_id",
+          "redirect_uri",
+          "response_type",
+          "scope",
+          "prompt",
+          "state",
+          "nonce",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "prompt": "none",
+        "scope": "openid email profile los:systems",
+        "error": null
+      }
+    },
+    {
+      "kind": "authorization_signed_out",
+      "scopes": "openid email profile offline_access",
+      "status": 303,
+      "redirect": {
+        "origin": "https://lenog-operating-system.replit.app",
+        "path": "/authorize",
+        "queryKeys": [
+          "client_id",
+          "redirect_uri",
+          "response_type",
+          "scope",
+          "prompt",
+          "state",
+          "nonce",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "prompt": "none",
+        "scope": "openid email profile offline_access",
+        "error": null
+      }
+    },
+    {
+      "kind": "invalid_refresh_grant",
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "responseKeys": [
+        "error"
+      ],
+      "credentialIssued": false
+    },
+    {
+      "kind": "clerk_public_environment",
+      "status": 200
+    },
+    {
+      "kind": "invalid_refresh_grant_basic_auth",
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "responseKeys": [
+        "error"
+      ],
+      "credentialIssued": false
+    }
+  ]
+}

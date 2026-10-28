@@ -1,0 +1,435 @@
+LOS / CLERK DOMAIN CONFIGURATION — READ-ONLY DECISION
+28 October 2026. No code, secrets, settings, domains, DNS, users or records changed.
+No deployment. Prior authentication changes remain untouched.
+
+DECISION
+Choose A: same-site HTTPS hosting for the existing LOS Portal and Ticketing app.
+Keep Ticketing as an OIDC client. Do not add Clerk authentication to Ticketing.
+This is the smallest architectural change that retains Lax cookie security and
+allows the existing hidden authorization page to access the LOS browser session.
+It is not yet a verified production resolution.
+
+The concrete target values below use the user's examples, conditional on verified
+ownership/control of lenog.com.my. Neither domain ownership, DNS access nor private
+Clerk production settings were available for confirmation. Substitute another
+verified owned registrable domain consistently if these names are only examples.
+There is no claim that the target hostnames are registered or already configured.
+
+1. ROOT CAUSE
+Ticketing embeds LOS authorization from a different browser site, so the Portal's
+SameSite=Lax Clerk client cookie is excluded from that cross-site iframe request.
+
+2–5. EXACT CURRENT HOSTING RELATIONSHIP
+LOS browser origin / hostname:
+  https://lenog-operating-system.replit.app
+  lenog-operating-system.replit.app
+Ticketing browser origin / hostname:
+  https://lenogticketingsys.replit.app
+  lenogticketingsys.replit.app
+OIDC authorization entry:
+  https://lenog-operating-system.replit.app/api/oidc/authorize
+Portal's actual browser continuation:
+  https://lenog-operating-system.replit.app/authorize
+Portal's Clerk proxy:
+  https://lenog-operating-system.replit.app/api/__clerk
+Ticketing callback:
+  https://lenogticketingsys.replit.app/api/auth/lenog/callback
+OIDC issuer:
+  https://lenog-operating-system.replit.app/api
+
+Both are published Replit production domains. They are not workspace .replit.dev
+hosts, not the same origin, and not same-site siblings. The Public Suffix List
+explicitly lists replit.app. Consequently the registrable domains are the two
+complete app hostnames above, rather than their common textual ending replit.app.
+A browser site consists of scheme plus registrable domain; paths do not affect it.
+
+Observed __client cookie: Domain=.lenog-operating-system.replit.app, Secure,
+HttpOnly, SameSite=Lax. It belongs only to the LOS host tree. It should NOT be sent
+to Ticketing. The problem is that it also cannot be sent to LOS from the current
+cross-site embedded context. Top-level safe navigation can send Lax cookies;
+hidden iframe navigation is not that top-level exception. The prior Chromium
+probe recorded Sec-Fetch-Site=cross-site and cookie omission on these actual hosts.
+Fresh public discovery and public Clerk environment GETs still match these origins.
+
+6. RECOMMENDED PERMANENT ARCHITECTURE
+
+Browser-facing applications:
+  LOS:       https://portal.lenog.com.my
+  Ticketing: https://ticketing.lenog.com.my
+  Approval:  https://portal.lenog.com.my/authorize
+  Proxy:     https://portal.lenog.com.my/api/__clerk
+  Callback:  https://ticketing.lenog.com.my/api/auth/lenog/callback
+
+Both application sites are then https://lenog.com.my (com.my is the public suffix).
+They remain different origins. The browser can send the Portal-scoped Lax cookie
+to Portal requests inside the Ticketing iframe because the context is same-site.
+Ticketing still receives only its own signed SID, not the Clerk cookie. Keep
+Clerk credentials scoped to Portal / Clerk infrastructure; no shared parent-domain
+application cookie is required.
+
+Attach the domains to the existing Replit projects and use the SAME existing Clerk
+production instance, LOS client record, databases and identity subjects. Do not
+remix, recreate the Clerk instance, copy users, change grants, or rewrite identities.
+One-time normal sign-in or supported session synchronization on the NEW Portal
+hostname may be necessary at cutover: cookies from replit.app do not transfer to
+lenog.com.my. This does not mean users or passwords must be recreated. Thereafter,
+silent renewal must stay within the custom-domain browser flow.
+
+IMPORTANT IDENTITY PRESERVATION
+Keep the existing LOS OIDC issuer and issued OIDC sub values stable. Ticketing
+stores issuer/subject bindings; protected administrator checks also pin that issuer.
+Do not blindly change SSO_ISSUER to the new browser hostname. The custom LOS OIDC
+issuer is distinct from Clerk's own internal JWT issuer/domain configuration.
+
+The identity-preserving arrangement proposed here is:
+  issuer: https://lenog-operating-system.replit.app/api
+  authorization_endpoint: https://portal.lenog.com.my/api/oidc/authorize
+  token_endpoint: https://lenog-operating-system.replit.app/api/oidc/token
+  userinfo_endpoint: https://lenog-operating-system.replit.app/api/oidc/userinfo
+  jwks_uri: https://lenog-operating-system.replit.app/api/sso/jwks.json
+
+The issuer discovery URL remains server-to-server on the old origin. It must
+advertise the NEW browser authorization endpoint. Token/UserInfo/JWKS calls remain
+server-to-server on the original issuer origin. Retain the old API service and
+signing keys. The authorizer must not redirect the browser back to the old Portal
+hostname before reading Clerk authentication. /authorize and /approve must run
+on the new Portal origin. Existing metadata validations and identity checks stay.
+OIDC metadata separates issuer and endpoint locations; LOS support for this exact
+stable-issuer arrangement must be checked in its backend before cutover. No exact
+LOS environment-variable name for its metadata/canonical URL is known here. If
+it is currently derived from request Host, that provider implementation needs a
+small explicit canonical-browser-origin / stable-issuer adjustment. There is no
+verified vendor toggle to invent. Stop cutover if preservation cannot be confirmed.
+
+7. SETTING-BY-SETTING CHANGE CHECKLIST
+
+SETTING: LOS production browser domain
+CURRENT: https://lenog-operating-system.replit.app
+REQUIRED: https://portal.lenog.com.my
+WHERE: Existing LOS Replit project > Tools > Domains under Replit Cloud; add the
+custom hostname to the existing published app, verify its TLS certificate, then
+use it in Portal launch/sign-in/browser links. Publishing > Domains may also be
+shown depending on the project UI.
+WHY: Put the LOS authorization browser context on the same site as Ticketing.
+
+SETTING: Ticketing production browser domain
+CURRENT: https://lenogticketingsys.replit.app
+REQUIRED: https://ticketing.lenog.com.my
+WHERE: Existing Ticketing Replit project > Tools > Domains under Replit Cloud.
+WHY: Same-site parent page for hidden LOS authorization; HTTPS on both origins.
+
+SETTING: DNS / TLS for each application hostname
+CURRENT: No owned custom-domain configuration was verified.
+REQUIRED: The exact A and replit-verify TXT records generated separately by Replit
+for portal.lenog.com.my and ticketing.lenog.com.my; retain their verification TXT
+records for certificate renewal. Use values displayed for each actual app, not
+invented IP addresses or verification strings.
+WHERE: Domain's DNS provider, or Replit's domain controls/authorized guided DNS
+setup when Replit manages the domain. Replit issues the application TLS certificates.
+WHY: Route each hostname to the correct existing app and establish verified HTTPS.
+
+SETTING: Existing Clerk production application's domain / home URL
+CURRENT OBSERVED: Public production home_url=https://lenog-operating-system.replit.app;
+private Domains configuration and integration ownership were not inspected.
+REQUIRED: Existing production instance recognizes https://portal.lenog.com.my as its
+Portal application origin. Keep the same instance/users. Do not register Ticketing
+as a separate Clerk application. Reconcile the primary-domain/home configuration
+through the correct managed or external control surface, not by recreating a tenant.
+WHERE: If Replit-managed, start in LOS > Users & Auth > Configure, Production.
+For advanced settings, Users & Auth > Configure > Advanced > Open Clerk dashboard
+(on plans that expose it), then select Production. If externally owned, open that
+same Clerk application's Production instance directly.
+For a necessary external primary-domain change: Domains > Configure next to the
+primary domain > Danger zone > Change domain. Perform only after an owner confirms
+this is the correct action for the integration. The primary/secondary application
+choice in that dialog controls Clerk infrastructure scoping; it is not permission
+to create a different user store or replace LOS OIDC.
+WHY: Clerk must authenticate the NEW Portal origin using the existing users.
+
+SETTING: Clerk production Frontend API proxy URL
+CURRENT OBSERVED CLIENT SETTING: proxyUrl=/api/__clerk.
+CURRENT EFFECTIVE URL: https://lenog-operating-system.replit.app/api/__clerk.
+Private dashboard proxy_url was not read.
+REQUIRED EFFECTIVE URL: https://portal.lenog.com.my/api/__clerk.
+Keep the relative client proxy path /api/__clerk if LOS already uses it correctly.
+Ensure the proxy forwards correctly and supplies Clerk-Proxy-Url for the new public
+URL, Clerk-Secret-Key server-side, and the trusted original client IP.
+WHERE: LOS proxy configuration and, when manual Clerk configuration is required,
+Clerk Production > Domains > Frontend API > Set proxy configuration. In a managed
+instance first use the Replit Auth/domain setup rather than independently overriding
+managed settings. Backend key never goes into Ticketing or browser JavaScript.
+WHY: Keep Clerk browser requests on the same-site Portal proxy, with an authorized
+proxy URL. Merely adding DNS without configuring the Clerk origin is insufficient.
+
+SETTING: Clerk publishable key / production credentials
+CURRENT: LOS frontend has a production publishable key. Ticketing has its own
+LOS OIDC client credentials, not Clerk SDK credentials.
+REQUIRED: The key valid for the existing production Clerk instance/domain after
+its supported domain configuration. A manual Clerk primary-domain change generates
+an updated publishable key; use it in LOS's existing frontend configuration. Replit
+managed keys must be managed through its integration rather than overwritten with
+keys from a new/external instance. Keep current OIDC client ID/secret and session key.
+WHERE: Replit production Auth/Publishing configuration if managed; otherwise Clerk
+Production > API keys and the LOS deployment's existing environment/build settings.
+WHY: Prevent loading Clerk with a key encoding an obsolete domain or wrong instance.
+
+SETTING: Clerk sign-in / post-sign-in browser URLs
+CURRENT: Public environment advertises old-host sign-in and home URLs. The published
+LOS ClerkProvider overrides signInUrl to the Portal root /, where its actual login
+page lives; do not blindly use the metadata's /sign-in route.
+REQUIRED: The actual Portal sign-in entry stays on https://portal.lenog.com.my/;
+return through /authorize with the original verified OIDC transaction. Home/after
+sign-in/sign-out links for the new Portal must not bounce normal users to replit.app.
+WHERE: LOS existing ClerkProvider/router settings and production Auth URL controls.
+WHY: Otherwise the authorization flow leaves the same-site context again.
+
+SETTING: Clerk authorizedParties
+CURRENT: Actual backend configuration is unavailable; do not assume a value.
+REQUIRED: If an explicit list is enforced, accept https://portal.lenog.com.my for
+the Portal-origin Clerk session JWT. Retain only existing necessary origins during
+transition; no wildcard. Ticketing need NOT be added: its backend uses LOS OIDC
+credentials, not Clerk session JWTs.
+WHERE: LOS's Clerk backend middleware / verifier options, e.g. authorizedParties in
+@clerk/express. This is code/server configuration, not the OIDC callback list.
+WHY: Preserve azp/origin checks while allowing the new Portal to authenticate.
+
+SETTING: Clerk allowed origins / allowed subdomains
+CURRENT: Private allowlist was not inspected.
+REQUIRED: The new Portal origin must be permitted under the configured domain.
+Where used, enable narrowly scoped allowed subdomains. No Ticketing FAPI access is
+needed just because Ticketing embeds the Portal; the Portal iframe's own JS calls
+Clerk from the Portal origin. Do not enable wildcard subdomain access.
+WHERE: Clerk Production > Domains > Allowed subdomains, when applicable to the
+instance; retain existing server Origin/CSRF guards on /approve and proxy routes.
+WHY: New Portal requests must pass origin validation; CORS cannot override SameSite.
+
+SETTING: Clerk allowedRedirectOrigins
+CURRENT: No explicit value was verified; Portal public initialization did not
+establish that Ticketing is registered as a Clerk satellite.
+REQUIRED: No Ticketing entry is required for recommended option A. Keep Clerk login
+redirects internal to the Portal. The cross-origin Ticketing callback is validated
+by LOS's OIDC client registration, not by a Clerk redirect-origin toggle. Add exact
+origins only if an actual existing Clerk cross-domain handoff separately requires it.
+WHERE: LOS ClerkProvider initialization, if that option is used.
+WHY: Distinguish Clerk session syncing from the custom LOS OIDC authorization flow.
+
+SETTING: Clerk satellite domain / Ticketing isSatellite
+CURRENT: Ticketing is an OIDC client and does not initialize the Clerk SDK.
+REQUIRED: None / false for recommended option A; do not add a satellite.
+WHERE: No change. The alternative satellite setup is evaluated below.
+WHY: Same-site hosting resolves the relevant browser-site boundary without adding
+a second authentication integration to Ticketing.
+
+SETTING: LOS OIDC authorization endpoint / Portal approval browser origin
+CURRENT: https://lenog-operating-system.replit.app/api/oidc/authorize -> old-host
+/authorize -> old-host /api/oidc/authorize/approve.
+REQUIRED: https://portal.lenog.com.my/api/oidc/authorize -> new-host /authorize
+-> new-host /api/oidc/authorize/approve, using existing client and Clerk subject.
+WHERE: LOS OIDC discovery metadata and its canonical browser authorization routing.
+The exact source/setting name is not available; no invented env var is prescribed.
+WHY: Adding custom domains alone does not redirect a cached/discovered old endpoint.
+
+SETTING: LOS OIDC issuer and subject identity
+CURRENT: https://lenog-operating-system.replit.app/api; existing sub values.
+REQUIRED: UNCHANGED for this no-record-rewrite migration. Keep token, UserInfo and
+JWKS API URLs on the old issuer origin as specified above; preserve signing keys.
+WHERE: LOS metadata/token issuance, Ticketing SSO_ISSUER, existing identity guards.
+WHY: Existing local account links and permanent-admin identity match issuer/sub.
+Changing browser domains is not permission to rename the identity provider.
+
+SETTING: Existing LOS Ticketing client callback registration
+CURRENT: Client sys_mUacQLKEZ_-WfXLl uses
+https://lenogticketingsys.replit.app/api/auth/lenog/callback.
+REQUIRED: Add the exact new callback
+https://ticketing.lenog.com.my/api/auth/lenog/callback
+on that SAME client; retain old callback only during controlled transition.
+WHERE: Existing LOS Portal Superadmin > Systems > Ticketing > existing connection
+redirect URI configuration, or its verified client-registration administration.
+This is the LOS custom OIDC client, not a Clerk social-provider callback.
+WHY: New callback must be registered exactly; no wildcard or new privileges.
+
+SETTING: Ticketing SSO_REDIRECT_URI
+CURRENT: Unset in workspace; published default points to the old callback.
+REQUIRED: https://ticketing.lenog.com.my/api/auth/lenog/callback
+WHERE: Ticketing production deployment environment/settings in Replit.
+WHY: Existing canonical-origin logic must save pending state on and return to the
+new Ticketing hostname. The existing environment override already supports this.
+
+SETTING: Ticketing SSO_ISSUER / SSO_CLIENT_ID / SSO_CLIENT_SECRET / SESSION_SECRET
+CURRENT: Existing issuer and client; session-signing key already configured.
+REQUIRED: Keep all unchanged. Restart only when deliberately deploying configuration
+so cached discovery can load the approved new authorization endpoint.
+WHERE: Existing Ticketing production environment. Do not paste secrets into reports.
+WHY: Preserve cryptographic validation, existing account bindings and durable sessions.
+
+SETTING: Ticketing Portal links and LOS system launch URL
+CURRENT: .replit production command explicitly sets
+LOS_PORTAL_URL=https://lenog-operating-system.replit.app. LENOG_HOME_URL is unset
+in the workspace, so Home can fall back to the old issuer's /app.
+REQUIRED: LOS_PORTAL_URL=https://portal.lenog.com.my;
+LENOG_HOME_URL=https://portal.lenog.com.my/app;
+LOS registry Ticketing launchUrl=https://ticketing.lenog.com.my/api/auth/lenog/login.
+WHERE: Ticketing production command/environment and LOS existing system registration.
+The command's inline LOS_PORTAL_URL must be updated too; a Secret with the new
+value alone will be overridden by that old inline assignment.
+WHY: Users should enter and remain on the new public origins, not cross-site aliases.
+
+SETTING: Ticketing CSP frame-src
+CURRENT: server.js derives the allowed Portal frame origin only from SSO_ISSUER;
+therefore it allows https://lenog-operating-system.replit.app, not the new Portal.
+REQUIRED: Permit the exact https://portal.lenog.com.my authorization origin as well
+as 'self', retaining all existing restrictions. Keep old origin during transition
+only if needed. Never use frame-src * or weaken script-src to solve a cookie issue.
+WHERE: server.js response CSP construction. This is one domain-specific header
+adjustment required by the identity-preserving arrangement, not an auth redesign.
+WHY: Stable issuer plus moved browser authorization endpoint otherwise gets blocked
+by the current CSP. No such code adjustment was made in this read-only task.
+
+SETTING: LOS frame embedding policy
+CURRENT: Previous live responses showed no frame-ancestors / X-Frame-Options block.
+REQUIRED: If a frame-ancestors allowlist is configured for /authorize, include exact
+https://ticketing.lenog.com.my and necessary 'self'. Do not introduce SAMEORIGIN
+X-Frame-Options on a page intentionally embedded by a different origin.
+WHERE: LOS/hosting response-header policy for the authorization browser page.
+WHY: Same-site is still cross-origin; restrictive frame headers are independent
+of cookie SameSite policy. Do not loosen unrelated application pages.
+
+SETTING: Cookie SameSite / Secure / HttpOnly / Domain
+CURRENT: LOS __client is Lax, Secure, HttpOnly, scoped to old Portal domain tree;
+Ticketing SID is Lax, Secure over production HTTPS, HttpOnly, host-only.
+REQUIRED: Keep Lax / Secure / HttpOnly protections. Clerk's supported new-domain
+setup must issue its cookies for the new Portal/Clerk domain. Ticketing's SID
+remains host-only on ticketing.lenog.com.my. Do NOT manually share Clerk cookies
+with Ticketing via Domain=.lenog.com.my, set Domain=.replit.app, or rewrite cookies.
+WHERE: Supported Clerk domain/proxy configuration and existing Ticketing cookie
+settings, rather than a browser-cookie hack.
+WHY: Same-site context permits correct delivery without broadly sharing credentials.
+
+8–9. WHO CHANGES WHAT / EXACT ADMIN LOCATIONS
+
+CAN BE DONE IN THE EXISTING REPLIT PROJECTS, WITH AUTHORIZED PROJECT ACCESS:
+- Link each app's custom hostname; inspect Verified/TLS status.
+- Inspect whether LOS uses managed Clerk in Users & Auth > Configure > Production.
+- Use the managed domain/Auth setup when it supports the needed change. Replit
+  documents domain/proxy automation for managed replit.app and purchased domains,
+  with manual work for linked domains. This is not proof this LOS instance is managed.
+- Configure Ticketing production variables and update its inline launch command.
+- Update LOS browser-origin metadata/launch/client callback configuration in the
+  actual LOS project/admin UI, preserving its existing issuer and user database.
+- Eventually make the single exact CSP origin allowlist adjustment and deploy the
+  reviewed configuration when separately authorized. Nothing is deployed here.
+
+REQUIRES DOMAIN / CLERK / EXTERNAL ADMIN AUTHORITY:
+- DNS: add the exact app-host A/TXT records supplied by Replit at the domain's DNS
+  operator. If bought/managed in Replit or an authorized guided connector is used,
+  those DNS actions may be performed there; otherwise they require the registrar.
+- Clerk: use the existing PRODUCTION instance. If LOS is Replit-managed, advanced
+  access is documented through Users & Auth > Configure > Advanced > Open Clerk
+  dashboard (Replit Pro/Enterprise); do not create a replacement instance if access
+  is absent. Confirm supported advanced changes with the project owner/platform.
+- External Clerk instance: Clerk Dashboard > select application > Production >
+  Domains. For a primary-domain migration use Configure > Danger zone > Change
+  domain; for the existing proxy use Frontend API > Set proxy configuration; for
+  restrictions use Allowed subdomains. These affect Clerk, not Replit deployment DNS.
+- Follow only the DNS targets Clerk actually generates for the existing instance.
+  The retained proxy approach does not require inventing a new public clerk CNAME.
+- If manually managed primary-domain migration changes the publishable key, update
+  LOS's actual build config to the key Clerk generates. Managed Replit keys should
+  not be manually replaced with an external instance's keys.
+- If custom Google/GitHub/etc. OAuth credentials exist, update that provider's own
+  registered redirect values only as generated by the updated Auth setup. Do not
+  confuse these social-login callbacks with Ticketing's /api/auth/lenog/callback.
+
+Thus: an external DNS administrator is needed for externally managed lenog.com.my.
+A separate external Clerk dashboard step may or may not be needed: determine managed
+versus external ownership first. Replit can expose supported managed controls; it
+cannot configure an unrelated Clerk account merely by editing application Secrets.
+Private settings, the account's plan entitlements and DNS ownership were not read.
+
+ALTERNATIVE B: CLERK SATELLITES — SUPPORTED IN GENERAL, NOT THE MINIMUM HERE
+Official Clerk configuration requires Domains > Satellites > Add satellite domain,
+the displayed clerk-subdomain DNS records or a configured proxy; the same Clerk
+instance; Clerk SDK isSatellite=true on the satellite; domain or proxyUrl (not both
+when using a proxy); primary sign-in/sign-up URLs; and allowedRedirectOrigins on
+the primary application. Production feature eligibility must be checked.
+Clerk documents redirects for primary/satellite synchronization. Registering a
+satellite alone does not convert an existing OIDC-only Ticketing frontend into a
+Clerk-aware app and does not make its current cross-site iframe cookie valid.
+Adding the SDK/middleware would exceed the required domain-only change and could
+still require an initial top-level sync. No such configuration is recommended here.
+
+ALTERNATIVE C: TOP-LEVEL OIDC REDIRECT — FALLBACK ONLY
+A top-level safe navigation can use the current Lax Portal cookie. Existing LOS
+login can potentially authorize immediately and return without re-entering a
+password. Use the existing login route, fresh state/nonce/PKCE, prompt=none and an
+allowlisted returnTo containing the current route/query; no repeated redirect loop.
+The actual signed-in LOS -> Ticketing success path still needs live verification.
+This replaces the working document. Route recovery is possible, but in-memory
+forms, scroll, open modals and File inputs cannot be guaranteed preserved simply
+by setting returnTo. No invisible or fixed-duration redirect guarantee is made.
+It is therefore not the recommended solution for the user's same-page objective.
+
+10. TICKETING CODE CHANGES REMAINING
+No code changed in this task. Existing prompt=none logic remains as written.
+For the proposed stable-issuer/custom-authorizer arrangement, the only required
+Ticketing DOMAIN-SPECIFIC code adjustment identified is the exact CSP frame-src
+allowlist above. Callback and Home/Portal destinations use existing settings.
+The existing total-local-session-loss and 24-hour policy boundaries from the prior
+report are unchanged and outside this requested hosting/cookie decision; same-site
+hosting does not by itself alter those policies. No all-cases-auth claim is made.
+
+11. CAN THE CURRENT BUILD THEN BE PUBLISHED?
+Not yet as a verified permanent-continuity release. A raw current build with only
+DNS changes would still use the old discovered authorizer/default callback and/or
+block a moved authorizer via CSP. Complete the reviewed domain/Clerk/OIDC settings,
+verify identity preservation and the exact live acceptance below, then request
+explicit publication authorization. No automatic publication is performed.
+This task made no runtime changes, so no runtime tests or timer experiments were
+needed or run; validation consisted of source review, public GETs and primary docs.
+
+12. EXACT LIVE ACCEPTANCE AFTER CONFIGURATION
+1. Sign into LOS normally at https://portal.lenog.com.my using an existing approved
+   account. Confirm it is the SAME existing user/subject and production Clerk instance.
+2. Launch Ticketing from LOS, landing at https://ticketing.lenog.com.my. Verify exact
+   callback, correct existing local account/role, and original issuer/sub bindings.
+3. On Manage Users, set a harmless search filter and leave an unsaved form elsewhere
+   in the same working document. Record route, scroll, modal state and a document
+   marker; do not submit or alter any business record.
+4. Keep LOS valid. Observe natural scheduled renewals across at least three actual
+   600-second credential lifetimes (at least 31 minutes), without altering production
+   expiry rows, cookies or timers. An existing approved Admin is needed for this view.
+5. Confirm every browser authorization page and Clerk proxy request stays on the
+   new Portal origin, and reports same-site relative to the Ticketing top-level page.
+   Check cookie inclusion in DevTools without copying/exporting values. Discovery/
+   token/UserInfo/JWKS server requests may remain on the stable old issuer API.
+6. Confirm one coordinated renewal around expiry under concurrent authorized reads;
+   pending requests recover; original main document/route/filter/scroll/form/files/
+   modals remain intact. No Session expired or Continue sign-in interaction occurs.
+7. Navigate Dashboard, Ticket Management, CAPA, UAUC and Manage Users; preserve the
+   user's real role restrictions and existing records. Do not relabel placeholders
+   as tested external UAUC business operations.
+8. Test supported browsers with third-party-cookie restrictions enabled. Same-site
+   operation must work without depending on a global third-party-cookie exemption.
+9. Terminate only the test user's actual LOS session through normal sign-out. On
+   the next renewal, require a genuine LOS login_required/interaction_required result,
+   bounded interaction and no loop. Verify provider revocation behavior rather than
+   asserting immediate invalidation of already-issued tokens without evidence.
+10. Sign back in as the same user. Verify return to the original Ticketing location
+    and recoverable work, with no business writes, user recreation or role changes.
+
+SOURCES / VERIFICATION BOUNDARY
+Private Clerk dashboard and LOS backend source are not connected. Public environment
+exposes home URL / production mode / partitioned cookie flag, not actual primary,
+satellite, allowlist or authorizedParties controls. These values are not invented.
+The domain-access question was asked during this task; no answer had arrived when
+this checklist was prepared. The example hostnames remain conditional.
+
+Public Suffix List: https://publicsuffix.org/list/public_suffix_list.dat
+OIDC metadata: https://openid.net/specs/openid-connect-discovery-1_0.html
+Clerk proxy: https://clerk.com/docs/guides/dashboard/dns-domains/proxy-fapi
+Clerk satellites: https://clerk.com/docs/guides/dashboard/dns-domains/satellite-domains
+Clerk domain change: https://clerk.com/docs/guides/development/deployment/changing-domains
+Clerk subdomains: https://clerk.com/docs/guides/dashboard/dns-domains/subdomain-allowlist
+Clerk middleware: https://clerk.com/docs/reference/express/clerk-middleware
+Replit domains: https://docs.replit.com/features/publishing/custom-domains
+Replit managed Clerk: https://docs.replit.com/features/auth-and-identity/clerk-auth

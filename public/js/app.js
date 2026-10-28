@@ -23,10 +23,10 @@ async function api(path, { method = 'GET', body, headers = {}, signal, retryAuth
   const data = await res.json().catch(() => ({}));
   // Reuse Portal authorization when a Ticketing session expires mid-visit.
   if (res.status === 401 && currentUser && retryAuth && !path.startsWith('/auth/')) {
-    // Recheck and try bound silent recovery before announcing expiry. Never
-    // replay writes: the user can review and retry after access is restored.
+    // Only the authentication guard guarantees that a write never reached its
+    // handler. Other write failures may have committed and must not be replayed.
     const restored = await refreshSessionRole();
-    if (restored && method === 'GET') return api(path, { method, body, headers, signal, retryAuth: false });
+    if (restored && (method === 'GET' || data.code === 'SESSION_AUTH_REQUIRED')) return api(path, { method, body, headers, signal, retryAuth: false });
   }
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, code: data.code, loginUrl: data.loginUrl, renewal: data.renewal, integration: data.integration });
   return data;
@@ -194,7 +194,8 @@ function refreshSessionRole() {
       if (!window.TicketContinuity.validate(user)) { window.CapaViews?.suspend(); return false; }
       if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
       const renewingUser = currentUser;
-      await window.TicketContinuity.renew?.(renewal);
+      const renewed = await window.TicketContinuity.renew?.(renewal);
+      if (renewed === false) return false;
       return currentUser === renewingUser && !window.TicketContinuity.paused;
     } catch (error) {
       if (currentUser !== previous) return false;
@@ -203,15 +204,14 @@ function refreshSessionRole() {
           const renewed = await window.TicketContinuity.renew(error.renewal);
           if (currentUser !== previous) return false;
           if (renewed) return true;
-          // Network/frame failures are inconclusive. Keep work intact and retry
-          // on the next poll; only a definite auth failure requests sign-in.
+          // Another local 401 proves only that the access session is expired.
+          // It cannot prove that the authoritative Portal session is invalid.
           if (renewed === null) {
-            // A blocked frame or a temporary outage is not a sign-out. Confirm
-            // the current cookie once; only a definite 401 requires reauth.
             try{const current=await window.TicketContinuity.verify();
               if(current.status===200)return window.TicketContinuity.validate(current.user);
-              if(current.status!==401)return false;
             }catch{return false;}
+            window.TicketContinuity.unavailable?.(recoveryLoginUrl || error.loginUrl);
+            return false;
           }
         }
         window.TicketContinuity.expire(recoveryLoginUrl || error.loginUrl);
@@ -318,7 +318,11 @@ function showView(view) {
   window.TicketUrgent?.prepareList(view);
   const target = new URL(location.href);
   target.searchParams.set('view', view);
-  history.replaceState(null, '', target.pathname + target.search);
+  if (!['tickets', 'mine'].includes(view)) {
+    target.searchParams.delete('ticket');
+    target.searchParams.delete('from');
+  }
+  history.replaceState(history.state, '', target.pathname + target.search);
   TicketingShell.setActive(view);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
   $('#information-view').classList.add('hidden');
@@ -335,7 +339,22 @@ function showView(view) {
     $('#information-view').classList.remove('hidden');
   }
 
-  if (view === 'dashboard') loadDashboard();
+  if (view === 'dashboard') {
+    const saved = history.state?.registerReturn;
+    if (saved?.userId === currentUser.id) {
+      clearTimeout(registerSearchTimer);
+      registerPage = saved.page;
+      logFilter = saved.filter;
+      $('#log-search').value = saved.search;
+      document.querySelectorAll('#log-filter button').forEach(button => button.classList.toggle('active', button.dataset.filter === logFilter));
+    }
+    loadDashboard().then(() => {
+      if (currentView !== 'dashboard' || saved?.userId !== currentUser.id) return;
+      document.getElementById(`log-row-${saved.ticket}`)?.focus({ preventScroll: true });
+      window.scrollTo(saved.x, saved.y);
+      $('#completed-log').scrollLeft = saved.tableX;
+    });
+  }
   else if (view === 'users') loadUsers();
   else if (view === 'mine' || view === 'tickets') {
     $('#list-title').textContent =
@@ -445,6 +464,10 @@ function ticketQuery(paged = true) {
 
 let ticketLoadSequence = 0;
 async function loadTickets(background = false) {
+  if (new URLSearchParams(location.search).has('ticket')) return loadSelectedTicket(background);
+  ++selectedTicketSequence;
+  $('#selected-ticket').hidden = true;
+  $('#selected-ticket-content').replaceChildren();
   const sequence = ++ticketLoadSequence;
   const user = currentUser;
   const params = new URLSearchParams(ticketQuery());
@@ -551,6 +574,66 @@ async function loadTickets(background = false) {
     container.appendChild(el(`<p class="error">${esc(err.message)}</p>`));
   } finally {
     if (sequence === ticketLoadSequence) container.setAttribute?.('aria-busy', 'false');
+  }
+}
+
+// Register links use the database ID, independently of queue filters or pagination.
+let selectedTicketSequence = 0;
+function openRegisterTicket(id) {
+  if (currentView !== 'dashboard') return; // Ignore repeated activation.
+  clearTimeout(registerSearchTimer);
+  const saved = { userId: currentUser.id, page: registerPage, filter: logFilter,
+    search: $('#log-search').value, x: scrollX, y: scrollY,
+    tableX: $('#completed-log').scrollLeft, ticket: id };
+  history.replaceState({ ...history.state, registerReturn: saved }, '', location.href);
+  const target = new URL(location.href);
+  target.searchParams.set('view', currentUser.role === 'user' ? 'mine' : 'tickets');
+  target.searchParams.set('ticket', id);
+  target.searchParams.set('from', 'register');
+  target.searchParams.delete('job');
+  history.pushState({ registerReturn: saved, registerTicket: true }, '', target.pathname + target.search);
+  showView(target.searchParams.get('view'));
+  $('#selected-ticket').focus({ preventScroll: true });
+  $('#selected-ticket').scrollIntoView({ block: 'start' });
+}
+$('#back-to-register').addEventListener('click', () => {
+  if (history.state?.registerTicket) history.back();
+  else showView('dashboard');
+});
+window.addEventListener('popstate', () => {
+  if (currentUser) showView(new URLSearchParams(location.search).get('view'));
+});
+async function loadSelectedTicket(background) {
+  const sequence = ++selectedTicketSequence, user = currentUser, view = currentView;
+  ++ticketLoadSequence; // An older list response must not replace selected details.
+  const id = new URLSearchParams(location.search).get('ticket');
+  const section = $('#selected-ticket'), content = $('#selected-ticket-content');
+  const isCurrent = () => sequence === selectedTicketSequence && user === currentUser && view === currentView
+    && new URLSearchParams(location.search).get('ticket') === id;
+  section.hidden = false;
+  $('#ticket-pages').replaceChildren();
+  $('#tickets').replaceChildren();
+  window.TicketResolutionUI?.clearPinned();
+  if (!background) content.innerHTML = '<p role="status">Loading ticket…</p>';
+  try {
+    if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) throw Object.assign(new Error('Invalid ticket link.'), { status: 400 });
+    const { ticket } = await api(`/tickets/${id}`);
+    if (!isCurrent()) return;
+    let node = content.querySelector('.ticket');
+    if (!background || !node || node.ticketSnapshot !== JSON.stringify(ticket) && !node.querySelector('.note-box:not(.hidden), .comments-panel textarea:focus')) {
+      node = renderTicket(ticket);
+      content.replaceChildren(node);
+      node.querySelector('.history-toggle').click();
+      node.querySelector('.comments-panel').classList.remove('hidden');
+      node.querySelector('.comments-toggle').setAttribute('aria-expanded', 'true');
+      await node.querySelector('.comments-panel').refreshComments();
+    }
+  } catch (error) {
+    if (!isCurrent()) return;
+    if (background && ![400, 401, 403, 404].includes(error.status)) return;
+    const message = [403, 404].includes(error.status)
+      ? 'This ticket is no longer available or you do not have permission to view it.' : error.message;
+    content.innerHTML = `<p class="error" role="alert">${esc(message)}</p>`;
   }
 }
 
@@ -707,7 +790,7 @@ function renderTicket(t) {
   draftInput.value = commentDrafts.get(draftKey) || '';
   draftInput.addEventListener('input', () => commentDrafts.set(draftKey, draftInput.value));
   if (t.removed) panel.querySelector('.comment-form').classList.add('hidden');
-  const commentsButton = el(`<button class="btn small ghost" aria-expanded="false">Comments (${t.comment_count || 0})</button>`);
+  const commentsButton = el(`<button class="btn small ghost comments-toggle" aria-expanded="false">Comments (${t.comment_count || 0})</button>`);
   const commentError = panel.querySelector('.comment-error');
   let commentsRequest = null;
   panel.refreshComments = async (force = false) => {
@@ -1244,7 +1327,7 @@ function renderCompletedLog() {
           ? fmtDuration(hoursBetween(r.created_at, r.completed_at))
           : ['Done', 'Closed'].includes(r.status) ? '—'
           : `<span class="muted">open ${esc(fmtDuration(hoursBetween(r.created_at)))}</span>`;
-        return `<tr id="log-row-${r.id}" class="${r.id === focusJob ? 'highlight' : ''}">
+        return `<tr id="log-row-${r.id}" tabindex="0" aria-label="Open ticket #${r.id}: ${esc(r.title)}" class="register-ticket-row ${r.id === focusJob ? 'highlight' : ''}">
           <td class="num">${r.id}</td>
           <td><strong>${esc(r.title)}</strong></td>
           <td><span class="badge ${r.status.replace(/\s+/g, '')}">${esc(r.status)}</span></td>
@@ -1260,6 +1343,16 @@ function renderCompletedLog() {
         </tr>`;
       })
       .join('')}</tbody></table>`;
+  $('#completed-log').querySelectorAll('.register-ticket-row').forEach(row => {
+    const activate = () => openRegisterTicket(Number(row.id.slice('log-row-'.length)));
+    row.addEventListener('click', activate);
+    row.addEventListener('keydown', event => {
+      if (event.target === row && !event.repeat && ['Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        activate();
+      }
+    });
+  });
 }
 
 // Shared hover tooltip for any element with data-tip (plain text).
