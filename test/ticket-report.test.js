@@ -26,25 +26,24 @@ function populate(app,count=8){
   app.db.prepare("INSERT INTO ticket_events(ticket_id,action,to_status,actor_id) VALUES(?,'admin_delete','New',?)").run(removed,app.users.admin.id);
 }
 
-test('preview and PDF share dashboard KPIs, verified SLA, filters, timestamps, full register and a session-bound read-only snapshot', {timeout:90000},async t=>{
+test('preview and PDF share period KPIs, verified SLA, filters, timestamps, scoped register and a session-bound read-only snapshot', {timeout:90000},async t=>{
   const app=await capaV2App(t);populate(app,65);const before=snapshot(app);
   assert.equal((await get(app,'/api/dashboard/report-preview',null)).status,401);
-  for(const query of ['scope=all','department=HR','month=13','group=daily','indicator=bad','register_filter=bad'])assert.equal((await get(app,`/api/dashboard/report-preview?${query}`)).status,400);
-  const dash=await (await get(app,'/api/dashboard')).json();
+  for(const query of ['scope=all','system=CAPA','department[x]=HR','month=13','group=daily','indicator=bad','register_filter=bad'])assert.equal((await get(app,`/api/dashboard/report-preview?${query}`)).status,400);
   const r=await get(app,'/api/dashboard/report-preview?group=monthly&year=2026&month=2');assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);
-  const report=await r.json();assert.equal(report.totals.total,dash.totals.total);assert.equal(report.totals.overdue,dash.totals.overdue);assert.equal(report.totals.near_due,dash.totals.near_due);assert.equal(report.totals.avg_hours_to_complete,dash.totals.avg_hours_to_complete);
-  assert.deepEqual(report.distributions.status,dash.byStatus.map(r=>[r.status,r.count]));assert.equal(report.register.length,65);
-  assert.equal(report.sla.compliance,100);assert.equal(report.sla.average_verified_days,3);assert.equal(report.sla.assessed,32);
-  assert.equal(report.performance.regressions.backlog!==null,true);assert.equal(report.timeZone,'Asia/Kuching');
+  const report=await r.json();assert.equal(report.totals.total,16);assert.equal(report.totals.completed,16);assert.equal(report.totals.open,0);assert.equal(report.totals.avg_hours_to_complete,72);
+  assert.equal(report.distributions.status.reduce((n,r)=>n+r[1],0),16);assert.equal(report.register.length,16);
+  assert.equal(report.sla.compliance,100);assert.equal(report.sla.average_verified_days,3);assert.equal(report.sla.assessed,16);
+  assert.equal(report.performance.points.length,1);assert.equal(report.timeZone,'Asia/Kuching');
   assert.doesNotMatch(JSON.stringify(report),/RESTRICTED_MARKER|REMOVED_MARKER|PRIVATE_REPORT_DESCRIPTION/);
   const download=await get(app,`/api/dashboard/summary.pdf?${new URLSearchParams({snapshot:report.snapshot,indicator:'sla'})}`);assert.equal(download.status,200);
   const bytes=Buffer.from(await download.arrayBuffer()),text=extract(bytes,'Scoped-Management-Report.pdf');
-  assert.match(text,/SLA Compliance Rate/);assert.match(text,/65 matching records/);assert.match(text,/Report fixture 64/);assert.match(text,/Asia\/Kuching/);assert.doesNotMatch(text,/cannot be assessed: no|RESTRICTED_MARKER|REMOVED_MARKER|PRIVATE_REPORT_DESCRIPTION/);
+  assert.match(text,/SLA Compliance Rate/);assert.match(text,/16 matching records/);assert.match(text,/Report fixture 61/);assert.match(text,/Asia\/Kuching/);assert.doesNotMatch(text,/cannot be assessed: no|RESTRICTED_MARKER|REMOVED_MARKER|PRIVATE_REPORT_DESCRIPTION/);
   const pdf=await PDFDocument.load(bytes);assert.ok(pdf.getPageCount()>2);assert.ok(pdf.getPages().every(p=>p.getWidth()>p.getHeight()));
   for(let i=1;i<=pdf.getPageCount();i++)assert.ok(text.includes(`Page ${i} of ${pdf.getPageCount()}`));
-  assert.ok(text.split('TICKET REGISTER').length>2,'continuations repeat register headings');
-  const filtered=await (await get(app,'/api/dashboard/report-preview?register_filter=completed&register_q=fixture%201&group=monthly&year=2026')).json();
-  const matching=await (await get(app,'/api/dashboard?register_filter=completed&register_q=fixture%201')).json();assert.equal(filtered.register.length,matching.pagination.total);assert.equal(filtered.totals.total,65);
+  assert.match(text,/February 2026/);assert.doesNotMatch(text,/all time/);
+  const filtered=await (await get(app,'/api/dashboard/report-preview?register_filter=completed&register_q=fixture%201&group=monthly&year=2026&month=2')).json();
+  assert.equal(filtered.register.length,3);assert.equal(filtered.totals.total,16);
   assert.equal((await get(app,`/api/dashboard/summary.pdf?snapshot=${encodeURIComponent(report.snapshot)}`,'outsider')).status,403);
   const otherSession=issueFixtureSession(app.db,app.users.owner.id,app.secret);
   assert.equal((await fetch(app.origin+`/api/dashboard/summary.pdf?snapshot=${encodeURIComponent(report.snapshot)}`,{headers:{Cookie:otherSession}})).status,403);
@@ -93,31 +92,39 @@ test('A4 vector report handles empty, small, huge titles, long distribution labe
 
 const executablePath=process.env.TEST_CHROMIUM_PATH||spawnSync('which',['chromium'],{encoding:'utf8'}).stdout.trim();
 test('Export PDF opens functional report preview; indicator/legend/period controls, snapshot download, themes/mobile and closure preserve the dashboard', {timeout:120000,skip:!executablePath},async t=>{
-  const app=await capaV2App(t);populate(app,60);const before=snapshot(app);
+  const app=await capaV2App(t);populate(app,120);const before=snapshot(app);
   const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
   const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1000}});await context.addCookies([{name:'connect.sid',value:app.users.owner.cookie.slice('connect.sid='.length),url:app.origin}]);
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(app.origin+'/?login=admin&view=dashboard');await page.locator('#ticket-performance svg').waitFor();
   const search=page.waitForResponse(r=>r.url().includes('/api/dashboard?')&&r.url().includes('register_q=Report'));
   await page.locator('#log-search').fill('Report');await search;
+  await page.locator('#completion-month').selectOption('2');
   const dashboard={kpis:await page.locator('#kpis').innerText(),status:await page.locator('#ticket-status-chart').innerText(),category:await page.locator('#ticket-category-chart').innerText(),month:await page.locator('#completion-month').inputValue(),year:await page.locator('#completion-year').inputValue()};
   let navigations=0,downloads=0;page.on('framenavigated',()=>navigations++);page.on('download',()=>downloads++);
   const button=page.locator('#dashboard-view .dashboard-export');await button.click();
   const preview=page.locator('#ticket-report-preview');await preview.locator('#report-download:not(:disabled)').waitFor();
   assert.equal(await preview.isVisible(),true);assert.equal(downloads,0);assert.equal(await preview.locator('#report-kpis .kpi').count(),6);
   assert.ok((await preview.locator('#report-month').boundingBox()).height<=40);
-  assert.equal(await preview.locator('#report-kpis .kpi-value').first().innerText(),'60');assert.equal(await preview.locator('.report-donut').count(),2);assert.equal(await preview.locator('.report-bars').count(),2);
-  await preview.locator('#report-group').selectOption('monthly');await page.waitForFunction(()=>document.querySelector('#report-performance .report-regression'));
+  assert.equal(await preview.locator('#report-kpis .kpi-value').first().innerText(),'30');assert.equal(await preview.locator('.report-donut').count(),2);assert.equal(await preview.locator('.report-bars').count(),2);
+  await preview.locator('#report-group').selectOption('monthly');await preview.locator('#report-download:not(:disabled)').waitFor();
   let indicatorRequests=0;const counter=r=>{if(r.url().includes('/report-preview'))indicatorRequests++;};page.on('request',counter);
   for(const key of ['volume','resolution','overdue','backlog','sla']){await preview.locator('#report-indicator').selectOption(key);assert.equal(await preview.locator('#report-performance svg').count(),1);assert.doesNotMatch(await preview.locator('#report-performance').innerHTML(),/NaN|Infinity/);}
   assert.equal(indicatorRequests,0);page.off('request',counter);
   await preview.locator('#report-performance circle').first().focus();assert.equal(await preview.locator('#report-tooltip').isVisible(),true);await page.keyboard.press('Escape');assert.equal(await preview.isVisible(),true);
   const legend=preview.locator('.report-distribution').first().locator('.report-legend-button').first();await legend.click();assert.equal(await legend.getAttribute('aria-pressed'),'true');assert.ok(await preview.locator('.report-series-muted').count()>0);
-  await preview.locator('#report-register-next').click();assert.match(await preview.locator('#report-register-page').innerText(),/Page 2 of 3/);
-  const ready=page.waitForResponse(r=>r.url().includes('/report-preview?')&&r.url().includes('month=2'));await preview.locator('#report-month').selectOption('2');await ready;await preview.locator('#report-download:not(:disabled)').waitFor();
+  await preview.locator('#report-register-next').click();assert.match(await preview.locator('#report-register-page').innerText(),/Page 2 of 2/);
+  await preview.locator('#report-refresh').click();await preview.locator('#report-download:not(:disabled)').waitFor();
   const generated=await preview.locator('.report-brand').innerText();
   const filePromise=page.waitForEvent('download');await preview.locator('#report-download').click();const file=await filePromise;
-  const bytes=readFileSync(await file.path()),text=extract(bytes,'Browser-Selected-SLA.pdf');assert.match(text,/SLA Compliance Rate/);assert.match(text,/60 matching records/);assert.match(text,/Report fixture 59/);assert.match(text,/2026/);assert.ok(text.includes(generated.match(/Generated: (.+?) Asia/)[1]));
+  const bytes=readFileSync(await file.path()),text=extract(bytes,'Browser-Selected-SLA.pdf');assert.match(text,/SLA Compliance Rate/);assert.match(text,/30 matching records/);assert.match(text,/Report fixture 117/);assert.match(text,/2026/);assert.ok(text.includes(generated.match(/Generated: (.+?) Asia/)[1]));
+  await preview.locator('#report-department').selectOption('Operations');await preview.locator('#report-download:not(:disabled)').waitFor();
+  assert.equal(await preview.locator('#report-kpis .kpi-value').first().innerText(),'0');assert.match(await preview.locator('#report-register-rows').innerText(),/No records/);
+  await preview.locator('#report-department').selectOption('HR');await preview.locator('#report-download:not(:disabled)').waitFor();
+  assert.equal(await preview.locator('#report-kpis .kpi-value').first().innerText(),'30');
+  await preview.locator('#report-month').selectOption('11');await preview.locator('#report-download:not(:disabled)').waitFor();
+  assert.equal(await preview.locator('#report-kpis .kpi-value').first().innerText(),'0');assert.doesNotMatch(await preview.innerHTML(),/NaN|Infinity/);
+  await preview.locator('#report-month').selectOption('2');await preview.locator('#report-download:not(:disabled)').waitFor();
   for(const theme of ['light','dark']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await preview.evaluate((_,theme)=>document.documentElement.setAttribute('data-theme',theme),theme);
     for(const width of [1440,900,390,320]){
@@ -154,13 +161,13 @@ test('preview loading/error/retry, stale filters, snapshot conflict, download fa
   await dialog.locator('#report-download:not(:disabled)').waitFor();await page.waitForTimeout(600);
   assert.match(await dialog.locator('.report-brand').innerText(),/February 2026/);
   const yearly=page.waitForResponse(r=>r.url().includes('/report-preview?')&&r.url().includes('group=yearly'));
-  await dialog.locator('#report-group').selectOption('yearly');await yearly;await dialog.locator('#report-download:not(:disabled)').waitFor();assert.match(await dialog.locator('.report-brand').innerText(),/2017–2026/);
+  await dialog.locator('#report-group').selectOption('yearly');await yearly;await dialog.locator('#report-download:not(:disabled)').waitFor();assert.match(await dialog.locator('.report-brand').innerText(),/February 2026/);
   let releasePdf;const pdfGate=new Promise(resolve=>releasePdf=resolve);
   await page.route('**/api/dashboard/summary.pdf?*',async route=>{await pdfGate;await route.fulfill({status:503,json:{error:'PDF test failure'}});});
   await dialog.locator('#report-download').click();assert.equal(await dialog.getByRole('button',{name:'Generating PDF…'}).isDisabled(),true);releasePdf();
   await dialog.locator('#report-error:not([hidden])').waitFor();assert.match(await dialog.locator('#report-error').innerText(),/PDF test failure/);assert.equal(await dialog.locator('#report-download').isEnabled(),true);
   await page.unroute('**/api/dashboard/summary.pdf?*');const file=page.waitForEvent('download');await dialog.locator('#report-download').click();await file;await dialog.locator('#report-download:not(:disabled)').waitFor();
-  app.db.prepare("UPDATE tickets SET title='Report changed during preview' WHERE id=(SELECT MIN(id) FROM tickets)").run();
+  app.db.prepare("UPDATE tickets SET title='Report changed during preview' WHERE id=(SELECT MIN(id) FROM tickets WHERE created_at LIKE '2026-02%')").run();
   await dialog.locator('#report-download').click();await dialog.locator('#report-error:not([hidden])').waitFor();assert.match(await dialog.locator('#report-error').innerText(),/changed since the preview/);assert.equal(await dialog.locator('#report-download').isDisabled(),true);
   await dialog.locator('#report-refresh').click();await dialog.locator('#report-download:not(:disabled)').waitFor();
   await page.route('**/api/dashboard/summary.pdf?*',route=>route.fulfill({status:401,json:{error:'Fixture expired session'}}));
@@ -170,7 +177,7 @@ test('preview loading/error/retry, stale filters, snapshot conflict, download fa
   assert.deepEqual(errors,[]);
 });
 
-test('PostgreSQL report uses the existing dashboard and SLA definitions with a verifiable downloadable snapshot', {timeout:60000,skip:spawnSync('initdb',['--version']).status!==0},async t=>{
+test('PostgreSQL report uses selected-month scope and existing SLA definitions with a verifiable downloadable snapshot', {timeout:60000,skip:spawnSync('initdb',['--version']).status!==0},async t=>{
   const {mkdtempSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
   const {default:pg}=await import('pg'),{freePort}=await import('./mockLenog.js'),{isolatedTestEnvironment}=await import('./isolatedEnvironment.js'),{postgresSql}=await import('../src/postgresSql.js');
   const root=mkdtempSync(join(tmpdir(),'report-pg-')),data=join(root,'data'),port=await freePort();let pool,running=false;
@@ -183,7 +190,8 @@ test('PostgreSQL report uses the existing dashboard and SLA definitions with a v
     INSERT INTO tickets(id,title,description,created_by,status,priority,created_at,completed_at) VALUES
     (1,'Verified completion','Private description',1,'Done','High','2026-01-01 00:00:00','2026-01-06 00:00:00'),
     (2,'Outstanding','Private',1,'New','High','2026-01-01 00:00:00',NULL),
-    (3,'Restricted','Private',2,'New','High','2026-01-01 00:00:00',NULL);
+    (3,'Restricted','Private',2,'New','High','2026-01-01 00:00:00',NULL),
+    (4,'Other month excluded','Private',1,'New','High','2026-11-01 00:00:00',NULL);
     INSERT INTO ticket_events(ticket_id,action,from_status,to_status,actor_id,created_at) VALUES(1,'complete','In Progress','Done',2,'2026-01-06 00:00:00');`);
   const db={kind:'postgres',prepare:sql=>({all:async(...params)=>(await pool.query(postgresSql(sql),params)).rows,get:async(...params)=>(await pool.query(postgresSql(sql),params)).rows[0]})};
   const before=JSON.stringify((await pool.query('SELECT * FROM tickets ORDER BY id')).rows),at=Date.parse('2026-05-15T00:00:00Z');
@@ -192,6 +200,6 @@ test('PostgreSQL report uses the existing dashboard and SLA definitions with a v
   assert.doesNotMatch(JSON.stringify(model),/Restricted|Private description/);
   const pdf=await ticketSummaryPdf(db,owner,{snapshot:model.snapshot,indicator:'volume'},'postgres-session',at+1000);assert.ok((await PDFDocument.load(pdf)).getPageCount()>=2);
   assert.equal(JSON.stringify((await pool.query('SELECT * FROM tickets ORDER BY id')).rows),before);
-  const manager=await ticketReportPreview(db,{id:2,role:'personnel'},{year:'2026'},'manager',at);assert.equal(manager.totals.total,3);
+  const manager=await ticketReportPreview(db,{id:2,role:'personnel'},{year:'2026',month:'1'},'manager',at);assert.equal(manager.totals.total,3);
   await pool.query("UPDATE users SET status='rejected' WHERE id=1");await assert.rejects(ticketSummaryPdf(db,owner,{snapshot:model.snapshot},'postgres-session',at),{status:403});
 });

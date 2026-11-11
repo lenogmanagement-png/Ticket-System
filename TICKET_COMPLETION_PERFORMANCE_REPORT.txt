@@ -1,0 +1,108 @@
+LENOG TICKETING COMPLETION PERFORMANCE — DEVELOPMENT REPORT
+
+ROOT CAUSE: Verified Development bottlenecks are repeated construction of Intl.DateTimeFormat during full ticket/SLA scans, completion-created dashboard tabs with redundant fetches, and a second UPDATE in the completion transaction. Production's historical slowdown has not been established with authenticated timings.
+SLOWEST OPERATION: all_tickets, 831.83 ms maximum before correction.
+BEFORE FIX: click-to-Done median 190.10 ms; p95 229.25 ms.
+AFTER FIX: click-to-Done median 78.58 ms; p95 103.28 ms.
+PERFORMANCE IMPROVEMENT: 58.7% lower median confirmation delay in the controlled local test.
+RECORDING JOB ISSUE: Related; completion/closure no longer opens the application's pending about:blank tab.
+TICKETING REGRESSION TESTS: FAIL overall; focused completion, navigation, persistence and permission checks pass, but existing readiness/sidebar/theme failures remain.
+CAPA & UAUC SAFETY: FAIL to certify the complete suite because baseline CAPA checks fail. Their code and data were not changed; existing UAUC navigation/availability checks pass.
+EXISTING DATA: PRESERVED.
+READY TO REPUBLISH: NO.
+NEXT ACTION: Resolve the pre-existing session-readiness 401 failure at test/production-readiness-browser.test.js:236.
+
+MEASUREMENT SCOPE
+
+Isolated PostgreSQL 16 clusters initialized under temporary directories, 1,000 saved background tickets, 20 lifecycle/API samples per operation and 8 Chromium completion samples per version. Each version receives fresh identical fixture data. No latency was injected into SQL or HTTP. Baseline application source is commit 475525365e4ec9720a9e21d321e9ccd8b459d603; after-fix measurements use this working tree. Tracing patches are installed only into disposable copied applications; they are not shipped in server.js or runtimeDb.js. Raw SQL timing, query counts, pool acquisition, request elapsed time, permission CPU time, transaction boundaries and EXPLAIN ANALYZE plans are retained in before.json and after.json.
+
+This is a small controlled benchmark, not a production load test. The 1–2 second target is exceeded in the favorable direction in this local test, but no Production completion target is claimed. Browser times include automation click dispatch/actionability, HTTP scheduling and rendering; they are not network-only latency. Timing stages overlap and their separate medians are not additive.
+
+API RESULTS
+
+Each row gives before median/p95/maximum -> after median/p95/maximum (ms), database calls per request, and median summed SQL elapsed time. Database counts include authentication/session persistence and transaction-control statements, not only business SQL. SQL elapsed time includes PostgreSQL execution/lock waits and local driver overhead.
+
+acknowledge: 8.51/13.93/64.15 -> 7.71/10.84/48.29; SQL calls 15 -> 15; SQL time 5.00 -> 5.06 ms
+start: 7.83/11.85/21.64 -> 7.25/10.51/14.11; SQL calls 15 -> 15; SQL time 4.48 -> 4.49 ms
+complete: 7.80/15.40/22.86 -> 7.12/11.85/13.43; SQL calls 16 -> 15; SQL time 4.56 -> 4.48 ms
+close: 7.62/11.39/12.07 -> 7.00/11.31/12.35; SQL calls 15 -> 15; SQL time 4.42 -> 4.56 ms
+recomplete_with_updated_remarks: 8.22/11.08/15.43 -> 7.65/8.81/9.67; SQL calls 16 -> 15; SQL time 5.08 -> 4.88 ms
+request_register_and_dashboard: 121.58/425.85/617.67 -> 23.25/30.16/35.04; SQL calls 15 -> 15; SQL time 15.87 -> 12.24 ms
+all_tickets: 252.50/824.13/831.83 -> 33.47/39.67/45.11; SQL calls 8 -> 8; SQL time 12.59 -> 11.42 ms
+weekly_completions: 6.42/10.15/10.89 -> 5.60/10.11/10.51; SQL calls 7 -> 7; SQL time 3.40 -> 3.21 ms
+urgent_tickets: 235.66/782.72/816.82 -> 20.57/26.56/28.89; SQL calls 7 -> 7; SQL time 7.53 -> 4.27 ms
+performance_trend: 21.82/27.53/128.84 -> 21.26/32.54/35.53; SQL calls 8 -> 8; SQL time 6.82 -> 7.72 ms
+
+COMPLETION STAGES
+
+Authentication SQL includes session and current active-user loading in this fixture. Its sessions have no external LOS token; external issuer latency is not measured here. permissions measures the actual canTransition call. transaction covers BEGIN through the first business COMMIT. ticketLock includes the FOR UPDATE query. businessCommit is COMMIT duration; commitReachedAt is elapsed time from request middleware entry until the business COMMIT completes. afterCommitToResponse includes ticket detail decoration and existing session persistence before response finish.
+
+permissionValidation: median 0.0040 -> 0.0044 ms; p95 0.0101 -> 0.0098 ms
+transaction: median 1.7666 -> 1.6503 ms; p95 4.0114 -> 3.1650 ms
+authenticationQueries: median 0.6194 -> 0.6723 ms; p95 0.9810 -> 0.8997 ms
+ticketLock: median 0.2725 -> 0.2831 ms; p95 0.5736 -> 0.8990 ms
+ticketUpdates: median 0.5302 -> 0.3231 ms; p95 0.9485 -> 0.4974 ms
+activityInsert: median 0.2148 -> 0.2669 ms; p95 0.4696 -> 0.4265 ms
+businessCommit: median 0.1469 -> 0.1757 ms; p95 0.3006 -> 0.2937 ms
+commitReachedAt: median 3.5253 -> 3.4969 ms; p95 5.8913 -> 5.5198 ms
+afterCommitToResponse: median 3.0662 -> 2.5508 ms; p95 8.6760 -> 3.5021 ms
+
+FRONTEND RESULTS
+
+BEFORE: click-to-response median 86.06 ms, p95 98.62 ms; click-to-Done median 190.10 ms, p95 229.25 ms; response-to-visible-Done median 107.72 ms; API requests 11; new tabs 1.
+AFTER: click-to-response median 59.30 ms, p95 84.75 ms; click-to-Done median 78.58 ms, p95 103.28 ms; response-to-visible-Done median 13.63 ms; API requests 2; new tabs 0.
+
+Completion's API-request count falls from 11 to 2 in the ordinary All Tickets scenario. The baseline fan-out includes POST complete, full ticket-list refresh, the new tab's auth/options/dashboard/users reads, focused ticket/history reads, and weekly/urgent/performance dashboard reads. After correction, the returned saved ticket is rendered immediately, followed by one background list reconciliation so counts, ordering and filters remain accurate. Selected-ticket details do not refetch their own detail after save; already-open activity/comments are refreshed through their existing protected interfaces. Existing separate tabs continue to receive the application's change announcement, without opening additional tabs.
+
+DATABASE/CPU FINDINGS
+
+The completion transaction was already short locally; the large observed cost is in dashboard/list work after persistence, not a demonstrated database commit bottleneck. EXPLAIN ANALYZE for the fixture's primary-key ticket lock and decorated detail query is in both JSON files. Pool acquisition medians for completion were 0.291 -> 0.280 ms; no waiting locks remained at the end of either benchmark. No evidence justified changing indexes, connection credentials, pool limits, lock policy or synchronous_commit. PostgreSQL's existing durable-commit settings are preserved.
+
+A separate repeated 1,000-row formatter experiment is retained in formatter-before.json and formatter-after.json. The unchanged ticketResolution code builds up to three date formatter instances per row, plus completion formatting when applicable; a single shared formatter with the identical locale/time-zone options now serves all rows. This removes repeated formatter construction without changing SLA boundaries, timestamps, visibility, ordering or calculations. No React components are present; this frontend uses vanilla JavaScript.
+
+No notification service or background worker is awaited by the lifecycle endpoint. Its only business writes are the ticket update and activity event. Existing session cleanup/backup behavior was not changed. No new background job was introduced. Dashboard queries remain outside the ticket's write transaction.
+
+DURABILITY AND UX
+
+Status, handler, completion timestamp and resolution note now change in a single UPDATE inside the existing locked transaction; the activity event still commits in the same transaction. Audit/event writes remain enabled. Combining the two UPDATE statements produces one coherent future row-update snapshot rather than an intermediate status-only snapshot; existing audit/history records are untouched.
+
+The interface immediately displays Saving ticket…, disables relevant controls, guards repeated activation, renders the saved response only after successful persistence, announces success, and refreshes the list in the background. Errors retain the original status and entered note and restore controls for retry. Tests hold the outgoing request to verify Done is not displayed early, dispatch repeated activation to verify one POST, simulate failure, reload to verify persistence, and verify no completion/closure popup is created. Submission's pre-existing confirmation behavior is unchanged.
+
+SQLite and PostgreSQL tests force activity insertion to fail and verify status/completion/remarks roll back together. Concurrent completions produce one 200 response, one 409 response and one activity event. PostgreSQL test fixtures also verify an Acknowledged ticket cannot be completed directly.
+
+Existing workflow remains New -> Acknowledged -> In Progress -> Done -> Closed. Acknowledged -> Done is unsupported and remains rejected; the benchmark uses the required start transition. Assignment is exercised through acknowledgment, which assigns an unassigned ticket to the actor. There is no separate reassignment or completed-remark-edit endpoint. Updated resolution text is exercised through the supported reopen/recomplete cycle, retaining both completion events.
+
+REGRESSION RESULTS AND LIMITS
+
+Full command: node scripts/run-isolated-tests.js --test-concurrency=2 test/*.test.js
+Full run: 364 tests, 349 passed, 15 failed, 0 skipped. See regression.log. The new standalone PostgreSQL rollback/concurrency test was added afterward and passed separately (postgres-atomicity.log).
+
+The focused run covers completion UX/rollback, actual Chromium lifecycle, attachments, comments, activity, direct Register navigation, status ordering/filter/pagination, charts, session/login/role protection and representative unchanged CAPA/UAUC behavior. It passed 103 of 104 tests; the remaining status-chart test counted the dashboard's still-pending dependent chart requests as toggle requests. Its test boundary now waits for those reads to settle, and both chart tests pass in status-chart-recheck.log. The browser VM stub was missing real DOM/window methods used by existing direct navigation; its boundary stubs were updated and all 18 browser-sso tests pass (browser-sso-recheck.log). Runtime authentication logic/configuration was not changed.
+
+Existing release failures include:
+- capa-field-correction: its second browser-width fixture attempts a manual number already consumed by the first browser submission.
+- capa-official-report: older expected report-field objects omit the newer empty closureRemarks/comments fields. A separate PDF preview timing assertion failed in the full run but passed both baseline and isolated after-fix rechecks.
+- capa-v2-browser, capa-v2-pdf and capa-v2-retirement: older CAPA-prefixed number/filename expectations disagree with the existing numeric-reference implementation.
+- capa-v2-postgres: an older Dashboard Summary heading expectation disagrees with the current Ticketing Performance Summary PDF.
+- production-package: a fixture CAPA submission returns 400 rather than the expected 201.
+- production-readiness-browser: a simulated-expiry scenario subsequently receives 401 on acknowledgment.
+- deployment-readiness: a literal startup-command expectation omits the existing LENOG_CAPA_V2_ENABLED=1 flag. This assertion fails before application startup and is unrelated to the lifecycle implementation.
+- ticketing-layout and ticketing-theme: existing sidebar order/visibility expectations fail against the current shell. Preliminary test-helper corrections also exposed the pre-existing Lenog TMS/AMPS branding expectation and KPI contrast assertion; those trial edits were reverted to keep this change focused.
+
+The main CAPA/readiness failures were reproduced with all four changed runtime files restored to the pre-fix commit in temporary baseline applications. See baseline-regression.log and baseline-additional-regression.log. The intermittent PDF assertion passes in intermittent-pdf-recheck.log. No CAPA/UAUC module implementation, branding/theme, authentication/session configuration, deployment configuration, database schema or records were altered to mask those failures. A complete release pass cannot be certified from these results.
+
+PRODUCTION AND DATA PROTECTION
+
+Only unauthenticated read-only /healthz and /versionz probes were made to the repository's documented public host. /versionz returned 200 and its source fingerprint; /healthz returned 404. The responses and transport timings are in public-production-probes.json. They do not establish authenticated completion latency, the database target, current Production lock state or production's historical regression cause. No Production credentials were obtained or changed and no authenticated Production business/session endpoint was called.
+
+All mutation tests used temporary SQLite/PostgreSQL fixtures. Existing workspace/Production business data, references, attachments, comments, remarks, accounts, Admin rights, sessions, CAPA records and UAUC records were not edited, migrated, imported, reset or deleted by this task. Generated pre-existing PDF/screenshot fixture artifacts rewritten by the broad tests were restored to their original tracked bytes. This task's evidence is retained only in generated-artifacts/ticket-completion-performance. No publish, deployment or Republish operation was performed.
+
+REPEAT THE BENCHMARK
+
+Before:
+TICKETING_PERFORMANCE_BASELINE=1 TICKETING_PERFORMANCE_BASELINE_REF=475525365e4ec9720a9e21d321e9ccd8b459d603 TICKETING_PERFORMANCE_OUTPUT=/tmp/ticket-before.json node scripts/run-isolated-tests.js test/ticket-completion-performance.test.js
+
+After:
+TICKETING_PERFORMANCE_OUTPUT=/tmp/ticket-after.json node scripts/run-isolated-tests.js test/ticket-completion-performance.test.js
+
+Run these sequentially without the broader suite competing for CPU. PostgreSQL binaries and Chromium must be installed; normal test mode reports missing prerequisites as skipped. No production/environment database URL is used by this fixture.

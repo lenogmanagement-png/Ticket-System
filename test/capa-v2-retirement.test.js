@@ -58,7 +58,7 @@ test('only administrators retire flagged test records; explicit confirmation, at
   assert.equal(snapshot(app),after);
   const pdf=await fetch(`${app.origin}/api/capa/reports/${r.id}/pdf`,{headers:{Cookie:app.users.owner.cookie}});assert.equal(pdf.status,200);assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),'%PDF-');
   assert.equal((await app.request(`/reports/${real.id}`)).body.data.retired,0);
-  const next=(await app.request('/reports',{method:'POST',body:fields})).body.data;assert.equal(next.capaNo,`CAPA-V2-${String(counter).padStart(6,'0')}`);
+  const next=(await app.request('/reports',{method:'POST',body:fields})).body.data;assert.match(next.capaNo,/^\d{3,}$/);assert.notEqual(next.capaNo,real.capaNo);assert.equal(app.db.prepare('SELECT next_number FROM capa_v2_counter').get().next_number,counter,'manual references never consume the legacy counter');
   assert.equal(snapshot(app,false),ticketing,'Ticketing, users and related records are untouched');
   await app.stop();await app.startV2();assert.equal((await app.request(`/reports/${r.id}`)).body.data.retired,1);
 });
@@ -140,11 +140,11 @@ test('Administrator verifies a manual record in the Register; Cancel and incompl
     assert.equal(await row.getByRole('button',{name:'Delete',exact:true}).count(),0);
     if(actor==='owner'){assert.equal(await row.getByRole('button',{name:'Verify test data',exact:true}).count(),0);await context.close();continue;}
     const before=snapshot(app);await row.getByRole('button',{name:'Verify test data',exact:true}).click();let dialog=page.getByRole('dialog');await dialog.locator('[name="confirm"]').waitFor();
-    const review=await dialog.textContent();for(const value of ['CAPA-001','Record ID','CAPA Title',record.title,'owner','User ID'])assert.ok(review.includes(value),value);
+    const review=await dialog.textContent();for(const value of [record.capaNo,'Record ID','CAPA Title',record.title,'owner','User ID'])assert.ok(review.includes(value),value);
     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(snapshot(app),before);
     await row.getByRole('button',{name:'Verify test data',exact:true}).click();dialog=page.getByRole('dialog');await dialog.locator('[name="confirm"]').waitFor();
     await dialog.getByRole('button',{name:'Confirm Test Classification',exact:true}).click();assert.equal(snapshot(app),before);
-    await dialog.locator('[name="confirmedTestData"]').check();await dialog.locator('[name="confirm"]').fill('CAPA-001');await dialog.locator('[name="reason"]').fill('Manually reviewed training-only CAPA');
+    await dialog.locator('[name="confirmedTestData"]').check();await dialog.locator('[name="confirm"]').fill(record.capaNo);await dialog.locator('[name="reason"]').fill('Manually reviewed training-only CAPA');
     await page.screenshot({path:new URL('../generated-artifacts/capa-retirement/classification-390.png',import.meta.url).pathname,fullPage:true});
     await dialog.getByRole('button',{name:'Confirm Test Classification',exact:true}).click();await row.getByRole('button',{name:'Delete',exact:true}).waitFor();
     assert.equal(app.db.prepare("SELECT count(*) AS n FROM capa_v2_events WHERE action='retire_test'").get().n,0,'classification never retires automatically');

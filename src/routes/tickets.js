@@ -371,33 +371,20 @@ router.post('/:id/:action', objectBody, async (req, res) => {
       error.code = 'TICKET_CONFLICT';
       throw error;
     }
-    await db.prepare(
-      `UPDATE tickets
-         SET status = ?,
-             assigned_to = COALESCE(?, assigned_to),
-             updated_at = datetime('now')
-       WHERE id = ?`
-    ).run(verdict.to, shouldAssign ? req.user.id : null, id);
-
+    // Persist status and resolution fields together under the existing row lock.
+    // One UPDATE avoids an extra round trip and an intermediate audit snapshot.
+    const fields = ['status = ?', 'assigned_to = COALESCE(?, assigned_to)', "updated_at = datetime('now')"];
+    const values = [verdict.to, shouldAssign ? req.user.id : null];
     if (action === 'complete') {
-      await db.prepare(
-        `UPDATE tickets
-           SET completed_at = datetime('now'), completed_by = ?, resolution_note = ?
-         WHERE id = ?`
-      ).run(req.user.id, note, id);
-    } else if (action === 'close' && !ticket.completed_at) {
-      // Admin closed it without it ever being marked done — still record when it ended.
-      await db.prepare(
-        `UPDATE tickets SET completed_at = datetime('now'), completed_by = ?,
-                resolution_note = COALESCE(?, resolution_note)
-         WHERE id = ?`
-      ).run(req.user.id, note, id);
+      fields.push("completed_at = datetime('now')", 'completed_by = ?', 'resolution_note = ?');
+      values.push(req.user.id, note);
+    } else if (action === 'close' && !current.completed_at) {
+      fields.push("completed_at = datetime('now')", 'completed_by = ?', 'resolution_note = COALESCE(?, resolution_note)');
+      values.push(req.user.id, note);
     } else if (action === 'reopen') {
-      // Work is no longer finished; the old completion stays in the activity log.
-      await db.prepare(
-        'UPDATE tickets SET completed_at = NULL, completed_by = NULL, resolution_note = NULL WHERE id = ?'
-      ).run(id);
+      fields.push('completed_at = NULL', 'completed_by = NULL', 'resolution_note = NULL');
     }
+    await db.prepare(`UPDATE tickets SET ${fields.join(', ')} WHERE id = ?`).run(...values, id);
 
     await logEvent.run(id, action, ticket.status, verdict.to, req.user.id, note);
   })();

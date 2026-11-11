@@ -1,0 +1,1170 @@
+{
+  "environment": "isolated SQLite, Chromium and mock OIDC issuer; not production LOS",
+  "startedAt": "2026-10-28T08:06:26.261Z",
+  "status": "passed",
+  "api": [
+    {
+      "path": "/tickets/1/attachment",
+      "method": "GET",
+      "status": 200,
+      "ms": 32.635653999999704
+    },
+    {
+      "path": "/tickets/1",
+      "method": "GET",
+      "status": 403,
+      "ms": 5.229890000000523
+    },
+    {
+      "path": "/tickets/1/comments",
+      "method": "GET",
+      "status": 403,
+      "ms": 8.090398999998797
+    },
+    {
+      "path": "/tickets/1/history",
+      "method": "GET",
+      "status": 403,
+      "ms": 5.345202000000427
+    },
+    {
+      "path": "/tickets/1/attachment",
+      "method": "GET",
+      "status": 403,
+      "ms": 8.889616999998907
+    },
+    {
+      "path": "/users",
+      "method": "GET",
+      "status": 403,
+      "ms": 6.845278999999209
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "method": "POST",
+      "status": 403,
+      "ms": 33.49499900000046
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 403,
+      "ms": 5.13705200000004
+    },
+    {
+      "path": "/tickets/1/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 5.142298000000665
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 5.9755890000014915
+    },
+    {
+      "path": "/tickets/1/start",
+      "method": "POST",
+      "status": 200,
+      "ms": 6.5260939999989205
+    },
+    {
+      "path": "/tickets/1/complete",
+      "method": "POST",
+      "status": 200,
+      "ms": 5.265346000000136
+    },
+    {
+      "path": "/tickets/1/close",
+      "method": "POST",
+      "status": 200,
+      "ms": 5.514285999999629
+    },
+    {
+      "path": "/tickets/1/reopen",
+      "method": "POST",
+      "status": 200,
+      "ms": 4.396693000000596
+    },
+    {
+      "path": "/tickets/1/history",
+      "method": "GET",
+      "status": 200,
+      "ms": 10.524336999998923
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 400,
+      "ms": 5.057996999999887
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 400,
+      "ms": 4.73269899999832
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 413,
+      "ms": 148.76959700000043
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 12.251404000000548
+    },
+    {
+      "path": "/tickets/2/attachment",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.037514999999985
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 409,
+      "ms": 12.882422999999108
+    },
+    {
+      "path": "/tickets/1",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 4.018219999999928
+    },
+    {
+      "path": "/tickets/1",
+      "method": "GET",
+      "status": 404,
+      "ms": 4.949076000000787
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 22.47412599999916
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.68416199999956
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 38.004619999999704
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 40.410877000000255
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 44.351746999998795
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 52.18550799999866
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 52.28201500000068
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 60.5286159999996
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 60.6089209999991
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 65.57809000000088
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.49385600000096
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.488949000000503
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.47772199999963
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 36.91505200000029
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 37.48757300000034
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 41.928320999999414
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 42.23557199999959
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 47.48479200000111
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 54.82758699999977
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 55.95299000000159
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 20.333490000000893
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 29.22338200000013
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.8959990000003
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 33.178907999999865
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 34.34747400000015
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 38.952775000001566
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 46.25197499999922
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 50.89379000000008
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 60.708777000001646
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 65.01175400000102
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 11.694164000000455
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.900187999999616
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.944034000000102
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 18.36980599999879
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 20.376921999999468
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.453294000000824
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.760631000001013
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.091129000000365
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 33.76799800000117
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 38.01851600000009
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 13.479405999998562
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 13.506380000000718
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 17.547559999999066
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 20.7747930000005
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.479261000000406
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.995434000000387
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 39.14934400000129
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 48.91927399999986
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 49.54336700000022
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 50.1345139999994
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.109646999999313
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.273134000000937
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.35313899999892
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 21.401554000000033
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 23.77301399999851
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 24.804846000000907
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.886438999999882
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.534425999998348
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 33.965109000000666
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 35.75061999999889
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 24.89939400000003
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 25.113471000000573
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 26.935252999999648
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 27.795250999999553
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 28.524207000000388
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 28.296674999999595
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 28.439833999998882
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 29.41195599999992
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 30.565357999999833
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 31.22537899999952
+    },
+    {
+      "path": "/tickets",
+      "method": "GET",
+      "status": 200,
+      "ms": 6.4726859999991575
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 11.745779999999286
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 201,
+      "ms": 15.713506000000052
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 8.992928000001484
+    },
+    {
+      "path": "/tickets",
+      "method": "POST",
+      "status": 200,
+      "ms": 5.0023849999997765
+    },
+    {
+      "path": "/tickets/73/acknowledge",
+      "method": "POST",
+      "status": 401,
+      "ms": 9.890893000001597
+    },
+    {
+      "path": "/tickets/73/acknowledge",
+      "method": "POST",
+      "status": 200,
+      "ms": 7.213276999995287
+    },
+    {
+      "path": "/tickets/73/comments",
+      "method": "POST",
+      "status": 201,
+      "ms": 4.3524149999939254
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "status": 200,
+      "ms": 12.053294999997888
+    },
+    {
+      "path": "/navigation/systems",
+      "method": "GET",
+      "status": 200,
+      "ms": 15.282028000001446
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "method": "GET",
+      "status": 403,
+      "ms": 9.996375999995507
+    },
+    {
+      "path": "/tickets/2/attachment",
+      "method": "GET",
+      "status": 200,
+      "ms": 23.596251000002667
+    }
+  ],
+  "browserApi": [
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 72.53700000001118
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 28.527999999823805
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 15.553
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 5.106
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 4.883
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 8.131
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 9.62
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 14.82
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 7.179999999607389
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 12.572999999974854
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.731
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 3.803
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 5.519
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 10.685
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 16.824
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 26.002
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 6.0659999999188585
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 14.408000000003085
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 3.193
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 15.451
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 10.451
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 9.705
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 12.649
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 17.053
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 15.945000000101572
+    },
+    {
+      "path": "/api/auth/lenog/callback",
+      "ms": 21.19799999945826
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.109
+    },
+    {
+      "path": "/api/dashboard/options",
+      "ms": 12.176
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 12.095
+    },
+    {
+      "path": "/api/users",
+      "ms": 14.656
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 54.422
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.591
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 10.484
+    },
+    {
+      "path": "/api/tickets/1",
+      "ms": 8.845
+    },
+    {
+      "path": "/api/tickets/1/attachment",
+      "ms": 5.331
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 23.812
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 13.238
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 14.049
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 12.732
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 11.585
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 15.661
+    },
+    {
+      "path": "/api/tickets/21/history",
+      "ms": 4.09
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 6.328
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.949
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 3.577
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.515
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 3.246
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.258
+    },
+    {
+      "path": "/api/auth/lenog/login",
+      "ms": 8.893000000171014
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 11.905
+    },
+    {
+      "path": "/api/tickets",
+      "ms": 14.501
+    },
+    {
+      "path": "/api/tickets/21/comments",
+      "ms": 11.656
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 25.286
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 12.463
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 12.464
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 9.379
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 15.975
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 24.433
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 8.643
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.077
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 5.42
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 7.693
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 7.717
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 25.227
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 25.137
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 37.42
+    },
+    {
+      "path": "/api/users",
+      "ms": 42.91
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 4.555
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 7.727
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "ms": 9.541
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "ms": 25.918
+    },
+    {
+      "path": "/api/auth/me",
+      "ms": 4.906
+    },
+    {
+      "path": "/api/dashboard",
+      "ms": 5.69
+    },
+    {
+      "path": "/api/dashboard/weekly-completions",
+      "ms": 8.088
+    }
+  ],
+  "expectedDenials": [
+    {
+      "path": "/tickets/1",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/comments",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/history",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/attachment",
+      "status": 403
+    },
+    {
+      "path": "/users",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1/acknowledge",
+      "status": 403
+    },
+    {
+      "path": "/tickets/1",
+      "status": 403
+    },
+    {
+      "path": "/tickets",
+      "status": 400
+    },
+    {
+      "path": "/tickets",
+      "status": 400
+    },
+    {
+      "path": "/tickets",
+      "status": 413
+    },
+    {
+      "path": "/tickets/1",
+      "status": 409
+    },
+    {
+      "path": "/tickets/1",
+      "status": 404
+    },
+    {
+      "path": "/tickets/73/acknowledge",
+      "status": 401
+    },
+    {
+      "path": "/navigation/systems/7/open",
+      "status": 403
+    },
+    {
+      "reason": "planned backend offline",
+      "message": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "reason": "planned backend offline",
+      "message": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "reason": "planned backend offline",
+      "message": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "reason": "planned backend offline",
+      "message": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    }
+  ],
+  "failedRequests": [
+    {
+      "path": "/api/auth/me",
+      "error": "net::ERR_CONNECTION_REFUSED",
+      "plannedRestart": true
+    },
+    {
+      "path": "/api/auth/me",
+      "error": "net::ERR_CONNECTION_REFUSED",
+      "plannedRestart": true
+    },
+    {
+      "path": "/api/dashboard/urgent-tickets",
+      "error": "net::ERR_CONNECTION_REFUSED",
+      "plannedRestart": true
+    },
+    {
+      "path": "/api/dashboard/performance-trend",
+      "error": "net::ERR_CONNECTION_REFUSED",
+      "plannedRestart": true
+    }
+  ],
+  "jsErrors": [],
+  "consoleErrors": [],
+  "memory": [
+    {
+      "elapsedSeconds": 0,
+      "serverRssBytes": 150319104,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 2981500,
+          "nodes": 3999,
+          "documents": 2,
+          "listeners": 349
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2252536,
+          "nodes": 2033,
+          "documents": 2,
+          "listeners": 212
+        },
+        {
+          "actor": "other",
+          "heapBytes": 2039488,
+          "nodes": 2007,
+          "documents": 2,
+          "listeners": 212
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 1840200,
+          "nodes": 1533,
+          "documents": 2,
+          "listeners": 108
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 41.986,
+      "serverRssBytes": 125902848,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 3173128,
+          "nodes": 3999,
+          "documents": 2,
+          "listeners": 349
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2476040,
+          "nodes": 2033,
+          "documents": 2,
+          "listeners": 212
+        },
+        {
+          "actor": "other",
+          "heapBytes": 2349740,
+          "nodes": 2119,
+          "documents": 2,
+          "listeners": 235
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2814948,
+          "nodes": 4171,
+          "documents": 3,
+          "listeners": 345
+        }
+      ]
+    },
+    {
+      "elapsedSeconds": 42.167,
+      "serverRssBytes": 125902848,
+      "pages": [
+        {
+          "actor": "reader",
+          "heapBytes": 3175948,
+          "nodes": 3999,
+          "documents": 2,
+          "listeners": 349
+        },
+        {
+          "actor": "author",
+          "heapBytes": 2476040,
+          "nodes": 2033,
+          "documents": 2,
+          "listeners": 212
+        },
+        {
+          "actor": "other",
+          "heapBytes": 2349740,
+          "nodes": 2119,
+          "documents": 2,
+          "listeners": 235
+        },
+        {
+          "actor": "admin",
+          "heapBytes": 2815188,
+          "nodes": 4171,
+          "documents": 3,
+          "listeners": 345
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "elapsedSeconds": 41.986,
+      "navigationRequests": 0,
+      "tickets": 73,
+      "pinnedTicket": 21
+    }
+  ],
+  "plannedRestarts": 1,
+  "unexpectedRestarts": 0,
+  "reauthorizations": 1,
+  "repeatedSubmissions": 2,
+  "navigationRequests": 0,
+  "phases": [
+    {
+      "phase": "pinned idle reader and active simultaneous users",
+      "elapsedSeconds": 0
+    },
+    {
+      "phase": "planned backend restart completed without document navigation",
+      "elapsedSeconds": 41.986
+    }
+  ],
+  "observationStartedAt": "2026-10-28T08:06:32.752Z",
+  "forcedExpirations": 1,
+  "elapsedSeconds": 42.235,
+  "completedAt": "2026-10-28T08:07:14.987Z",
+  "finalRecords": {
+    "tickets": 74,
+    "comments": 2,
+    "events": 83,
+    "attachments": 2
+  }
+}

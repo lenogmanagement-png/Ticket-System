@@ -29,7 +29,7 @@ test('official fields persist through edit/restart, locked submission and protec
  const app=await capaV2App(t);
  const config=(await app.request('/config')).body;assert.ok(config.officialReportFields.executiveSummary);
  let r=(await app.request('/reports',{method:'POST',body:{...fields,draft:true,reportFields:info}})).body.data;
- assert.deepEqual(r.reportFields,info);
+ assert.deepEqual(r.reportFields,{...info,closureRemarks:'',comments:''});
  r=await change(app,r,'',{...fields,reportFields:{...info,impact:'Updated saved impact'}});
  assert.equal(r.reportFields.impact,'Updated saved impact');
  r=await change(app,r,'',{...fields,title:'Legacy client update'});assert.equal(r.reportFields.sourceOfProblem,info.sourceOfProblem);
@@ -176,7 +176,7 @@ test('saved CAPA-005 fixture renders three causes, hides blank entries and scrol
   page.on('frameattached',frame=>{frame.evaluate(()=>{window.print=()=>window.top.__printed++;}).catch(()=>{});});
   await preview.getByRole('button',{name:'Print PDF',exact:true}).click();
   await preview.locator('[role="status"]').filter({hasText:'Print prepared from the previewed PDF.'}).waitFor();
-  assert.equal(await page.locator('.capa-print-frame').evaluate(frame=>frame.contentDocument.images.length),2);assert.equal(await page.evaluate(()=>window.__printed),1);
+  assert.equal(await page.locator('.capa-print-frame').evaluate(frame=>frame.contentDocument.images.length),2);await page.waitForFunction(()=>window.__printed===1);
   const downloading=page.waitForEvent('download');await preview.getByRole('button',{name:'Download PDF',exact:true}).click();const download=await downloading;
   assert.equal(await download.failure(),null);const text=extracted(readFileSync(await download.path()),`continuous-${width}.pdf`);for(let i=1;i<=4;i++)assert.ok(text.includes(`Scroll verification ${i}`));for(const cause of ['- Missing checklist.','- No owner.','- No review.'])assert.ok(text.includes(cause));
   await page.screenshot({path:new URL(`continuous-${width}.png`,folder).pathname});

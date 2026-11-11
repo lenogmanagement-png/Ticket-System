@@ -117,7 +117,7 @@ test('V2 PostgreSQL: isolated cluster, unchanged tickets, multi-instance retries
     assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^application\/pdf/);
     const path=join(root,'dashboard-summary.pdf');writeFileSync(path,Buffer.from(await response.arrayBuffer()));
     const parsed=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
-    assert.equal(parsed.status,0,parsed.stderr);assert.match(parsed.stdout,/Dashboard Summary/);
+    assert.equal(parsed.status,0,parsed.stderr);assert.match(parsed.stdout,module==='dashboard'?/Ticketing Performance Summary/:/Dashboard Summary/);
     assert.match(parsed.stdout,/Asia\/Kuching/);assert.match(parsed.stdout,/Page 1 of/);
     assert.doesNotMatch(parsed.stdout,/https:\/\/evidence.example\/verified/);
     assert.equal((await fetch(`${a.origin}/api/${module}/summary.pdf`)).status,401);

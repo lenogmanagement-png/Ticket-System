@@ -21,7 +21,7 @@ function browser(path) {
   };
   const node = (selector) => {
     if (!nodes.has(selector)) nodes.set(selector, {
-      classList: { add() {}, remove() {} }, innerHTML: '', textContent: '', addEventListener() {},
+      classList: { add() {}, remove() {} }, innerHTML: '', textContent: '', addEventListener() {}, replaceChildren() {}, setAttribute() {},
     });
     return nodes.get(selector);
   };
@@ -39,7 +39,7 @@ function browser(path) {
     enterApp: (user) => { context.enteredUser = user; },
     setInterval: () => { context.pollingStarted = true; },
   });
-  context.window = { TicketContinuity: {
+  context.window = { addEventListener() {}, TicketContinuity: {
     request: (...args) => context.fetch(...args),
     paused: false, validate: () => true, stable: update => update(), setDraftCheck() {},
     expire: url => { context.expiredLoginUrl = url; context.expiryCount = (context.expiryCount || 0) + 1; },

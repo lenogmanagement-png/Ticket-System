@@ -60,7 +60,7 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
     response = await download(app, record.id);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^application\/pdf/);
-    assert.match(response.headers.get('content-disposition'), new RegExp(`CAPA-00${record.id}_Report.pdf`));
+    assert.match(response.headers.get('content-disposition'), new RegExp(`${record.capaNo}_Report\\.pdf`));
     assert.match(response.headers.get('cache-control'), /private, no-store/);
     const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(bytes.subarray(0,5).toString(), '%PDF-');
     text = extract(bytes, filename);
@@ -89,7 +89,9 @@ test('saved CAPA-003 PDF: draft/open/closed, multiple actions, long text, eviden
       assert.doesNotMatch(section, /Not recorded/); assert.doesNotMatch(section, /reviewer/);
     }
   }
-  const tooLong=await download(app,4);assert.equal(tooLong.status,400);assert.match((await tooLong.json()).error,/CAPA reference exceeds/);
+  const wrappedReference=await download(app,4);assert.equal(wrappedReference.status,200);
+  const referenceText=extract(Buffer.from(await wrappedReference.arrayBuffer()),'Retained-test-reference.pdf');
+  assert.ok(referenceText.replace(/\s+/g,'').includes('TEST-CAPA-001'),'wrapping preserves the full saved reference');
   for (const actor of [null, 'outsider', 'manager']) {
     response = await download(app, 3, actor); assert.equal(response.status, actor ? 404 : 401);
     assert.doesNotMatch(await response.text(), /END_OF_LONG_FINDING|Independent approval/);
@@ -140,7 +142,7 @@ test('CAPA Details Generate PDF downloads the current saved report beside Back, 
   await page.locator('[data-capa-draft="edit"] [name="title"]').fill('UNSAVED_BROWSER_TITLE');
   const before = snapshot(app);
   const downloading = page.waitForEvent('download'); await button.click(); const file = await downloading;
-  assert.equal(file.suggestedFilename(), 'CAPA-003_Report.pdf'); assert.equal(await file.failure(), null);
+  assert.equal(file.suggestedFilename(), `${record.capaNo}_Report.pdf`); assert.equal(await file.failure(), null);
   const text = extract(readFileSync(await file.path()), 'Browser_CAPA-003_Report.pdf');
   assert.ok(text.includes(fields.title)); assert.ok(!text.includes('UNSAVED_BROWSER_TITLE'));
   assert.equal(await page.locator('[data-capa-draft="edit"] [name="title"]').inputValue(), 'UNSAVED_BROWSER_TITLE');

@@ -1,0 +1,1826 @@
+{
+  "environment": "isolated local PostgreSQL 16, 1000 historical tickets, real Chromium, no injected latency; not Production",
+  "operations": {
+    "acknowledge": {
+      "samples": 20,
+      "medianMs": 7.714136999999937,
+      "p95Ms": 10.835067999999865,
+      "slowestMs": 48.28526699999975,
+      "server": {
+        "samples": 20,
+        "medianMs": 6.928384000000278,
+        "p95Ms": 9.795686999999816,
+        "slowestMs": 28.238083999999958
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 5.059767000000193,
+        "p95Ms": 8.364588000000595,
+        "slowestMs": 11.13404600000024
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.2750989999999547,
+        "p95Ms": 0.5932700000003024,
+        "slowestMs": 2.1207990000000336
+      },
+      "slowestTrace": {
+        "id": "1",
+        "path": "/api/tickets/1001/acknowledge",
+        "method": "POST",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.8097640000000865,
+            "at": 9.648858999999902
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.5169690000000173,
+            "at": 11.181075999999962
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1",
+            "ms": 0.8930309999999508,
+            "at": 13.283443999999918
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.3761580000000322,
+            "at": 14.083659999999895
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.7160320000000411,
+            "at": 14.821861999999896
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1 FOR UPDATE",
+            "ms": 0.716639999999984,
+            "at": 15.911655999999994
+          },
+          {
+            "sql": "SELECT id FROM ticket_events WHERE ticket_id = $1 AND action = 'admin_delete'",
+            "ms": 1.036719000000062,
+            "at": 17.109683999999902
+          },
+          {
+            "sql": "UPDATE tickets SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS') WHERE id = $3",
+            "ms": 1.083299000000011,
+            "at": 18.409700999999927
+          },
+          {
+            "sql": "INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            "ms": 0.772469000000001,
+            "at": 19.4184919999999
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.30757500000004256,
+            "at": 19.743405999999936
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE t.id = $1",
+            "ms": 2.2907679999999573,
+            "at": 22.178518999999937
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.30462099999999737,
+            "at": 26.049426999999923
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.3415790000000243,
+            "at": 26.404388999999924
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.427092000000016,
+            "at": 26.940378999999893
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.5413300000000163,
+            "at": 27.544273999999973
+          }
+        ],
+        "poolWaitMs": 2.1207990000000336,
+        "stages": {
+          "permissions": 0.0912309999999934
+        },
+        "status": 200,
+        "ms": 28.238083999999958
+      }
+    },
+    "start": {
+      "samples": 20,
+      "medianMs": 7.254644999999982,
+      "p95Ms": 10.512482000000091,
+      "slowestMs": 14.108510000000024,
+      "server": {
+        "samples": 20,
+        "medianMs": 5.980211000000054,
+        "p95Ms": 8.672837000000072,
+        "slowestMs": 10.72518500000001
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 4.494041000000379,
+        "p95Ms": 6.822419000000082,
+        "slowestMs": 7.481904000000327
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.3419349999999213,
+        "p95Ms": 0.4896330000001399,
+        "slowestMs": 1.101953999999978
+      },
+      "slowestTrace": {
+        "id": "2",
+        "path": "/api/tickets/1001/start",
+        "method": "POST",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 1.061439000000064,
+            "at": 1.986489000000006
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.4765670000000455,
+            "at": 2.779013999999961
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1",
+            "ms": 0.3849930000000086,
+            "at": 3.5433140000000094
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.38416700000004766,
+            "at": 4.039410999999973
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.26965099999995346,
+            "at": 4.323906999999963
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1 FOR UPDATE",
+            "ms": 0.30745600000000195,
+            "at": 4.669454999999971
+          },
+          {
+            "sql": "SELECT id FROM ticket_events WHERE ticket_id = $1 AND action = 'admin_delete'",
+            "ms": 0.7610950000000685,
+            "at": 5.503965999999991
+          },
+          {
+            "sql": "UPDATE tickets SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS') WHERE id = $3",
+            "ms": 0.5144789999999375,
+            "at": 6.089727000000039
+          },
+          {
+            "sql": "INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            "ms": 0.622408000000064,
+            "at": 6.8656160000000455
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.29937599999993836,
+            "at": 7.1947999999999865
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE t.id = $1",
+            "ms": 1.1540320000000293,
+            "at": 8.539142999999967
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.22682499999996253,
+            "at": 9.405302000000006
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.42273800000009487,
+            "at": 9.846407
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.378793000000087,
+            "at": 10.267546000000038
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.21788500000002387,
+            "at": 10.501536999999985
+          }
+        ],
+        "poolWaitMs": 0.4896330000001399,
+        "stages": {
+          "permissions": 0.009230999999999767
+        },
+        "status": 200,
+        "ms": 10.72518500000001
+      }
+    },
+    "complete": {
+      "samples": 20,
+      "medianMs": 7.117545000000064,
+      "p95Ms": 11.846923999999944,
+      "slowestMs": 13.431790000000092,
+      "server": {
+        "samples": 20,
+        "medianMs": 6.257410000000164,
+        "p95Ms": 8.097281000000294,
+        "slowestMs": 10.871069999999918
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 4.478565999998864,
+        "p95Ms": 6.443592999999964,
+        "slowestMs": 7.181728999999791
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.27991400000018984,
+        "p95Ms": 0.44216800000003786,
+        "slowestMs": 0.5344610000000785
+      },
+      "slowestTrace": {
+        "id": "3",
+        "path": "/api/tickets/1001/complete",
+        "method": "POST",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.6861729999999397,
+            "at": 1.9448350000000119
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.5543069999999943,
+            "at": 2.9107480000000123
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1",
+            "ms": 0.37254600000005667,
+            "at": 3.4932440000000042
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.1531959999999799,
+            "at": 3.742157999999904
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.26325999999994565,
+            "at": 4.021717999999964
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1 FOR UPDATE",
+            "ms": 0.6946510000000217,
+            "at": 4.767371999999909
+          },
+          {
+            "sql": "SELECT id FROM ticket_events WHERE ticket_id = $1 AND action = 'admin_delete'",
+            "ms": 0.3918670000000475,
+            "at": 5.198511999999937
+          },
+          {
+            "sql": "UPDATE tickets SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'), completed_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'), completed_by = $3, resolution_note = $4 WHERE id = $5",
+            "ms": 0.6233249999999089,
+            "at": 5.881471999999917
+          },
+          {
+            "sql": "INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            "ms": 0.5128599999999324,
+            "at": 6.438863999999967
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.2937339999999722,
+            "at": 6.753962999999999
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE t.id = $1",
+            "ms": 1.5108320000000504,
+            "at": 8.448643999999945
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.1838830000000371,
+            "at": 9.592740999999933
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.3288679999999431,
+            "at": 9.938692999999944
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.36910100000000057,
+            "at": 10.345613999999955
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.2431259999999611,
+            "at": 10.608282999999915
+          }
+        ],
+        "poolWaitMs": 0.5344610000000785,
+        "stages": {
+          "permissions": 0.009389999999939391
+        },
+        "status": 200,
+        "ms": 10.871069999999918
+      }
+    },
+    "close": {
+      "samples": 20,
+      "medianMs": 6.9953749999995125,
+      "p95Ms": 11.307750999999826,
+      "slowestMs": 12.349035000000185,
+      "server": {
+        "samples": 20,
+        "medianMs": 6.18089800000007,
+        "p95Ms": 9.838175999999976,
+        "slowestMs": 9.849348000000077
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 4.558552999999392,
+        "p95Ms": 7.188669000000118,
+        "slowestMs": 8.122809000000188
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.2989790000001449,
+        "p95Ms": 0.6062159999999039,
+        "slowestMs": 0.7108849999998483
+      },
+      "slowestTrace": {
+        "id": "4",
+        "path": "/api/tickets/1001/close",
+        "method": "POST",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 1.7348070000000462,
+            "at": 2.3649880000000394
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.33743700000002264,
+            "at": 2.9915640000000394
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1",
+            "ms": 0.32150000000001455,
+            "at": 3.565054000000032
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.10475299999995968,
+            "at": 3.7600049999999783
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.2749109999999746,
+            "at": 4.04515200000003
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1 FOR UPDATE",
+            "ms": 0.3440739999999778,
+            "at": 4.444619999999986
+          },
+          {
+            "sql": "SELECT id FROM ticket_events WHERE ticket_id = $1 AND action = 'admin_delete'",
+            "ms": 0.41983700000002955,
+            "at": 4.889740000000074
+          },
+          {
+            "sql": "UPDATE tickets SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS') WHERE id = $3",
+            "ms": 0.4837590000000773,
+            "at": 5.417192
+          },
+          {
+            "sql": "INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            "ms": 0.552791999999954,
+            "at": 6.006676999999968
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.36311299999999846,
+            "at": 6.385962000000063
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE t.id = $1",
+            "ms": 1.3707679999999982,
+            "at": 7.846017000000074
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.15665000000001328,
+            "at": 8.897552000000019
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.2941129999999248,
+            "at": 9.204565000000002
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.25947000000007847,
+            "at": 9.493581000000063
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.1706850000000486,
+            "at": 9.67605500000002
+          }
+        ],
+        "poolWaitMs": 0.7108849999998483,
+        "stages": {
+          "permissions": 0.012230000000045038
+        },
+        "status": 200,
+        "ms": 9.849348000000077
+      }
+    },
+    "recomplete_with_updated_remarks": {
+      "samples": 20,
+      "medianMs": 7.652634000000035,
+      "p95Ms": 8.814151999999922,
+      "slowestMs": 9.669842999999673,
+      "server": {
+        "samples": 20,
+        "medianMs": 6.446842000000288,
+        "p95Ms": 7.5041620000001785,
+        "slowestMs": 8.111329000000069
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 4.883059000000458,
+        "p95Ms": 6.198637000000417,
+        "slowestMs": 6.548727000000099
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.30736800000022413,
+        "p95Ms": 0.3822540000001027,
+        "slowestMs": 0.4300610000002507
+      },
+      "slowestTrace": {
+        "id": "214",
+        "path": "/api/tickets/1017/complete",
+        "method": "POST",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.32889799999975367,
+            "at": 0.6395539999998618
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.28114300000015646,
+            "at": 1.0563999999999396
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1",
+            "ms": 0.21426400000018475,
+            "at": 1.3866330000000744
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.09463800000003175,
+            "at": 1.5267370000001392
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.11456699999962439,
+            "at": 1.644956000000093
+          },
+          {
+            "sql": "SELECT * FROM tickets WHERE id = $1 FOR UPDATE",
+            "ms": 0.18186699999978373,
+            "at": 1.8427059999999074
+          },
+          {
+            "sql": "SELECT id FROM ticket_events WHERE ticket_id = $1 AND action = 'admin_delete'",
+            "ms": 0.2814520000001721,
+            "at": 2.1365719999998873
+          },
+          {
+            "sql": "UPDATE tickets SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'), completed_at = to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'), completed_by = $3, resolution_note = $4 WHERE id = $5",
+            "ms": 0.44036400000004505,
+            "at": 2.616520000000037
+          },
+          {
+            "sql": "INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            "ms": 0.28477499999962674,
+            "at": 2.9238430000000335
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.20388899999989007,
+            "at": 3.1318670000000566
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE t.id = $1",
+            "ms": 0.9601549999997587,
+            "at": 4.1820269999998345
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.10015199999998003,
+            "at": 4.749991000000136
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.11325500000020838,
+            "at": 4.867392000000109
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.2148259999999027,
+            "at": 5.099173000000064
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.10394099999984974,
+            "at": 5.206821000000218
+          }
+        ],
+        "poolWaitMs": 0.2813389999996616,
+        "stages": {
+          "permissions": 0.003485000000182481
+        },
+        "status": 200,
+        "ms": 5.310128999999961
+      }
+    },
+    "request_register_and_dashboard": {
+      "samples": 20,
+      "medianMs": 23.254161999999724,
+      "p95Ms": 30.155291000000034,
+      "slowestMs": 35.039330000000064,
+      "server": {
+        "samples": 20,
+        "medianMs": 22.671448000000055,
+        "p95Ms": 29.386579999999867,
+        "slowestMs": 33.191490000000044
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 15,
+        "p95Ms": 15,
+        "slowestMs": 15
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 12.244608999999855,
+        "p95Ms": 15.88089699999955,
+        "slowestMs": 16.3401190000003
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.40332399999942936,
+        "p95Ms": 0.6275380000006407,
+        "slowestMs": 0.6453979999998865
+      },
+      "slowestTrace": {
+        "id": "9",
+        "path": "/api/dashboard?register_q=Benchmark",
+        "method": "GET",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.4010560000000396,
+            "at": 0.7454549999999927
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.3184929999999895,
+            "at": 1.2507699999999886
+          },
+          {
+            "sql": "SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('New', 'Acknowledged', 'In Progress') THEN 1 ELSE 0 END) AS open, SUM(CASE WHEN status = 'New' THEN 1 ELSE 0 END) AS awaiting, SUM(CASE WHEN status IN ('Done', 'Closed') THEN 1 ELSE 0 END) AS completed, SUM(CASE WHEN completed_at >= to_char(date_trunc('month', timezone('UTC', CURRENT_TIMESTAMP)), 'YYYY-MM-DD HH24:MI:SS') THEN 1 ELSE 0 END) AS completed_this_month, AVG(CASE WHEN completed_at IS NOT NULL THEN EXTRACT(EPOCH FROM (completed_at::timestamp - created_at::timestamp)) / 3600 END) AS avg_hours_to_complete FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete')",
+            "ms": 1.9023990000000595,
+            "at": 3.926590000000033
+          },
+          {
+            "sql": "SELECT t.id, t.status, t.priority, t.created_at FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND t.status NOT IN ('Done', 'Closed')",
+            "ms": 3.859388000000081,
+            "at": 7.927530000000047
+          },
+          {
+            "sql": "SELECT status, COUNT(*) AS n FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') GROUP BY status",
+            "ms": 0.8941600000000562,
+            "at": 20.475667000000044
+          },
+          {
+            "sql": "SELECT priority, COUNT(*) AS count FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') GROUP BY priority",
+            "ms": 0.7843350000000555,
+            "at": 22.97988500000008
+          },
+          {
+            "sql": "SELECT category, COUNT(*) AS total, SUM(CASE WHEN status IN ('Done', 'Closed') THEN 1 ELSE 0 END) AS completed FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') GROUP BY category ORDER BY total DESC",
+            "ms": 0.9540620000000217,
+            "at": 24.03774700000008
+          },
+          {
+            "sql": "SELECT to_char(date_trunc('week', completed_at::timestamp), 'YYYY-MM-DD') AS week_start, COUNT(*) AS n FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND completed_at >= to_char(timezone('UTC', CURRENT_TIMESTAMP) - INTERVAL '84 days', 'YYYY-MM-DD') GROUP BY week_start",
+            "ms": 1.402197000000001,
+            "at": 25.572843000000034
+          },
+          {
+            "sql": "SELECT u.id, u.name, (SELECT COUNT(*) FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND t.assigned_to = u.id AND t.status IN ('Acknowledged', 'In Progress')) AS open, (SELECT COUNT(*) FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND t.completed_by = u.id) AS completed FROM users u -- Admins handle jobs; anyone else appears only if they have handled one. WHERE u.role = 'admin' OR EXISTS (SELECT 1 FROM tickets t WHERE t.assigned_to = u.id OR t.completed_by = u.id) ORDER BY completed DESC, open DESC, u.name",
+            "ms": 1.4125870000000305,
+            "at": 27.252906000000053
+          },
+          {
+            "sql": "SELECT count(*) AS total FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND (t.title ILIKE $1 OR COALESCE(t.department, '') ILIKE $2 OR t.category ILIKE $3 OR t.status ILIKE $4 OR COALESCE(t.resolution_note, '') ILIKE $5 OR c.name ILIKE $6 OR COALESCE(a.name, '') ILIKE $7 OR COALESCE(d.name, '') ILIKE $8 OR COALESCE(t.location, '') ILIKE $9)",
+            "ms": 1.5361149999999952,
+            "at": 28.916150000000016
+          },
+          {
+            "sql": "SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status, t.created_at, t.updated_at, t.completed_at, t.resolution_note, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND (t.title ILIKE $1 OR COALESCE(t.department, '') ILIKE $2 OR t.category ILIKE $3 OR t.status ILIKE $4 OR COALESCE(t.resolution_note, '') ILIKE $5 OR c.name ILIKE $6 OR COALESCE(a.name, '') ILIKE $7 OR COALESCE(d.name, '') ILIKE $8 OR COALESCE(t.location, '') ILIKE $9) ORDER BY t.id DESC LIMIT $10 OFFSET $11",
+            "ms": 1.6535750000000462,
+            "at": 30.838496000000077
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.23674199999993562,
+            "at": 31.761525000000006
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.2679520000000366,
+            "at": 32.03902000000005
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.43830800000000636,
+            "at": 32.50398800000005
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.27874999999994543,
+            "at": 32.79655700000001
+          }
+        ],
+        "poolWaitMs": 0.6453979999998865,
+        "status": 200,
+        "ms": 33.191490000000044
+      }
+    },
+    "all_tickets": {
+      "samples": 20,
+      "medianMs": 33.47309200000018,
+      "p95Ms": 39.67019200000004,
+      "slowestMs": 45.10985000000028,
+      "server": {
+        "samples": 20,
+        "medianMs": 32.16365699999983,
+        "p95Ms": 37.975189,
+        "slowestMs": 42.81634199999996
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 8,
+        "p95Ms": 8,
+        "slowestMs": 8
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 11.421759999999267,
+        "p95Ms": 14.72576300000037,
+        "slowestMs": 15.613456999999926
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.3521699999996599,
+        "p95Ms": 0.4792869999996583,
+        "slowestMs": 0.8056480000000192
+      },
+      "slowestTrace": {
+        "id": "10",
+        "path": "/api/tickets?monitor=1&sort=urgency",
+        "method": "GET",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.48705600000005234,
+            "at": 0.8581099999998969
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.2892980000000307,
+            "at": 1.3656279999999015
+          },
+          {
+            "sql": "SELECT t.*, (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name, att.name AS attachment_name, att.mime_type AS attachment_mime_type, att.size AS attachment_size, EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed, (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count FROM tickets t JOIN users c ON c.id = t.created_by LEFT JOIN users a ON a.id = t.assigned_to LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN ticket_attachments att ON att.ticket_id = t.id WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete')",
+            "ms": 9.232049999999958,
+            "at": 11.236993999999981
+          },
+          {
+            "sql": "SELECT DISTINCT t.category FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') ORDER BY t.category",
+            "ms": 2.40614800000003,
+            "at": 37.159656999999925
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 1.9577719999999772,
+            "at": 41.276973999999996
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.3849839999999176,
+            "at": 41.67720799999995
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.38994000000002416,
+            "at": 42.098113999999896
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.46620899999993526,
+            "at": 42.574637999999936
+          }
+        ],
+        "poolWaitMs": 0.8056480000000192,
+        "status": 200,
+        "ms": 42.81634199999996
+      }
+    },
+    "weekly_completions": {
+      "samples": 20,
+      "medianMs": 5.596672000000581,
+      "p95Ms": 10.11061299999983,
+      "slowestMs": 10.507502999999815,
+      "server": {
+        "samples": 20,
+        "medianMs": 4.96311199999991,
+        "p95Ms": 7.42885699999988,
+        "slowestMs": 9.396762999999964
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 7,
+        "p95Ms": 7,
+        "slowestMs": 7
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 3.2105660000006537,
+        "p95Ms": 5.6431689999999435,
+        "slowestMs": 5.819887000000108
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.319854999999734,
+        "p95Ms": 0.4959680000000617,
+        "slowestMs": 0.7172569999997904
+      },
+      "slowestTrace": {
+        "id": "11",
+        "path": "/api/dashboard/weekly-completions",
+        "method": "GET",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.3795989999999847,
+            "at": 0.7159149999999954
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.741989999999987,
+            "at": 1.764554999999973
+          },
+          {
+            "sql": "SELECT t.completed_at, ( SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND ((e.action = 'complete' AND e.to_status = 'Done') OR (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed'))) ) AS completion_event_at FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AND t.status IN ('Done', 'Closed')",
+            "ms": 2.3979329999999663,
+            "at": 5.552633000000014
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.6296700000000328,
+            "at": 7.614789999999971
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.4573120000000017,
+            "at": 8.082853
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.5463449999999739,
+            "at": 8.65708200000006
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.490319999999997,
+            "at": 9.161096000000043
+          }
+        ],
+        "poolWaitMs": 0.4959680000000617,
+        "status": 200,
+        "ms": 9.396762999999964
+      }
+    },
+    "urgent_tickets": {
+      "samples": 20,
+      "medianMs": 20.56964700000026,
+      "p95Ms": 26.557142000000567,
+      "slowestMs": 28.886026999999558,
+      "server": {
+        "samples": 20,
+        "medianMs": 19.95953600000007,
+        "p95Ms": 26.01300399999991,
+        "slowestMs": 28.390853999999763
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 7,
+        "p95Ms": 7,
+        "slowestMs": 7
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 4.271611000000121,
+        "p95Ms": 6.684389000000465,
+        "slowestMs": 6.703364999999849
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.2979800000000523,
+        "p95Ms": 0.5731449999998404,
+        "slowestMs": 0.6024670000006154
+      },
+      "slowestTrace": {
+        "id": "194",
+        "path": "/api/dashboard/urgent-tickets",
+        "method": "GET",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.29893300000003364,
+            "at": 0.4788220000000365
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.47160900000017136,
+            "at": 1.0756769999998141
+          },
+          {
+            "sql": "SELECT t.id, t.title, t.category, t.priority, t.status, t.created_at, t.updated_at FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') ORDER BY t.id",
+            "ms": 2.541457000000264,
+            "at": 3.7807800000000498
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 0.23293100000000777,
+            "at": 27.11802499999976
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 0.6708130000001802,
+            "at": 27.795427000000018
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.2526339999999436,
+            "at": 28.06747899999982
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.1727339999997639,
+            "at": 28.244518999999855
+          }
+        ],
+        "poolWaitMs": 0.25540900000032707,
+        "status": 200,
+        "ms": 28.390853999999763
+      }
+    },
+    "performance_trend": {
+      "samples": 20,
+      "medianMs": 21.260471999999936,
+      "p95Ms": 32.544430999999804,
+      "slowestMs": 35.52915699999994,
+      "server": {
+        "samples": 20,
+        "medianMs": 20.457304000000022,
+        "p95Ms": 31.09350900000004,
+        "slowestMs": 33.1132319999997
+      },
+      "queryCount": {
+        "samples": 20,
+        "medianMs": 8,
+        "p95Ms": 8,
+        "slowestMs": 8
+      },
+      "queryTime": {
+        "samples": 20,
+        "medianMs": 7.718160000000353,
+        "p95Ms": 10.327844999999911,
+        "slowestMs": 20.80034299999943
+      },
+      "poolWait": {
+        "samples": 20,
+        "medianMs": 0.2882610000006025,
+        "p95Ms": 0.4133289999999761,
+        "slowestMs": 0.4188290000000734
+      },
+      "slowestTrace": {
+        "id": "221",
+        "path": "/api/dashboard/performance-trend",
+        "method": "GET",
+        "queries": [
+          {
+            "sql": "SELECT data, expires FROM sessions WHERE sid = $1",
+            "ms": 0.4256230000000869,
+            "at": 0.5978279999999359
+          },
+          {
+            "sql": "SELECT id, name, email, role, department, portal_user_id, portal_synced_at FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL",
+            "ms": 0.2690099999999802,
+            "at": 0.9919339999996737
+          },
+          {
+            "sql": "SELECT t.id, t.created_at, t.completed_at, t.status, t.priority FROM tickets t WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete')",
+            "ms": 1.2667339999998148,
+            "at": 2.619173000000046
+          },
+          {
+            "sql": "SELECT e.id, e.ticket_id, e.action, e.from_status, e.to_status, e.created_at FROM ticket_events e JOIN tickets t ON t.id = e.ticket_id WHERE NOT EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') ORDER BY e.created_at, e.id",
+            "ms": 2.3724849999998696,
+            "at": 5.039729000000079
+          },
+          {
+            "sql": "BEGIN",
+            "ms": 11.67135399999961,
+            "at": 28.162676999999803
+          },
+          {
+            "sql": "SELECT set_config('lenog.actor_id', $1, true)",
+            "ms": 4.360491999999795,
+            "at": 32.531625000000076
+          },
+          {
+            "sql": "UPDATE sessions SET expires = $1 WHERE sid = $2",
+            "ms": 0.2987880000000587,
+            "at": 32.85072599999967
+          },
+          {
+            "sql": "COMMIT",
+            "ms": 0.1358570000002146,
+            "at": 32.99295799999982
+          }
+        ],
+        "poolWaitMs": 0.24123000000008687,
+        "status": 200,
+        "ms": 33.1132319999997
+      }
+    }
+  },
+  "browser": [
+    {
+      "responseMs": 58.78855099999964,
+      "confirmationMs": 72.416784,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1021/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 71.41399699999965,
+      "confirmationMs": 78.58039800000006,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1022/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 50.32019299999956,
+      "confirmationMs": 59.91548999999941,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1023/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 51.05694599999879,
+      "confirmationMs": 61.69743000000017,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1024/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 66.34759999999915,
+      "confirmationMs": 103.27511699999923,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1025/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 52.187504999999874,
+      "confirmationMs": 81.12077800000043,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1026/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 84.74802100000124,
+      "confirmationMs": 95.07783700000073,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1027/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    },
+    {
+      "responseMs": 59.2973779999993,
+      "confirmationMs": 76.67163299999993,
+      "apiRequests": 2,
+      "popupCount": 0,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/tickets/1028/complete"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets"
+        }
+      ]
+    }
+  ],
+  "completionStages": {
+    "permissionValidation": {
+      "samples": 20,
+      "medianMs": 0.004392000000052576,
+      "p95Ms": 0.009759000000030937,
+      "slowestMs": 0.039223000000220054
+    },
+    "transaction": {
+      "samples": 20,
+      "medianMs": 1.6503309999999374,
+      "p95Ms": 3.165001000000075,
+      "slowestMs": 3.3886109999998553
+    },
+    "authenticationQueries": {
+      "samples": 20,
+      "medianMs": 0.6722620000000461,
+      "p95Ms": 0.899721999999656,
+      "slowestMs": 1.240479999999934
+    },
+    "ticketLock": {
+      "samples": 20,
+      "medianMs": 0.28305200000022523,
+      "p95Ms": 0.8989509999998972,
+      "slowestMs": 0.9487619999999879
+    },
+    "ticketUpdates": {
+      "samples": 20,
+      "medianMs": 0.32311600000002727,
+      "p95Ms": 0.4974210000000312,
+      "slowestMs": 0.6233249999999089
+    },
+    "activityInsert": {
+      "samples": 20,
+      "medianMs": 0.2668710000000374,
+      "p95Ms": 0.42651599999999235,
+      "slowestMs": 0.5128599999999324
+    },
+    "businessCommit": {
+      "samples": 20,
+      "medianMs": 0.17567499999995562,
+      "p95Ms": 0.2937339999999722,
+      "slowestMs": 0.33788000000004104
+    },
+    "commitReachedAt": {
+      "samples": 20,
+      "medianMs": 3.4969099999998434,
+      "p95Ms": 5.519828999999845,
+      "slowestMs": 6.753962999999999
+    },
+    "afterCommitToResponse": {
+      "samples": 20,
+      "medianMs": 2.550807999999961,
+      "p95Ms": 3.502107000000251,
+      "slowestMs": 4.117106999999919
+    }
+  },
+  "queryPlans": {
+    "ticket_lock": [
+      {
+        "Plan": {
+          "Node Type": "LockRows",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.28,
+          "Total Cost": 8.3,
+          "Plan Rows": 1,
+          "Plan Width": 374,
+          "Actual Startup Time": 0.014,
+          "Actual Total Time": 0.015,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 4,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "tickets_pkey",
+              "Relation Name": "tickets",
+              "Alias": "tickets",
+              "Startup Cost": 0.28,
+              "Total Cost": 8.29,
+              "Plan Rows": 1,
+              "Plan Width": 374,
+              "Actual Startup Time": 0.007,
+              "Actual Total Time": 0.008,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "(id = 1001)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.057,
+        "Triggers": [],
+        "Execution Time": 0.027
+      }
+    ],
+    "ticket_detail": [
+      {
+        "Plan": {
+          "Node Type": "Nested Loop",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Join Type": "Left",
+          "Startup Cost": 0.86,
+          "Total Cost": 73.62,
+          "Plan Rows": 1,
+          "Plan Width": 573,
+          "Actual Startup Time": 0.049,
+          "Actual Total Time": 0.052,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Inner Unique": true,
+          "Shared Hit Blocks": 19,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Nested Loop",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Left",
+              "Startup Cost": 0.71,
+              "Total Cost": 33.01,
+              "Plan Rows": 1,
+              "Plan Width": 464,
+              "Actual Startup Time": 0.023,
+              "Actual Total Time": 0.025,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Inner Unique": true,
+              "Shared Hit Blocks": 9,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Nested Loop",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Join Type": "Left",
+                  "Startup Cost": 0.57,
+                  "Total Cost": 24.77,
+                  "Plan Rows": 1,
+                  "Plan Width": 432,
+                  "Actual Startup Time": 0.019,
+                  "Actual Total Time": 0.02,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Inner Unique": true,
+                  "Shared Hit Blocks": 7,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Nested Loop",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Join Type": "Inner",
+                      "Startup Cost": 0.42,
+                      "Total Cost": 16.53,
+                      "Plan Rows": 1,
+                      "Plan Width": 400,
+                      "Actual Startup Time": 0.014,
+                      "Actual Total Time": 0.015,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Inner Unique": true,
+                      "Shared Hit Blocks": 5,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Index Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Scan Direction": "Forward",
+                          "Index Name": "tickets_pkey",
+                          "Relation Name": "tickets",
+                          "Alias": "t",
+                          "Startup Cost": 0.28,
+                          "Total Cost": 8.29,
+                          "Plan Rows": 1,
+                          "Plan Width": 368,
+                          "Actual Startup Time": 0.007,
+                          "Actual Total Time": 0.007,
+                          "Actual Rows": 1,
+                          "Actual Loops": 1,
+                          "Index Cond": "(id = 1001)",
+                          "Rows Removed by Index Recheck": 0,
+                          "Shared Hit Blocks": 3,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        },
+                        {
+                          "Node Type": "Index Scan",
+                          "Parent Relationship": "Inner",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Scan Direction": "Forward",
+                          "Index Name": "users_pkey",
+                          "Relation Name": "users",
+                          "Alias": "c",
+                          "Startup Cost": 0.14,
+                          "Total Cost": 8.16,
+                          "Plan Rows": 1,
+                          "Plan Width": 36,
+                          "Actual Startup Time": 0.005,
+                          "Actual Total Time": 0.005,
+                          "Actual Rows": 1,
+                          "Actual Loops": 1,
+                          "Index Cond": "(id = t.created_by)",
+                          "Rows Removed by Index Recheck": 0,
+                          "Shared Hit Blocks": 2,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Inner",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "users_pkey",
+                      "Relation Name": "users",
+                      "Alias": "a",
+                      "Startup Cost": 0.14,
+                      "Total Cost": 8.16,
+                      "Plan Rows": 1,
+                      "Plan Width": 36,
+                      "Actual Startup Time": 0.004,
+                      "Actual Total Time": 0.004,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Index Cond": "(id = t.assigned_to)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "Index Scan",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Scan Direction": "Forward",
+                  "Index Name": "users_pkey",
+                  "Relation Name": "users",
+                  "Alias": "d",
+                  "Startup Cost": 0.14,
+                  "Total Cost": 8.16,
+                  "Plan Rows": 1,
+                  "Plan Width": 36,
+                  "Actual Startup Time": 0.004,
+                  "Actual Total Time": 0.004,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Index Cond": "(id = t.completed_by)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            },
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Inner",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "ticket_attachments_pkey",
+              "Relation Name": "ticket_attachments",
+              "Alias": "att",
+              "Startup Cost": 0.15,
+              "Total Cost": 8.17,
+              "Plan Rows": 1,
+              "Plan Width": 72,
+              "Actual Startup Time": 0.004,
+              "Actual Total Time": 0.004,
+              "Actual Rows": 0,
+              "Actual Loops": 1,
+              "Index Cond": "(ticket_id = 1001)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 2,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            },
+            {
+              "Node Type": "Aggregate",
+              "Strategy": "Plain",
+              "Partial Mode": "Simple",
+              "Parent Relationship": "SubPlan",
+              "Subplan Name": "SubPlan 1",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 9.89,
+              "Total Cost": 9.9,
+              "Plan Rows": 1,
+              "Plan Width": 32,
+              "Actual Startup Time": 0.014,
+              "Actual Total Time": 0.014,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "ticket_events",
+                  "Alias": "e",
+                  "Startup Cost": 4.29,
+                  "Total Cost": 9.89,
+                  "Plan Rows": 1,
+                  "Plan Width": 32,
+                  "Actual Startup Time": 0.007,
+                  "Actual Total Time": 0.009,
+                  "Actual Rows": 2,
+                  "Actual Loops": 1,
+                  "Recheck Cond": "(ticket_id = t.id)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Filter": "(((action = 'complete'::text) AND (to_status = 'Done'::text)) OR ((action = 'close'::text) AND (to_status = 'Closed'::text) AND (from_status <> ALL ('{Done,Closed}'::text[]))))",
+                  "Rows Removed by Filter": 4,
+                  "Exact Heap Blocks": 1,
+                  "Lossy Heap Blocks": 0,
+                  "Shared Hit Blocks": 3,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Index Name": "idx_events_ticket",
+                      "Startup Cost": 0,
+                      "Total Cost": 4.29,
+                      "Plan Rows": 2,
+                      "Plan Width": 0,
+                      "Actual Startup Time": 0.003,
+                      "Actual Total Time": 0.003,
+                      "Actual Rows": 6,
+                      "Actual Loops": 1,
+                      "Index Cond": "(ticket_id = t.id)",
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Node Type": "Bitmap Heap Scan",
+              "Parent Relationship": "SubPlan",
+              "Subplan Name": "SubPlan 2",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Relation Name": "ticket_events",
+              "Alias": "removal",
+              "Startup Cost": 4.29,
+              "Total Cost": 9.87,
+              "Plan Rows": 1,
+              "Plan Width": 0,
+              "Actual Startup Time": 0.002,
+              "Actual Total Time": 0.002,
+              "Actual Rows": 0,
+              "Actual Loops": 1,
+              "Recheck Cond": "(ticket_id = t.id)",
+              "Rows Removed by Index Recheck": 0,
+              "Filter": "(action = 'admin_delete'::text)",
+              "Rows Removed by Filter": 6,
+              "Exact Heap Blocks": 1,
+              "Lossy Heap Blocks": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Index Name": "idx_events_ticket",
+                  "Startup Cost": 0,
+                  "Total Cost": 4.29,
+                  "Plan Rows": 2,
+                  "Plan Width": 0,
+                  "Actual Startup Time": 0.001,
+                  "Actual Total Time": 0.001,
+                  "Actual Rows": 6,
+                  "Actual Loops": 1,
+                  "Index Cond": "(ticket_id = t.id)",
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            },
+            {
+              "Node Type": "Aggregate",
+              "Strategy": "Plain",
+              "Partial Mode": "Simple",
+              "Parent Relationship": "SubPlan",
+              "Subplan Name": "SubPlan 4",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 12.65,
+              "Total Cost": 12.66,
+              "Plan Rows": 1,
+              "Plan Width": 8,
+              "Actual Startup Time": 0.002,
+              "Actual Total Time": 0.002,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 2,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "ticket_comments",
+                  "Alias": "cc",
+                  "Startup Cost": 4.18,
+                  "Total Cost": 12.64,
+                  "Plan Rows": 4,
+                  "Plan Width": 0,
+                  "Actual Startup Time": 0.001,
+                  "Actual Total Time": 0.001,
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "Recheck Cond": "(ticket_id = t.id)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Exact Heap Blocks": 0,
+                  "Lossy Heap Blocks": 0,
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Index Name": "idx_comments_ticket",
+                      "Startup Cost": 0,
+                      "Total Cost": 4.18,
+                      "Plan Rows": 4,
+                      "Plan Width": 0,
+                      "Actual Startup Time": 0.001,
+                      "Actual Total Time": 0.001,
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Index Cond": "(ticket_id = t.id)",
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 142,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.98,
+        "Triggers": [],
+        "Execution Time": 0.166
+      }
+    ]
+  },
+  "browserSummary": {
+    "response": {
+      "samples": 8,
+      "medianMs": 59.2973779999993,
+      "p95Ms": 84.74802100000124,
+      "slowestMs": 84.74802100000124
+    },
+    "confirmation": {
+      "samples": 8,
+      "medianMs": 78.58039800000006,
+      "p95Ms": 103.27511699999923,
+      "slowestMs": 103.27511699999923
+    },
+    "apiRequests": {
+      "samples": 8,
+      "medianMs": 2,
+      "p95Ms": 2,
+      "slowestMs": 2
+    },
+    "popups": {
+      "samples": 8,
+      "medianMs": 0,
+      "p95Ms": 0,
+      "slowestMs": 0
+    }
+  },
+  "waitingLocksAtEnd": 0
+}

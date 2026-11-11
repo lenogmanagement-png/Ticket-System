@@ -27,7 +27,7 @@ test('production startup passes publishing probes even when LENOG is unavailable
 
   const config = readFileSync(new URL('../.replit', import.meta.url), 'utf8');
   const run = config.split('[deployment]')[1].match(/^run = "([^"]+)"/m)[1];
-  assert.equal(run, 'env NODE_ENV=production DATABASE_BACKEND=postgres LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js');
+  assert.equal(run, 'env NODE_ENV=production DATABASE_BACKEND=postgres LENOG_CAPA_V2_ENABLED=1 LOS_PORTAL_URL=https://lenog-operating-system.replit.app node server.js');
   // This test isolates HTTP/SSO behavior with SQLite; the fresh-launch test
   // exercises the actual production command with a separate PostgreSQL cluster.
   const [command, ...args] = run.replace('DATABASE_BACKEND=postgres', 'DATABASE_BACKEND=sqlite').split(' ');
@@ -75,7 +75,8 @@ test('production startup passes publishing probes even when LENOG is unavailable
     }
   }
   assert.equal(server.exitCode, null, 'deployment process remains running');
-  assert.equal(errors, '', 'no runtime or OIDC discovery errors during readiness');
+  const diagnostics=errors.trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
+  assert.deepEqual(diagnostics,[{event:'CAPA_V2_UNAVAILABLE',code:'CAPA_V2_POSTGRES_REQUIRED',selectedSource:'DATABASE_PATH'}], 'SQLite probe fixture intentionally cannot activate PostgreSQL CAPA; Ticketing readiness still succeeds');
 
   // The publishing command selects the published callback without runtime flags
   // or secrets, before discovery or saving state on this loopback/alias origin.

@@ -82,14 +82,14 @@
   function render() {
     const t=report.totals;
     content.innerHTML=`<header class="report-brand"><img src="/images/lenog-shell-logo.png" alt="LENOG"/><div><h1>LENOG TICKETING MANAGEMENT</h1><p>Ticketing Performance Summary</p><p class="muted">Reporting period: ${escText(report.period)} · ${escText(report.performance.group)} · ${escText(report.scope)}</p><p class="muted">Generated: ${escText(new Date(report.generated_at).toLocaleString('en-GB',{timeZone:'Asia/Kuching',hourCycle:'h23'}))} Asia/Kuching (UTC+8)</p></div></header>
-      <p class="muted report-scope">KPIs and distributions: all time, matching your dashboard. Period controls apply to trend charts; weekly completions use the selected month. Register: ${escText(report.filters.register_filter)}; search: ${escText(report.filters.register_q||'none')}. Department and System retain the dashboard’s supported scope.</p>
+      <p class="muted report-scope">All KPIs, charts and tables use tickets registered within the selected month. Register: ${escText(report.filters.register_filter)}; search: ${escText(report.filters.register_q||'none')}. Department: ${escText(report.filters.department||'All permitted departments')}. System: Ticketing.</p>
       <div id="report-kpis" class="kpis">${kpi('Total Tickets',format(t.total||0))}${kpi('Completed Tickets',format(t.completed||0))}${kpi('Outstanding Tickets',format(t.open||0))}${kpi('Overdue Tickets',format(t.overdue||0))}${kpi('Near Due Tickets',format(t.near_due||0))}${kpi('Average Resolution Time',t.avg_hours_to_complete===null?'Unavailable':`${format(t.avg_hours_to_complete/24)} days`)}</div>
       <p class="muted">Select a legend to highlight its values. Hover or focus a chart point for details.</p>
       <div class="report-chart-grid">${distribution('status','Tickets by Status',true)}${distribution('priority','Tickets by Priority',true)}${distribution('category','Tickets by Category')}${distribution('department','Tickets by Department')}</div>
       <section class="card"><h2>Ticket Completion Performance</h2><p class="muted">${report.completions.month}/${report.completions.year} · Verified weekly completions · ${report.completions.excluded_unverified} unverified completions excluded</p><div id="report-completion-chart" class="chart">${lineChart(report.completions.weeks.map(p=>({label:`${p.start_day}–${p.end_day}`,completed:p.completed})),['completed'],null,'Verified weekly completions')}</div></section>
       <section id="report-performance" class="card"><h2>Ticket Performance Trend</h2><label>Indicator<select id="report-indicator">${Object.entries(titles).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><p class="muted">${escText(report.period)} · ${report.performance.excluded} historical ticket(s) excluded for incomplete evidence · * partial period</p><div class="chart report-trend"></div><p class="muted report-interpretation"></p></section>
-      <section class="card"><h2>SLA Performance · all time</h2><div class="kpis">${kpi('SLA Compliance',report.sla.compliance===null?'Unavailable':`${format(report.sla.compliance)}%`,`${report.sla.assessed} verified resolved tickets`)}${kpi('Resolved on Time',format(report.sla.on_time))}${kpi('Resolved Late',format(report.sla.late))}${kpi('Verified Resolution',report.sla.average_verified_days===null?'Unavailable':`${format(report.sla.average_verified_days)} days`)}</div><p class="muted">High: 5 days · Medium: 10 days · Low: 30 days. ${report.sla.unavailable} resolved and ${report.sla.outstanding_unavailable} outstanding ticket(s) cannot be assessed. Overdue and near-due use the dashboard’s current SLA monitor.</p></section>
-      <section class="card"><h2>Ticket Register Summary</h2><p class="muted">All matching permitted tickets; no records are omitted from the PDF. Dates: Asia/Kuching (UTC+8).</p><div class="table-wrap"><table class="data"><thead><tr><th>Ticket Number</th><th>Ticket Title</th><th>Department</th><th>Priority</th><th>Status</th><th>Requested Date</th><th>Resolved Date</th></tr></thead><tbody id="report-register-rows"></tbody></table></div><div class="pagination"><button id="report-register-prev" class="btn small ghost" type="button">Previous</button><span id="report-register-page"></span><button id="report-register-next" class="btn small ghost" type="button">Next</button></div></section>
+      <section class="card"><h2>SLA Performance · selected month</h2><div class="kpis">${kpi('SLA Compliance',report.sla.compliance===null?'Unavailable':`${format(report.sla.compliance)}%`,`${report.sla.assessed} verified resolved tickets`)}${kpi('Resolved on Time',format(report.sla.on_time))}${kpi('Resolved Late',format(report.sla.late))}${kpi('Verified Resolution',report.sla.average_verified_days===null?'Unavailable':`${format(report.sla.average_verified_days)} days`)}</div><p class="muted">High: 5 days · Medium: 10 days · Low: 30 days. ${report.sla.unavailable} resolved and ${report.sla.outstanding_unavailable} outstanding ticket(s) cannot be assessed. Overdue and near-due use the dashboard’s current SLA monitor.</p></section>
+      <section class="card"><h2>Ticket Register Summary</h2><p class="muted">All matching permitted tickets registered in the selected month; the PDF includes every matching row. Dates: Asia/Kuching (UTC+8).</p><div class="table-wrap"><table class="data"><thead><tr><th>Ticket Number</th><th>Ticket Title</th><th>Department</th><th>Priority</th><th>Status</th><th>Requested Date</th><th>Resolved Date</th></tr></thead><tbody id="report-register-rows"></tbody></table></div><div class="pagination"><button id="report-register-prev" class="btn small ghost" type="button">Previous</button><span id="report-register-page"></span><button id="report-register-next" class="btn small ghost" type="button">Next</button></div></section>
       <details class="card report-methodology"><summary>Scope and calculation notes</summary>${report.notes.map(n=>`<p class="muted">${escText(n)}</p>`).join('')}</details>`;
     node('report-indicator').value=selected;
     node('report-indicator').addEventListener('change',e=>{selected=e.target.value;hideTip();renderPerformance();});
@@ -99,7 +99,7 @@
   async function refresh() {
     const request=++sequence,user=owner;report=null;busy=true;download.disabled=true;download.textContent='Download PDF';download.removeAttribute('aria-busy');content.hidden=true;error.hidden=true;status.textContent='Loading report snapshot…';content.setAttribute('aria-busy','true');hideTip();
     try {
-      const query=new URLSearchParams({month:node('report-month').value,year:node('report-year').value,group:node('report-group').value,register_filter:registerFilter,register_q:registerQuery});
+      const query=new URLSearchParams({month:node('report-month').value,year:node('report-year').value,group:node('report-group').value,department:node('report-department').value,system:node('report-system').value,register_filter:registerFilter,register_q:registerQuery});
       const response=await window.TicketContinuity.request(`/api/dashboard/report-preview?${query}`,{credentials:'same-origin',cache:'no-store'});
       const result=await response.json();
       if(request!==sequence || !dialog.open)return;
@@ -108,6 +108,8 @@
       report=result;registerPage=1;
       const year=node('report-year'),selectedYear=year.value,years=[...new Set([...year.options].map(o=>Number(o.value)).concat(result.performance.available_years))].sort((a,b)=>b-a);
       year.replaceChildren(...years.map(y=>new Option(String(y),String(y))));year.value=selectedYear;
+      const department=node('report-department');
+      department.replaceChildren(new Option('All permitted departments',''), ...[...new Set([...result.available_departments,result.filters.department].filter(Boolean))].map(d=>new Option(d,d)));department.value=result.filters.department;
       render();download.disabled=false;status.textContent='Snapshot ready. Download PDF to save or print this report.';
     } catch(e){if(request===sequence&&dialog.open){error.textContent=e.message;error.hidden=false;status.textContent='Report unavailable. Use Refresh preview to retry.';}}
     finally{if(request===sequence){busy=false;content.setAttribute('aria-busy','false');}}
@@ -132,11 +134,12 @@
   function close(){sequence++;report=null;content.replaceChildren();content.hidden=true;hideTip();opener?.focus({preventScroll:true});window.scrollTo(position.x,position.y);}
   dialog.addEventListener('close',close);node('report-close').addEventListener('click',()=>dialog.close());
   node('report-refresh').addEventListener('click',refresh);node('report-download').addEventListener('click',downloadPdf);
-  for(const id of ['report-month','report-year','report-group'])node(id).addEventListener('change',refresh);
+  for(const id of ['report-month','report-year','report-group','report-department','report-system'])node(id).addEventListener('change',refresh);
   window.TicketReport={open(button){
     if(dialog.open)return;position={x:scrollX,y:scrollY};opener=button;owner=window.TicketContinuity.userId;selected=node('performance-indicator').value;
     for(const [reportId,dashboardId]of [['report-month','completion-month'],['report-year','completion-year']]){const source=node(dashboardId),target=node(reportId);target.replaceChildren(...[...source.options].map(o=>new Option(o.textContent,o.value)));target.value=source.value;}
     node('report-group').value=node('performance-group').value;
+    node('report-department').replaceChildren(new Option('All permitted departments',''));node('report-system').value='Ticketing';
     registerFilter=document.querySelector('#log-filter .active')?.dataset.filter||'all';registerQuery=node('log-search').value.trim();
     dialog.showModal();refresh();
   }};

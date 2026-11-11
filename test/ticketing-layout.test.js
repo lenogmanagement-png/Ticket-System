@@ -18,7 +18,7 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
   const expected = {
     user: ['main', 'dashboard', 'submit', 'mine', ...preparedViews],
     personnel: ['main', 'dashboard', 'tickets', 'submit', 'mine', ...preparedViews],
-    admin: ['main', 'dashboard', 'tickets', 'submit', 'mine', 'users', ...preparedViews],
+    admin: ['main', 'dashboard', 'tickets', 'submit', 'mine', ...preparedViews, 'users'],
   };
   for (const role of ['admin', 'personnel', 'user']) {
     const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)')
@@ -34,7 +34,7 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
     await page.goto(app.origin);
     await page.locator('#app-view:not(.hidden)').waitFor();
     assert.deepEqual(await page.locator('#nav .nav-link').evaluateAll(nodes => nodes.map(node => node.dataset.view)), expected[role]);
-    assert.equal(await page.locator('.brand-copy strong').textContent(), 'Lenog AMPS');
+    assert.equal(await page.locator('.brand-copy strong').textContent(), 'Lenog TMS');
     assert.equal(await page.locator('#user-label').textContent(), `Layout ${role}`);
     assert.equal(await page.locator('#home-btn').getAttribute('href'), '/api/auth/lenog/home');
     assert.equal(await page.locator('.module-header #home-btn').count(), 1);

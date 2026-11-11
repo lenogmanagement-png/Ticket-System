@@ -1,0 +1,20 @@
+{
+  "scope": "Unauthenticated read-only health/version probes only; no business mutation, credentials, session, or database access",
+  "results": [
+    {
+      "path": "/healthz",
+      "status": 404,
+      "elapsedMs": 347.804801,
+      "body": null
+    },
+    {
+      "path": "/versionz",
+      "status": 200,
+      "elapsedMs": 143.59727499999997,
+      "body": {
+        "release": "durable-ticket-retention-v1",
+        "sourceSha256": "5778615a5b9d417c1fe73d0fd5db3676d2e4c96e5daaee15d5f9a92cf843f77c"
+      }
+    }
+  ]
+}

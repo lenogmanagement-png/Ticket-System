@@ -20,10 +20,11 @@ async function checkContrast(page, selectors) {
       let surface = node;
       while (surface && rgb(getComputedStyle(surface).backgroundColor)[3] === 0) surface = surface.parentElement;
       const fg = luminance(style.color), bg = luminance(getComputedStyle(surface || document.body).backgroundColor);
-      return { selector, ratio: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) };
+      const large = parseFloat(style.fontSize) >= 24 || (parseFloat(style.fontSize) >= 18.666 && Number(style.fontWeight) >= 700);
+      return { selector, minimum:large?3:4.5, ratio: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) };
     }));
   }, selectors);
-  for (const { selector, ratio } of results) assert.ok(ratio >= 4.5, `${selector} contrast ${ratio.toFixed(2)}`);
+  for (const { selector, ratio, minimum } of results) assert.ok(ratio >= minimum, `${selector} contrast ${ratio.toFixed(2)}`);
 }
 
 test('Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light',
@@ -51,7 +52,13 @@ test('Ticketing themes cover all pages, persist across reloads/tabs, preserve fo
   assert.equal(await page.evaluate(() => document.fonts.check('14px Inter')), true);
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   const navigate = async view => {
-    if (await page.locator('#sidebar-toggle').isVisible()) await page.locator('#sidebar-toggle').click();
+    // Resize/media-query callbacks can still hold desktop aria state on the
+    // first mobile frame. Settle the breakpoint before deciding to open it.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const needsOpening = await page.evaluate(() => matchMedia('(max-width: 760px)').matches
+      ? !document.body.classList.contains('sidebar-open')
+      : document.body.classList.contains('sidebar-collapsed'));
+    if (needsOpening) await page.locator('#sidebar-toggle').click();
     const group = page.locator('.module-group').filter({ has: page.locator(`[data-view="${view}"]`) });
     if (await group.count() && !await group.evaluate(node => node.open)) await group.locator('summary').click();
     await page.locator(`#nav [data-view="${view}"]`).click();
@@ -69,8 +76,12 @@ test('Ticketing themes cover all pages, persist across reloads/tabs, preserve fo
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${theme}/${view}/${width} overflow`);
         await checkContrast(page, ['#page-heading', '.card h2', '.kpi-value', '.kpi-label', '.ticket-title', '.ticket-desc', '.badge', '.chip', '.btn.primary', 'table.data th', '.muted', 'input', 'select', 'textarea', '.user-info']);
-        const cardColor = await page.locator('.card:visible').first().evaluate(node => getComputedStyle(node).backgroundColor);
-        assert.equal(cardColor, theme === 'dark' ? 'rgb(24, 39, 32)' : 'rgb(255, 255, 255)');
+        // CAPA can replace its loading card between locator resolution and evaluation.
+        // Read connectivity and computed style atomically on the active document.
+        await page.waitForFunction(expected => {
+          const card = [...document.querySelectorAll('.card')].find(node => node.getClientRects().length);
+          return card?.isConnected && getComputedStyle(card).backgroundColor === expected;
+        }, theme === 'dark' ? 'rgb(24, 39, 32)' : 'rgb(255, 255, 255)');
       }
     }
   }

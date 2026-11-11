@@ -29,7 +29,7 @@ export function ticketManagementPdf(report) {
         text(first?'Ticketing Performance Summary':section,76,49,470,11,'Bold',teal);
         text(`Generated: ${times.kuching}`,555,29,W-525,7,'Body',muted);
         text(`Reporting period: ${report.period} · ${report.performance.group}`,30,76,W,8,'Bold');
-        text(`KPIs / distributions: all time · ${report.scope} · System: Ticketing`,30,90,W,7,'Body',muted);
+        text(`${report.scope} · Department: ${report.filters.department||'All permitted departments'} · System: Ticketing`,30,90,W,7,'Body',muted);
         doc.moveTo(30,103).lineTo(30+W,103).strokeColor(border).lineWidth(.7).stroke();cursor=115;
       }
       function page(section) {doc.addPage({size:'A4',layout:'landscape',margin:30});header(section);}
@@ -108,7 +108,7 @@ export function ticketManagementPdf(report) {
         : 'Insufficient history for regression: at least three complete observed periods with measurements are required.';
       text(interpretation,30,285,W,8,'Bold',teal);
       kpis([['SLA Compliance',report.sla.compliance===null?'Unavailable':`${value(report.sla.compliance)}%`],['Resolved on Time',value(report.sla.on_time)],['Resolved Late',value(report.sla.late)],['Verified Resolution',report.sla.average_verified_days===null?'Unavailable':`${value(report.sla.average_verified_days)} days`]],310,55);
-      const notes=`SLA: High 5 / Medium 10 / Low 30 days; near due: final 20%. Completed SLA: ${report.sla.assessed} assessed, ${report.sla.unavailable} unverified. Outstanding: ${t.overdue||0} overdue, ${t.near_due||0} near due, ${report.sla.outstanding_unavailable} unassessable.\nTrends: ${report.period}; * partial periods. Regression excludes partial/clipped periods and missing values; no predictions. ${report.performance.excluded} historical ticket(s) excluded for incomplete evidence. Weekly chart: ${report.completions.excluded_unverified} unverified completions excluded.\nKPIs / distributions cover all time. The average KPI retains dashboard recorded timestamps; verified analytics exclude estimated dates. All dates: Asia/Kuching (UTC+8).`;
+      const notes=`Scope: tickets registered in ${report.period}. Average resolution uses completion timestamps within that month; verified analytics require audit evidence. Dates: Asia/Kuching (UTC+8).\nSLA: High 5 / Medium 10 / Low 30 days; near due: final 20%. ${report.sla.assessed} resolved assessed; ${report.sla.unavailable} unassessed. Current outstanding: ${t.overdue||0} overdue, ${t.near_due||0} near due, ${report.sla.outstanding_unavailable} unassessable.\nTrends: period-end stock; * partial periods. Regression excludes partial/clipped periods and missing values. ${report.performance.excluded} historical tickets lack evidence; ${report.completions.excluded_unverified} unverified completions excluded.`;
       text(notes,30,377,W,7,'Body',muted);
       cursor=Math.max(410,377+height(notes,W,7)+7);
       function table(title,columns,rows,note) {
@@ -149,7 +149,7 @@ export function ticketManagementPdf(report) {
         }
         cursor+=18;
       }
-      table('Ticket register — all matching pages',[['Ticket',.6],['Title',3],['Department',1.2],['Priority',.7],['Status',1],['Requested (MYT)',1.5],['Resolved (MYT)',1.5]],report.register.map(r=>[`#${r.id}`,r.title,r.department,r.priority,r.status,r.requested,r.resolved]),`${report.register.length} matching records · Register filter: ${report.filters.register_filter}; search: ${report.filters.register_q||'none'}. Summary cards and charts retain the full permitted scope.`);
+      table('Ticket register — all matching pages',[['Ticket',.6],['Title',3],['Department',1.2],['Priority',.7],['Status',1],['Requested (MYT)',1.5],['Resolved (MYT)',1.5]],report.register.map(r=>[`#${r.id}`,r.title,r.department,r.priority,r.status,r.requested,r.resolved]),`${report.register.length} matching records · Register filter: ${report.filters.register_filter}; search: ${report.filters.register_q||'none'}. All sections use the selected reporting month and department.`);
       for(const detail of details){table(`${detail.title} — distribution detail`,[['Category / department / status',5],['Ticket count',1]],detail.rows);}
       const pages=doc.bufferedPageRange();
       for(let i=pages.start;i<pages.start+pages.count;i++){

@@ -175,8 +175,8 @@ test('filtered production payload boots with the configured V2 plain startup on 
       assert.equal((await request(path)).status,status);
     }
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM capa_v2_records')).rows[0].n,0,'no startup test seeding');
-    const capa = await fetch(origin + '/api/capa/reports', {method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':'production-shaped-capa-key-001'},body:JSON.stringify({reportFields:isoFields,title:'Published package CAPA',description:'Disposable fixture only',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
-    assert.equal(capa.status,201);
+    const capa = await fetch(origin + '/api/capa/reports', {method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':'production-shaped-capa-key-001'},body:JSON.stringify({capaNumber:'001',reportFields:isoFields,title:'Published package CAPA',description:'Disposable fixture only',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
+    assert.equal(capa.status,201,await capa.clone().text());
     const capaId=(await capa.json()).data.id;
     assert.equal((await (await request(`/api/capa/reports/${capaId}`)).json()).data.title,'Published package CAPA');
     assert.equal((await request(`/api/capa/reports/${capaId}`,other.cookie)).status,404);
@@ -187,17 +187,17 @@ test('filtered production payload boots with the configured V2 plain startup on 
     };
     const manual=[(await (await request(`/api/capa/reports/${capaId}`)).json()).data];
     for(let i=2;i<=4;i++){
-      const response=await fetch(origin+'/api/capa/reports',{method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':`production-manual-capa-${i}`},body:JSON.stringify({reportFields:isoFields,title:i===4?'TEST word in genuine operational record':`Manually entered training report ${i}`,description:'Disposable Production-shaped fixture',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
+      const response=await fetch(origin+'/api/capa/reports',{method:'POST',headers:{Cookie:owner.cookie,'Content-Type':'application/json','Idempotency-Key':`production-manual-capa-${i}`},body:JSON.stringify({capaNumber:String(i).padStart(3,'0'),reportFields:isoFields,title:i===4?'TEST word in genuine operational record':`Manually entered training report ${i}`,description:'Disposable Production-shaped fixture',department:'Operation',capaType:'Corrective',dateIssued:'2026-10-22',dueDate:'2026-11-22',rootCause:'Fixture control'})});
       assert.equal(response.status,201);manual.push((await response.json()).data);
     }
     for(const r of manual){assert.equal(r.isTestData,false);assert.equal(r.permissions.retire,false);assert.equal(r.permissions.classifyTest,true);}
-    const retirement=r=>({version:r.version,confirm:`CAPA-${String(r.id).padStart(3,'0')}`,reason:'Finished training exercise'});
+    const retirement=r=>({version:r.version,confirm:r.capaNo,reason:'Finished training exercise'});
     for(const r of manual)assert.equal((await mutateCapa(`/reports/${r.id}/retire`,retirement(r))).status,403,'unverified manual record cannot be retired');
     const adminRows=await pool.query('SELECT id,role FROM users ORDER BY id');
     const ticketBefore=(await pool.query('SELECT to_jsonb(t)::text AS row FROM tickets t ORDER BY id')).rows;
     const attachmentsBefore=(await pool.query("SELECT encode(data,'hex') AS data FROM ticket_attachments ORDER BY ticket_id")).rows;
     for(const r of manual.slice(0,3)){
-      const review={version:r.version,confirm:`CAPA-${String(r.id).padStart(3,'0')}`,confirmedTestData:true,reviewedTitle:r.title,reviewedOwnerId:r.created_by,reason:'Administrator reviewed ID, title, owner: training only'};
+      const review={version:r.version,confirm:r.capaNo,confirmedTestData:true,reviewedTitle:r.title,reviewedOwnerId:r.created_by,reason:'Administrator reviewed ID, title, owner: training only'};
       assert.equal((await mutateCapa(`/reports/${r.id}/classify-test`,review,other.cookie)).status,403);
       assert.equal((await mutateCapa(`/reports/${r.id}/classify-test`,{...review,confirmedTestData:false})).status,400);
       const classified=await mutateCapa(`/reports/${r.id}/classify-test`,review);assert.equal(classified.status,200,JSON.stringify(classified.body));

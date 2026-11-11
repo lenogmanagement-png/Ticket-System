@@ -27,7 +27,7 @@ export function performanceRegression(points, key, higherIsBetter = false) {
     classification: Math.abs(change) <= tolerance ? 'Stable' : (change > 0) === higherIsBetter ? 'Improving' : 'Declining', tolerance };
 }
 
-export async function ticketPerformance(db, user, query = {}, now = Date.now()) {
+export async function ticketPerformance(db, user, query = {}, now = Date.now(), reportSource = null) {
   const defaults = malaysiaMonth(new Date(now));
   const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
   if (Object.keys(query).some(k => !['month', 'year', 'group'].includes(k))) fail('Unsupported performance filter.');
@@ -40,8 +40,8 @@ export async function ticketPerformance(db, user, query = {}, now = Date.now()) 
   if (!['weekly', 'monthly', 'yearly'].includes(group)) fail('Invalid grouping.');
   const own = user.role === 'user', params = own ? [user.id] : [];
   const scope = `${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
-  const rows = await db.prepare(`SELECT t.id, t.created_at, t.completed_at, t.status, t.priority FROM tickets t WHERE ${scope}`).all(...params);
-  const events = await db.prepare(`SELECT e.id, e.ticket_id, e.action, e.from_status, e.to_status, e.created_at
+  const rows = reportSource?.tickets ?? await db.prepare(`SELECT t.id, t.created_at, t.completed_at, t.status, t.priority FROM tickets t WHERE ${scope}`).all(...params);
+  const events = reportSource?.events ?? await db.prepare(`SELECT e.id, e.ticket_id, e.action, e.from_status, e.to_status, e.created_at
     FROM ticket_events e JOIN tickets t ON t.id = e.ticket_id WHERE ${scope} ORDER BY e.created_at, e.id`).all(...params);
   const byTicket = new Map();
   for (const event of events) {
@@ -102,12 +102,14 @@ export async function ticketPerformance(db, user, query = {}, now = Date.now()) 
     const end = boundary(year, month), start = boundary(year, month - 1);
     let cursor = start;
     while (cursor < end) {
-      const day = localDate(cursor).getUTCDay(), next = Math.min(end, cursor + (7 - ((day + 6) % 7)) * DAY);
+      const day = localDate(cursor).getUTCDay(), next = Math.min(end, cursor + (reportSource ? 7 : (7 - ((day + 6) % 7))) * DAY);
       add(cursor, next, `${localDate(cursor).getUTCDate()}–${localDate(next - 1).getUTCDate()} ${localDate(cursor).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`);
       // Clipped weeks are visible but excluded from regression to avoid unequal exposure.
       if (points.at(-1)?.start === new Date(cursor).toISOString() && next - cursor !== 7 * DAY) points.at(-1).regression_eligible = false;
       cursor = next;
     }
+  } else if (reportSource) {
+    add(boundary(year, month - 1), boundary(year, month), new Date(Date.UTC(year,month-1,1)).toLocaleString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}));
   } else if (group === 'monthly') {
     for (let m = 0; m < 12; m++) add(boundary(year,m), boundary(year,m+1), new Date(Date.UTC(year,m,1)).toLocaleString('en-GB',{month:'short',timeZone:'UTC'}));
   } else {

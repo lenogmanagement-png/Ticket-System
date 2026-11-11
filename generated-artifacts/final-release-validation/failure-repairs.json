@@ -1,0 +1,74 @@
+{
+  "classification": "Pre-existing test setup/assertion mismatches and asynchronous test races; no application authentication or module defect introduced by the performance optimization was found.",
+  "applicationChangesInThisRepair": false,
+  "repairs": [
+    {
+      "file": "test/production-readiness-browser.test.js",
+      "rootCause": "Expired test bearer was followed by a privileged retry without verified reauthentication. The helper ignored a visible sign-in action when renewal was inconclusive rather than paused.",
+      "repair": "Assert the expected 401 and unchanged ticket, use real OIDC popup recovery for either banner state, verify auth/me identity before retrying."
+    },
+    {
+      "file": "test/capaV2Fixture.js",
+      "rootCause": "The API fixture counter ignored manual CAPA numbers already allocated through browser submissions.",
+      "repair": "Allocate distinct fixture numbers using saved normalized references; keep explicit duplicate-input tests unchanged."
+    },
+    {
+      "file": "test/capa-official-report.test.js",
+      "rootCause": "Expected reportFields omitted existing closureRemarks/comments defaults; the print assertion ran before the asynchronous print callback.",
+      "repair": "Assert the complete current field object and await the actual print count."
+    },
+    {
+      "file": "test/capa-v2-browser.test.js",
+      "rootCause": "Old CAPA-prefixed number and draft-message expectations conflicted with current manual numeric references.",
+      "repair": "Assert numeric references and their current saved-draft message."
+    },
+    {
+      "file": "test/capa-v2-pdf.test.js",
+      "rootCause": "Download expectations derived CAPA-prefixed filenames from database IDs; an old overflow expectation rejected a reference that the existing renderer now wraps safely.",
+      "repair": "Use the saved capaNo for exact filenames and assert the complete wrapped reference survives in the PDF; retain authorization/version/snapshot checks."
+    },
+    {
+      "file": "test/capa-v2-postgres.test.js",
+      "rootCause": "One PDF heading expectation was incorrectly shared between Ticketing and CAPA.",
+      "repair": "Verify Ticketing Performance Summary for Ticketing and Dashboard Summary for CAPA."
+    },
+    {
+      "file": "test/capa-v2-retirement.test.js",
+      "rootCause": "Assertions expected automatic legacy references/counters and CAPA-prefixed confirmation text.",
+      "repair": "Verify manual numeric references, unchanged legacy counter and exact saved-reference confirmation."
+    },
+    {
+      "file": "test/production-package.test.js",
+      "rootCause": "Positive CAPA creation fixtures omitted the required manual number; later confirmation strings used database ID rather than the saved reference.",
+      "repair": "Supply explicit valid fixture numbers and confirm the saved capaNo; keep all forbidden-action and data-preservation checks."
+    },
+    {
+      "file": "test/deployment-readiness.test.js",
+      "rootCause": "Literal command expectation omitted the existing CAPA activation flag; the SQLite transport fixture expected no diagnostic even though PostgreSQL-only CAPA is correctly unavailable there.",
+      "repair": "Assert the unchanged actual deployment command and the exact expected SQLite-only diagnostic; separate packaged PostgreSQL tests cover active CAPA."
+    },
+    {
+      "file": "test/ticketing-layout.test.js",
+      "rootCause": "Sidebar ordering/branding expectations predated the current registry and Lenog TMS sidebar.",
+      "repair": "Assert current exact role-specific order and existing branding; retain keyboard/viewport/access tests."
+    },
+    {
+      "file": "test/ticketing-theme.test.js",
+      "rootCause": "Toggle helper could collapse open desktop navigation or read stale desktop aria state during the mobile breakpoint change; a loading card could detach before style evaluation; large bold text used the normal-size contrast threshold.",
+      "repair": "Settle breakpoint callbacks, open based on actual sidebar state, evaluate connected-card colors atomically, and apply the documented large-text/normal-text contrast thresholds without changing application CSS."
+    },
+    {
+      "file": "test/browser-sso.test.js",
+      "rootCause": "Earlier browser VM boundary stubs lacked DOM/window methods used by direct ticket navigation.",
+      "repair": "Retain the already-corrected boundary methods and the real request-race assertions."
+    },
+    {
+      "file": "test/ticket-status-chart.test.js",
+      "rootCause": "Earlier toggle request-count assertion included dependent requests from the preceding dashboard load.",
+      "repair": "Retain the settled-network test boundary; continue requiring zero toggle requests and no navigation."
+    }
+  ],
+  "newSafetyCoverage": "test/cross-module-release-safety.test.js",
+  "uaucLimitation": "No connected service or submission/retrieval implementation; existing disconnected-view and data/session isolation checks only.",
+  "contrastReference": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+}

@@ -45,6 +45,9 @@ test('status donut/table share actual scoped counts, preserve filters, work with
   await page.locator('#log-filter [data-filter="open"]').click();await filterResponse;
   const searchResponse=page.waitForResponse(r=>r.url().includes('/api/dashboard?')&&new URL(r.url()).searchParams.get('register_q')==='Status fixture 0');
   await page.locator('#log-search').fill('Status fixture 0');await searchResponse;
+  // The dashboard starts its dependent chart reads after the register response.
+  // Count only requests caused by the toggle, after those reads settle.
+  await page.waitForLoadState('networkidle');
   const month=await page.locator('#completion-month').inputValue(),year=await page.locator('#completion-year').inputValue();
   let navigations=0,requests=0;page.on('framenavigated',()=>navigations++);
   const countRequests=request=>{if(request.url().includes('/api/'))requests++;};page.on('request',countRequests);

@@ -171,7 +171,9 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
   };
   const originalDeadlines = new Map(app.db.prepare('SELECT data FROM sessions').all().map(row => JSON.parse(row.data)).filter(data => data.userId).map(data => [data.userId, data.ssoLoginAt]));
   const recover = async actor => {
-    if (!await actor.page.evaluate(() => TicketContinuity.paused)) return;
+    // An inconclusive embedded renewal shows sign-in without asserting logout.
+    // Both that state and a definite expiry require the real top-level OIDC flow.
+    if (!await actor.page.getByRole('button', { name: 'Continue sign-in', exact: true }).isVisible()) return;
     const popupPromise = actor.page.waitForEvent('popup');
     await actor.page.getByRole('button', { name: 'Continue sign-in', exact: true }).click();
     const popup = await popupPromise;
@@ -185,6 +187,9 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
   recoverSession = async actor => {
     await actor.page.evaluate(() => refreshSessionRole());
     await recover(actor);
+    const verified = await actor.context.request.get(app.origin + '/api/auth/me');
+    assert.equal(verified.status(), 200, 'reauthentication must succeed before replaying a protected action');
+    assert.equal((await verified.json()).user.id, actor.id);
   };
   async function sampleMemory(elapsed) {
     const pages = [];
@@ -232,6 +237,9 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
       expired.portal.expiresAt = Date.now() - 1;
       app.db.prepare('UPDATE sessions SET data=? WHERE sid=?').run(JSON.stringify(expired), session.sid);
       stats.forcedExpirations = 1;
+      await api(admin, `/tickets/${submissions[0]}/acknowledge`, { method: 'POST', data: {} }, 401);
+      assert.equal(app.db.prepare('SELECT status FROM tickets WHERE id=?').get(submissions[0]).status, 'New', 'denied request never changes the ticket');
+      await recoverSession(admin);
     }
     await api(admin, `/tickets/${submissions[0]}/acknowledge`, { method: 'POST', data: {} });
     await api(author, `/tickets/${submissions[0]}/comments`, { method: 'POST', data: { body: `Cycle ${cycle} comment` } }, 201);

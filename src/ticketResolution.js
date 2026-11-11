@@ -10,8 +10,10 @@ export function timestamp(value) {
   const time = Date.parse(text), date = new Date(text.slice(0, 10) + 'T00:00:00Z');
   return Number.isFinite(time) && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text.slice(0, 10) ? time : null;
 }
+// Locale/time zone options are fixed; share the expensive ICU formatter across rows.
+const malaysiaFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuching', dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23' });
 export function malaysiaTime(time) {
-  return time === null ? null : new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuching', dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23' }).format(time) + ' MYT (UTC+8)';
+  return time === null ? null : malaysiaFormatter.format(time) + ' MYT (UTC+8)';
 }
 export function durationText(ms) {
   const days = Math.floor(ms / DAY), hours = Math.floor(ms % DAY / 3600000), minutes = Math.floor(ms % 3600000 / 60000), seconds = Math.floor(ms % 60000 / 1000), millis = ms % 1000;

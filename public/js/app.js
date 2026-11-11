@@ -681,6 +681,7 @@ function renderTicket(t) {
         <span>Updated ${esc((currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? t.resolution_monitor?.updated_at_malaysia || 'Unavailable' : fmtDate(t.updated_at))}</span>
       </div>
       <div class="ticket-actions"></div>
+      <p class="ticket-action-feedback hidden" role="status" aria-live="polite"></p>
       <div class="note-box hidden">
         <textarea rows="2"></textarea>
         <div class="note-actions">
@@ -708,22 +709,51 @@ function renderTicket(t) {
   const noteInput = noteBox.querySelector('textarea');
   let pendingAction = null;
 
-  // Staff finishing a job (mark done / close) get its full record on the dashboard in a new tab.
-  const opensRecord = (action) =>
-    ['personnel', 'admin'].includes(currentUser.role) && (action === 'complete' || action === 'close');
-
+  let actionInFlight = false;
+  const feedback = node.querySelector('.ticket-action-feedback');
+  const actionError = error => {
+    feedback.textContent = `Could not save the ticket. ${error.message}`;
+    feedback.classList.remove('hidden');
+    feedback.classList.add('error');
+  };
   async function send(action, note) {
-    const tab = opensRecord(action) ? openPendingTab('Recording job…') : null;
+    if (actionInFlight) return;
+    actionInFlight = true;
+    const user = currentUser, view = currentView;
+    const controls = [...node.querySelectorAll('.ticket-actions button, .note-box button, .note-box textarea')];
+    const disabled = controls.map(control => control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    node.setAttribute('aria-busy', 'true');
+    feedback.textContent = 'Saving ticket…';
+    feedback.classList.remove('hidden', 'error');
     try {
-      await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
-    } catch (err) {
-      if (tab) tab.close();
-      throw err;
-    }
-    loadTickets();
-    announceChange();
-    if (opensRecord(action)) {
-      sendTab(tab, `/?view=dashboard&job=${t.id}`, `Job #${t.id} has been recorded.`, 'View job record');
+      const { ticket } = await api(`/tickets/${t.id}/${action}`, { method: 'POST', body: note ? { note } : {} });
+      // The response is sent after COMMIT. Never show a new status before it.
+      if (currentUser !== user) return;
+      if (node.isConnected && currentView === view) {
+        const replacement = renderTicket(ticket);
+        const historyOpen = !node.querySelector('.history').classList.contains('hidden');
+        const commentsOpen = !node.querySelector('.comments-panel').classList.contains('hidden');
+        node.replaceWith(replacement);
+        if (historyOpen) replacement.querySelector('.history-toggle').click();
+        if (commentsOpen) replacement.querySelector('.comments-toggle').click();
+        replacement.querySelector('.ticket-action-feedback').textContent = `Saved: ${ticket.status}.`;
+        replacement.querySelector('.ticket-action-feedback').classList.remove('hidden');
+        // Reconcile counts, sorting, and filter membership in the background.
+        // Selected details already have the complete response and need no refetch.
+        if (!new URLSearchParams(location.search).has('ticket')) loadTickets(true);
+      }
+      const notice = $('#notice');
+      notice.replaceChildren(document.createTextNode(`Ticket #${ticket.id} saved: ${ticket.status}. `));
+      const dismiss = el('<button class="notice-close" aria-label="Dismiss">×</button>');
+      dismiss.addEventListener('click', () => notice.classList.add('hidden'));
+      notice.append(dismiss);
+      notice.classList.remove('hidden');
+      announceChange();
+    } finally {
+      actionInFlight = false;
+      node.removeAttribute('aria-busy');
+      controls.forEach((control, index) => { control.disabled = disabled[index]; });
     }
   }
 
@@ -732,6 +762,7 @@ function renderTicket(t) {
       `<button class="btn small ${action === 'close' ? 'primary' : ''}">${ACTION_LABELS[action] || action}</button>`
     );
     btn.addEventListener('click', async () => {
+      if (actionInFlight) return;
       if (NOTE_PROMPTS[action]) {
         pendingAction = action;
         noteInput.placeholder = NOTE_PROMPTS[action];
@@ -741,29 +772,19 @@ function renderTicket(t) {
         noteInput.focus();
         return;
       }
-      btn.disabled = true;
-      try {
-        await send(action);
-      } catch (err) {
-        alert(err.message);
-        btn.disabled = false;
-      }
+      try { await send(action); } catch (error) { actionError(error); }
     });
     actionsEl.appendChild(btn);
   });
 
   noteBox.querySelector('.note-cancel').addEventListener('click', () => {
+    if (actionInFlight) return;
     noteBox.classList.add('hidden');
     pendingAction = null;
   });
-  noteBox.querySelector('.note-confirm').addEventListener('click', async (e) => {
-    e.target.disabled = true;
-    try {
-      await send(pendingAction, noteInput.value.trim());
-    } catch (err) {
-      alert(err.message);
-      e.target.disabled = false;
-    }
+  noteBox.querySelector('.note-confirm').addEventListener('click', async () => {
+    if (actionInFlight || !pendingAction) return;
+    try { await send(pendingAction, noteInput.value.trim()); } catch (error) { actionError(error); }
   });
 
   // Activity history, fetched on demand.

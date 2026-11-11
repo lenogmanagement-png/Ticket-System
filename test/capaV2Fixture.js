@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { numberKey } from '../src/capa-v2/numbering.js';
 import { randomUUID } from 'node:crypto';
 import { isolatedApp } from './isolatedApp.js';
 import { issueFixtureSession } from './fixtureSession.js';
@@ -54,7 +55,7 @@ export async function capaV2App(t) {
     // Routine workflow fixtures represent complete initial ISO submissions.
     // Validation tests pass an explicit empty/partial reportFields object.
     if(path==='/reports'&&method==='POST'&&body&&body.reportFields===undefined) body={...body,reportFields:isoFields};
-    if(path==='/reports'&&method==='POST'&&body&&!Object.hasOwn(body,'capaNumber')) {if(!enteredNumbers.has(key))enteredNumbers.set(key,String(++manualNumber).padStart(3,'0'));body={...body,capaNumber:enteredNumbers.get(key)};}
+    if(path==='/reports'&&method==='POST'&&body&&!Object.hasOwn(body,'capaNumber')) {if(!enteredNumbers.has(key)){const used=new Set(app.db.prepare('SELECT capa_no FROM capa_v2_records').all().map(row=>numberKey(row.capa_no)));let candidate;do{candidate=String(++manualNumber).padStart(3,'0');}while(used.has(numberKey(candidate)));enteredNumbers.set(key,candidate);}body={...body,capaNumber:enteredNumbers.get(key)};}
     const response = await fetch(`${app.origin}/api/capa${path}`,{method,headers:{...(actor?{Cookie:users[actor].cookie}:{}),'Content-Type':'application/json','Idempotency-Key':key,...headers},body:body?JSON.stringify(body):undefined});
     return {status:response.status,body:await response.json()};
   };

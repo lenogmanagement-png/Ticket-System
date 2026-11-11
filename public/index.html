@@ -301,8 +301,8 @@
       <label>Month<select id="report-month"></select></label>
       <label>Year<select id="report-year"></select></label>
       <label>Trend grouping<select id="report-group"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
-      <label>Department<select disabled title="The current dashboard covers all departments in your permitted scope"><option>All permitted departments</option></select></label>
-      <label>System<select disabled><option>Ticketing</option></select></label>
+      <label>Department<select id="report-department"><option value="">All permitted departments</option></select></label>
+      <label>System<select id="report-system"><option value="Ticketing">Ticketing</option></select></label>
     </div>
     <p id="report-status" class="muted" role="status" aria-live="polite"></p>
     <div id="report-error" class="error" role="alert" hidden></div>
@@ -327,6 +327,6 @@
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
   <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/ticket-report.js?v=20261028"></script>
-  <script src="/js/app.js?v=20261028-register"></script>
+  <script src="/js/app.js?v=20261028-completion-performance"></script>
 </body>
 </html>

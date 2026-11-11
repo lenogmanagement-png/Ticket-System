@@ -50,9 +50,9 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await fillCapaBase(form);
   await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Submit CAPA',exact:true}).click();
   await page.locator('.capa-detail-reference').waitFor();
-  assert.match(await page.locator('.capa-report').first().innerText(),/CAPA-001/);
-  assert.equal(await page.locator('.capa-detail-reference').innerText(),'CAPA-001');
-  assert.match(await page.locator('#information-view').innerText(),/CAPA-001 saved successfully/);
+  assert.match(await page.locator('.capa-report').first().innerText(),/\b001\b/);
+  assert.equal(await page.locator('.capa-detail-reference').innerText(),'001');
+  assert.match(await page.locator('#information-view').innerText(),/001 saved successfully/);
   assert.equal(await page.getByRole('button',{name:'Edit CAPA',exact:true}).count(),0);
   await page.getByRole('button',{name:'Back to CAPA Register',exact:true}).click();
   await page.getByRole('button',{name:'View report',exact:true}).click();await page.locator('.capa-report').first().waitFor();
@@ -68,7 +68,7 @@ test('V2 browser submits, saves, lists, opens details, handles draft and action 
   await page.getByRole('button',{name:'Submit another CAPA',exact:true}).click();await form.waitFor();
   await fillCapaBase(form);
   await form.locator('.capa-step-navigation button').first().click();await form.locator('[name="capaNumber"]').fill('002');
-  await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft CAPA-\d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');await page.getByRole('button',{name:'View report',exact:true}).first().click();
+  await fillIsoFields(form);await reviewCapa(form);await form.getByRole('button',{name:'Save as Draft',exact:true}).click();await form.locator('.capa-draft-status').filter({hasText:/Draft \d+ saved/}).waitFor();await page.goto(app.origin+'/?login=admin&view=capa-register');await page.getByRole('button',{name:'View report',exact:true}).first().click();
   await page.getByRole('button',{name:'Edit CAPA',exact:true}).waitFor();
   await page.locator('.capa-report-drawer').getByRole('button',{name:'Submit CAPA',exact:true}).click();
   await page.locator('[data-capa-draft="workflow-submit"]').getByRole('button',{name:'Save',exact:true}).click();
