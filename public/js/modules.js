@@ -6,6 +6,9 @@
       { id: 'tickets', label: 'All Tickets', icon: 'tickets', roles: ['personnel', 'admin'] },
       { id: 'submit', label: 'Submit a Ticket', icon: 'submit' },
       { id: 'mine', label: 'My Requests', icon: 'mine' },
+      { id: 'assigned', label: 'Assigned to Me', icon: 'tickets' },
+      { id: 'system-categories', label: 'System Categories', icon: 'users', roles: ['admin'] },
+      { id: 'notifications', label: 'Notifications', icon: 'tracking' },
     ] },
     { id: 'capa', label: 'CAPA Management', icon: 'capa', source: 'LENOG Management System', views: [
       { id: 'capa-dashboard', label: 'CAPA Dashboard', icon: 'dashboard' },

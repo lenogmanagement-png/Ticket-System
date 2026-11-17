@@ -40,3 +40,6 @@ scripts/apply-capa-report-schema-development.js
 scripts/prepare-capa-iso-master.js
 scripts/apply-capa-action-proposals-development.js
 capa-report-templates/
+
+# Isolated SQLite category installer is development-only.
+scripts/install-system-categories-development.js

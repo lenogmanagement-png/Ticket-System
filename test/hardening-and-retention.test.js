@@ -40,7 +40,7 @@ test('staff recovery, shared throttling, browser origin, validation, pagination 
   assert.equal((await request('/api/auth/login', { method: 'POST', cookie: null, body: { email: [], password: {} } })).status, 400);
   const admin = await request('/api/auth/login', { method: 'POST', cookie: null, body: { email: 'admin@example.test', password: 'test-password' } });
   assert.equal(admin.status, 200);
-  const fields = { title: 'Persistent submission', description: 'Must survive retries', department: 'HR', category: 'System Failure', priority: 'Medium' };
+  const fields = { title: 'Persistent submission', description: 'Must survive retries', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' };
   const submit = options => request('/api/tickets', { method: 'POST', body: fields, ...options });
   assert.equal((await submit({ headers: { Origin: 'https://attacker.example' } })).status, 403);
   assert.equal((await submit({ headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
@@ -52,7 +52,7 @@ test('staff recovery, shared throttling, browser origin, validation, pagination 
   const ticketId = submitted[0].data.ticket.id;
   assert.equal(submitted[1].data.ticket.id, ticketId);
   assert.equal(db.prepare('SELECT count(*) AS n FROM tickets').get().n, 76);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM ticket_events WHERE ticket_id = ?').get(ticketId).n, 1);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM ticket_events WHERE ticket_id = ?').get(ticketId).n, 2); // submission plus automatic routing event
   assert.equal((await submit({ headers, body: { ...fields, title: 'Different' } })).status, 409);
   assert.equal((await request(`/api/tickets/${ticketId}/acknowledge`, { method: 'POST', cookie: admin.cookie, body: { note: [] } })).status, 400);
   for (const action of ['constructor', 'toString', '__proto__', 'invalid-action']) {

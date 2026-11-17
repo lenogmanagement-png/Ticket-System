@@ -16,9 +16,9 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
   const errors = [];
   const preparedViews = ['capa-dashboard', 'capa-register', 'capa-submit', 'capa-actions', 'uauc-dashboard', 'uauc-register', 'uauc-submit', 'uauc-actions'];
   const expected = {
-    user: ['main', 'dashboard', 'submit', 'mine', ...preparedViews],
-    personnel: ['main', 'dashboard', 'tickets', 'submit', 'mine', ...preparedViews],
-    admin: ['main', 'dashboard', 'tickets', 'submit', 'mine', ...preparedViews, 'users'],
+    user: ['main', 'dashboard', 'submit', 'mine', 'assigned', 'notifications', ...preparedViews],
+    personnel: ['main', 'dashboard', 'tickets', 'submit', 'mine', 'assigned', 'notifications', ...preparedViews],
+    admin: ['main', 'dashboard', 'tickets', 'submit', 'mine', 'assigned', 'system-categories', 'notifications', ...preparedViews, 'users'],
   };
   for (const role of ['admin', 'personnel', 'user']) {
     const id = app.db.prepare('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)')
@@ -60,7 +60,7 @@ test('Ticketing shell: role navigation, desktop collapse, mobile keyboard and re
         assert.equal(await page.locator(`#nav [data-view="${view}"]`).getAttribute('aria-current'), 'page');
         if (view === 'tickets' || view === 'mine') await page.locator('.ticket').first().waitFor();
         if (view === 'dashboard') await page.locator('#completed-log tbody tr').first().waitFor();
-        const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users' }[view] || 'information';
+        const panel = { dashboard: 'dashboard', tickets: 'list', mine: 'list', submit: 'submit', users: 'users', assigned: 'list', 'system-categories': 'system-categories', notifications: 'notifications' }[view] || 'information';
         assert.equal(await page.locator(`#${panel}-view`).isVisible(), true);
         if (preparedViews.includes(view)) {
           if (view.startsWith('capa-') && view !== 'capa-submit') {

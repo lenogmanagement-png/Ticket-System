@@ -1,0 +1,407 @@
+TAP version 13
+# Subtest: attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+ok 1 - attachments: image uploads, retained PDFs, signatures, size boundaries, permissions, atomic rollback, restart and retained history
+  ---
+  duration_ms: 2894.46801
+  ...
+# Subtest: legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart
+ok 2 - legacy image-only storage rejects new PDFs and retains existing bytes on rejection/restart
+  ---
+  duration_ms: 1688.486188
+  ...
+# Subtest: browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+ok 3 - browser: attachment field cannot disappear, preview/validation/submission/details survive UI and reloads
+  ---
+  duration_ms: 12123.604064
+  ...
+# Subtest: browser: an open ticket leaving a status filter still updates without discarding its comment draft
+ok 4 - browser: an open ticket leaving a status filter still updates without discarding its comment draft
+  ---
+  duration_ms: 3831.857623
+  ...
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 5 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 8953.428434
+  ...
+# Subtest: development config pins the callback and isolates data, identity, session and TLS settings
+ok 6 - development config pins the callback and isolates data, identity, session and TLS settings
+  ---
+  duration_ms: 9.13387
+  ...
+# Subtest: development config refuses published runtimes, production clients and unsafe origins
+ok 7 - development config refuses published runtimes, production clients and unsafe origins
+  ---
+  duration_ms: 0.636932
+  ...
+# Subtest: browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+ok 8 - browser: development launcher fails closed, uses real frontend with OIDC, and preserves isolated tickets/sessions after workflow restart
+  ---
+  duration_ms: 6524.543689
+  ...
+# Subtest: preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+ok 9 - preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+  ---
+  duration_ms: 10675.048922
+  ...
+# Subtest: entry pages and both CAPA script versions serve current code without caching
+ok 10 - entry pages and both CAPA script versions serve current code without caching
+  ---
+  duration_ms: 918.162623
+  ...
+# Subtest: staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+ok 11 - staff recovery, shared throttling, browser origin, validation, pagination and retry retention
+  ---
+  duration_ms: 2137.386765
+  ...
+# Subtest: Lenog SSO links, creates and approves accounts, and caps sessions at one day
+ok 12 - Lenog SSO links, creates and approves accounts, and caps sessions at one day
+  ---
+  duration_ms: 1684.976634
+  ...
+# (node:8125) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.\\n(Use `node --trace-warnings ...` to show where the warning was created)\\nLenog sign-in failed: OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED\\nLenog sign-in failed: OAUTH_JWT_TIMESTAMP_CHECK_FAILED\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\nLenog sign-in failed: OAUTH_INVALID_RESPONSE\\n
+# Subtest: published callback canonicalizes and provisions an ordinary user in production
+ok 13 - published callback canonicalizes and provisions an ordinary user in production
+  ---
+  duration_ms: 853.609439
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in development
+ok 14 - published callback canonicalizes and provisions an ordinary user in development
+  ---
+  duration_ms: 927.315506
+  ...
+# Subtest: published callback canonicalizes and provisions an ordinary user in production with the default published callback
+ok 15 - published callback canonicalizes and provisions an ordinary user in production with the default published callback
+  ---
+  duration_ms: 1008.751821
+  ...
+# Subtest: Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+ok 16 - Management navigation preserves drafts and records, supports keyboard expansion, bookmarks and unavailable storage
+  ---
+  duration_ms: 3498.61007
+  ...
+# Subtest: four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+ok 17 - four Malaysia calendar groups cover every day in 28/29/30/31-day months and separate years
+  ---
+  duration_ms: 46.882644
+  ...
+# Subtest: actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+ok 18 - actual timestamps, UTC+8 boundaries, status, ownership, removal, audit limitations and no duplicates
+  ---
+  duration_ms: 2.658542
+  ...
+# Subtest: Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+ok 19 - Malaysia defaults cross UTC month/year boundaries and reject invalid filters
+  ---
+  duration_ms: 1.969873
+  ...
+# Subtest: browser month/year filters, stale requests, mobile rendering, preserved register and exports
+ok 20 - browser month/year filters, stale requests, mobile rendering, preserved register and exports
+  ---
+  duration_ms: 4585.075667
+  ...
+# Subtest: real workflow preserves completion on closure, excludes reopen and counts recompletion once
+ok 21 - real workflow preserves completion on closure, excludes reopen and counts recompletion once
+  ---
+  duration_ms: 832.577555
+  ...
+# Subtest: PostgreSQL executes the scoped completion query with identical four-group results
+ok 22 - PostgreSQL executes the scoped completion query with identical four-group results
+  ---
+  duration_ms: 863.127732
+  ...
+# Subtest: monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+ok 23 - monthly analytics KPI/table agreement, available years, local toggles, ties, themes and mobile
+  ---
+  duration_ms: 3930.318804
+  ...
+# Subtest: monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+ok 24 - monthly endpoint failures never display zero as data, show retry, recover, and identify historical exclusions
+  ---
+  duration_ms: 2349.730301
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 25 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 79.016647
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 26 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 77.754205
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 27 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 6075.793777
+  ...
+# Subtest: permanent Portal administrator requires the exact trusted issuer and subject
+ok 28 - permanent Portal administrator requires the exact trusted issuer and subject
+  ---
+  duration_ms: 0.906457
+  ...
+# Subtest: import validation refuses a stale snapshot that downgrades the permanent Admin
+ok 29 - import validation refuses a stale snapshot that downgrades the permanent Admin
+  ---
+  duration_ms: 0.463313
+  ...
+# Subtest: permanent Admin survives profile changes and restart; other accounts remain manageable
+ok 30 - permanent Admin survives profile changes and restart; other accounts remain manageable
+  ---
+  duration_ms: 1717.957903
+  ...
+# Subtest: desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+ok 31 - desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+  ---
+  duration_ms: 6589.86994
+  ...
+# Subtest: SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 32 - SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 2009.048511
+  ...
+# Subtest: PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 33 - PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 3180.279281
+  ...
+# Subtest: additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+ok 34 - additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+  ---
+  duration_ms: 3.222276
+  ...
+# Subtest: PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+ok 35 - PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+  ---
+  duration_ms: 1964.156203
+  ...
+# Subtest: logout storage failures return an error; successful retry revokes the session
+ok 36 - logout storage failures return an error; successful retry revokes the session
+  ---
+  duration_ms: 897.169671
+  ...
+# Subtest: permission and input checks retain records; failed comment and status history writes roll back
+ok 37 - permission and input checks retain records; failed comment and status history writes roll back
+  ---
+  duration_ms: 979.54629
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 38 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1031.697331
+  ...
+# Subtest: category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+ok 39 - category donut/table use scoped totals and percentages, escape saved labels, preserve filters and toggle independently
+  ---
+  duration_ms: 3812.04717
+  ...
+# Subtest: category zero/single-category views have correct totals and no invalid donut values
+ok 40 - category zero/single-category views have correct totals and no invalid donut values
+  ---
+  duration_ms: 2166.409275
+  ...
+# Subtest: repeatable isolated PostgreSQL lifecycle, query/stage and browser completion benchmark
+ok 41 - repeatable isolated PostgreSQL lifecycle, query/stage and browser completion benchmark
+  ---
+  duration_ms: 17277.059446
+  ...
+# {"operations":{"acknowledge":{"medianMs":12.324525999999423,"p95Ms":27.66731400000026,"queries":21},"start":{"medianMs":11.735670000000027,"p95Ms":21.54702499999985,"queries":17},"complete":{"medianMs":9.671559999999772,"p95Ms":19.609637999999904,"queries":17},"close":{"medianMs":8.224217999999382,"p95Ms":16.536364999999932,"queries":17},"recomplete_with_updated_remarks":{"medianMs":9.208108000000266,"p95Ms":12.258234999999786,"queries":17},"request_register_and_dashboard":{"medianMs":21.77598500000022,"p95Ms":41.8517310000002,"queries":15},"all_tickets":{"medianMs":35.94083200000023,"p95Ms":62.10909999999967,"queries":8},"weekly_completions":{"medianMs":8.398615999999492,"p95Ms":12.976337999999942,"queries":7},"urgent_tickets":{"medianMs":20.490117000000282,"p95Ms":30.59291099999973,"queries":7},"performance_trend":{"medianMs":21.17469600000004,"p95Ms":38.67547399999967,"queries":8}},"browser":{"response":{"samples":8,"medianMs":71.82431700000234,"p95Ms":88.83414500000072,"slowestMs":88.83414500000072},"confirmation":{"samples":8,"medianMs":94.57039999999961,"p95Ms":127.88334500000019,"slowestMs":127.88334500000019},"apiRequests":{"samples":8,"medianMs":2,"p95Ms":2,"slowestMs":2},"popups":{"samples":8,"medianMs":0,"p95Ms":0,"slowestMs":0}}}
+# Subtest: PostgreSQL completion serializes competing writes and rolls status/resolution back when activity recording fails
+ok 42 - PostgreSQL completion serializes competing writes and rolls status/resolution back when activity recording fails
+  ---
+  duration_ms: 1772.551577
+  ...
+# Subtest: completion shows processing immediately, prevents duplicates, confirms only persistence, keeps remarks/history and opens no tab
+ok 43 - completion shows processing immediately, prevents duplicates, confirms only persistence, keeps remarks/history and opens no tab
+  ---
+  duration_ms: 3053.716087
+  ...
+# Subtest: failed audit insert rolls back completion fields; competing completions produce one event; users cannot complete
+ok 44 - failed audit insert rolls back completion fields; competing completions produce one event; users cannot complete
+  ---
+  duration_ms: 976.884248
+  ...
+# Subtest: tickets, history and images are retained even when admins request deletion
+ok 45 - tickets, history and images are retained even when admins request deletion
+  ---
+  duration_ms: 937.139569
+  ...
+# Subtest: API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+ok 46 - API: numerical ticket order across all 108 filter/search/removal combinations and every result page
+  ---
+  duration_ms: 1432.867598
+  ...
+# Subtest: browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+ok 47 - browser: all filter combinations and pages stay descending; new arrivals lead without losing an open draft
+  ---
+  duration_ms: 8122.342815
+  ...
+# Subtest: actual timestamps, end-period stock, reopening, exact SLA thresholds, missing evidence, visibility and read-only analytics
+ok 48 - actual timestamps, end-period stock, reopening, exact SLA thresholds, missing evidence, visibility and read-only analytics
+  ---
+  duration_ms: 10.116107
+  ...
+# Subtest: regression direction, tolerance, gaps, incomplete history and empty/future data
+ok 49 - regression direction, tolerance, gaps, incomplete history and empty/future data
+  ---
+  duration_ms: 4.50259
+  ...
+# Subtest: missing completion/reopen cycle boundaries are disclosed rather than inventing historical stock
+ok 50 - missing completion/reopen cycle boundaries are disclosed rather than inventing historical stock
+  ---
+  duration_ms: 1.692319
+  ...
+# Subtest: DEV endpoint and all indicators: scope, filters, local switching, regression, responsive themes, preserved KPIs and data
+ok 51 - DEV endpoint and all indicators: scope, filters, local switching, regression, responsive themes, preserved KPIs and data
+  ---
+  duration_ms: 4147.928684
+  ...
+# Subtest: DEV performance errors clear failed data, retry recovers, and late filter responses cannot overwrite newer filters
+ok 52 - DEV performance errors clear failed data, retry recovers, and late filter responses cannot overwrite newer filters
+  ---
+  duration_ms: 3115.887359
+  ...
+# Subtest: PostgreSQL executes the new scoped read-only trend queries with SQLite-equivalent values
+ok 53 - PostgreSQL executes the new scoped read-only trend queries with SQLite-equivalent values
+  ---
+  duration_ms: 959.449148
+  ...
+# Subtest: priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+ok 54 - priority distribution uses full permitted scope, sits inside Urgent Tickets, fits both themes and preserves records
+  ---
+  duration_ms: 4326.177112
+  ...
+# Subtest: priority donut handles empty and single-priority scopes without invalid percentages
+ok 55 - priority donut handles empty and single-priority scopes without invalid percentages
+  ---
+  duration_ms: 1791.914516
+  ...
+# Subtest: 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+ok 56 - 5/10/30-day limits and exact 80% / deadline boundaries, with no rounding
+  ---
+  duration_ms: 6.368279
+  ...
+# Subtest: verified resolution evidence, missing dates/priorities, future dates and reopened records
+ok 57 - verified resolution evidence, missing dates/priorities, future dates and reopened records
+  ---
+  duration_ms: 0.699661
+  ...
+# Subtest: urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+ok 58 - urgency ranks unresolved overdue duration, yellow deadlines, green, unavailable, then all resolved; ticket IDs sort numerically
+  ---
+  duration_ms: 6.065402
+  ...
+# Subtest: combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+ok 59 - combined filters, global sorting/pagination, actual categories, owner/removed scope, CSV fields and no database writes
+  ---
+  duration_ms: 1143.413411
+  ...
+# Subtest: All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+ok 60 - All Tickets monitoring UI, combined filters/reset, pagination, exact display, draft continuity, error retry, mobile/themes
+  ---
+  duration_ms: 3649.308326
+  ...
+# Subtest: status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+ok 61 - status donut/table share actual scoped counts, preserve filters, work with keyboard/themes/mobile and never write records
+  ---
+  duration_ms: 4990.407978
+  ...
+# Subtest: empty, single-status and small-slice datasets retain five statuses and readable labels
+ok 62 - empty, single-status and small-slice datasets retain five statuses and readable labels
+  ---
+  duration_ms: 3238.44799
+  ...
+# Subtest: ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+ok 63 - ticket API: all statuses, history, pagination, individual statuses and removed/owner scopes
+  ---
+  duration_ms: 1000.168059
+  ...
+# Subtest: browser: All statuses displays every page, individual filters and removed checkbox remain exact
+ok 64 - browser: All statuses displays every page, individual filters and removed checkbox remain exact
+  ---
+  duration_ms: 5002.561639
+  ...
+# Subtest: Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+ok 65 - Ticketing shell: role navigation, desktop collapse, mobile keyboard and responsive pages
+  ---
+  duration_ms: 51473.855223
+  ...
+# Subtest: Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+ok 66 - Ticketing themes cover all pages, persist across reloads/tabs, preserve forms, and print light
+  ---
+  duration_ms: 15232.769051
+  ...
+# Subtest: urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+ok 67 - urgent endpoint matches shared All Tickets monitoring, exact top five/count, scoped access and SELECT-only preservation
+  ---
+  duration_ms: 787.288392
+  ...
+# Subtest: deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+ok 68 - deadline crossing uses existing exact limits; empty state and unassessable dates are distinguished
+  ---
+  duration_ms: 704.9288
+  ...
+# Subtest: dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+ok 69 - dashboard top five, live resolution/reopen refresh, staff View All filtering, existing details/comments and themes/mobile
+  ---
+  duration_ms: 3453.488906
+  ...
+# Subtest: ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+ok 70 - ordinary users navigate to their authorized existing list, with scoped unresolved filter and exact ticket focus
+  ---
+  duration_ms: 2476.308565
+  ...
+# Subtest: empty/error/retry states, View All for attention sets, and missing-date limitations
+ok 71 - empty/error/retry states, View All for attention sets, and missing-date limitations
+  ---
+  duration_ms: 1804.913565
+  ...
+# Subtest: attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+ok 72 - attention fallback selects yellow before green, never mixes modes, and uses priority/date/ID tie-breaks
+  ---
+  duration_ms: 672.994984
+  ...
+# Subtest: green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+ok 73 - green fallback uses closest deadline first and priority tie-breaks, with no completed tickets
+  ---
+  duration_ms: 835.66782
+  ...
+# Subtest: fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+ok 74 - fallback UI keeps the red badge at zero, shows due time, applies matching View All filters and fits content height
+  ---
+  duration_ms: 6242.831961
+  ...
+# Subtest: compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+ok 75 - compact dashboard KPIs match scoped SLA monitoring; mixed attention rows keep overdue first and navigate without changing records
+  ---
+  duration_ms: 2664.926334
+  ...
+# Subtest: all admins can delete accounts while preserving history and enforcing access
+ok 76 - all admins can delete accounts while preserving history and enforcing access
+  ---
+  duration_ms: 1043.958018
+  ...
+# Subtest: Admin module follows UAUC, reuses the same users/bookmark/actions, filters locally and preserves all records and assignments
+ok 77 - Admin module follows UAUC, reuses the same users/bookmark/actions, filters locally and preserves all records and assignments
+  ---
+  duration_ms: 4102.862193
+  ...
+# Subtest: User and Management accounts cannot reach the module via bookmarks, altered registry entries or direct APIs and keep their sessions
+ok 78 - User and Management accounts cannot reach the module via bookmarks, altered registry entries or direct APIs and keep their sessions
+  ---
+  duration_ms: 2909.574101
+  ...
+# Subtest: existing role editing, approvals, reactivation and access removal work from the relocated UI without changing IDs, credentials or assignment references
+ok 79 - existing role editing, approvals, reactivation and access removal work from the relocated UI without changing IDs, credentials or assignment references
+  ---
+  duration_ms: 2087.689851
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108269.751976

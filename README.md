@@ -247,3 +247,30 @@ LOS development client supplied through `DEV_SSO_ISSUER`, `DEV_SSO_CLIENT_ID` an
 grant ticket access. See [DEVELOPMENT_PREVIEW_REPORT.md](DEVELOPMENT_PREVIEW_REPORT.md)
 for exact registration URLs, isolation, restart verification and test results.
 The production publishing command and existing production Secrets remain unchanged.
+
+## System categories and focal routing (prepared development release)
+
+Tickets now require a **System Category**, independently of the existing issue
+category. The backend routes to an active configured primary focal, then an active
+backup, otherwise the administrator queue. General IT initially uses OEBT Admin;
+other unconfigured systems use Admin Triage. Historical tickets retain their
+original fields and assignments without an inferred system category.
+
+Administrators use **Ticketing Management → System Categories** to maintain
+categories, directory mappings and configuration history. **All Tickets** includes
+system/administrator-queue filters and explicit reassignment with a reason.
+**Assigned to Me** gives focal persons scoped ticket handling without a role
+promotion. **Notifications** provides the in-app inbox and assignment/status
+preferences. Existing Management permissions and workflows remain supported.
+
+Existing SQLite Preview upgrades are explicit:
+`node scripts/install-system-categories-development.js --execute` backs up and
+verifies only `data/development/ticketing.db` before the additive migration.
+Production PostgreSQL migration is prepared in
+`schema/system-categories-postgres.sql`; it has **not** been applied to production.
+It must precede the matching application deployment after explicit approval;
+custom restricted roles also need the new `schema/runtime-grants.sql` grants.
+Never copy Preview data over production. New API submissions must include
+`system_category_id` from `/api/system-categories`; caller-supplied assignment
+fields are rejected. See `TMS_SYSTEM_CATEGORY_ROUTING_DEV_REPORT.txt` for test
+results, file changes, configuration needs and the deployment review.

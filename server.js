@@ -8,6 +8,8 @@ import { asyncHandler } from './src/asyncRouter.js';
 import SqliteSessionStore, { SESSION_COOKIE, sessionCookieOptions, clearSessionCookie } from './src/sessionStore.js';
 import authRoutes from './src/routes/auth.js';
 import ssoRoutes, { ssoConfigured, ssoLoginUrl, appReturnTo, refreshPortalSession } from './src/routes/sso.js';
+import systemCategoryRoutes from './src/routes/systemCategories.js';
+import notificationRoutes from './src/routes/ticketNotifications.js';
 import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
@@ -107,6 +109,8 @@ app.use((req, _res, next) => db.withActor(req.user?.id, next));
 
 app.use('/api/auth/lenog', ssoRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/system-categories', systemCategoryRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
@@ -151,7 +155,7 @@ app.use((error, _req, res, next) => {
   console.error('Request failed:', error.code || error.name);
   if (res.headersSent) return next(error);
   if (error.code === 'TICKET_CONFLICT') return res.status(409).json({ error: error.message });
-  if ([403, 404].includes(error.status)) return res.status(error.status).json({ error: error.message });
+  if ([403, 404, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
   if ([400, 413].includes(error.status)) return res.status(error.status).json({ error: error.status === 413 ? 'Request is too large.' : error.message });
   res.status(500).json({ error: 'The request could not be completed. Please try again.' });
 });

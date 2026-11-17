@@ -1,0 +1,161 @@
+LENOG TMS — SYSTEM CATEGORY AND AUTOMATIC ROUTING
+Deployment review — 17 November 2026
+
+STATUS
+Implemented and tested in development. Development Preview restarted using the
+existing managed development launcher and CAPA V2 option. No publishing,
+production connection, production migration or production data changes performed.
+Explicit deployment approval is still required.
+
+FUNCTIONAL CHANGES
+- Mandatory System Category selection with the seven requested initial categories.
+- Existing issue types retained; added Bug Fix. Existing subject/title, description,
+  department, priority, attachments, statuses and workflows retained.
+- Read-only assignment preview comes from the backend. Submission independently
+  resolves the current configuration within its transaction.
+- Active primary focal receives the ticket; active backup is the fallback if the
+  primary is absent/inactive. Otherwise the configured administrator queue receives
+  it. Initial General IT queue is OEBT Admin; other unmapped categories use Admin
+  Triage. No arbitrary person or account promotion is used.
+- Administrators can add/rename/activate/deactivate categories, configure primary
+  and optional backup focals from active existing accounts, select fallback queues,
+  view open-ticket counts, inspect configuration history and open category tickets.
+  Open counts exclude Done, Closed and administrator-removed tickets.
+- Administrators can explicitly reassign any retained active ticket to an active
+  directory user or either administrator queue, with a required reason. Every
+  change records before/after assignment, actor and time. Unchanged retries create
+  neither another assignment event nor another notification.
+- Mapping edits affect future tickets. Existing assignments change only through
+  explicit reassignment. Existing acknowledgment-based staff self-assignment is
+  retained and now audited/notified.
+- My Requests shows submitted tickets. Assigned to Me shows assigned tickets for
+  any active role. Assigned focal persons can follow the existing lifecycle, add
+  comments/remarks and resolve their assigned tickets without gaining wider roles.
+  Existing Management access to all tickets remains intact; Admin retains oversight.
+- Access is enforced on the server for lists, CSV, detail, attachments, history,
+  comments, lifecycle actions and reassignment. Reassignment revokes unrelated
+  former focals' access. Assignment fields supplied on submission are rejected.
+- No existing notification service/preferences were found. Added an in-app inbox
+  and user preferences for assignments and creator status changes (on by default).
+  No email/SMS/push provider was introduced. Queue-only tickets have no individual
+  focal notification. Notifications commit with ticket events and use a database
+  uniqueness constraint plus existing submission receipts to prevent duplicates.
+  The inbox filters out notifications for tickets the recipient can no longer view.
+- Responsive submission/administration and assigned-ticket views use existing
+  styles, themes, authentication and session continuity. Reassignment drafts
+  survive background ticket refreshes.
+
+DATABASE CHANGES
+Additive only:
+  system_categories: ID/name, active flag, primary/backup user references, fallback.
+  system_category_events: installation/configuration audit with before/after values.
+  ticket_notifications: recipient, ticket/event references, message, kind/read time;
+    UNIQUE(user_id, event_id, kind).
+  ticket_notification_preferences: assignment/status preferences per existing user.
+  tickets.system_category_id: nullable FK to retain historical compatibility.
+  tickets.routing_queue: nullable administrator queue value.
+  Indexes for category/status, assignee/status, case-insensitive category names
+  and recipient notifications.
+No renumbering, deletion, inferred historical system classification, account creation,
+role changes or existing status/attachment/history rewriting. Historical tickets
+continue to display and retain their original issue categories and ownership.
+Existing CSV column names/order are retained, with new routing columns appended.
+New submissions require system_category_id; older API clients must add this field.
+Older application code can still read the additive schema and historical imports
+remain validated against their original columns. New runtime requires the explicit
+schema migration before launch and does not migrate an existing DB on startup.
+
+DEVELOPMENT DATABASE
+Applied only to data/development/ticketing.db with the guarded SQLite installer:
+  scripts/install-system-categories-development.js --execute
+Verified SQLite backup before changes:
+  backups/development/system-categories-1794875280367.db
+All original ticket/event/comment/attachment/receipt values compared unchanged.
+This Preview dataset had zero rows in those five ticket tables; preservation of
+populated datasets is separately verified using synthetic SQLite/PostgreSQL fixtures.
+The workspace historical data/ticketing.db was not modified.
+Seven categories and seven installation audit entries were created.
+No synthetic test accounts/tickets were added to Preview.
+
+ISAAC / REQUIRED ADMINISTRATOR CONFIGURATION
+Preview has no undeleted account with Isaac in its name. Project Hub therefore
+correctly remains Unassigned / Admin Triage there. No replacement account was
+created or selected.
+The migration resolves Project Hub only when the existing active directory contains
+exactly one account named Isaac or starting with "Isaac ". Zero or multiple matches
+remain unconfigured. Resolution is recorded once; repeat installation does not
+replace an administrator's saved configuration.
+Before rollout, verify Isaac's actual authenticated directory identity and select
+that account under Ticketing Management > System Categories if unresolved. Configure
+primary/backup focals for the other systems as required. General IT initially routes
+to OEBT Admin. Administrators use the All Tickets queue filter for triage/General IT.
+Backup fallback applies to new tickets, not automatic redistribution of old tickets.
+
+FILES
+Runtime/backend:
+  src/systemCategories.js; src/routes/systemCategories.js;
+  src/routes/ticketNotifications.js; src/routes/tickets.js; src/workflow.js;
+  src/ticketUpload.js; server.js.
+Schema/installation:
+  src/systemCategorySchema.js; src/databaseSchema.js; src/db.js; src/runtimeDb.js;
+  schema/postgres.sql; schema/system-categories-postgres.sql;
+  schema/runtime-grants.sql; scripts/install-system-categories-development.js.
+UI:
+  public/index.html; public/css/styles.css; public/js/system-routing.js;
+  public/js/app.js; public/js/modules.js; public/js/ticket-resolution.js.
+Release/documentation:
+  .replitignore excludes the development-only installer; README.md;
+  this report and generated-artifacts/system-routing/.
+Tests:
+  New test/system-routing.test.js and test/system-routing-browser.test.js.
+  Existing submission fixtures now select the mandatory category; affected audit,
+  navigation and filtering expectations include the new routing behavior.
+No CAPA/UAUC runtime code or account/authentication implementation was changed.
+
+VERIFICATION
+Selected regression batch: 79 tests passed, 0 failed, 0 skipped, across 32 test files.
+Raw results: generated-artifacts/system-routing/regression-tests.tap
+Strengthened final routing/preservation tests: 4 passed, 0 failed, 0 skipped.
+Raw results: generated-artifacts/system-routing/preservation-tests.tap
+
+User acceptance scenarios:
+1. Project Hub + Bug Fix routes to synthetic authenticated-directory Isaac: PASS.
+2. Configured HR/custom systems route to configured focal: PASS.
+3. Unconfigured systems enter Admin Triage; General IT enters OEBT Admin: PASS.
+4. Assigned user-role focal can list/read/comment/acknowledge/start/resolve: PASS.
+   Assigned focal can download its ticket attachment: PASS.
+5. Unrelated users cannot read detail/history/comments/attachments, export the
+   ticket, change status, configure categories or reassign: PASS.
+6. Admin reassignment, before/after audit, no-op retries and revoked prior access: PASS.
+7. Legacy fields, IDs, timestamps, statuses, attachment bytes, events and receipts
+   preserved; repeat migrations and restart: PASS on synthetic SQLite/PostgreSQL.
+8. Assignment/status notifications, preference opt-out, retry deduplication,
+   read tracking and transaction rollback on simulated inbox failure: PASS.
+9. Real Chromium desktop (1440px) and mobile (390px) submission, mandatory category,
+   automatic preview, admin editing/reassignment and focal workflow: PASS.
+   Existing responsive/theme/navigation and ticket-chart tests also passed.
+Additional regressions cover attachment boundaries/signatures, retained PDFs,
+status histories, ticket removal/retention, ticket ordering, competing completion
+writes, protected administrator, OIDC, session continuation, development restart,
+restricted PostgreSQL runtime grants, backups/restoration, replacement application
+packages and completion performance. The full unrelated CAPA suite was not run.
+Screenshots: generated-artifacts/system-routing/submission-1440.png,
+  submission-390.png, admin-1440.png, admin-390.png, assigned-390.png.
+git diff --check passed.
+
+DEPLOYMENT REVIEW / OUTSTANDING ITEMS
+- STOPPED before publishing. No production readiness claim is made about the
+  actual hosted database or real Isaac mapping.
+- After explicit approval, back up and verify the actual production target, apply
+  schema/system-categories-postgres.sql as one additive transaction, then deploy
+  matching application files. The SQL creates/seeds only the new routing tables
+  and adds nullable ticket columns/indexes. It never rewrites historical tickets.
+- For custom restricted PostgreSQL roles, apply the new grants from
+  schema/runtime-grants.sql after adding the tables. Replit-managed connections
+  retain their provider role. Schema synchronization alone must not be assumed
+  to seed category configuration or identify Isaac; verify the resulting rows.
+- Do not copy/overwrite production with the Preview dataset. This release uses
+  an additive migration against the existing production directory and records.
+- Verify real directory mappings and a real-user smoke test after approved rollout.
+  Test fixtures prove behavior; they do not establish production identity/provider
+  connectivity. There are no remaining failures in the selected functional tests.

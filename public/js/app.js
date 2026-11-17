@@ -136,6 +136,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     });
     pendingSubmissionKey = null;
     f.reset();
+    SystemRouting.preview();
     const ok = $('#ticket-success');
     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
     ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
@@ -236,9 +237,9 @@ function refreshCurrentView() {
     await refreshPendingBadge();
     if (currentView !== view) return true;
     if (view === 'dashboard') return (await loadDashboard({ background: true })) !== false;
-    if (view === 'mine' || view === 'tickets') {
+    if (view === 'mine' || view === 'tickets' || view === 'assigned') {
       await loadTickets(true);
-      await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden)')].map(panel => panel.refreshComments()));
+      await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden), .routing-reassign[open]')].map(panel => panel.refreshComments()));
     } else if (view === 'users' && !document.querySelector('.account-delete-confirmation')) await loadUsers();
     else if (window.CapaViews.supports(view)) await window.CapaViews.refresh();
     return true;
@@ -294,7 +295,7 @@ function navFor(role) {
   return [views.find(([view]) => view === landing), ...views.filter(([view]) => view !== landing)];
 }
 
-const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view' };
+const VIEW_PANELS = { submit: '#submit-view', mine: '#list-view', tickets: '#list-view', dashboard: '#dashboard-view', users: '#users-view', assigned: '#list-view', 'system-categories': '#system-categories-view', notifications: '#notifications-view' };
 let currentView = null;
 let renderedListView = null;
 const commentDrafts = new Map();
@@ -318,7 +319,7 @@ function showView(view) {
   window.TicketUrgent?.prepareList(view);
   const target = new URL(location.href);
   target.searchParams.set('view', view);
-  if (!['tickets', 'mine'].includes(view)) {
+  if (!['tickets', 'mine', 'assigned'].includes(view)) {
     target.searchParams.delete('ticket');
     target.searchParams.delete('from');
   }
@@ -355,10 +356,13 @@ function showView(view) {
       $('#completed-log').scrollLeft = saved.tableX;
     });
   }
+  else if (view === 'submit') SystemRouting.loadOptions().catch(() => {});
+  else if (view === 'system-categories') SystemRouting.loadAdmin();
+  else if (view === 'notifications') SystemRouting.loadNotifications();
   else if (view === 'users') loadUsers();
-  else if (view === 'mine' || view === 'tickets') {
+  else if (view === 'mine' || view === 'tickets' || view === 'assigned') {
     $('#list-title').textContent =
-      view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+      view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
     $('#readonly-note').classList.add('hidden');
     const background = renderedListView === view && $('#tickets').children.length > 0;
     renderedListView = view;
@@ -370,6 +374,7 @@ function showView(view) {
 // options written in index.html are the fallback if that request fails.
 let optionsLoaded = false;
 async function loadOptions() {
+  await SystemRouting.loadOptions();
   if (optionsLoaded) return;
   const { categories, priorities, departments } = await api('/dashboard/options');
   if (departments) {
@@ -409,6 +414,9 @@ async function enterApp(user) {
     userDirectory = [];
     ['#pending-users', '#users', '#rejected-users'].forEach(selector => $(selector).replaceChildren());
   }
+  SystemRouting.resetPrivateViews();
+  $('#routing-queue-filter').classList.toggle('hidden', user.role !== 'admin');
+  if (user.role !== 'admin') $('#routing-queue-filter').value = '';
   $('#retained-records-control').classList.toggle('hidden', user.role !== 'admin');
   if (user.role !== 'admin') $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
@@ -444,7 +452,10 @@ async function enterApp(user) {
 function ticketQuery(paged = true) {
   const params = new URLSearchParams();
   if (currentUser.role === 'admin' && $('#include-removed').checked) params.set('include_removed', '1');
-  if (currentView === 'mine' && currentUser.role !== 'user') params.set('mine', '1');
+  if (currentView === 'mine') params.set('mine', '1');
+  if (currentView === 'assigned') params.set('assigned', '1');
+  if ($('#system-category-filter').value) params.set('system_category', $('#system-category-filter').value);
+  if (currentUser.role === 'admin' && $('#routing-queue-filter').value) params.set('queue', $('#routing-queue-filter').value);
   const status = $('#status-filter').value;
   const category = $('#category-filter').value;
   const q = $('#ticket-search').value.trim();
@@ -507,7 +518,7 @@ async function loadTickets(background = false) {
       const retained = [...container.querySelectorAll('.ticket'), ...(monitoring ? $('#ticket-pinned-records').querySelectorAll('.ticket') : [])].filter(node => {
         if (returnedIds.has(node.dataset.ticketId)) return false;
         const rect = node.getBoundingClientRect();
-        return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)')
+        return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden), .routing-reassign[open]')
           || (!monitoring && rect.bottom > 0 && rect.top < innerHeight);
       });
       const updates = await Promise.allSettled(retained.map(node => api(`/tickets/${node.dataset.ticketId}`)));
@@ -537,7 +548,7 @@ async function loadTickets(background = false) {
         const ticket = incoming.get(node.dataset.ticketId);
         if (!ticket) return; // Keep the record being read even if it leaves this page.
         // Preserve open editors/history, otherwise reconcile changed records in place.
-        if (!node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)') && node.ticketSnapshot !== JSON.stringify(ticket)) {
+        if (!node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden), .routing-reassign[open]') && node.ticketSnapshot !== JSON.stringify(ticket)) {
           node.replaceWith(renderTicket(ticket));
           return;
         }
@@ -620,7 +631,7 @@ async function loadSelectedTicket(background) {
     const { ticket } = await api(`/tickets/${id}`);
     if (!isCurrent()) return;
     let node = content.querySelector('.ticket');
-    if (!background || !node || node.ticketSnapshot !== JSON.stringify(ticket) && !node.querySelector('.note-box:not(.hidden), .comments-panel textarea:focus')) {
+    if (!background || !node || node.ticketSnapshot !== JSON.stringify(ticket) && !node.querySelector('.note-box:not(.hidden), .comments-panel textarea:focus, .routing-reassign[open]')) {
       node = renderTicket(ticket);
       content.replaceChildren(node);
       node.querySelector('.history-toggle').click();
@@ -647,7 +658,7 @@ const NOTE_PROMPTS = {
 
 function renderTicket(t) {
   const badgeClass = t.status.replace(/\s+/g, ''); // "In Progress" -> "InProgress"
-  const assigned = t.assigned_to_name ? `Assigned: ${esc(t.assigned_to_name)}` : 'Unassigned';
+  const assigned = t.assigned_to_name ? `Assigned: ${esc(t.assigned_to_name)}` : esc(t.assignment_preview || 'Unassigned / Admin Triage');
   const completion = t.completed_at && (!(currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) || ['Done', 'Closed'].includes(t.status))
     ? `<div class="resolution">
          <strong>✓ Completed</strong> ${esc((currentView === 'tickets' || window.TicketUrgent?.monitoringView(currentView)) ? t.resolution_monitor?.resolved_at || 'Unverified historical completion date' : fmtDate(t.completed_at))}${
@@ -665,6 +676,7 @@ function renderTicket(t) {
             ${t.department ? `<span class="chip">🏢 ${esc(t.department)}</span>` : ''}
             ${t.location ? `<span class="chip">📍 ${esc(t.location)}</span>` : ''}
             <span class="chip">${esc(t.category)}</span>
+            ${t.system_category_name ? `<span class="chip">${esc(t.system_category_name)}</span>` : '<span class="chip">System not classified (historical)</span>'}
             <span class="chip prio-${esc(t.priority)}">${esc(t.priority)} priority</span>
           </div>
         </div>
@@ -704,6 +716,7 @@ function renderTicket(t) {
 
   node.dataset.ticketId = t.id;
   node.ticketSnapshot = JSON.stringify(t);
+  if (currentUser.role === 'admin' && !t.removed) SystemRouting.addReassignment(node, t);
   const actionsEl = node.querySelector('.ticket-actions');
   const noteBox = node.querySelector('.note-box');
   const noteInput = noteBox.querySelector('textarea');
@@ -897,6 +910,7 @@ function timelineHtml(events) {
 
 const EVENT_VERBS = {
   submit: 'submitted the ticket',
+  assignment: 'changed the assignment',
   acknowledge: 'acknowledged it',
   start: 'marked it in progress',
   complete: 'marked it completed',

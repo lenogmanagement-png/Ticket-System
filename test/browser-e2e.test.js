@@ -53,6 +53,7 @@ test('Chromium: LOS sign-in, submission, comments, workflow, permissions, dashbo
   await user.page.locator('#ticket-form [name="title"]').fill(title);
   await user.page.locator('#ticket-form [name="description"]').fill('Ticket details must survive restarts.');
   await user.page.locator('#ticket-form [name="department"]').selectOption('HR');
+  await user.page.locator('#ticket-form [name="system_category_id"]').selectOption('general-it');
   await user.page.locator('#ticket-form [name="category"]').selectOption('System Failure');
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1sAAAAASUVORK5CYII=', 'base64');
   await user.page.locator('#ticket-form [name="attachment"]').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: image });

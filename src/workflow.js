@@ -34,13 +34,14 @@ export function canTransition(action, ticket, user) {
   const t = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null;
   if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
 
-  if (!t.roles.includes(user.role)) {
+  const assignedFocal = ticket.assigned_to === user.id;
+  if (!t.roles.includes(user.role) && !assignedFocal) {
     const role = ROLE_LABELS[user.role] || user.role;
     return { ok: false, status: 403, message: `Your role (${role}) cannot ${action} a ticket.` };
   }
 
-  // Users may only close tickets they created.
-  if (user.role === 'user' && ticket.created_by !== user.id) {
+  // Ordinary creators may close their own Done tickets; assigned focals follow the staff lifecycle.
+  if (user.role === 'user' && !assignedFocal && ticket.created_by !== user.id) {
     return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
   }
 
@@ -71,6 +72,7 @@ export function availableActions(ticket, user) {
 // Older tickets may still carry earlier categories (General, Facilities, IT, …).
 export const CATEGORIES = [
   'System Failure',
+  'Bug Fix',
   'Communication Issue',
   'Resource/Manpower Issue',
   'Material/Stock Issue',

@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import { SYSTEM_CATEGORY_SQL } from './systemCategorySchema.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { existsSync, mkdirSync } from 'fs';
@@ -139,6 +140,11 @@ if (!userCols.has('deleted_at')) db.exec('ALTER TABLE users ADD COLUMN deleted_a
 for (const field of ['department', 'portal_user_id', 'portal_synced_at']) {
   if (!userCols.has(field)) db.exec(`ALTER TABLE users ADD COLUMN ${field} TEXT`);
 }
+
+db.exec(SYSTEM_CATEGORY_SQL);
+addColumn('system_category_id', 'TEXT REFERENCES system_categories(id)');
+addColumn('routing_queue', "TEXT CHECK (routing_queue IN ('admin_triage', 'oebt_admin'))");
+db.exec('CREATE INDEX IF NOT EXISTS idx_tickets_system_category ON tickets(system_category_id, status); CREATE INDEX IF NOT EXISTS idx_tickets_assigned ON tickets(assigned_to, status);');
 
 // Backfill: tickets that predate the event log get a "submit" event, and tickets
 // already Done/Closed get a best-effort completion record (their last update time).

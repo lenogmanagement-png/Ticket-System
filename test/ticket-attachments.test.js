@@ -53,7 +53,7 @@ test('ticket images enforce format, size, all submission roles and viewing permi
   const other = await login('other');
   const admin = await login('admin');
   const manager = await login('manager');
-  const fields = { title: 'Image request', description: 'Please inspect the attached image', department: 'HR', category: 'System Failure', priority: 'Medium' };
+  const fields = { title: 'Image request', description: 'Please inspect the attached image', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' };
   const form = (data = png, name = 'photo.png', type = 'image/png', extra = {}) => {
     const body = new FormData();
     for (const [key, value] of Object.entries({ ...fields, ...extra })) body.append(key, value);

@@ -11,7 +11,7 @@ import { png, jpeg, pdfFixture } from './attachmentFixtures.js';
 const executablePath = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout.trim();
 const duration = Number(process.env.E2E_STABILITY_SECONDS || 5) * 1000;
 const reportPath = process.env.E2E_STABILITY_REPORT;
-const fields = { title: 'Readiness request', description: 'Isolated production readiness test', department: 'HR', category: 'System Failure', priority: 'Medium' };
+const fields = { title: 'Readiness request', description: 'Isolated production readiness test', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' };
 
 test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, database integrity and monitored active/idle stability',
  { timeout: duration + 180000, skip: executablePath && existsSync(executablePath) ? false : 'Chromium required' }, async t => {
@@ -82,6 +82,7 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
   await author.page.locator('#nav [data-view="submit"]').click();
   await author.page.locator('#ticket-form [name="title"]').fill('UI JPEG workflow');
   await author.page.locator('#ticket-form [name="description"]').fill(fields.description);
+  await author.page.locator('#ticket-form [name="system_category_id"]').selectOption('general-it');
   await author.page.locator('#ticket-form [name="category"]').selectOption(fields.category);
   await author.page.locator('#ticket-form [name="attachment"]').setInputFiles({ name: 'proof.jpg', mimeType: 'image/jpeg', buffer: jpeg });
   await author.page.locator('#attachment-preview img').waitFor();

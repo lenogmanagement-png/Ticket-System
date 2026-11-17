@@ -314,7 +314,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   const requesterProfile = (await me(requester.cookie)).body.user;
   assert.equal(requesterProfile.role, 'user'); // profile claims never elevate permissions
   assert.equal(requesterProfile.portal_user_id, 'new-portal-user');
-  const inquiry = { title: 'Portal inquiry', description: 'Please review', category: 'System Failure' };
+  const inquiry = { title: 'Portal inquiry', description: 'Please review', category: 'System Failure', system_category_id: 'general-it' };
   const ticketResponse = await request('/tickets', requester.cookie, 'POST', inquiry);
   assert.equal(ticketResponse.status, 201);
   const ticket = (await ticketResponse.json()).ticket;
@@ -370,7 +370,7 @@ test('Lenog SSO links, creates and approves accounts, and caps sessions at one d
   assert.equal((await request(`/users/${requesterProfile.id}/role`, manager.cookie, 'PATCH', { role: 'admin' })).status, 403);
   const managedHistory = (await (await request(`/tickets/${ticket.id}/history`, requester.cookie)).json()).events;
   assert.deepEqual(managedHistory.filter((event) => event.action !== 'comment').map((event) => event.action),
-    ['submit', 'acknowledge', 'start', 'complete', 'close', 'reopen', 'complete', 'close']);
+    ['submit', 'assignment', 'acknowledge', 'assignment', 'start', 'complete', 'close', 'reopen', 'complete', 'close']);
 
   // Periodic access checks update Portal profiles and preserve local staff roles.
   lenog.updateProfile('portal-manager', { name: 'Updated Manager', department: 'Sales', email: 'updated-manager@example.com', user_id: 'LOS-manager', email_verified: true });

@@ -14,7 +14,7 @@ test('browser: an open ticket leaving a status filter still updates without disc
   const ownerCookie = issueFixtureSession(app.db, ownerId, app.secret);
   const adminCookie = issueFixtureSession(app.db, adminId, app.secret);
   await app.start();
-  const created = await fetch(app.origin + '/api/tickets', { method: 'POST', headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({title:'Keep reading',description:'Keep this record open',department:'HR',category:'System Failure',priority:'Medium'}) });
+  const created = await fetch(app.origin + '/api/tickets', { method: 'POST', headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({title:'Keep reading',description:'Keep this record open',department:'HR',category:'System Failure',system_category_id:'general-it',priority:'Medium'}) });
   assert.equal(created.status, 201);
   const id = (await created.json()).ticket.id;
   const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });

@@ -66,12 +66,13 @@ test('combined filters, global sorting/pagination, actual categories, owner/remo
  assert.equal(new Set(all.map(t=>t.id)).size,63);assert.ok(all.every(t=>t.category==='Facilities'&&t.status==='In Progress'&&t.resolution_monitor.indicator==='red'));
  assert.deepEqual(all.map(t=>t.id),all.map(t=>t.id).sort((a,b)=>b-a));
  const own=await(await get('?monitor=1&limit=100')).json();assert.ok(!own.tickets.some(t=>t.id===app.ids.outsider||t.id===app.ids.removed));
- assert.deepEqual(own.monitoring.categories,['Facilities','General']);assert.equal(own.monitoring.system_categories_available,false);
+ assert.deepEqual(own.monitoring.categories,['Facilities','General']);assert.equal(own.monitoring.system_categories_available,true);
  assert.equal(own.tickets[0].id,app.ids.red);assert.equal(own.tickets.find(t=>t.id===app.ids.late).resolution_monitor.label,'Resolved Late');
  assert.equal(own.tickets.find(t=>t.id===app.ids.unknown).resolution_monitor.indicator,'unavailable');
  assert.equal((await get('?monitor=1&include_removed=1')).status,403);
  const admin=await(await get('?monitor=1&include_removed=1&limit=100','admin')).json();assert.equal(admin.tickets[0].id,app.ids.removed);
- for(const q of ['?monitor=1&system_category=HRMS','?monitor=1&sort=bad','?monitor=1&resolution=bad'])assert.equal((await get(q)).status,400);
+ for(const q of ['?monitor=1&sort=bad','?monitor=1&resolution=bad'])assert.equal((await get(q)).status,400);
+ assert.equal((await(await get('?monitor=1&system_category=hr')).json()).pagination.total,0,'historical tickets are not inferred into system categories');
  const csv=await get('/export.csv'+query);assert.equal(csv.status,200);const text=await csv.text();
  assert.match(text,/Resolution duration \(exact\)/);assert.match(text,/Resolution indicator/);assert.match(text,/RED — Overdue/);
  assert.equal(text.trim().split('\r\n').length,64);assert.ok(!text.includes('Other owner'));

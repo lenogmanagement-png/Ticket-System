@@ -220,7 +220,7 @@ test('filtered production payload boots with the configured V2 plain startup on 
     }
     for (const file of ['/js/app.js', '/js/capa.js', '/js/continuity.js', '/js/modules.js']) assert.equal((await request(file)).status, 200);
     const form = new FormData();
-    for (const [key, value] of Object.entries({ title: 'Packaged submission', description: 'New isolated fixture request', department: 'HR', category: 'System Failure', priority: 'Medium' })) form.append(key, value);
+    for (const [key, value] of Object.entries({ title: 'Packaged submission', description: 'New isolated fixture request', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' })) form.append(key, value);
     form.append('attachment', new Blob([png], { type: 'image/png' }), 'new.png');
     const submitted = await fetch(origin + '/api/tickets', { method: 'POST', headers: { Cookie: owner.cookie }, body: form });
     assert.equal(submitted.status, 201);

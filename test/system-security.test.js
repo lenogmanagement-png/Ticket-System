@@ -34,8 +34,9 @@ test('permission and input checks retain records; failed comment and status hist
       body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: response.status, body: await response.json() };
   };
+  assert.equal((await request('/api/tickets', user, 'POST', { title: 'Manipulated assignment', description: 'Must reject', category: 'System Failure', department: 'HR', system_category_id: 'general-it', assigned_to: 1 })).status, 400);
   const created = await request('/api/tickets', user, 'POST', { title: "Bound SQL '; DROP TABLE tickets; --", description: 'Retain every row',
-    category: 'System Failure', department: 'HR', created_by: 1, status: 'Closed', assigned_to: 1 });
+    category: 'System Failure', department: 'HR', system_category_id: 'general-it', created_by: 1, status: 'Closed' });
   assert.equal(created.status, 201);
   const ticket = created.body.ticket;
   assert.equal(ticket.created_by, 2);
@@ -57,7 +58,7 @@ test('permission and input checks retain records; failed comment and status hist
   assert.equal((await request(`/api/tickets/${ticket.id}/acknowledge`, admin, 'POST', {})).status, 500);
   assert.deepEqual(app.db.prepare('SELECT * FROM tickets WHERE id=?').get(ticket.id), before);
   assert.equal(app.db.prepare('SELECT count(*) AS n FROM ticket_comments').get().n, 0);
-  assert.equal(app.db.prepare('SELECT count(*) AS n FROM ticket_events').get().n, 1);
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM ticket_events').get().n, 2);
   app.db.exec('DROP TRIGGER reject_history_insert');
   const comment = await request(`/api/tickets/${ticket.id}/comments`, user, 'POST', { body: 'Confirmed comment', author_id: 1 });
   assert.equal(comment.status, 201);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20261028-register" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261117-routing" />
   <link rel="stylesheet" href="/css/dashboard.css?v=20261024-priority" />
 </head>
 <body>
@@ -41,8 +41,19 @@
       <section class="card">
         <h2>Submit a ticket</h2>
         <form id="ticket-form" class="ticket-form">
-          <input type="text" name="title" placeholder="Short summary, e.g. Install a water dispenser" required />
-          <textarea name="description" placeholder="Describe the improvement, inquiry, or request in detail…" rows="3" required></textarea>
+          <div class="form-row system-routing-row">
+            <label>System Category
+              <select name="system_category_id" id="system-category" required aria-describedby="system-category-help">
+                <option value="" disabled selected>Select affected system</option>
+              </select>
+            </label>
+            <label>Assigned System Focal
+              <input id="system-focal-preview" type="text" readonly value="Select a system category" aria-live="polite" />
+            </label>
+          </div>
+          <p id="system-category-help" class="muted">The selected system determines the focal person or administrator queue. Assignment is confirmed when you submit.</p>
+          <label>Ticket Subject<input type="text" name="title" maxlength="200" placeholder="Short summary of your request" required /></label>
+          <label>Description<textarea name="description" maxlength="20000" placeholder="Describe the improvement, inquiry, or request in detail…" rows="3" required></textarea></label>
           <div class="form-row">
             <label>Department
               <select name="department" class="department-options" required>
@@ -56,10 +67,11 @@
                 <option>Others</option>
               </select>
             </label>
-            <label>Category
-              <select name="category" class="category-options" data-placeholder="Select category" required>
-                <option value="" disabled selected>Select category</option>
+            <label>Issue Type
+              <select name="category" class="category-options" data-placeholder="Select issue type" required>
+                <option value="" disabled selected>Select issue type</option>
                 <option>System Failure</option>
+                <option>Bug Fix</option>
                 <option>Communication Issue</option>
                 <option>Resource/Manpower Issue</option>
                 <option>Material/Stock Issue</option>
@@ -106,6 +118,8 @@
           <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
         </div>
         <div class="filters ticket-filter-toolbar">
+          <select id="system-category-filter" aria-label="System Category filter"><option value="">All systems</option></select>
+          <select id="routing-queue-filter" class="hidden" aria-label="Administrator queue"><option value="">All queues</option><option value="admin_triage">Unassigned / Admin Triage</option><option value="oebt_admin">OEBT Admin queue</option></select>
           <input aria-label="Search tickets" type="search" id="ticket-search" placeholder="Search title, description, department…" />
           <select id="status-filter" aria-label="Ticket status">
             <option value="">All statuses</option>
@@ -125,7 +139,7 @@
           <label>Sort Tickets By<select id="ticket-sort"><option value="urgency">Red First — Most Urgent</option><option value="number_asc">Ticket Number — Oldest First</option><option value="number_desc">Ticket Number — Newest First</option><option value="requested_asc">Requested Date — Oldest First</option><option value="requested_desc">Requested Date — Newest First</option></select></label>
           <button id="ticket-filter-reset" class="btn small ghost" type="button">Reset Filters</button>
         </div>
-        <p id="ticket-monitoring-help" class="muted resolution-policy-note hidden">High: 5 days · Medium: 10 days · Low: 30 days. One day = 24 hours. Yellow starts at 80%; red starts strictly after the deadline. Dates use Malaysia time. System category filtering awaits an authorized ticket-to-system mapping.</p>
+        <p id="ticket-monitoring-help" class="muted resolution-policy-note hidden">High: 5 days · Medium: 10 days · Low: 30 days. One day = 24 hours. Yellow starts at 80%; red starts strictly after the deadline. Dates use Malaysia time. Use the System Category filter to focus on an affected system. Historical tickets retain their original classification.</p>
         <div id="ticket-list-error" class="hidden" role="alert"><p id="ticket-list-error-text" class="error"></p><button id="ticket-list-retry" class="btn small ghost" type="button">Retry</button></div>
         <p id="readonly-note" class="readonly-note hidden">Management accounts can handle tickets through their lifecycle. Only admins manage accounts. Tickets are retained after completion and closure.</p>
         <div id="urgent-list-context" class="urgent-list-context" hidden></div>
@@ -136,6 +150,30 @@
         <div id="tickets"></div>
         <section id="ticket-pinned-records" class="ticket-pinned-records" hidden></section>
         <div id="ticket-pages" class="pagination" aria-label="Ticket pages"></div>
+      </section>
+    </main>
+
+    <main id="system-categories-view" class="container hidden" aria-labelledby="system-categories-title">
+      <section class="card">
+        <h1 id="system-categories-title">System Category Management</h1>
+        <p class="muted">Configure routing for new tickets. Existing tickets keep their assignee until an administrator explicitly reassigns them. Backup focal persons receive new tickets when the primary account is inactive.</p>
+        <button id="new-system-category" type="button" class="btn primary">Add system category</button>
+        <p id="system-category-admin-error" class="error hidden" role="alert"></p>
+        <div id="system-category-editor"></div>
+      </section>
+      <div id="system-category-list" aria-live="polite"></div>
+    </main>
+    <main id="notifications-view" class="container hidden" aria-labelledby="notifications-title">
+      <section class="card">
+        <h1 id="notifications-title">Ticket notifications</h1>
+        <form id="notification-preferences" class="routing-preferences">
+          <label><input type="checkbox" name="assignment" /> Assignment notifications</label>
+          <label><input type="checkbox" name="status" /> Status notifications for my requests</label>
+          <button type="submit" class="btn small primary">Save preferences</button>
+        </form>
+        <p id="notification-feedback" role="status"></p>
+        <button id="notifications-refresh" class="btn small ghost" type="button">Refresh notifications</button>
+        <div id="ticket-notifications" aria-live="polite"></div>
       </section>
     </main>
 
@@ -315,7 +353,7 @@
 
   <script src="/js/continuity.js?v=20261023-capa-session"></script>
   <script src="/js/capa-draft-protection.js?v=20261023-capa-session"></script>
-  <script src="/js/modules.js?v=20261017-management"></script>
+  <script src="/js/modules.js?v=20261117-routing"></script>
   <script src="/js/shell.js?v=20261022-branding-home"></script>
   <script src="/js/attachments.js?v=20261013-system-switcher"></script>
   <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
@@ -327,6 +365,7 @@
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
   <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/ticket-report.js?v=20261028"></script>
-  <script src="/js/app.js?v=20261028-completion-performance"></script>
+  <script src="/js/system-routing.js?v=20261117-routing"></script>
+  <script src="/js/app.js?v=20261117-routing"></script>
 </body>
 </html>

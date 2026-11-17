@@ -30,7 +30,7 @@
     byId('ticket-list-error-text').textContent = `Unable to refresh tickets. ${message}`;
     byId('ticket-list-error').classList.remove('hidden');
   }
-  function open(node) { return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden)'); }
+  function open(node) { return node.querySelector('.note-box:not(.hidden), .history:not(.hidden), .comments-panel:not(.hidden), .routing-reassign[open]'); }
   function reconcile(container, tickets, outside) {
     const focused = document.activeElement;
     const existing = new Map([...container.querySelectorAll('.ticket'), ...pinned.querySelectorAll('.ticket')].map(n => [Number(n.dataset.ticketId), n]));
@@ -57,6 +57,7 @@
     window.TicketUrgent?.clearListContext();
     clearTimeout(searchTimer); byId('ticket-search').value = ''; byId('status-filter').value = ''; byId('category-filter').value = '';
     byId('resolution-filter').value = ''; byId('ticket-sort').value = 'urgency'; byId('include-removed').checked = false;
+    byId('system-category-filter').value = ''; byId('routing-queue-filter').value = '';
     ticketPage = 1; loadTickets();
   });
   byId('ticket-list-retry').addEventListener('click', () => loadTickets());

@@ -25,3 +25,12 @@ export const OPERATIONAL_COLUMNS = {
   submission_receipts: ['user_id', 'submission_key', 'payload_hash', 'ticket_id'],
   login_attempts: ['bucket', 'attempts', 'expires'],
 };
+
+// New runtime requirements stay separate so historical import sources remain valid.
+export const ROUTING_COLUMNS = {
+  tickets: ['system_category_id', 'routing_queue'],
+  system_categories: ['id', 'name', 'active', 'primary_focal_id', 'backup_focal_id', 'default_queue'],
+  system_category_events: ['id', 'category_id', 'actor_id', 'before_config', 'after_config', 'created_at'],
+  ticket_notifications: ['id', 'user_id', 'ticket_id', 'event_id', 'kind', 'message', 'read_at', 'created_at'],
+  ticket_notification_preferences: ['user_id', 'assignment', 'status'],
+};

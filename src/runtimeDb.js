@@ -1,6 +1,6 @@
 import { databaseIdentity, identityHash } from './databaseIdentity.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS } from './databaseSchema.js';
+import { REQUIRED_COLUMNS, OPERATIONAL_COLUMNS, ROUTING_COLUMNS } from './databaseSchema.js';
 import { postgresSql } from './postgresSql.js';
 import { targetId } from './launchTarget.js';
 import { postgresTarget, protectManagedRecords } from './postgresTarget.js';
@@ -126,9 +126,9 @@ const db = {
   },
   async ready() {
     if (!pool) {
-      for (const [table, columns] of Object.entries(OPERATIONAL_COLUMNS)) {
+      for (const [table, columns] of [...Object.entries(OPERATIONAL_COLUMNS), ...Object.entries(ROUTING_COLUMNS)]) {
         const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
-        if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention schema upgrade required. Startup did not change records.');
+        if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention/system category schema upgrade required. Startup did not change records.');
       }
       await validateProtectedAdminState();
       return;
@@ -174,7 +174,7 @@ const db = {
     const { rows: relations } = await pool.query(`SELECT c.relname, c.relpersistence, c.relkind
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = current_schema()`);
-    for (const [table, columns] of Object.entries({ ...REQUIRED_COLUMNS, ...OPERATIONAL_COLUMNS })) {
+    for (const [table, columns] of [...Object.entries(REQUIRED_COLUMNS), ...Object.entries(OPERATIONAL_COLUMNS), ...Object.entries(ROUTING_COLUMNS)]) {
       if (columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))) {
         throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
       }

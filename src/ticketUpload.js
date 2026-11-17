@@ -5,7 +5,7 @@ export const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_ATTACHMENT_SIZE + 1, files: 1, fields: 5, fieldSize: 64 * 1024, parts: 6 },
+  limits: { fileSize: MAX_ATTACHMENT_SIZE + 1, files: 1, fields: 6, fieldSize: 64 * 1024, parts: 7 },
   fileFilter(req, file, cb) {
     const expected = TYPES[extname(file.originalname).toLowerCase()];
     if (!expected || (file.mimetype !== expected && file.mimetype !== 'application/octet-stream')) {

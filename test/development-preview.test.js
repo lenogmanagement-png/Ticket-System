@@ -87,6 +87,7 @@ test('browser: development launcher fails closed, uses real frontend with OIDC, 
   await page.locator('#nav [data-view="submit"]').click();
   await page.locator('#ticket-form [name="title"]').fill('Isolated development ticket');
   await page.locator('#ticket-form [name="description"]').fill('Survive workflow restart');
+  await page.locator('#ticket-form [name="system_category_id"]').selectOption('general-it');
   await page.locator('#ticket-form [name="category"]').selectOption('System Failure');
   await page.locator('#ticket-form [name="attachment"]').setInputFiles({name:'development.png',mimeType:'image/png',buffer:png});
   const popupPromise=page.waitForEvent('popup');

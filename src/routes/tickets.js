@@ -1,3 +1,4 @@
+import { activeCategoryRoute, canViewTicket, notifyTicket, recordAssignment, eligibleFocal, assertAdmin, error, queueLabel } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
@@ -18,6 +19,7 @@ const SELECT_TICKET = `
          (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND
            ((e.action = 'complete' AND e.to_status = 'Done') OR
             (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at,
+         sc.name AS system_category_name,
          c.name AS created_by_name,
          a.name AS assigned_to_name,
          d.name AS completed_by_name,
@@ -26,6 +28,7 @@ const SELECT_TICKET = `
          EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed,
          (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count
   FROM tickets t
+  LEFT JOIN system_categories sc ON sc.id = t.system_category_id
   JOIN users c ON c.id = t.created_by
   LEFT JOIN users a ON a.id = t.assigned_to
   LEFT JOIN users d ON d.id = t.completed_by
@@ -37,6 +40,7 @@ async function decorate(ticket, user) {
     ? { name: ticket.attachment_name, mime_type: ticket.attachment_mime_type, size: ticket.attachment_size } : null;
   return {
     ...ticket,
+    assignment_preview: ticket.assigned_to_name || queueLabel(ticket.routing_queue),
     resolution_monitor: ticket.resolution_monitor || ticketResolution(ticket),
     actions: ticket.removed ? [] : availableActions(ticket, user),
     attachment: attachment ? { ...attachment, url: `/api/tickets/${ticket.id}/attachment` } : null,
@@ -51,10 +55,10 @@ const logEvent = db.prepare(
 );
 
 // Build the WHERE clause shared by the list and export endpoints.
-// Plain users see only their own; personnel/admin see all.
+// Users see submitted/assigned tickets; existing personnel/admin retain all-ticket access.
 // Filters: status, category, q (text search), from/to (YYYY-MM-DD, on created_at).
 function buildFilters(req) {
-  if (req.query.system_category) throw Object.assign(new Error('System category filtering is unavailable: no authorized ticket-to-system mapping exists.'), { status: 400 });
+  const systemCategory = queryText(req.query.system_category, 'system_category', 100);
   const focusedId = queryText(req.query.ticket_id, 'ticket_id', 20);
   if (focusedId && (!/^[1-9]\d*$/.test(focusedId) || !Number.isSafeInteger(Number(focusedId)))) throw Object.assign(new Error('Invalid ticket ID.'), { status: 400 });
   const status = queryText(req.query.status, 'status', 30);
@@ -68,10 +72,19 @@ function buildFilters(req) {
   const clauses = includeRemoved ? [] : [ACTIVE_TICKETS];
   const params = [];
 
-  // ?mine=1 limits staff to their own tickets (the "My requests" tab).
-  if (req.user.role === 'user' || req.query.mine === '1') {
-    clauses.push('t.created_by = ?');
-    params.push(req.user.id);
+  // Explicit tabs distinguish requests submitted by the user from assigned work.
+  if (req.query.assigned === '1') {
+    clauses.push('t.assigned_to = ?'); params.push(req.user.id);
+  } else if (req.query.mine === '1') {
+    clauses.push('t.created_by = ?'); params.push(req.user.id);
+  } else if (req.user.role === 'user') {
+    clauses.push('(t.created_by = ? OR t.assigned_to = ?)'); params.push(req.user.id, req.user.id);
+  }
+  if (systemCategory) { clauses.push('t.system_category_id = ?'); params.push(systemCategory); }
+  if (req.query.queue) {
+    if (req.user.role !== 'admin') throw error(403, 'Administrator access required.');
+    if (!['admin_triage','oebt_admin'].includes(req.query.queue)) throw error(400, 'Invalid queue.');
+    clauses.push('t.assigned_to IS NULL AND t.routing_queue = ?'); params.push(req.query.queue);
   }
   if (focusedId) { clauses.push('t.id = ?'); params.push(Number(focusedId)); }
   if (status && STATUSES.includes(status)) {
@@ -109,12 +122,12 @@ router.get('/', async (req, res) => {
     const now = Date.now();
     const matching = monitorTickets(await db.prepare(`${SELECT_TICKET} ${where}`).all(...params), req.query, now);
     const pageInfo = resultPagination(requested, matching.length);
-    const scope = buildFilters({ user: req.user, query: { mine: req.query.mine, include_removed: req.query.include_removed } });
+    const scope = buildFilters({ user: req.user, query: { mine: req.query.mine, assigned: req.query.assigned, include_removed: req.query.include_removed } });
     const categories = await db.prepare(`SELECT DISTINCT t.category FROM tickets t ${scope.where} ORDER BY t.category`).all(...scope.params);
     const rows = matching.slice(pageInfo.offset, pageInfo.offset + pageInfo.limit);
     return res.json({ tickets: await Promise.all(rows.map(t => decorate(t, req.user))),
       pagination: { page: pageInfo.page, limit: pageInfo.limit, total: matching.length, pages: pageInfo.pages },
-      monitoring: { as_of: new Date(now).toISOString(), categories: categories.map(r => r.category).filter(Boolean), system_categories_available: false } });
+      monitoring: { as_of: new Date(now).toISOString(), categories: categories.map(r => r.category).filter(Boolean), system_categories_available: true } });
   }
   const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
   const { page, limit, offset, pages } = resultPagination(requested, total);
@@ -148,6 +161,8 @@ router.get('/export.csv', async (req, res) => {
     ['Completed by', 'completed_by_name'],
     ['Resolution note', 'resolution_note'],
     ['Last updated (UTC)', 'updated_at'],
+    ['System Category', 'system_category_name'],
+    ['Routing queue', 'routing_queue'],
   ];
   if (monitoring) {
     columns.push(['Requested at (Asia/Kuching)', 'monitor_requested'], ['Verified resolved at (Asia/Kuching)', 'monitor_resolved'],
@@ -185,8 +200,8 @@ async function loadVisibleTicket(req, res) {
     return null;
   }
   ticket.removed = Boolean(removed);
-  if (req.user.role === 'user' && ticket.created_by !== req.user.id) {
-    res.status(403).json({ error: 'You can only view your own tickets.' });
+  if (!canViewTicket(ticket, req.user)) {
+    res.status(403).json({ error: 'You can only view tickets you submitted or are assigned to you.' });
     return null;
   }
   return ticket;
@@ -249,6 +264,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
   if (!body || body.length > 5000) return res.status(400).json({ error: 'Comments must contain 1 to 5000 characters.' });
   const id = await db.transaction(async () => {
     const current = await lockActiveTicket(db, ticket.id);
+    if (!canViewTicket(current, req.user)) throw error(403, 'Ticket access has changed.');
     const { lastInsertRowid } = await db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
       .run(ticket.id, req.user.id, body);
     await logEvent.run(ticket.id, 'comment', current.status, current.status, req.user.id, body);
@@ -268,6 +284,11 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     : requestedDepartment;
   const category = req.body?.category || '';
   const priority = req.body?.priority || 'Medium';
+  const systemCategoryId = req.body?.system_category_id;
+  if (['assigned_to', 'routing_queue', 'primary_focal_id', 'backup_focal_id'].some(key => Object.hasOwn(req.body, key))) {
+    throw error(400, 'Assignment is managed by the server.');
+  }
+  if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
 
   if (!title || title.length > 200 || !description || description.length > 20000) {
     return res.status(400).json({ error: 'Title must contain 1–200 characters and description 1–20000 characters.' });
@@ -285,7 +306,7 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
   if (submissionKey && !/^[a-zA-Z0-9_-]{16,100}$/.test(submissionKey)) {
     return res.status(400).json({ error: 'Invalid submission key.' });
   }
-  const payloadHash = createHash('sha256').update(JSON.stringify({ title, description, department, category, priority,
+  const payloadHash = createHash('sha256').update(JSON.stringify({ title, description, department, category, priority, system_category_id: systemCategoryId,
     attachment: req.file ? { name: req.file.originalname, mime: req.file.mimetype,
       sha256: createHash('sha256').update(req.file.buffer).digest('hex') } : null })).digest('hex');
   let replay = false;
@@ -303,13 +324,15 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
           return receipt.ticket_id;
         }
       }
+      const { route } = await activeCategoryRoute(db, systemCategoryId);
       const info = await db
         .prepare(
-          `INSERT INTO tickets (title, description, department, category, priority, created_by)
-           VALUES (?, ?, ?, ?, ?, ?)`
+          `INSERT INTO tickets (title, description, department, category, priority, created_by, system_category_id, assigned_to, routing_queue)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
-        .run(title, description, department, category, priority, req.user.id);
+        .run(title, description, department, category, priority, req.user.id, systemCategoryId, route.assigned_to, route.routing_queue);
       await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
+      await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id, 'Automatic category routing');
       if (req.file) {
         await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
           .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
@@ -344,6 +367,22 @@ router.delete('/:id', async (req, res) => {
   res.json({ removed: true, retained: true });
 });
 
+// Administrator override: category mappings affect future submissions; existing tickets change explicitly.
+router.post('/:id/assign', objectBody, async (req, res) => {
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
+  if (!reason || reason.length > 5000) throw error(400, 'Provide a reassignment reason (1–5000 characters).');
+  await db.transaction(async () => {
+    await assertAdmin(db, req.user.id);
+    const ticket = await lockActiveTicket(db, req.params.id);
+    const assignee = await eligibleFocal(db, req.body.assigned_to);
+    const queue = assignee ? null : req.body.routing_queue;
+    if (!assignee && !['admin_triage','oebt_admin'].includes(queue)) throw error(400, 'Select a fallback queue.');
+    if (ticket.assigned_to === (assignee?.id ?? null) && ticket.routing_queue === queue) return;
+    await recordAssignment(db, ticket, { assigned_to: assignee?.id ?? null, routing_queue: queue }, req.user.id, reason);
+  })();
+  res.json({ ticket: await decorate(await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id), req.user) });
+});
+
 // Apply a lifecycle action: acknowledge | start | complete | close | reopen.
 // Optional body: { note } — stored in the activity log; for "complete" it is
 // also saved as the ticket's resolution note.
@@ -366,15 +405,18 @@ router.post('/:id/:action', objectBody, async (req, res) => {
 
   await db.transaction(async () => {
     const current = await lockActiveTicket(db, id);
-    if (!current || current.status !== ticket.status) {
+    const currentVerdict = canTransition(action, current, req.user);
+    if (!currentVerdict.ok) throw error(currentVerdict.status, currentVerdict.message);
+    if (!current || current.status !== ticket.status || current.assigned_to !== ticket.assigned_to) {
       const error = new Error('Ticket changed during update. Please refresh and try again.');
       error.code = 'TICKET_CONFLICT';
       throw error;
     }
     // Persist status and resolution fields together under the existing row lock.
     // One UPDATE avoids an extra round trip and an intermediate audit snapshot.
-    const fields = ['status = ?', 'assigned_to = COALESCE(?, assigned_to)', "updated_at = datetime('now')"];
-    const values = [verdict.to, shouldAssign ? req.user.id : null];
+    const fields = ['status = ?', 'assigned_to = COALESCE(?, assigned_to)',
+      'routing_queue = CASE WHEN CAST(? AS INTEGER) IS NOT NULL THEN NULL ELSE routing_queue END', "updated_at = datetime('now')"];
+    const values = [verdict.to, shouldAssign ? req.user.id : null, shouldAssign ? req.user.id : null];
     if (action === 'complete') {
       fields.push("completed_at = datetime('now')", 'completed_by = ?', 'resolution_note = ?');
       values.push(req.user.id, note);
@@ -386,7 +428,9 @@ router.post('/:id/:action', objectBody, async (req, res) => {
     }
     await db.prepare(`UPDATE tickets SET ${fields.join(', ')} WHERE id = ?`).run(...values, id);
 
-    await logEvent.run(id, action, ticket.status, verdict.to, req.user.id, note);
+    const event = await logEvent.run(id, action, ticket.status, verdict.to, req.user.id, note);
+    await notifyTicket(db, { eventId: event.lastInsertRowid, ticketId: ticket.id, userId: ticket.created_by, kind: 'status', message: `Ticket #${ticket.id}: ${ticket.status} → ${verdict.to}` });
+    if (shouldAssign) await recordAssignment(db, { ...current, status: verdict.to }, { assigned_to: req.user.id, routing_queue: null }, req.user.id, 'Assigned on acknowledgment');
   })();
 
   const updated = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);

@@ -194,15 +194,15 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   await pool.query('INSERT INTO sessions(sid, expires, data) VALUES ($1,$2,$3)', [userFixture.sid, userFixture.expires, userFixture.data]);
   const cookie = userFixture.cookie; const adminCookie = await login('admin@example.test');
   const submitted = await request('/api/tickets', { method: 'POST', cookie, body: {
-    title: 'Fresh ticket', description: 'Must persist', department: 'HR', category: 'System Failure', priority: 'High' } });
+    title: 'Fresh ticket', description: 'Must persist', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'High' } });
   assert.equal(submitted.status, 201); const ticket = (await submitted.json()).ticket;
   // Concurrent client retries commit one ticket and one history entry.
-  const retryFields = { title: 'Retry-safe ticket', description: 'One committed record', department: 'HR', category: 'System Failure' };
+  const retryFields = { title: 'Retry-safe ticket', description: 'One committed record', department: 'HR', category: 'System Failure', system_category_id: 'general-it' };
   const retries = await Promise.all([1, 2].map(() => request('/api/tickets', { method: 'POST', cookie, body: retryFields, headers: { 'Idempotency-Key': 'postgres-retry-key-123' } })));
   assert.deepEqual(retries.map(r => r.status).sort(), [200, 201]);
   const retryTickets = await Promise.all(retries.map(r => r.json()));
   assert.equal(retryTickets[0].ticket.id, retryTickets[1].ticket.id);
-  assert.equal((await pool.query('SELECT count(*) FROM ticket_events WHERE ticket_id = $1', [retryTickets[0].ticket.id])).rows[0].count, '1');
+  assert.equal((await pool.query('SELECT count(*) FROM ticket_events WHERE ticket_id = $1', [retryTickets[0].ticket.id])).rows[0].count, '2');
 
   const adminQueue = async () => (await (await request('/api/tickets', { cookie: adminCookie })).json()).tickets;
   assert.ok((await adminQueue()).some(row => row.id === ticket.id && row.status === 'New'), 'new submission immediately reaches the admin queue');
@@ -214,7 +214,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
     CREATE TRIGGER test_reject_submission BEFORE INSERT ON ticket_events FOR EACH ROW EXECUTE FUNCTION test_reject_submission()`);
   try {
     const failed = await request('/api/tickets', { method: 'POST', cookie, body: {
-      title: 'Must not claim saved', description: 'Rollback test', department: 'HR', category: 'System Failure' } });
+      title: 'Must not claim saved', description: 'Rollback test', department: 'HR', category: 'System Failure', system_category_id: 'general-it' } });
     assert.equal(failed.status, 500, 'failed commit never returns successful submission');
     assert.equal((await pool.query('SELECT count(*) FROM tickets')).rows[0].count, countBeforeFailure);
     assert.equal((await pool.query('SELECT count(*) FROM audit_history')).rows[0].count, auditBeforeFailure);
@@ -227,7 +227,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   for (const action of ['start', 'complete']) assert.equal((await request(`/api/tickets/${ticket.id}/${action}`, {
     method: 'POST', cookie: adminCookie, body: { note: 'Verified resolution' } })).status, 200);
   const history = (await (await request(`/api/tickets/${ticket.id}/history`, { cookie })).json()).events;
-  assert.deepEqual(history.map(e => e.action), ['submit', 'acknowledge', 'start', 'complete']);
+  assert.deepEqual(history.map(e => e.action), ['submit', 'assignment', 'acknowledge', 'assignment', 'start', 'complete']);
   assert.equal((await request('/api/dashboard', { cookie: adminCookie })).status, 200);
   assert.equal((await request('/api/tickets?q=Fresh&from=2020-01-01', { cookie })).status, 200);
   assert.equal((await request('/api/tickets/export.csv', { cookie: adminCookie })).status, 200);
@@ -236,7 +236,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   const image = Buffer.from('ffd8ffe000112233ffd9', 'hex');
   const form = new FormData();
   for (const [key, value] of Object.entries({ title: 'Persistent image ticket', description: 'Image must survive',
-    department: 'HR', category: 'System Failure', priority: 'Medium' })) form.set(key, value);
+    department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' })) form.set(key, value);
   form.set('attachment', new Blob([image], { type: 'image/jpeg' }), 'test.jpg');
   const uploaded = await fetch(`http://127.0.0.1:${appPort}/api/tickets`, { method: 'POST', headers: { Cookie: cookie }, body: form });
   assert.equal(uploaded.status, 201);
@@ -245,7 +245,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   const pdf = pdfFixture();
   const documentForm = new FormData();
   for (const [key, value] of Object.entries({ title: 'Persistent PDF ticket', description: 'Document must survive',
-    department: 'HR', category: 'System Failure', priority: 'Medium' })) documentForm.set(key, value);
+    department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' })) documentForm.set(key, value);
   documentForm.set('attachment', new Blob([pdf], { type: 'application/pdf' }), 'document.pdf');
   const pdfUpload = await fetch(`http://127.0.0.1:${appPort}/api/tickets`, { method: 'POST', headers: { Cookie: cookie }, body: documentForm });
   assert.equal(pdfUpload.status, 400, await pdfUpload.clone().text());
@@ -289,7 +289,7 @@ test('preserved PostgreSQL: historical tickets, API, retention, backups, outages
   symlinkSync(join(cwd, 'node_modules'), join(deployment, 'node_modules'), 'dir');
   await start(deployment);
   assert.equal((await (await request(`/api/tickets/${ticket.id}`, { cookie })).json()).ticket.resolution_note, 'Verified resolution');
-  assert.equal((await (await request(`/api/tickets/${ticket.id}/history`, { cookie })).json()).events.length, 5);
+  assert.equal((await (await request(`/api/tickets/${ticket.id}/history`, { cookie })).json()).events.length, 7);
   assert.equal((await (await request(`/api/tickets/${ticket.id}/comments`, { cookie })).json()).comments[0].body, 'Persistent comment');
   assert.deepEqual(Buffer.from(await (await request(`/api/tickets/${imageId}/attachment`, { cookie })).arrayBuffer()), image);
   assert.ok((await adminQueue()).some(row => row.id === ticket.id && row.status === 'Done'), 'admin queue survives replacement deployment');

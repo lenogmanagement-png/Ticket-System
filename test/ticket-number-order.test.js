@@ -110,7 +110,7 @@ test('browser: all filter combinations and pages stay descending; new arrivals l
     await card.locator('.comment-form textarea').fill('Keep this unsaved comment');
     await card.locator('.comment-form textarea').focus();
     await page.evaluate(() => window.originalOrderingCard = document.querySelector('[data-ticket-id="150"]'));
-    const result = await fetch(`${app.origin}/api/tickets`, { method: 'POST', headers: { Cookie: app.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Newest request', description: 'New arrival', department: 'HR', category: 'System Failure', priority: 'Medium' }) });
+    const result = await fetch(`${app.origin}/api/tickets`, { method: 'POST', headers: { Cookie: app.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Newest request', description: 'New arrival', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' }) });
     assert.equal(result.status, 201);
     const newest = (await result.json()).ticket;
     await page.evaluate(() => loadTickets(true));

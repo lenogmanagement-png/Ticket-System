@@ -8,7 +8,7 @@ import { issueFixtureSession } from './fixtureSession.js';
 import { png, jpeg, pdfFixture } from './attachmentFixtures.js';
 
 const maximum = 5 * 1024 * 1024;
-const fields = { title: 'Attachment regression', description: 'Keep attachments linked and persistent.', department: 'HR', category: 'System Failure', priority: 'Medium' };
+const fields = { title: 'Attachment regression', description: 'Keep attachments linked and persistent.', department: 'HR', category: 'System Failure', system_category_id: 'general-it', priority: 'Medium' };
 const pdf = pdfFixture();
 const form = (data = png, name = 'request.png', type = 'image/png') => {
   const body = new FormData();
@@ -37,7 +37,7 @@ test('attachments: image uploads, retained PDFs, signatures, size boundaries, pe
   const originalRow = app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(originalId);
   // Seed a previously uploaded PDF directly into the isolated fixture.
   const legacyId = app.db.prepare('INSERT INTO tickets(title,description,department,category,priority,created_by) VALUES (?,?,?,?,?,?)')
-    .run(...Object.values(fields), 1).lastInsertRowid;
+    .run(fields.title, fields.description, fields.department, fields.category, fields.priority, 1).lastInsertRowid;
   app.db.prepare('INSERT INTO ticket_attachments VALUES (?,?,?,?,?)').run(legacyId, 'request.pdf', 'application/pdf', pdf.length, pdf);
   const legacyRow = app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(legacyId);
   const key = 'attachment-image-retry-0001';
@@ -128,7 +128,7 @@ test('legacy image-only storage rejects new PDFs and retains existing bytes on r
   assert.equal(rejected.status, 400);
   assert.match((await rejected.json()).error, /Unsupported attachment format.*JPEG or PNG/);
   assert.equal(app.db.prepare('SELECT count(*) n FROM tickets').get().n, 1);
-  assert.equal(app.db.prepare('SELECT count(*) n FROM ticket_events').get().n, 1);
+  assert.equal(app.db.prepare('SELECT count(*) n FROM ticket_events').get().n, 2);
   assert.deepEqual(app.db.prepare('SELECT * FROM ticket_attachments WHERE ticket_id=?').get(id), before);
   await app.stop(); await app.start();
   const downloaded = await fetch(app.origin + `/api/tickets/${id}/attachment`, { headers: { Cookie: cookies.user } });
@@ -168,7 +168,7 @@ test('browser: attachment field cannot disappear, preview/validation/submission/
   const page = contexts.user.pages()[0];
   for (const [key, value] of Object.entries(fields)) {
     const input = page.locator(`#ticket-form [name="${key}"]`);
-    if (['department', 'category', 'priority'].includes(key)) await input.selectOption(value); else await input.fill(value);
+    if (['department', 'category', 'priority', 'system_category_id'].includes(key)) await input.selectOption(value); else await input.fill(value);
   }
   const file = page.locator('#ticket-form [name="attachment"]');
   for (const invalid of [
@@ -194,6 +194,7 @@ test('browser: attachment field cannot disappear, preview/validation/submission/
     await page.locator('#ticket-form [name="title"]').fill(fields.title + attachment.name);
     await page.locator('#ticket-form [name="description"]').fill(fields.description);
     await page.locator('#ticket-form [name="department"]').selectOption('HR');
+    await page.locator('#ticket-form [name="system_category_id"]').selectOption('general-it');
     await page.locator('#ticket-form [name="category"]').selectOption('System Failure');
     await file.setInputFiles(attachment);
     assert.equal(await page.locator('#attachment-preview').isVisible(), true);
