@@ -113,7 +113,7 @@
     nav.replaceChildren();
     function appendView(parent, item) {
       const { id: view } = item;
-      const label = view === 'tickets' && user.ticketing_access?.mode === 'system_focal' ? 'My System Tickets' : item.label;
+      const label = view === 'tickets' && user.ticketing_access?.mode === 'system_focal' ? registry.systemTicketsLabel(user) : item.label;
       const link = document.createElement(onNavigate ? 'button' : 'a');
       link.className = 'nav-link';
       link.dataset.view = view;

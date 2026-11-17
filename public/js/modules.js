@@ -36,5 +36,10 @@
   const viewsFor = (role, user) => [main, ...modules.filter(module => visible(module, role)).flatMap(module => module.views.filter(view => ticketViewVisible(view, role, user)))];
   const moduleFor = view => modules.find(module => module.views.some(item => item.id === view));
   const viewFor = view => [main, ...modules.flatMap(module => module.views)].find(item => item.id === view);
-  window.LENOGModules = { modules, main, visible, ticketViewVisible, viewsFor, moduleFor, viewFor };
+  const systemTicketsLabel = user => {
+    const access = user?.ticketing_access;
+    return access?.mode === 'system_focal' && access.system_ids?.length === 1 && access.system_ids[0] === 'project-hub'
+      ? 'Project Hub Tickets' : 'My System Tickets';
+  };
+  window.LENOGModules = { modules, main, visible, ticketViewVisible, viewsFor, moduleFor, viewFor, systemTicketsLabel };
 })();

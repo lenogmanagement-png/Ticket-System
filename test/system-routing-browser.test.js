@@ -10,7 +10,7 @@ const executable = process.env.TEST_CHROMIUM_PATH || spawnSync('which',['chromiu
 test('desktop and mobile category submission, focal workflow, administrator configuration and reassignment', { skip: !executable, timeout: 60000 }, async t => {
   const app=await isolatedApp(t);
   for(const [id,name,role] of [[1,'Routing Admin','admin'],[2,'Requester','user'],[21,'Isaac','user'],[22,'Backup','user']])
-    app.db.prepare("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,'unused',?)").run(id,name,`user${id}@fixture.invalid`,role);
+    app.db.prepare("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,'unused',?)").run(id,name,id===21?'isaac@lenog.com.my':`user${id}@fixture.invalid`,role);
   app.db.prepare("UPDATE system_categories SET primary_focal_id=21,backup_focal_id=22 WHERE id='project-hub'").run();
   const cookies=Object.fromEntries([1,2,21,22].map(id=>[id,issueFixtureSession(app.db,id,app.secret)]));
   await app.start();
@@ -66,5 +66,20 @@ test('desktop and mobile category submission, focal workflow, administrator conf
   const backup=await open(22,390,'assigned');await backup.page.locator('.ticket').filter({hasText:'Synthetic viewport 390'}).waitFor();
   assert.equal(await backup.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await backup.page.screenshot({path:'generated-artifacts/system-routing/assigned-390.png',fullPage:true});
+  // Missing primary never silently sends Project Hub to the configured backup.
+  app.db.prepare("UPDATE system_categories SET primary_focal_id=NULL WHERE id='project-hub'").run();
+  const triage=await open(2,390);
+  const triageForm=triage.page.locator('#ticket-form');
+  await triageForm.locator('[name="system_category_id"] option[value="project-hub"]').waitFor({state:'attached'});
+  await triageForm.locator('[name="title"]').fill('Synthetic missing focal mapping');
+  await triageForm.locator('[name="description"]').fill('Preserve in authorized triage');
+  await triageForm.locator('[name="department"]').selectOption('Project');
+  await triageForm.locator('[name="category"]').selectOption('Bug Fix');
+  await triageForm.locator('[name="system_category_id"]').selectOption('project-hub');
+  assert.match(await triage.page.locator('#system-focal-preview').inputValue(),/Admin Triage.*mapping/);
+  await triageForm.locator('button[type="submit"]').click();
+  await triage.page.locator('#ticket-success:not(.hidden)').waitFor();
+  assert.match(await triage.page.locator('#ticket-success').textContent(),/Saved in Admin Triage.*mapping/);
+  await triage.context.close();
   assert.deepEqual(errors,[]);
 });

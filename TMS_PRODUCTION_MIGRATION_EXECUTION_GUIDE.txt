@@ -1,0 +1,287 @@
+LENOG TMS — EXACT PRODUCTION MIGRATION EXECUTION GUIDE
+17 November 2026 — review only; authorized administrator execution after approval
+
+CURRENT FINDING
+The user confirmed that Live contains users, tickets, ticket_events,
+ticket_comments and ticket_attachments, but system_categories is not visible.
+That is consistent with the routing migration not having been applied to Live.
+Table visibility alone does not distinguish physical absence from the wrong
+schema/environment or insufficient visibility. Confirm with catalog inspection.
+I have not connected to or changed production. Other routing tables/columns,
+Isaac's actual record, actual web-role grants and production backup remain
+unverified here. This guide does not assume those checks passed.
+
+REQUIRED STRUCTURE — DO NOT RECREATE THE DATABASE
+Existing core tables must remain in place. The complete feature requires:
+  public.system_categories: existing users referenced by primary/backup ID;
+    active flag and fallback queue. This is the single system-to-focal mapping.
+  public.system_category_events: category/permission-configuration audit.
+  public.ticket_notifications: existing transactional in-app notifications.
+  public.ticket_notification_preferences: existing per-user preferences.
+  public.tickets.system_category_id: nullable TEXT FK to system_categories(id).
+  public.tickets.routing_queue: nullable TEXT, admin_triage / oebt_admin CHECK.
+  public.users.ticketing_scope: TEXT NOT NULL DEFAULT 'legacy', CHECK allowing
+    legacy / system_focal / super_admin.
+  The existing migration's PK/FK/CHECK/unique constraints and indexes.
+All these objects must have compatible definitions; routing tables must be
+permanent logged tables. Creating only system_categories will not enable routing.
+The two notification tables are retained to preserve existing notification
+behavior; no second routing or category-management module is introduced.
+
+1. CONFIRM LIVE AND CAPTURE THE READ-ONLY BASELINE
+Use Replit's verified Production/Live database session, not an Editor Shell's
+unverified DATABASE_URL. The presence of core tables or a database name alone
+is insufficient to identify the deployed database resource.
+
+Run this read-only check first in the authorized Live SQL session:
+  BEGIN READ ONLY;
+  SELECT current_database(), current_user, current_setting('search_path');
+  SELECT to_regclass('public.users') AS users_table,
+         to_regclass('public.tickets') AS tickets_table,
+         to_regclass('public.system_categories') AS categories_table,
+         to_regclass('public.system_category_events') AS category_audit_table,
+         to_regclass('public.ticket_notifications') AS notifications_table,
+         to_regclass('public.ticket_notification_preferences') AS preferences_table;
+  COMMIT;
+NULL means the named relation was not resolved in that exact schema/session;
+an unexpected schema or inspection privilege needs DBA investigation.
+
+Then execute the COMPLETE prepared read-only file:
+  ops/tms-system-category-preflight.sql
+This has its own READ ONLY transaction. It reports relation persistence, new
+columns/types/defaults, FKs/CHECKs/index validity, owners/ACLs, existing safeguards,
+row/status counts and Isaac candidates. The seed candidate/count check has been
+corrected to EXACT email, matching the actual migration rather than a name prefix.
+Stop on incompatible existing definitions; IF NOT EXISTS does not repair them.
+Do not drop/recreate an existing object to make this migration run.
+
+Verify Isaac explicitly:
+  BEGIN READ ONLY;
+  SELECT id, name, email, role, status, deleted_at
+  FROM public.users WHERE lower(email)='isaac@lenog.com.my' ORDER BY id;
+  SELECT count(*) AS eligible_matches FROM public.users
+  WHERE lower(email)='isaac@lenog.com.my'
+    AND status='active' AND deleted_at IS NULL;
+  COMMIT;
+Expect exactly one intended active undeleted account, with its existing Admin
+role (admin). Confirm its ID/identity with the authorized TMS directory. Do not
+create, duplicate, promote or reset an account to satisfy this check.
+Identify the existing active non-Isaac Admins authorized for OEBT oversight.
+The scope script retains their previous cross-system privilege as super_admin;
+review that list, rather than assuming every old test/admin account is authorized.
+The scope migration aborts if no active OEBT Super Admin remains or Isaac is
+missing/ambiguous. No account is created to get past that safeguard.
+
+Record the actual production resource identity, core row counts/IDs/statuses,
+attachment byte checksums and original user roles/identity/permissions/triggers.
+For exact before/after comparison, use an approved quiescent interval or reconcile
+legitimate concurrent application updates; counts alone do not prove preservation.
+Never put production credentials into chat or migration output.
+
+2. VERIFY BACKUP AND THE CHANGE WINDOW BEFORE WRITES
+Require a current, recoverable backup/PITR point tied to THIS production resource.
+Use the provider's available production backup facility or a DBA-run full pg_dump,
+with encrypted protected off-host retention. Include accounts, SSO/session data,
+attachments and permission/ownership evidence, not just ticket rows.
+Verify archive integrity/checksum and a restore to a distinct isolated target,
+including ticket histories/statuses/attachment bytes, user identities/roles and
+ACL recovery. A dump listing alone is not a successful restore drill.
+Existing workspace/Development backups are not verified Live backups.
+
+If using an already configured, administrator-verified backup service, example:
+  PGSERVICE=tms_live_backup pg_dump --format=custom --file=/protected-backup/tms-before-category-scope.dump
+  pg_restore --list /protected-backup/tms-before-category-scope.dump
+  sha256sum /protected-backup/tms-before-category-scope.dump
+These are example operator commands, NOT executed here. The archive needs a
+separate restore drill. Do not strip owner/ACL information without a recorded
+permissions recovery plan. pg_dump does not export cluster roles; record their
+approved definitions/memberships separately if the provider allows it.
+  https://www.postgresql.org/docs/16/app-pgdump.html
+The repository's custom backup worker requires custom launch/backup tables and
+strips owner/ACL output; do not assume it is suitable for a managed Live database.
+
+Agree a short TMS maintenance/lock window. ALTER TABLE takes strong locks; this
+migration also builds ordinary indexes inside its transaction, extending locks
+until COMMIT. Reads/writes can wait; zero interruption is not promised. Inspect
+blockers/size and time the exact migration on an isolated restored copy first.
+Use approved lock/statement limits and an overall operator abort budget.
+CREATE INDEX CONCURRENTLY cannot simply be substituted inside this transaction.
+  https://www.postgresql.org/docs/16/sql-altertable.html
+  https://www.postgresql.org/docs/16/sql-createindex.html
+
+3. EXECUTE THESE FILES IN THIS ORDER — ONLY WHEN APPROVED
+Use a writable authorized schema-owner/migration connection to the existing
+public schema. The table-browser UI alone is not an execution mechanism.
+If the Live interface has an SQL editor, it must support complete multi-statement
+transactions and DO $$...$$ blocks in one session. Otherwise the authorized DBA
+must use psql through an already verified secure production connection.
+Do not paste only selected CREATE statements or run through application APIs.
+
+For an SQL-editor session, apply this approved session preamble before each
+complete file, in the SAME session/batch:
+  SET search_path = public;
+  SET lock_timeout = '3s';
+  SET statement_timeout = '30s';
+These example budgets must fit the DBA-approved window. They do not set a total
+transaction deadline; monitor elapsed time and cancel if the overall budget is
+exceeded. Do not add a new outer BEGIN or use psql --single-transaction: the files
+already contain BEGIN/COMMIT. Do not run migration DDL from a read-only connection.
+
+A. schema/system-categories-postgres.sql
+Creates the four routing/notification tables, adds the two nullable ticket
+columns, creates constraints/indexes, seeds the seven categories and initial
+configuration history, and resolves Project Hub's primary by exact active email
+when unambiguous. It does NOT update historical ticket rows or create accounts.
+Use this file first because system_categories is reported missing.
+
+Equivalent psql example (operator configures the verified service; no URL/secret
+is printed or requested):
+  PGSERVICE=tms_live_migrator PGOPTIONS='-c search_path=public -c lock_timeout=3s -c statement_timeout=30s' psql -X -v ON_ERROR_STOP=1 -f schema/system-categories-postgres.sql
+Stop unless it commits successfully.
+
+B. schema/tms-system-focal-scope.sql
+Adds users.ticketing_scope and configures the existing exact-email Isaac account
+as Project Hub primary and System Focal, with an installation audit entry.
+It retains authorized non-Isaac Admin oversight as super_admin, scopes ordinary
+mapped focals, and leaves original users.role/status/password/identity fields
+unchanged. It never reassigns historical tickets. Later administrator category
+configuration is not overwritten by repeated scope installation.
+  PGSERVICE=tms_live_migrator PGOPTIONS='-c search_path=public -c lock_timeout=3s -c statement_timeout=30s' psql -X -v ON_ERROR_STOP=1 -f schema/tms-system-focal-scope.sql
+Stop unless it commits successfully. Missing Isaac/OEBT oversight is a review
+failure, not a reason to create a new account or remove the safeguard.
+
+C. schema/system-categories-runtime-grants.sql — only if required
+Apply the reviewed grants to the ACTUAL existing application database login and
+backup role. These are SQL service roles, not Isaac's TMS Admin account.
+For an owner-managed runtime, first verify its implicit ownership access; do not
+create extra roles merely to match a template. Required web-role privileges:
+  SELECT/INSERT/UPDATE: system_categories, ticket_notifications,
+    ticket_notification_preferences.
+  SELECT/INSERT: system_category_events.
+  SELECT/UPDATE: new users.ticketing_scope column.
+  Existing ticket/core/event-sequence access plus effective SELECT/INSERT/UPDATE
+    on new tickets.system_category_id and routing_queue columns.
+  Existing CONNECT and schema USAGE.
+The new TEXT-ID tables create no new sequences. Do not grant destructive access
+or database-owner rights to an existing restricted web role.
+
+psql example, with verified existing database-role identifiers:
+  PGSERVICE=tms_live_migrator PGOPTIONS='-c search_path=public -c lock_timeout=3s -c statement_timeout=30s' psql -X -v ON_ERROR_STOP=1 -v tms_runtime_role=ACTUAL_EXISTING_WEB_ROLE -v tms_backup_role=ACTUAL_EXISTING_BACKUP_ROLE -f schema/system-categories-runtime-grants.sql
+This file uses psql-specific :"variable" syntax. Do NOT paste it unchanged into a
+generic SQL editor. Use psql or an administrator-reviewed copy replacing those
+variables with properly quoted existing role identifiers. If no named backup
+role is used, review the backup grant subset; do not invent a role.
+Existing table-wide ticket grants normally cover added columns. Column-only
+grants need a separately reviewed grant on the new ticket columns as well.
+Avoid blindly applying the broader schema/runtime-grants.sql custom-role template.
+
+REQUIRED MIGRATION AUTHORITY
+CONNECT; public schema USAGE/CREATE; ownership of tickets/users or an appropriate
+provider-authorized owner role for ALTER TABLE; SELECT on users and REFERENCES
+on required existing user/ticket/event IDs; ownership/appropriate access to any
+partial routing installation; grantor authority for the new-table/column grants.
+GRANT ALL on a table alone does not provide ownership-based ALTER authority.
+For custom restricted production runtimes, keep the migration owner separate
+from the non-owner web role; do not change deployed credentials to owner access.
+
+All three files have separate transactions. If B or C fails, A is NOT rolled back
+by that later failure. Keep any committed additive objects; review/fix the cause.
+Do not reset or drop them. Use ON_ERROR_STOP and do not continue past an error.
+
+Approved-source comparison SHA-256:
+  system-categories-postgres.sql
+    b718b05607742647e9e2f2e084363a1fd33776bbc17becee827ebedf8db6f3de
+  tms-system-focal-scope.sql
+    2024609a99a947ae99f42d80b39a44d3f70f158aed132bbedfcfae5056338a41
+  system-categories-runtime-grants.sql
+    2b74f911529642ca2e20ef34c7e6403ea3f9e8aaa93d578c0de411cba3c70c4f
+The migration/grant files were not modified in this execution-guide review.
+Do not run db:push, seed/import/reset/fresh-init, schema-copy/overwrite-data options,
+or broad unrelated migrations against production as a substitute for these files.
+
+4. CONFIRM THE DATABASE IS READY — READ ONLY
+Rerun ops/tms-system-category-preflight.sql after the approved SQL. Verify every
+required column/type and permanent relation, FK/CHECK/unique constraint and valid
+index. Verify effective grants as the actual application database role, not only
+as a privileged owner.
+Then execute the complete read-only file:
+  ops/tms-system-category-postflight.sql
+It now reports the inspection role and explicit readiness results:
+  exactly_one_active_isaac = true
+  isaac_admin_with_focal_scope = true
+  project_hub_active_and_routes_to_isaac = true
+  active_oebt_super_admin_exists = true
+  routing_tables_permanent_logged = true
+  required_named_indexes_valid = true
+  inspection_role_has_schema_usage = true
+  inspection_role_reads_scope = true
+  inspection_role_updates_scope = true
+All must be true in the intended context; also review the per-table/per-column
+privilege output for the required DML rights, category IDs and Super Admin list.
+Metadata success as the owner does not prove the web role's access. Confirm the
+indexes belong to the intended tables and constraints match the reviewed SQL.
+
+Expected Project Hub row: active, primary_focal_id equals the EXISTING unique
+Isaac ID, whose email is isaac@lenog.com.my, original role is admin, status is
+active, deleted_at is NULL and ticketing_scope is system_focal. Other authorized
+OEBT Admins remain active Admin with super_admin scope. Shared account roles,
+passwords/SSO links and all original ticket fields remain unchanged.
+New permission-column values and new configuration/audit/seed rows ARE intended
+writes; do not misreport this as a migration with no existing-row updates at all.
+
+Compare original core records and attachment hashes to the approved baseline,
+accounting for reconciled normal writes. Historical system_category_id/queue values
+are NULL when first added, without historical reassignment or inferred category.
+Unclassified legacy tickets remain with authorized oversight; Project Hub tickets
+already classified as such are visible to the focal regardless of old assignee.
+Do not update historical fields to make totals or a validation check pass.
+
+5. DATABASE READY IS NOT YET LIVE APPLICATION READY
+STOP here without separate restart/publish approval.
+The application caches routing/schema availability at startup. Creating the
+objects, refreshing the browser or editing a category does not refresh that flag.
+The scope-aware application must be the deployed build, and every running
+instance must revalidate via an approved restart/redeployment. No new publish
+is inherently needed if that exact scope-aware build is already running.
+
+Old Admin-only builds ignore ticketing_scope. Do not mix them with the scoped
+release or roll back to one while claiming Isaac is restricted. Schema alone
+does not enforce the application-level Project Hub visibility rule.
+After separate activation approval, verify /, /livez, the expected JSON /healthz,
+/versionz and authenticated /api/auth/me plus category/ticket endpoints.
+Isaac must retain role=admin but ticketing_access.mode=system_focal with only
+project-hub in system_ids. OEBT Super Admin must have cross-system mode/access.
+Use read-only existing-ticket checks or staging acceptance. A production smoke
+ticket/status change requires separate approval; none is authorized by this guide.
+
+6. ROLLBACK WITHOUT LOSING EXISTING RECORDS
+Before a file COMMIT: on error/cancel/lock timeout, ROLLBACK in that same session
+or close the failed connection. Verify that file left no partial committed work.
+After a file COMMIT: preserve the additive schema, new configuration, permission
+values and any later tickets. Prefer a reviewed forward correction to grants or
+configuration. Do not DROP tables/columns, delete categories/accounts/history,
+reset passwords/roles or restore an old dump over Live.
+If runtime rollback is required, it must preserve the new scope enforcement and
+requires explicit approval. A pre-scope build can re-expose all tickets to Isaac.
+For actual data recovery, preserve the current database; restore the verified
+backup/PITR point into a separate isolated recovery target, reconcile newer
+records and obtain approval before any recovery cutover. No overwrite is proposed.
+
+VERIFICATION PERFORMED FOR THIS GUIDE
+Read current source/migration ordering and checked unchanged SQL checksums.
+Corrected the read-only preflight's stale name-based seed indicator to exact email.
+Expanded read-only postflight with explicit configuration/permission readiness.
+Ran 6 isolated synthetic tests successfully, 0 failures/skips. These verify the
+scope migration preserves original fields, refuses unsafe loss of oversight,
+keeps the setup guard, enforces scoped APIs/UI and preserves existing safeguards.
+The postflight readiness booleans are also asserted true after the migration in
+a temporary localhost PostgreSQL fixture. This is not proof of Live execution.
+  generated-artifacts/tms-production-execution-guide/verification-tests.tap
+No production migration, account modification, publishing or restart occurred.
+
+READINESS DECISION
+The missing routing structure is a concrete reason to prepare the base upgrade;
+execution remains conditional on verified production target, unique active Isaac,
+authorized OEBT oversight, actual permissions, backup/restore and lock window.
+Those Live checks are not certified by this workspace review. Execute only after
+the authorized administrator confirms them and production change approval exists.

@@ -130,7 +130,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   submitButton.disabled = true;
   const tab = openPendingTab('Submitting your inquiry…');
   try {
-    const { ticket } = await api('/tickets', {
+    const { ticket, routing_warning } = await api('/tickets', {
       method: 'POST',
       body,
       headers: { 'Idempotency-Key': pendingSubmissionKey },
@@ -141,6 +141,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     const ok = $('#ticket-success');
     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
     ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
+    if (routing_warning) ok.textContent += ` Saved in Admin Triage. ${routing_warning}`;
     ok.classList.remove('hidden');
     announceChange();
     sendTab(tab, `/submitted.html?id=${ticket.id}`, `Ticket #${ticket.id} is in the system.`, 'View confirmation');
@@ -325,7 +326,8 @@ function showView(view) {
     target.searchParams.delete('from');
   }
   history.replaceState(history.state, '', target.pathname + target.search);
-  TicketingShell.setActive(view);
+  TicketingShell.setActive(view, view === 'tickets' && currentUser.ticketing_access?.mode === 'system_focal'
+    ? window.LENOGModules.systemTicketsLabel(currentUser) : undefined);
   Object.values(VIEW_PANELS).forEach((sel) => $(sel).classList.add('hidden'));
   $('#information-view').classList.add('hidden');
   $('#information-view').classList.toggle('dashboard-page', view === 'capa-dashboard' || view === 'uauc-dashboard');
@@ -363,7 +365,7 @@ function showView(view) {
   else if (view === 'users') loadUsers();
   else if (view === 'mine' || view === 'tickets' || view === 'assigned') {
     $('#list-title').textContent =
-      view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.ticketing_access?.mode === 'system_focal' ? 'My system tickets' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+      view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.ticketing_access?.mode === 'system_focal' ? window.LENOGModules.systemTicketsLabel(currentUser) : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
     $('#ticket-scope-note').classList.toggle('hidden', currentUser.ticketing_access?.mode !== 'system_focal');
     $('#ticket-scope-note').textContent = currentUser.ticketing_access?.mode === 'system_focal' ? 'System Focal: ' + currentUser.ticketing_access.systems.map(s => s.name).join(', ') + '. Assigned to Me includes all tickets in these systems; historical assignees are retained.' : '';
     $('#readonly-note').classList.add('hidden');

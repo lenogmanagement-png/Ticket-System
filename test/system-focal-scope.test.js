@@ -121,6 +121,9 @@ test('scope migration adds only one permission column, resolves the existing exa
   assert.equal((await db.query('SELECT ticketing_scope FROM users WHERE id=21')).rows[0].ticketing_scope,'system_focal');
   assert.equal((await db.query('SELECT ticketing_scope FROM users WHERE id=1')).rows[0].ticketing_scope,'super_admin');
   assert.equal((await db.query("SELECT count(*)::int AS n FROM system_category_events WHERE id='project-hub-isaac-scope-v1'")).rows[0].n,1);
+  const checks=await db.query(readFileSync(new URL('../ops/tms-system-category-postflight.sql',import.meta.url),'utf8'));
+  const readiness=checks.find(result=>result.rows?.[0]?.exactly_one_active_isaac!==undefined).rows[0];
+  assert.ok(Object.values(readiness).every(value=>value===true),JSON.stringify(readiness));
  }finally{db.release();}
 });
 
@@ -128,6 +131,7 @@ const executable=process.env.TEST_CHROMIUM_PATH||spawnSync('which',['chromium'],
 test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modules and hides ticketing Super Admin actions',{skip:!executable,timeout:45000},async t=>{
  const app=await fixture(t),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
  const errors=[];mkdirSync('generated-artifacts/system-focal-scope',{recursive:true});
+ await app.run("INSERT INTO tickets(title,description,created_by,assigned_to,status,system_category_id) VALUES ('Project Hub different creator','Preserved different creator and handler',1,22,'New','project-hub')");
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:1000}});await context.addCookies([{name:'connect.sid',value:app.cookies[21].slice('connect.sid='.length),url:app.origin}]);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -140,7 +144,24 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.screenshot({path:`generated-artifacts/system-focal-scope/assigned-${width}.png`,fullPage:true});
   await page.goto(app.origin+'/?view=tickets');await page.locator('.ticket').filter({hasText:'Project Hub historical ticket'}).waitFor();
-  assert.match(await page.locator('#list-title').textContent(),/My system tickets/);
+  assert.equal(await page.locator('#list-title').textContent(),'Project Hub Tickets');
+  assert.equal(await page.locator('#page-heading').textContent(),'Project Hub Tickets');
+  assert.equal(await page.locator('#nav [data-view="tickets"] .nav-text').textContent(),'Project Hub Tickets');
+  assert.equal(await page.locator('#nav [data-view="tickets"]').count(),1,'reuse one existing ticket listing');
+  if(width===390)await page.locator('#sidebar-toggle').click();
+  assert.equal(await page.locator('#nav [data-view="tickets"]').isVisible(),true);
+  await page.locator('#nav [data-view="tickets"]').click();
+  if(width===390)assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('#page-heading').textContent(),'Project Hub Tickets');
+  assert.equal(await page.locator('.ticket').filter({hasText:'Project Hub different creator'}).count(),1);
+  assert.equal(await page.locator('.ticket').filter({hasText:'PRIVATE HR RECORD'}).count(),0);
+  await page.locator('#ticket-search').fill('different creator');
+  await page.waitForFunction(()=>document.querySelectorAll('#tickets .ticket').length===1 && document.querySelector('#tickets').textContent.includes('Project Hub different creator'));
+  await page.locator('#ticket-search').fill('');
+  await page.locator('.ticket').filter({hasText:'Project Hub historical ticket'}).waitFor();
+  await page.locator('#status-filter').selectOption('New');
+  await page.locator('#ticket-sort').selectOption('number_asc');
+  await page.screenshot({path:`generated-artifacts/system-focal-scope/project-hub-${width}.png`,fullPage:true});
   await page.goto(app.origin+'/?view=submit');await page.locator('#system-category option[value="project-hub"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#system-category option[value="hr"]').count(),0);
   assert.equal(await page.locator('#system-focal-preview').inputValue(),'Select a system category');
@@ -157,8 +178,18 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
  await app.json('/system-categories/hr',1,'PATCH',{name:'HR Management System',active:true,primary_focal_id:31,backup_focal_id:null,default_queue:'admin_triage'});
  await page.evaluate(()=>refreshSessionRole());
  await page.locator('.ticket').filter({hasText:'PRIVATE HR RECORD'}).waitFor();
+ assert.equal(await page.locator('#nav [data-view="tickets"] .nav-text').textContent(),'My System Tickets');
  assert.equal(await page.locator('.ticket').filter({hasText:'Project Hub historical ticket'}).count(),0,'permission refresh clears old cross-system content');
  assert.equal(await page.locator('.routing-reassign').count(),0);
+ // A normal focal mapped to two systems keeps the generic queue and filter.
+ await app.json('/system-categories/project-hub',1,'PATCH',{name:'Project Hub',active:true,primary_focal_id:21,backup_focal_id:31,default_queue:'admin_triage'});
+ await page.evaluate(()=>refreshSessionRole());
+ await page.locator('.ticket').filter({hasText:'Project Hub historical ticket'}).waitFor();
+ assert.equal(await page.locator('#nav [data-view="tickets"] .nav-text').textContent(),'My System Tickets');
+ assert.equal(await page.locator('#list-title').textContent(),'My System Tickets');
+ await page.locator('#system-category-filter').selectOption('hr');
+ await page.waitForFunction(()=>!document.querySelector('#tickets').textContent.includes('Project Hub historical ticket'));
+ assert.equal(await page.locator('.ticket').filter({hasText:'PRIVATE HR RECORD'}).count(),1);
  await context.close();
  assert.deepEqual(errors,[]);
 });

@@ -116,7 +116,9 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   if (postgres) await app.pool.query('DROP TRIGGER fixture_reject_notification ON ticket_notifications; DROP FUNCTION fixture_reject_notification()');
   else app.db.exec('DROP TRIGGER fixture_reject_notification');
   await run("UPDATE users SET status='rejected' WHERE id=21");
-  const backup = (await json('/tickets',2,'POST',fields,undefined,201)).ticket; assert.equal(backup.assigned_to,22);
+  const backup = (await json('/tickets',2,'POST',fields,undefined,201)).ticket; assert.equal(backup.assigned_to,null); assert.equal(backup.routing_queue,'admin_triage');
+  const warning = (await json('/system-categories',2)).categories.find(c=>c.id==='project-hub');
+  assert.match(warning.routing_issue,/active Isaac account/);
   await run("UPDATE users SET status='rejected' WHERE id=22");
   const noActive = (await json('/tickets',2,'POST',fields,undefined,201)).ticket; assert.equal(noActive.assigned_to,null); assert.equal(noActive.routing_queue,'admin_triage');
   await run("UPDATE users SET status='active' WHERE id IN (21,22)");

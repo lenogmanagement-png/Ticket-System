@@ -337,7 +337,8 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
         )
         .run(title, description, department, category, priority, req.user.id, systemCategoryId, route.assigned_to, route.routing_queue);
       await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
-      await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id, 'Automatic category routing');
+      await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id,
+        route.routing_issue ? `Automatic category routing: ${route.routing_issue}` : 'Automatic category routing');
       if (req.file) {
         await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
           .run(info.lastInsertRowid, req.file.originalname, req.file.mimetype, req.file.size, req.file.buffer);
@@ -355,7 +356,12 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
   }
 
   const ticket = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(id);
-  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay });
+  let routingWarning = null;
+  if (ticket.system_category_id === 'project-hub' && !ticket.assigned_to) {
+    const assignment = await db.prepare("SELECT note FROM ticket_events WHERE ticket_id = ? AND action = 'assignment' ORDER BY id DESC LIMIT 1").get(id);
+    try { routingWarning = JSON.parse(assignment?.note)?.routing_issue || null; } catch { /* Legacy assignment notes are free text. */ }
+  }
+  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay, routing_warning: routingWarning });
 });
 
 // Explicit confirmed administrator removal hides a ticket; physical data and

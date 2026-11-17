@@ -82,14 +82,14 @@ SELECT status,count(*) AS tickets FROM public.tickets GROUP BY status ORDER BY s
 -- Broad human-review candidates. A match is not proof of Isaac's identity.
 SELECT u.id,u.name,u.email,u.role,u.status,u.deleted_at,
        (u.status='active' AND u.deleted_at IS NULL) AS eligible_in_focal_dropdown,
-       (u.status='active' AND u.deleted_at IS NULL AND (lower(u.name)='isaac' OR lower(u.name) LIKE 'isaac %')) AS initial_seed_candidate,
+       (u.status='active' AND u.deleted_at IS NULL AND lower(u.email)='isaac@lenog.com.my') AS initial_seed_candidate,
        (SELECT count(*) FROM public.sso_identities s WHERE s.user_id=u.id) AS existing_sso_links
 FROM public.users u
 WHERE lower(u.name) LIKE '%isaac%' OR lower(u.email) LIKE '%isaac%'
 ORDER BY u.id;
-SELECT count(*) AS initial_active_isaac_name_matches
+SELECT count(*) AS initial_active_isaac_email_matches
 FROM public.users WHERE status='active' AND deleted_at IS NULL
-AND (lower(name)='isaac' OR lower(name) LIKE 'isaac %');
+AND lower(email)='isaac@lenog.com.my';
 
 SELECT c.relname AS table_name,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid) AS definition
 FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace

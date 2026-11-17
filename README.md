@@ -251,8 +251,8 @@ The production publishing command and existing production Secrets remain unchang
 ## System categories and focal routing (prepared development release)
 
 Tickets now require a **System Category**, independently of the existing issue
-category. The backend routes to an active configured primary focal, then an active
-backup, otherwise the administrator queue. General IT initially uses OEBT Admin;
+category. Except for the Project Hub identity rule below, the backend routes to an
+active configured primary focal, then an active backup, otherwise the administrator queue. General IT initially uses OEBT Admin;
 other unconfigured systems use Admin Triage. Historical tickets retain their
 original fields and assignments without an inferred system category.
 
@@ -290,7 +290,14 @@ tickets. See `TMS_DEPLOYMENT_HEALTH_FIX_REPORT.txt` for verification and limits.
 
 System Categories remains the single system-to-focal mapping. New Project Hub
 requests route to the saved primary, configured by the existing active account
-with exact email `isaac@lenog.com.my`; no account is created. Ticketing System
+with exact email `isaac@lenog.com.my`; no account is created. The saved primary ID
+must match the unique active, undeleted account with that email. A missing,
+inactive, ambiguous or mismatched account/mapping sends new Project Hub tickets
+to Admin Triage, even if another backup or fallback queue is configured. The
+preview, submission confirmation and assignment audit explain the issue; retry
+receipts retain the same warning. Other systems retain their backup behavior.
+This routing guard does not change existing category rows or historical tickets.
+Ticketing System
 Focals see all tickets in their mapped systems in **Assigned to Me**, including
 historical tickets assigned to another handler. Isaac is restricted to Project
 Hub in ticket views, APIs, searches, CSV, notifications, dashboards and PDFs.
@@ -319,3 +326,25 @@ until the required schema is installed and the application is revalidated.
 Do not deploy mixed scope-aware/older builds or roll back to a build that ignores
 ticket scope. See `TMS_SYSTEM_FOCAL_SCOPE_DEV_REPORT.txt` for tests, current SQL
 checksums, development configuration limits and production risks.
+
+For read-only production verification, run `ops/tms-system-category-preflight.sql`
+against the operator-verified Production database. If all required objects exist,
+run `ops/tms-project-hub-readiness.sql` to inspect the exact account, mapping,
+assignment references, oversight scopes and Ticket #58 without changing them.
+Verify the database against Publishing's runtime connection and a known live
+record first; Editor `DATABASE_URL` is not production evidence. Replit's supported
+UI path is Tools → Replit Cloud → Database → database menu → Production, then
+My Data → SQL console. Leave Enable Editing off. Compare Production Settings →
+Connection string privately with Publishing → Adjust settings → Production app
+secrets; this app prefers `LENOG_DATABASE_URL` when present, otherwise `DATABASE_URL`.
+Do not share connection values. The native Replit Agent may also inspect its
+production read replica, which can lag; this workspace session has no verified
+production connector. Review existing `DATABASE_TARGET` runtime logs under
+Tools → Replit Cloud → Monitoring → Logs without restarting the app.
+Return only sanitized target-match confirmation, preflight results, Isaac's
+account ID/status/scope, saved primary ID and authorized oversight findings.
+No migration, permission change, data copy, restart or publish is authorized by
+these inspection instructions.
+Sources: [Replit database environments](https://docs.replit.com/features/data-and-storage/development-and-production),
+[SQL console](https://docs.replit.com/features/data-and-storage/work-with-your-data),
+[Monitoring](https://docs.replit.com/features/publishing/monitoring-a-deployment).
