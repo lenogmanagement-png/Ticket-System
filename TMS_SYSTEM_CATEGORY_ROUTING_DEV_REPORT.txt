@@ -62,8 +62,11 @@ continue to display and retain their original issue categories and ownership.
 Existing CSV column names/order are retained, with new routing columns appended.
 New submissions require system_category_id; older API clients must add this field.
 Older application code can still read the additive schema and historical imports
-remain validated against their original columns. New runtime requires the explicit
-schema migration before launch and does not migrate an existing DB on startup.
+remain validated against their original columns. The health-check follow-up allows an older core schema to boot for existing
+ticket workflows while routing-dependent endpoints explicitly report setup
+required. Apply the approved migration and restart to enable new submissions.
+Startup still does not migrate existing databases. See
+TMS_DEPLOYMENT_HEALTH_FIX_REPORT.txt for the follow-up verification.
 
 DEVELOPMENT DATABASE
 Applied only to data/development/ticketing.db with the guarded SQLite installer:

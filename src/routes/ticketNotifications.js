@@ -1,9 +1,11 @@
+import { requireRouting } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
 import { objectBody } from '../requestValidation.js';
 const router = Router();
 router.use(requireAuth);
+router.use((_req, _res, next) => { requireRouting(db); next(); });
 router.get('/', async (req, res) => {
   // Reassignment or removal revokes visibility even for previously delivered notifications.
   const notifications = await db.prepare(`SELECT n.* FROM ticket_notifications n JOIN tickets t ON t.id = n.ticket_id

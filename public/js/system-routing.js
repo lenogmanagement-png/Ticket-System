@@ -24,7 +24,7 @@ window.SystemRouting = (() => {
       preview();
     } catch (err) {
       if (user === currentUser && sequence === optionsSequence) {
-        $('#system-focal-preview').value = 'Routing unavailable — retry opening this form';
+        $('#system-focal-preview').value = err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' ? 'Routing setup pending — contact an administrator' : 'Routing unavailable — retry opening this form';
         showError('#ticket-error', err.message);
       }
       throw err;

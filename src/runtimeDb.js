@@ -59,6 +59,8 @@ const db = {
   kind,
   storageMode,
   connectionIdentity,
+  routingAvailable: false,
+  routingMissing: [],
   async connectionDiagnostic() {
     const diagnostic = { event:'DATABASE_TARGET', backend:kind, environment:production ? 'production' : 'development', ...connectionIdentity };
     if (!pool) return { ...diagnostic, verification:'local_preview' };
@@ -126,10 +128,15 @@ const db = {
   },
   async ready() {
     if (!pool) {
-      for (const [table, columns] of [...Object.entries(OPERATIONAL_COLUMNS), ...Object.entries(ROUTING_COLUMNS)]) {
+      for (const [table, columns] of Object.entries(OPERATIONAL_COLUMNS)) {
         const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
-        if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention/system category schema upgrade required. Startup did not change records.');
+        if (columns.some(column => !present.includes(column))) throw new Error('Explicit retention schema upgrade required. Startup did not change records.');
       }
+      db.routingMissing = Object.entries(ROUTING_COLUMNS).filter(([table, columns]) => {
+        const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
+        return columns.some(column => !present.includes(column));
+      }).map(([table]) => table);
+      db.routingAvailable = db.routingMissing.length === 0;
       await validateProtectedAdminState();
       return;
     }
@@ -174,15 +181,21 @@ const db = {
     const { rows: relations } = await pool.query(`SELECT c.relname, c.relpersistence, c.relkind
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = current_schema()`);
-    for (const [table, columns] of [...Object.entries(REQUIRED_COLUMNS), ...Object.entries(OPERATIONAL_COLUMNS), ...Object.entries(ROUTING_COLUMNS)]) {
+    for (const [table, columns] of [...Object.entries(REQUIRED_COLUMNS), ...Object.entries(OPERATIONAL_COLUMNS)]) {
       if (columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))) {
-        throw new Error(`PostgreSQL schema missing required columns in ${table}. Apply the development schema, then publish to synchronize production. Startup never changes schema.`);
+        throw Object.assign(new Error(`PostgreSQL schema missing required columns in ${table}. Apply the approved schema migration. Startup never changes schema.`), { code: 'DATABASE_SCHEMA_REQUIRED', schemaTable: table });
       }
       const relation = relations.find(row => row.relname === table);
       if (relation?.relpersistence !== 'p' || !['r', 'p'].includes(relation?.relkind)) {
         throw new Error(`PostgreSQL ${table} must be a permanent logged table. Startup refused without changing records.`);
       }
     }
+    db.routingMissing = Object.entries(ROUTING_COLUMNS).filter(([table, columns]) => {
+      const relation = relations.find(row => row.relname === table);
+      return columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))
+        || relation?.relpersistence !== 'p' || !['r', 'p'].includes(relation?.relkind);
+    }).map(([table]) => table);
+    db.routingAvailable = db.routingMissing.length === 0;
     await validateProtectedAdminState();
     await pool.query('SELECT 1');
   },

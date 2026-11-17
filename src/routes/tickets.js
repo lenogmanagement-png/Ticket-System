@@ -1,4 +1,4 @@
-import { activeCategoryRoute, canViewTicket, notifyTicket, recordAssignment, eligibleFocal, assertAdmin, error, queueLabel } from '../systemCategories.js';
+import { requireRouting, activeCategoryRoute, canViewTicket, notifyTicket, recordAssignment, eligibleFocal, assertAdmin, error, queueLabel } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireAuth } from '../middleware.js';
@@ -14,12 +14,12 @@ router.use(requireAuth);
 router.param('id', ticketId);
 
 // Join tickets with creator/assignee/completer names and attach the current user's allowed actions.
-const SELECT_TICKET = `
+const selectTicket = () => `
   SELECT t.*,
          (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND
            ((e.action = 'complete' AND e.to_status = 'Done') OR
             (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at,
-         sc.name AS system_category_name,
+         ${db.routingAvailable ? 'sc.name' : 'NULL'} AS system_category_name,
          c.name AS created_by_name,
          a.name AS assigned_to_name,
          d.name AS completed_by_name,
@@ -28,7 +28,7 @@ const SELECT_TICKET = `
          EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed,
          (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count
   FROM tickets t
-  LEFT JOIN system_categories sc ON sc.id = t.system_category_id
+  ${db.routingAvailable ? 'LEFT JOIN system_categories sc ON sc.id = t.system_category_id' : ''}
   JOIN users c ON c.id = t.created_by
   LEFT JOIN users a ON a.id = t.assigned_to
   LEFT JOIN users d ON d.id = t.completed_by
@@ -59,6 +59,7 @@ const logEvent = db.prepare(
 // Filters: status, category, q (text search), from/to (YYYY-MM-DD, on created_at).
 function buildFilters(req) {
   const systemCategory = queryText(req.query.system_category, 'system_category', 100);
+  if (systemCategory || req.query.queue) requireRouting(db);
   const focusedId = queryText(req.query.ticket_id, 'ticket_id', 20);
   if (focusedId && (!/^[1-9]\d*$/.test(focusedId) || !Number.isSafeInteger(Number(focusedId)))) throw Object.assign(new Error('Invalid ticket ID.'), { status: 400 });
   const status = queryText(req.query.status, 'status', 30);
@@ -120,19 +121,19 @@ router.get('/', async (req, res) => {
   const requested = pagination(req.query);
   if (monitoringRequested(req.query)) {
     const now = Date.now();
-    const matching = monitorTickets(await db.prepare(`${SELECT_TICKET} ${where}`).all(...params), req.query, now);
+    const matching = monitorTickets(await db.prepare(`${selectTicket()} ${where}`).all(...params), req.query, now);
     const pageInfo = resultPagination(requested, matching.length);
     const scope = buildFilters({ user: req.user, query: { mine: req.query.mine, assigned: req.query.assigned, include_removed: req.query.include_removed } });
     const categories = await db.prepare(`SELECT DISTINCT t.category FROM tickets t ${scope.where} ORDER BY t.category`).all(...scope.params);
     const rows = matching.slice(pageInfo.offset, pageInfo.offset + pageInfo.limit);
     return res.json({ tickets: await Promise.all(rows.map(t => decorate(t, req.user))),
       pagination: { page: pageInfo.page, limit: pageInfo.limit, total: matching.length, pages: pageInfo.pages },
-      monitoring: { as_of: new Date(now).toISOString(), categories: categories.map(r => r.category).filter(Boolean), system_categories_available: true } });
+      monitoring: { as_of: new Date(now).toISOString(), categories: categories.map(r => r.category).filter(Boolean), system_categories_available: db.routingAvailable } });
   }
   const { total } = await db.prepare(`SELECT count(*) AS total FROM tickets t ${where}`).get(...params);
   const { page, limit, offset, pages } = resultPagination(requested, total);
   const rows = await db
-    .prepare(`${SELECT_TICKET} ${where} ORDER BY t.id DESC LIMIT ? OFFSET ?`)
+    .prepare(`${selectTicket()} ${where} ORDER BY t.id DESC LIMIT ? OFFSET ?`)
     .all(...params, limit, offset);
 
   res.json({ tickets: await Promise.all(rows.map((t) => decorate(t, req.user))), pagination: { page, limit, total, pages } });
@@ -141,7 +142,7 @@ router.get('/', async (req, res) => {
 // Download the (filtered) ticket list as a spreadsheet-friendly CSV.
 router.get('/export.csv', async (req, res) => {
   const { where, params } = buildFilters(req);
-  let rows = await db.prepare(`${SELECT_TICKET} ${where} ORDER BY t.id`).all(...params);
+  let rows = await db.prepare(`${selectTicket()} ${where} ORDER BY t.id`).all(...params);
   const monitoring = monitoringRequested(req.query);
   if (monitoring) rows = monitorTickets(rows, req.query);
 
@@ -193,7 +194,7 @@ router.get('/export.csv', async (req, res) => {
 });
 
 async function loadVisibleTicket(req, res) {
-  const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id);
+  const ticket = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(req.params.id);
   const removed = ticket?.removed;
   if (!ticket || (removed && req.user.role !== 'admin')) {
     res.status(404).json({ error: 'Ticket not found.' });
@@ -276,6 +277,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', parseTicketUpload, objectBody, async (req, res) => {
+  requireRouting(db);
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
   const requestedDepartment = req.body?.department || req.user.department || '';
@@ -349,7 +351,7 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     throw error;
   }
 
-  const ticket = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
+  const ticket = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(id);
   res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay });
 });
 
@@ -369,6 +371,7 @@ router.delete('/:id', async (req, res) => {
 
 // Administrator override: category mappings affect future submissions; existing tickets change explicitly.
 router.post('/:id/assign', objectBody, async (req, res) => {
+  requireRouting(db);
   const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
   if (!reason || reason.length > 5000) throw error(400, 'Provide a reassignment reason (1–5000 characters).');
   await db.transaction(async () => {
@@ -380,7 +383,7 @@ router.post('/:id/assign', objectBody, async (req, res) => {
     if (ticket.assigned_to === (assignee?.id ?? null) && ticket.routing_queue === queue) return;
     await recordAssignment(db, ticket, { assigned_to: assignee?.id ?? null, routing_queue: queue }, req.user.id, reason);
   })();
-  res.json({ ticket: await decorate(await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(req.params.id), req.user) });
+  res.json({ ticket: await decorate(await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(req.params.id), req.user) });
 });
 
 // Apply a lifecycle action: acknowledge | start | complete | close | reopen.
@@ -414,9 +417,12 @@ router.post('/:id/:action', objectBody, async (req, res) => {
     }
     // Persist status and resolution fields together under the existing row lock.
     // One UPDATE avoids an extra round trip and an intermediate audit snapshot.
-    const fields = ['status = ?', 'assigned_to = COALESCE(?, assigned_to)',
-      'routing_queue = CASE WHEN CAST(? AS INTEGER) IS NOT NULL THEN NULL ELSE routing_queue END', "updated_at = datetime('now')"];
-    const values = [verdict.to, shouldAssign ? req.user.id : null, shouldAssign ? req.user.id : null];
+    const fields = ['status = ?', 'assigned_to = COALESCE(?, assigned_to)', "updated_at = datetime('now')"];
+    const values = [verdict.to, shouldAssign ? req.user.id : null];
+    if (db.routingAvailable) {
+      fields.push('routing_queue = CASE WHEN CAST(? AS INTEGER) IS NOT NULL THEN NULL ELSE routing_queue END');
+      values.push(shouldAssign ? req.user.id : null);
+    }
     if (action === 'complete') {
       fields.push("completed_at = datetime('now')", 'completed_by = ?', 'resolution_note = ?');
       values.push(req.user.id, note);
@@ -433,7 +439,7 @@ router.post('/:id/:action', objectBody, async (req, res) => {
     if (shouldAssign) await recordAssignment(db, { ...current, status: verdict.to }, { assigned_to: req.user.id, routing_queue: null }, req.user.id, 'Assigned on acknowledgment');
   })();
 
-  const updated = await db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
+  const updated = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(id);
   res.json({ ticket: await decorate(updated, req.user) });
 });
 

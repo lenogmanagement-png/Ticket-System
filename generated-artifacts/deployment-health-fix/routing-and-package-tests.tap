@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+ok 1 - Chromium: LOS sign-in, submission, comments, workflow, permissions, dashboards and retained removal
+  ---
+  duration_ms: 6406.022937
+  ...
+# Subtest: preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+ok 2 - preserved PostgreSQL: historical tickets, API, retention, backups, outages and clean deployment
+  ---
+  duration_ms: 11083.816144
+  ...
+# Subtest: release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+ok 3 - release exclusions remove simulator, synthetic fixtures and development tools while retaining the runtime and Preview source
+  ---
+  duration_ms: 52.431336
+  ...
+# Subtest: packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+ok 4 - packaged runtime stays disconnected even if development flags and isolated SQLite storage are supplied
+  ---
+  duration_ms: 65.374869
+  ...
+# Subtest: filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+ok 5 - filtered production payload boots with the configured V2 plain startup on temporary PostgreSQL and preserves Ticketing auth/data
+  ---
+  duration_ms: 6353.392718
+  ...
+# Subtest: desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+ok 6 - desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+  ---
+  duration_ms: 6416.066077
+  ...
+# Subtest: SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 7 - SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 2013.613326
+  ...
+# Subtest: PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 8 - PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 3069.563628
+  ...
+# Subtest: additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+ok 9 - additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+  ---
+  duration_ms: 3.170506
+  ...
+# Subtest: PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+ok 10 - PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+  ---
+  duration_ms: 1577.084072
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13741.300939

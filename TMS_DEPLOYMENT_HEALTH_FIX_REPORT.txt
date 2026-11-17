@@ -1,0 +1,98 @@
+LENOG TMS — DEPLOYMENT HEALTH CHECK FIX
+17 November 2026
+
+STATUS
+Implemented and verified in Development Preview. No production database changes,
+startup migrations or publishing were performed. Publishing remains subject to the
+explicit deployment approval requested for the routing release.
+
+OBSERVATIONS
+- A read-only request to the currently serving published / returned HTTP 200;
+  /livez and /versionz also responded. Its version fingerprint differed from the
+  workspace candidate. This does not establish that the failed candidate booted.
+- The failed revision's Replit deployment logs are not exposed by the tools in
+  this workspace. They were requested from the user; no exact failed-production
+  exception is claimed here.
+- Source inspection identified three startup/health hazards: the root route ran
+  after session storage and Portal refresh; HTTP binding waited for core schema,
+  CAPA and connection diagnostics; routing-specific tables/columns were required
+  for the entire application to boot even before that migration had been applied.
+- Those conditions are now covered by isolated fault/compatibility tests rather
+  than assuming that a working Development database proves Publishing readiness.
+
+CHANGES
+server.js:
+  Open the HTTP listener before asynchronous dependency initialization.
+  Serve / and /index.html from a cached public entry document before session
+  middleware, database account lookup or Portal refresh. Anonymous browser SSO
+  still uses the external redirect script. A cookie only selects the public
+  shell; protected APIs still authenticate independently. No ticket/account data
+  is exposed through the public document.
+  /healthz returns 503 during core initialization or database unavailability.
+  /api requests return 503 APPLICATION_STARTING until core validation succeeds.
+  CAPA initialization and connection diagnostics do not block root probes.
+  Invalid core schema, protected-admin state and retention/security safeguards
+  still prevent protected operation; missing core schema now logs an explicit
+  code/table. Missing routing migration has a separate diagnostic.
+src/runtimeDb.js:
+  Keep required core schema/security validation. Inspect optional routing schema
+  independently without changing it. Expose routingAvailable/routingMissing.
+  Log SYSTEM_CATEGORY_SCHEMA_REQUIRED when routing setup is incomplete.
+src/routes/tickets.js, src/systemCategories.js:
+  Existing ticket list/detail/history/comments/CSV/dashboard and status workflows
+  operate with the older core schema. Omit unavailable routing joins/columns;
+  do not query nonexistent notification tables. Existing acknowledgment assignment
+  remains recorded in history.
+  New submissions, category-dependent filtering and explicit category reassignment
+  return a clear 503 SYSTEM_CATEGORY_SCHEMA_REQUIRED until the approved migration
+  has been installed. No arbitrary fallback assignment or inferred category is used.
+src/routes/systemCategories.js, src/routes/ticketNotifications.js:
+  Return the same actionable setup-required error instead of failing SQL queries.
+public/js/system-routing.js:
+  Display a setup-pending focal preview when the routing migration is unavailable.
+README.md and TMS_SYSTEM_CATEGORY_ROUTING_DEV_REPORT.txt:
+  Update the launch/feature-availability distinction and migration instructions.
+
+VALIDATION
+43 tests passed, 0 failed, 0 skipped across two final batches (15 test files).
+  generated-artifacts/deployment-health-fix/startup-and-session-tests.tap
+    33 tests: new startup checks, sessions/renewal/reauthorization, production root
+    checks, attachments and optional CAPA module behavior.
+  generated-artifacts/deployment-health-fix/routing-and-package-tests.tap
+    10 tests: routing/notifications, desktop/mobile browser workflows, production
+    package startup and restricted PostgreSQL preservation/backup/restoration.
+
+New test/startup-health.test.js verifies:
+- / responds while core readiness is deliberately delayed by two seconds and
+  optional initialization by another second. /healthz and APIs remain gated.
+- / works with valid/stale cookies when session storage and Portal middleware are
+  deliberately broken. Protected requests still encounter the injected failure.
+- Temporary SQLite and actual production-mode temporary PostgreSQL processes boot
+  against a core schema without routing tables or new ticket columns.
+- Existing tickets remain byte/field intact; list/detail/CSV/dashboard and existing
+  acknowledgment/comments work; new submissions return setup-required and create
+  no records. Startup does not install the missing schema.
+- Existing core schema/storage/safety failure tests continue to pass.
+
+Development Preview was restarted using the existing managed CAPA V2 workflow.
+Twenty actual local / requests, including stale cookies: all HTTP 200; maximum
+observed elapsed time 35.8 ms. /healthz returned HTTP 200, status ok.
+  generated-artifacts/deployment-health-fix/preview-health.json
+These timings are local observations, not a production-latency guarantee.
+git diff --check passed.
+
+DEPLOYMENT REVIEW
+The code fix is ready for review/republishing; it has not been published.
+No new production secrets, startup command changes or schema writes are needed
+for this health-check correction. Existing deployment PORT and 0.0.0.0 binding
+are retained. Core database configuration/security requirements remain enforced.
+
+To enable the new System Category submission workflow on an older production
+schema, the separately approved schema/system-categories-postgres.sql migration
+and applicable custom runtime grants are still required. Restart after applying
+that migration. Until then the application explicitly reports routing setup
+required while existing ticket operations remain available.
+
+The serving published revision and a failed rollout can differ. Verify the new
+revision's actual deployment logs and /, /healthz and /versionz after an approved
+republish; this report does not claim that the failed live revision was replaced.

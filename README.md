@@ -268,9 +268,20 @@ Existing SQLite Preview upgrades are explicit:
 verifies only `data/development/ticketing.db` before the additive migration.
 Production PostgreSQL migration is prepared in
 `schema/system-categories-postgres.sql`; it has **not** been applied to production.
-It must precede the matching application deployment after explicit approval;
-custom restricted roles also need the new `schema/runtime-grants.sql` grants.
+After explicit approval, apply it before enabling category routing and new
+submissions; custom restricted roles also need the new `schema/runtime-grants.sql`
+grants. An older core schema can now boot for existing ticket workflows while
+routing-dependent endpoints report setup required. Restart after installing the
+migration. Startup does not migrate existing databases.
 Never copy Preview data over production. New API submissions must include
 `system_category_id` from `/api/system-categories`; caller-supplied assignment
 fields are rejected. See `TMS_SYSTEM_CATEGORY_ROUTING_DEV_REPORT.txt` for test
 results, file changes, configuration needs and the deployment review.
+
+
+Deployment health: `/` and `/index.html` serve a public document before sessions
+or Portal checks; the HTTP listener opens before database/CAPA initialization.
+`/healthz` returns 503 until core schema/security validation completes, then checks
+database availability. An unapplied routing migration is reported separately as
+`system_category_routing: setup_required`; it does not stop access to existing
+tickets. See `TMS_DEPLOYMENT_HEALTH_FIX_REPORT.txt` for verification and limits.

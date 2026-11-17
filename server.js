@@ -1,4 +1,5 @@
 import express from 'express';
+import { existsSync, readFileSync } from 'node:fs';
 import session from 'express-session';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -25,6 +26,7 @@ import { publishedRuntime } from './src/ssoDeployment.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
+let databaseReady = false;
 if ((process.env.NODE_ENV === 'production' || ['1', 'true'].includes(process.env.REPLIT_DEPLOYMENT))
     && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret-change-me')) {
   await db.close();
@@ -51,14 +53,39 @@ app.get('/livez', (_req, res) => res.set('Cache-Control', 'no-store').json({ sta
 app.get('/versionz', (_req, res) => res.set('Cache-Control', 'no-store').json(appVersion));
 app.get('/healthz', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
+  if (!databaseReady) return res.status(503).json({ status: 'starting' });
   try {
     await db.prepare('SELECT id FROM tickets LIMIT 1').get();
-    res.status(200).json({ status: 'ok' });
+    res.status(200).json(db.routingAvailable ? { status: 'ok' } : { status: 'ok', system_category_routing: 'setup_required' });
   } catch { res.status(503).json({ status: 'unavailable' }); }
+});
+
+// The public entry document contains no account/ticket data. Serve it before
+// sessions and Portal refresh so a publishing probe (including a stale cookie)
+// never waits for a database connection or an external identity provider.
+const entryPath = join(__dirname, 'public/index.html');
+const entryDocument = existsSync(entryPath) ? readFileSync(entryPath, 'utf8') : null;
+const setupDocument = process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()
+  ? readFileSync(join(__dirname, 'public/development-setup.html'), 'utf8') : null;
+app.get(['/', '/index.html'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (setupDocument && !ssoConfigured() && req.query.login !== 'admin') return res.status(200).type('html').send(setupDocument);
+  const hasSessionCookie = (req.headers.cookie || '').split(';').some(value => value.trim().startsWith(`${SESSION_COOKIE}=`));
+  if (!hasSessionCookie && ssoConfigured() && !req.query.sso_error && req.query.login !== 'admin') {
+    const loginUrl = `/api/auth/lenog/login?silent=1&returnTo=${encodeURIComponent(appReturnTo(req.originalUrl))}`;
+    return res.status(200).type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LENOG Management System</title></head>
+<body><p>Opening LENOG Portal sign-in.</p><a id="portal-redirect" href="${loginUrl.replaceAll('&', '&amp;')}">Continue with LENOG Portal</a><script src="/js/portal-redirect.js" defer></script></body></html>`);
+  }
+  // Cookie presence only chooses a public document; /api/auth/me still verifies
+  // the real identity and every API independently enforces authorization.
+  if (!entryDocument) return res.status(503).type('text').send('The application entry document is unavailable.');
+  res.status(200).type('html').send(entryDocument);
 });
 
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
+  if (!databaseReady) return res.status(503).set('Retry-After', '1').json({ code: 'APPLICATION_STARTING', error: 'The application is starting. Please retry shortly.' });
   next();
 });
 
@@ -70,7 +97,7 @@ if (process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()) {
       callback: `${origin}/api/auth/lenog/callback`, configured: ssoConfigured(),
       storage: 'isolated development SQLite', issues: JSON.parse(process.env.TICKETING_DEV_ISSUES || '[]') });
   });
-  app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
+  app.get('/submitted.html', (req, res, next) => {
     if (ssoConfigured() || req.query.login === 'admin') return next();
     res.set('Cache-Control', 'no-store').sendFile(join(__dirname, 'public/development-setup.html'));
   });
@@ -118,14 +145,14 @@ app.use('/api/navigation', navigationRoutes);
 // V2 uses the existing Management identity/database and independent tables.
 // V1 remains isolated as reference; the V2 path never invokes its integration.
 const v2 = process.env.TICKETING_DEV_CAPA_V2 === '1' || process.env.LENOG_CAPA_V2_ENABLED === '1';
-const capaRuntime = v2 ? {} : await createCapaRuntime({ env: process.env, root: __dirname, database: db });
-app.use('/api/capa', v2 ? await createCapaV2Runtime(db)
-  : capaRuntime.native ? createNativeCapaRouter({ ...capaRuntime, db: capaRuntime.database }) : createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl }));
+let capaRuntime = {}, capaHandler;
+app.use('/api/capa', (req, res, next) => capaHandler ? capaHandler(req, res, next)
+  : res.status(503).set('Retry-After', '1').json({ code: 'CAPA_INITIALIZING', error: 'CAPA is starting. Please retry shortly.' }));
 
 // Keep the publishing probe's GET / a fast 200 without contacting Lenog.
 // Browsers still reuse the portal login; HTTP health checks do not execute JS.
 // Error returns and the explicit staff recovery page bypass automatic SSO.
-app.get(['/', '/index.html', '/submitted.html'], (req, res, next) => {
+app.get('/submitted.html', (req, res, next) => {
   if (req.user || !ssoConfigured() || req.query.sso_error || req.query.login === 'admin') return next();
   const returnTo = appReturnTo(req.originalUrl);
   const loginUrl = `/api/auth/lenog/login?silent=1&returnTo=${encodeURIComponent(returnTo)}`;
@@ -156,25 +183,42 @@ app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.code === 'TICKET_CONFLICT') return res.status(409).json({ error: error.message });
   if ([403, 404, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
+  if (error.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED') return res.status(503).json({ code: error.code, error: error.message });
   if ([400, 413].includes(error.status)) return res.status(error.status).json({ error: error.status === 413 ? 'Request is too large.' : error.message });
   res.status(500).json({ error: 'The request could not be completed. Please try again.' });
 });
 
-try { await db.ready(); } catch (error) {
-  console.error('Database startup failed:', error.code || error.name,
-    db.storageMode === 'replit-managed'
-      ? 'Check the managed production database and Publish schema synchronization. No migrations were attempted.'
-      : 'Check the preserved-data launch configuration and schema. No migrations were attempted.');
-  await capaRuntime.close?.();
-  await db.close();
-  process.exit(1);
-}
-const databaseDiagnostic = await db.connectionDiagnostic();
-const server = app.listen(PORT, '0.0.0.0', () => {
+// Bind immediately. Root/liveness stay fast while dependencies initialize;
+// readiness and protected APIs remain unavailable until core validation passes.
+const server = app.listen(PORT, '0.0.0.0', async () => {
+  try {
+    await db.ready();
+    if (stopping) return;
+    databaseReady = true;
+    if (!db.routingAvailable) console.error(JSON.stringify({ event: 'SYSTEM_CATEGORY_SCHEMA_REQUIRED', missing: db.routingMissing,
+      action: 'Apply the approved system category migration; existing ticket workflows remain available.' }));
+  } catch (error) {
+    if (stopping) return;
+    console.error('Database startup failed:', error.code || error.name,
+      error.schemaTable ? `Required schema missing in ${error.schemaTable}. Apply the approved migration.`
+        : 'Check database configuration, schema and safeguards. No migrations were attempted.');
+    await db.close();
+    process.exit(1);
+  }
+  // Optional modules and diagnostics cannot hold up the publishing probe.
+  try {
+    capaRuntime = v2 ? {} : await createCapaRuntime({ env: process.env, root: __dirname, database: db });
+    if (stopping) { await capaRuntime.close?.(); return; }
+    capaHandler = v2 ? await createCapaV2Runtime(db)
+      : capaRuntime.native ? createNativeCapaRouter({ ...capaRuntime, db: capaRuntime.database })
+        : createCapaRouter({ ...capaRuntime, loginUrl: ssoLoginUrl });
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'CAPA_UNAVAILABLE', code: error.code || error.name }));
+  }
   console.log(`Ticketing system running on http://localhost:${PORT}`);
-  console.log(JSON.stringify(databaseDiagnostic));
   console.log(`Release ${appVersion.release} source ${appVersion.sourceSha256} database ${db.kind} storage ${db.storageMode}`);
   if (capaRuntime.native && capaRuntime.database !== db) console.log('LENOG CAPA: native PostgreSQL connected through a separate pool; existing Ticketing and authentication storage preserved.');
+  console.log(JSON.stringify(await db.connectionDiagnostic()));
 });
 
 let stopping = false;
@@ -182,6 +226,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     if (stopping) return;
     stopping = true;
+    databaseReady = false;
     const deadline = setTimeout(() => process.exit(1), 15000);
     deadline.unref();
     server.close(async () => {

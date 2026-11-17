@@ -1,3 +1,4 @@
+import { requireRouting } from '../systemCategories.js';
 import { randomUUID } from 'node:crypto';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
@@ -8,6 +9,7 @@ import { ACTIVE_TICKETS } from '../ticketRetention.js';
 
 const router = Router();
 router.use(requireAuth);
+router.use((_req, _res, next) => { requireRouting(db); next(); });
 router.get('/', async (req, res) => {
   const admin = req.user.role === 'admin' && req.query.manage === '1';
   if (req.query.manage === '1' && !admin) throw error(403, 'Administrator access required.');
