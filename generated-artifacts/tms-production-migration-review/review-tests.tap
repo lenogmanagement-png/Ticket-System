@@ -1,0 +1,55 @@
+TAP version 13
+# Subtest: publishing root responds during slow core/CAPA startup while APIs/readiness stay gated
+ok 1 - publishing root responds during slow core/CAPA startup while APIs/readiness stay gated
+  ---
+  duration_ms: 4932.846813
+  ...
+# Subtest: root with valid or stale cookies bypasses failing session storage and Portal refresh
+ok 2 - root with valid or stale cookies bypasses failing session storage and Portal refresh
+  ---
+  duration_ms: 608.059796
+  ...
+# Subtest: SQLite existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions
+ok 3 - SQLite existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions
+  ---
+  duration_ms: 708.196329
+  ...
+# Subtest: PostgreSQL existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions
+ok 4 - PostgreSQL existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions
+  ---
+  duration_ms: 2129.146476
+  ...
+# Subtest: production migration review: original rows/attachment bytes/roles/ACLs/triggers survive, lock timeout rolls back, grants stay narrow
+ok 5 - production migration review: original rows/attachment bytes/roles/ACLs/triggers survive, lock timeout rolls back, grants stay narrow
+  ---
+  duration_ms: 3033.095689
+  ...
+# Subtest: SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 6 - SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 3062.608151
+  ...
+# Subtest: PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 7 - PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 2087.627539
+  ...
+# Subtest: additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+ok 8 - additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+  ---
+  duration_ms: 2.390536
+  ...
+# Subtest: PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+ok 9 - PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+  ---
+  duration_ms: 1469.276644
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8726.051583

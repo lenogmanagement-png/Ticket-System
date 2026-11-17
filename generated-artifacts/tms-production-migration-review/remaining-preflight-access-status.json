@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-11-17T02:12:56Z",
+  "recommendation": "NO-GO",
+  "productionDatabaseAccessAvailable": false,
+  "productionPreflightExecuted": false,
+  "availableDatabaseScope": "Replit Editor managed target; not production evidence",
+  "productionDatabaseConnectionOpened": false,
+  "replitIntegrationConnected": false,
+  "liveChecks": {
+    "databaseIdentity": "UNVERIFIED",
+    "schemaAndMigration": "UNVERIFIED",
+    "runtimeAndMigrationPrivileges": "UNVERIFIED",
+    "isaac": {
+      "email": "isaac@lenog.com.my",
+      "recordQueried": false,
+      "existenceAndActiveEligibility": "UNVERIFIED"
+    },
+    "productionBackupAndIsolatedRestore": "UNVERIFIED"
+  },
+  "localBackupEvidence": {
+    "productionIdentityVerified": false,
+    "restoreScope": "temporary database compared with preserved SQLite dataset",
+    "backupScope": "workspace backup; not a production backup"
+  },
+  "publicHttpChecks": {
+    "livez": 200,
+    "healthz": {
+      "status": 404,
+      "expectedReadinessJson": false
+    },
+    "versionz": {
+      "status": 200,
+      "sourceSha256": "f0aa265d71c5babbfc91de742ccbba8a7eec78b314874d8eec5d2c95e975d1d3"
+    }
+  },
+  "productionMutationsPerformed": false,
+  "applicationRestarted": false,
+  "published": false,
+  "credentialsRequestedOrExposed": false
+}

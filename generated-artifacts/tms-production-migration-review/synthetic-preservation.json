@@ -1,0 +1,51 @@
+{
+  "environment": "temporary localhost PostgreSQL fixture; not production",
+  "migrationSha256": "7b0021ee72e1e9bfd0f73e40fb2d35a22321d0da730ab23d0584950607039c98",
+  "elapsedMs": 7.011136000000079,
+  "lockTimeoutAbortVerified": true,
+  "originalTables": {
+    "users": {
+      "rows": 5,
+      "sha256": "9b365e19bed1cf88e80150651f9f1fd8dc20338deec261333617c71cb1880888"
+    },
+    "tickets": {
+      "rows": 5,
+      "sha256": "7dd886207a302f82c940b2fc7f561e410e9c3695bb1bd28692a12ef81483ba0d"
+    },
+    "ticket_events": {
+      "rows": 5,
+      "sha256": "e7247c91e38525da0c3ecbf999064de4c2df944465291a6684344d573cefc62b"
+    },
+    "ticket_comments": {
+      "rows": 5,
+      "sha256": "bc0bc42488f8e49e1c1a0de12e81adde5b3d915ca7016c1bd7291278a9507474"
+    },
+    "ticket_attachments": {
+      "rows": 2,
+      "sha256": "d58e8a00ad87a5921d9b548c294612b3bd356262c03fc5a31f01cf2e33ab9070"
+    },
+    "sso_identities": {
+      "rows": 1,
+      "sha256": "0c64335c28afd069a5470f1ffba39172136fc5f46b7ccbc3ea943b7ac313b6f2"
+    },
+    "sessions": {
+      "rows": 1,
+      "sha256": "b5e76da31f5faddcf517c3df92a4ea28f9bc225e0d6a11f5c14be65616951615"
+    },
+    "submission_receipts": {
+      "rows": 1,
+      "sha256": "a1b54b39ae457744b8e07e6ca1b241306e9468542c1b409c9e9c204c6f2b1ec0"
+    },
+    "login_attempts": {
+      "rows": 1,
+      "sha256": "d788ff66f6b489cc8ac4084a355365bb215726178ff4d9787da758265c58ae73"
+    }
+  },
+  "existingRoleMembershipsAndAclsUnchanged": true,
+  "existingTriggersUnchanged": true,
+  "attachmentBytesUnchanged": true,
+  "isaacAccount": "synthetic existing active ID 21; not production identity evidence",
+  "repeatInstallationPreservesAdminMapping": true,
+  "readOnlyOperatorQueriesValidated": true,
+  "readOnlyPreflightWorksBeforeMigration": true
+}

@@ -1,0 +1,372 @@
+LENOG TMS — PRODUCTION SYSTEM CATEGORY MIGRATION READINESS REVIEW
+Review date: 17 November 2026
+Decision: CONDITIONAL NO-GO for execution; migration design verified locally,
+but production identity/schema/account/backup evidence is still required.
+No production SQL changes, publishing, restart, reset, account creation or data
+replacement was performed. Existing runtime files and the proposed migration
+were not modified during this review.
+
+1. PRODUCTION EVIDENCE AND ROOT CAUSE
+
+The Live warning supplied by the user is emitted by requireRouting() in
+src/systemCategories.js when db.routingAvailable is false. src/runtimeDb.js
+computes that flag at process startup using ROUTING_COLUMNS from
+src/databaseSchema.js. Required objects are:
+  public.tickets: system_category_id, routing_queue
+  public.system_categories
+  public.system_category_events
+  public.ticket_notifications
+  public.ticket_notification_preferences
+Each routing table must also be a permanent logged table, not a view, temporary
+or unlogged relation. Metadata-visible columns must match the runtime list.
+
+The exact application cause is therefore: routing schema was unavailable to the
+running process at its last validation. The expected operational cause is that
+the separately approved routing migration was not applied to Live, or only part
+of it was synchronized. Other cases must be ruled out: wrong database/schema,
+insufficient web-role privileges hiding information_schema columns, incompatible
+or unlogged objects, or an already-correct database with stale process state.
+Applying SQL or grants does NOT refresh the cached flag in an existing instance.
+A separately approved restart/redeployment of every instance is required afterward.
+
+PRODUCTION INSPECTION LIMIT:
+The available workspace DATABASE_URL is the Replit Editor managed target (host
+classified as helium), fingerprint
+  b840a99f9283d31bae3fd63ff21e1245458df4ea2ed06bae814666dd6129b7dc
+It is NOT accepted as production evidence and was not queried for Live accounts.
+No separately verified production connection or authenticated Live directory is
+available here. Replit integration discovery found an unconnected integration;
+a connection was suggested, not installed or used. Read-only production SQL
+output was requested from a production administrator.
+
+Read-only public HTTP observations:
+  /versionz returned 200 and sourceSha256
+    f0aa265d71c5babbfc91de742ccbba8a7eec78b314874d8eec5d2c95e975d1d3
+  /healthz returned an upstream 404 response, not the expected JSON readiness.
+The workspace pre-review fingerprint was
+  49ea23a0831b3f613f08c1b6ef0490b9d3f61e0b8dac8b199b8423a6cd275c6a
+A source fingerprint can also differ with packaging. These observations do not
+identify missing database objects or verify the exact deployed source/role.
+The reported Live warning is evidence of feature unavailability, not a substitute
+for catalog inspection. Exact missing Live objects remain UNVERIFIED.
+
+Prepared inspection:
+  ops/tms-system-category-preflight.sql
+This is BEGIN ... READ ONLY, bounded by query/lock timeouts, and contains no DDL,
+DML or grants. It records target/role, routing objects/types/constraints/indexes,
+owners/ACLs, table persistence, RLS, core row counts/statuses, existing safeguards
+and Isaac candidates. Run only from the verified Live console/service, not Editor.
+Inspect once with appropriate read-only operator privileges and verify the actual
+web role separately; an owner's successful SELECT does not prove web-role access.
+Protect results because Isaac's directory name/email may be included. Do not send
+passwords, connection URLs, tokens or backup contents.
+
+2. EXACT MIGRATION AND SUPPORT FILES
+
+Required feature DDL/seeds:
+  schema/system-categories-postgres.sql
+  SHA-256: 7b0021ee72e1e9bfd0f73e40fb2d35a22321d0da730ab23d0584950607039c98
+This existing file is unchanged. It uses one BEGIN/COMMIT transaction and an
+advisory migration lock. It creates four routing/notification tables, two nullable
+ticket columns, required indexes, seven initial categories and installation audit
+entries, and resolves Project Hub only to one unambiguous active Isaac name match.
+
+New narrowly scoped permission proposal:
+  schema/system-categories-runtime-grants.sql
+A psql script with supplied existing role identifiers tms_runtime_role and
+ tms_backup_role. Review exact names before execution. It only grants privileges
+on the four NEW tables. It creates no accounts/roles, grants no DELETE/TRUNCATE,
+and leaves original table ACLs unchanged. Its transaction is separate from DDL.
+For an owner-managed runtime, verify implicit ownership rights; do not invent new
+roles just to run this script. If there is no named backup role, the DBA must
+review an adapted grant subset rather than create one without approval.
+
+Existing reference:
+  schema/runtime-grants.sql
+This is a broader custom-runtime/backup-role template using lenog_app/lenog_backup
+and backup_runs. Do NOT apply it blindly to a managed database: those roles and
+custom backup tables may not exist, and it grants on existing tables as well.
+Prefer the reviewed, targeted new-table grants for an existing custom role.
+
+Read-only validation after approved installation:
+  ops/tms-system-category-postflight.sql
+Shows category mappings, effective active primary/backup routing, initial history,
+classification counts, and web-role access to the new tables/columns.
+Run the preflight again as well to check types, FKs, CHECKs and index validity.
+
+Not production migration entry points for this task:
+  npm run db:push / scripts/apply-dev-schema.js — development-only.
+  schema/postgres.sql — broad base/development schema, not the targeted upgrade.
+  scripts/install-system-categories-development.js — isolated SQLite only.
+  db:init:fresh, db:init:preserved, seed, imports, schema-copy/overwrite options,
+  general preservation/safeguard upgrades — not needed and not approved here.
+The targeted migration requires neither database recreation nor account import.
+
+3. REQUIRED PRIVILEGES
+
+Migration operator:
+  Verified connection to the existing Live database and intended public schema.
+  CONNECT, schema USAGE/CREATE, and ownership of tickets (or a provider-authorized
+  owner-equivalent role) for ALTER TABLE/index creation. GRANT ALL on a table alone
+  does not confer ownership-based ALTER authority.
+  SELECT on existing users for the Isaac lookup; REFERENCES on users(id),
+  tickets(id), ticket_events(id) for new foreign keys unless implicit as owner.
+  Ownership/appropriate privileges on already-existing routing objects if a
+  partial installation exists. Incompatible definitions require separate review.
+  Grantor/owner authority for the narrowly reviewed runtime/backup grants.
+  No superuser, role creation or web-role ownership elevation is required by design.
+PostgreSQL ownership/REFERENCES reference:
+  https://www.postgresql.org/docs/16/sql-altertable.html
+  https://www.postgresql.org/docs/16/sql-grant.html
+
+Web role (existing database login; unrelated to TMS user/personnel/admin roles):
+  SELECT/INSERT/UPDATE: system_categories, ticket_notifications,
+    ticket_notification_preferences.
+  SELECT/INSERT only: system_category_events.
+  Existing ticket/user/event/comment/attachment/receipt/session permissions stay.
+  SELECT and INSERT/UPDATE on the two new ticket columns must be effective.
+  Existing table-level ticket grants normally cover added columns; column-only
+  grants need an explicitly reviewed addition, not blanket role escalation.
+  Existing FOR UPDATE/FOR SHARE row-lock privileges and event sequence USAGE/
+  RETURNING access must remain effective. TMS directory selection needs users
+  SELECT; existing account/row-lock permissions must remain as already configured.
+  Four new tables use TEXT IDs; no new sequences, UUID extension or new login is
+  created or required. Existing sequence grants are not reset.
+Backup role: SELECT on all four new tables in addition to existing backup rights.
+Schema USAGE/CONNECT must already be verified. New grants do not grant DDL access
+to the web role or change any TMS account's role/status/password.
+
+4. IMPACT ON EXISTING RECORDS, PERMISSIONS AND ACCESS
+
+The reviewed SQL contains no DELETE/TRUNCATE/DROP, no account INSERT/UPDATE,
+no historical ticket UPDATE, no old-field type change, and no ID/sequence reset.
+Its UPDATE affects only the new system_categories configuration table. Ticket
+columns are nullable with no non-null default: original tickets keep NULL system
+classification/queue, their original assignee and their existing issue category.
+It does not backfill or reassign historical tickets or synthesize histories.
+Original attachment BYTEA data, MIME/name/size, statuses, resolution fields,
+created/updated times, comments, event IDs/notes, accounts/password hashes, SSO
+links, sessions and submission receipts remain unchanged by the migration.
+Existing roles/memberships, core table ACLs, triggers and protected-admin policy
+are not modified. New-table grants are an additive permission change only.
+
+Source access review:
+- Ticket detail/list use a LEFT JOIN for category metadata; a historical NULL
+  category does not remove the row. Default unfiltered staff views include it.
+- Existing users retain access to their submitted tickets. Assigned focals have
+  scoped assigned-ticket access; Management/Admin retain their existing broader
+  oversight. Attachments/history/comments use ticket access checks.
+- Admin-removed records remain retained and Admin-only; they are not resurrected.
+- A new system filter intentionally excludes old NULL-classified records. Use
+  All systems/unfiltered views when validating historical accessibility.
+- No database permission or UI grant makes every ticket visible to every user.
+These access paths are source- and fixture-verified. Actual Live history counts,
+RLS/provider policies, existing permissions and representative records must still
+be checked against the verified production backup and authenticated runtime.
+
+LOCAL PRESERVATION EVIDENCE (NOT PRODUCTION DATA):
+A populated older PostgreSQL schema was migrated with the exact file, including
+all five ticket statuses, original completion fields, binary PNG/PDF attachments,
+comments/events, accounts, an existing synthetic Isaac identity, receipts,
+sessions, login attempts, role membership/ACLs and a retention trigger.
+All original columns/bytes were compared exactly; role memberships, original ACLs
+and triggers matched. Reinstallation preserved a later administrator mapping and
+added no duplicate initial history. A real competing lock caused timeout 55P03;
+ROLLBACK left no partial routing table. Narrow grants preserved original ACLs
+and did not allow the web role to update/delete category audit entries.
+Evidence:
+  generated-artifacts/tms-production-migration-review/synthetic-preservation.json
+
+5. PRODUCTION FOCAL ACCOUNTS AND ISAAC
+
+Code-confirmed eligibility:
+  src/routes/users.js returns existing undeleted accounts to authorized Admins.
+  public/js/system-routing.js selects those with status='active' for the dropdown.
+  src/systemCategories.js revalidates active AND deleted_at IS NULL server-side.
+All existing TMS account roles can be focal persons; no Admin promotion, copied
+password, duplicate account or separate focal-person account is needed.
+An active, undeleted Isaac account returned by the production directory will be
+available in the Project Hub primary/backup dropdown after routing is enabled.
+
+Actual production Isaac confirmation: NOT YET VERIFIED. No Live users table or
+Admin directory response was available. The synthetic existing-account test is
+not proof of his production ID/name/status/SSO link.
+
+The migration's automatic name match is deliberately narrow:
+  LOWER(name) = 'isaac' OR LOWER(name) LIKE 'isaac %'
+  AND active, undeleted; exactly one match.
+A full name with Isaac elsewhere can still be selected manually in the dropdown.
+Zero/multiple matches remain Admin Triage; the migration never creates a user or
+selects MIN(id) from an ambiguous set. Existing category audit prevents later
+migration runs from overriding administrator configuration.
+Before approval, inspect the preflight Isaac candidates and verify his existing
+ID/email/identity with the Admin directory. After approval, select that exact ID
+through the existing Admin UI if not seeded. Do not replace, duplicate, reactivate
+or promote an account merely to satisfy a display-name search. Any needed access
+change is a separate authorized account-management decision.
+
+6. SUBMISSION CONTINUITY AND LOCKING
+
+A guaranteed zero-interruption execution is NOT established for the supplied file.
+The current Live warning already blocks new submissions. Merely applying SQL does
+not enable them in old running instances because routing availability is cached.
+
+ALTER TABLE acquires strong locks and normal CREATE INDEX blocks writes. The
+migration keeps its transaction open through the two indexes on existing tickets;
+a strong lock acquired earlier is retained until transaction end. Existing reads,
+workflow updates and submissions can therefore wait or time out during execution.
+Some new-table foreign keys also briefly lock referenced core tables. Production
+size, long transactions, provider load and lock blockers have not been measured.
+References:
+  https://www.postgresql.org/docs/16/sql-altertable.html
+  https://www.postgresql.org/docs/16/sql-createindex.html
+
+Use a short approved TMS maintenance window, measured on an isolated restored
+copy first, with bounded lock acquisition/query durations and an operator abort
+budget. A lock timeout must stop/roll back rather than wait indefinitely. Example
+3-second lock and 30-second statement budgets below require DBA/window approval;
+statement_timeout is per statement, NOT a total transaction deadline.
+If strict online migration is mandatory or restored volume exceeds the budget,
+STOP: prepare and test a separately reviewed phased DDL/constraint/index plan.
+Do not simply substitute CREATE INDEX CONCURRENTLY inside this file: PostgreSQL
+does not allow it inside its transaction block. No alternative online migration
+is claimed as tested or approved by this review.
+
+7. SAFE PRODUCTION EXECUTION PLAN — ONLY AFTER EXPLICIT APPROVAL
+
+A. Verify and preserve
+1. Confirm the Live provider project/environment, database resource identity,
+   actual web connection role/search_path, deployed release and all running
+   instances. Do not infer Live identity from Editor's DATABASE_URL or a db name
+   alone. Match migration checksum and review any partial schema/types/constraints.
+2. Execute the prepared read-only preflight in the VERIFIED Live database and
+   inspect results as operator and actual web role. Resolve all missing privilege,
+   RLS, unlogged/incompatible table, partial-schema and Isaac identity questions.
+3. Record core row/status counts, stable ticket IDs, attachment byte hashes,
+   account/role/ACL/sequence/trigger evidence and approved maintenance timing.
+   During normal writes, counts/rows may legitimately change: compare under an
+   approved quiescent interval or reconcile concurrent changes explicitly.
+4. Take a consistent provider snapshot/PITR restore point and/or full pg_dump of
+   the ACTUAL Live database to encrypted off-host storage. Keep roles/ownership/
+   ACL evidence separately where the provider requires it. pg_dump alone does not
+   include cluster roles. Existing backup-worker commands strip owner/ACL output
+   and assume custom lenog_launch/backup_runs tables; do not assume those tools
+   are applicable to Replit-managed Live without verifying their prerequisites.
+5. Verify archive checksum, inspect pg_restore --list, then restore to a distinct
+   isolated NON-PRODUCTION target and check original rows, attachment bytes,
+   statuses, histories, accounts and permissions. A checksum or archive listing
+   alone is not proof that restoration works. Record backup identity, timestamp,
+   storage retention, recoverable encryption keys and restore validation evidence.
+   pg_dump consistent snapshot/role scope reference:
+     https://www.postgresql.org/docs/16/app-pgdump.html
+6. Freeze other deployment/schema changes for the window. Coordinate any pause
+   of TMS writes/draining of long transactions as explicitly approved. Do not stop
+   or change unrelated modules/services. Preserve database/SSO/session secrets.
+
+B. Apply only the reviewed objects
+7. As the verified owner/migration role, with search_path=public, approved timeouts
+   and psql ON_ERROR_STOP, run the targeted migration once. Do not add it to app
+   startup/build. Do not wrap this self-transactional file with another BEGIN or
+   psql --single-transaction and assume that changes its existing COMMIT behavior.
+   Example REVIEW-ONLY command using an operator-configured verified service:
+     PGSERVICE=tms_verified_production_migrator PGOPTIONS='-c search_path=public -c lock_timeout=3s -c statement_timeout=30s -c application_name=tms_category_migration' psql -X -v ON_ERROR_STOP=1 -f schema/system-categories-postgres.sql
+   Service must reference the actual reviewed target and secure provider TLS;
+   there is no such production service configured/used by this review.
+8. Monitor locks and elapsed transaction time. If blocked or over the approved
+   total window, cancel and roll back. Inspect the result; do not blindly retry,
+   reset tables or overwrite partial data. IF NOT EXISTS does not repair drift.
+9. Apply reviewed new-table grants for the verified existing runtime/backup roles,
+   if their implicit/provider privileges do not already suffice. Example only:
+     PGSERVICE=tms_verified_production_migrator psql -X -v ON_ERROR_STOP=1 -v tms_runtime_role=ACTUAL_EXISTING_WEB_ROLE -v tms_backup_role=ACTUAL_EXISTING_BACKUP_ROLE -f schema/system-categories-runtime-grants.sql
+   Substitute independently verified role names. Existing column-only ticket
+   grants need a separately reviewed addition on the two new columns. Do not run
+   broad custom role templates or create new roles just to satisfy this example.
+   Grant script and migration are separate transactions: if grants fail after
+   DDL committed, retain the new tables and repair permissions deliberately.
+10. Before opening submissions, rerun read-only preflight/postflight as the actual
+    web role. Compare legacy data/permissions under the agreed validation method,
+    ensure permanent logged tables/valid indexes/FKs/CHECKs/uniqueness, and verify
+    seven categories plus preserved configuration/history in a partial upgrade.
+
+C. Activate/configure/verify
+11. With SEPARATE explicit restart/publish approval, gracefully restart/redeploy
+    the existing verified routing-capable application against the SAME database.
+    If that exact release is already Live, no new code publication is inherently
+    needed; revalidation is. All old instances must drain/reload the cached flag,
+    otherwise users can see intermittent setup-required responses.
+12. Verify /, /livez, /healthz and the expected /versionz. Investigate the currently
+    observed public /healthz 404/path mismatch before calling Live readiness proven.
+    Confirm startup no longer logs SYSTEM_CATEGORY_SCHEMA_REQUIRED and the
+    authenticated category endpoint returns actual configured categories.
+13. In Admin System Categories, verify/select the SAME existing Isaac ID for
+    Project Hub and configure other primary/backup focals as agreed. Leave
+    unconfigured systems in Admin Triage; General IT initially uses OEBT Admin.
+14. Prefer acceptance on the restored staging copy. Only with explicit approval
+    for a clearly labelled production verification ticket, submit Project Hub +
+    Bug Fix with attachment and a unique idempotency key, verify assignment to
+    Isaac's exact ID, one assignment notification, lifecycle remarks/status,
+    creator preferences/notification and audit. A retry must create neither a
+    duplicate ticket nor duplicate notification. Do not create test accounts.
+15. Verify requester/assigned-focal/Admin access, unrelated-user denial, attachment
+    downloads, old Done/Closed ticket history and default All systems views.
+    Keep verification records retained; do not delete or overwrite them.
+16. Reopen approved TMS writes and monitor submission error rate, response time,
+    queue counts, notifications and database locks. Take/verify a post-change
+    backup including the four new tables and their permissions.
+
+8. ROLLBACK / RECOVERY WITHOUT DELETING RECORDS
+
+Before COMMIT: a SQL error, lock timeout or cancellation aborts the transaction.
+The operator must issue ROLLBACK or close the failed session. Verify original
+schema/data and absence of partially committed objects. The synthetic lock test
+validated this path. Do not rerun automatically without reviewing the cause.
+
+After COMMIT: prefer fixing the small configuration/permission issue forward.
+If runtime code must be reverted, use a separately approved known compatible
+application version, keeping ALL new tables, columns, mappings, notifications,
+history and post-migration tickets. Do not issue DROP COLUMN/TABLE, delete seeded
+categories, restore a dump over Live or remove accounts to "undo" an additive
+migration. Do not reopen an older submission path that bypasses routing without
+an explicit business decision. No schema-down script is proposed.
+
+If actual corruption is suspected, preserve the current database and logs and
+pause affected writes only with approval. Restore the verified backup/PITR point
+to a separate isolated recovery target, compare and reconcile records created
+since the backup, then seek approval for any recovery cutover. Restoring an old
+dump over the existing production database would overwrite newer records and is
+NOT authorized or recommended. RPO/RTO and provider restore capabilities remain
+unverified; backup verification is a go/no-go condition, not an assumption.
+
+9. VERIFICATION CHECKLIST / REMAINING BLOCKERS
+
+[VERIFIED LOCALLY] Migration is additive and contains no historical record/account
+  deletion, overwrite, role change or reset; original main SQL checksum retained.
+[VERIFIED LOCALLY] Exact legacy values/PNG-PDF bytes/roles/ACLs/triggers retained;
+  all five statuses and original assignees/timestamps/resolutions preserved.
+[VERIFIED LOCALLY] Existing active account selection, scoped permissions, routing,
+  notifications, history and retry deduplication covered by fixture tests.
+[VERIFIED LOCALLY] Lock timeout rolls back all migration objects; reinstallation
+  preserves later administrator configuration; targeted grants remain narrow.
+[VERIFIED LOCALLY] Prepared read-only preflight works before and after migration;
+  postflight and targeted permission SQL execute on the isolated fixture.
+[PENDING LIVE] Actual production target, exact missing/type-incompatible objects,
+  persistence, role visibility/RLS/privileges, deployed code and /healthz behavior.
+[PENDING LIVE] Isaac's existing active undeleted account ID and directory entry.
+[PENDING LIVE] Actual historical record/attachment baseline and representative
+  authenticated access; preserve removed-record restrictions as designed.
+[PENDING LIVE] Verified encrypted backup, restore drill, permission recovery,
+  provider controls, approved maintenance/lock budget and rollback operator.
+[PENDING APPROVAL] Production migration/grants, any account configuration changes,
+  any production smoke-ticket writes, and restart/publish/traffic changes.
+
+Tests run for this review: 9 passed, 0 failed, 0 skipped (three test files), plus
+one strengthened focused migration-review rerun passed. Only temporary synthetic
+SQLite/local PostgreSQL fixtures were changed; no production service restarted.
+  generated-artifacts/tms-production-migration-review/review-tests.tap
+  generated-artifacts/tms-production-migration-review/focused-review-test.tap
+No existing runtime module was edited. New files are this report, two read-only
+operator SQL files, the targeted new-table grant proposal, one synthetic review
+test and its evidence. No production changes are approved by generating them.
+
+STOP AT REVIEW: supply the Live read-only evidence, resolve blockers and obtain
+explicit production execution/restart approval before taking the next step.

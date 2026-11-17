@@ -1,0 +1,136 @@
+LENOG TMS — REMAINING PRODUCTION PREFLIGHT FINDINGS
+Checked: 17 November 2026, 02:12 UTC
+Recommendation: NO-GO for production migration execution.
+
+EXECUTION AND ACCESS STATUS
+The requested ops/tms-system-category-preflight.sql was reviewed but could NOT
+be executed against production: no verified production database connection or
+production SQL connector is available in this session.
+
+The only configured database URL resolves offline to the same Replit Editor
+managed target identified in the readiness review. No separately configured
+production database URL, PostgreSQL service or default service file was found.
+The Replit integration remains uninstalled/unconnected. No installation or
+permission change was attempted this turn. Editor data was not queried or
+substituted for Live evidence.
+
+No database connection was opened for this preflight. No production SQL, grants,
+migration, data modification, publishing or application restart was performed.
+No credentials were requested or printed. Read-only public HTTP requests and
+local review of existing scripts/manifests were the only inspection actions.
+
+FINDINGS
+1. Production database identity: UNVERIFIED.
+   The actual database resource, schema, deployment connection role and its
+   relationship to the published application require production administrator
+   confirmation. An Editor URL or a responding website is not sufficient.
+
+2. Production schema and migration status: UNVERIFIED.
+   The reported warning indicates that the running process's cached routing
+   capability flag was false at its last validation. It does not identify which
+   database objects are missing, distinguish a partial installation from missing
+   privileges, or prove the database is still missing objects after a later change.
+   An authorized DBA must run the prepared read-only script against the verified
+   Live target and inspect:
+     - tickets.system_category_id and tickets.routing_queue;
+     - system_categories, system_category_events, ticket_notifications and
+       ticket_notification_preferences;
+     - actual types, nullability/defaults, FK/CHECK/unique constraints and indexes;
+     - permanent logged table persistence, RLS, ownership and existing safeguards;
+     - legacy row counts/statuses and any partial/incompatible installation.
+   Missing objects expected to be created by the proposed migration are not by
+   themselves a readiness failure; unknown state or incompatible partial objects
+   prevent approving the plan. No missing Live object is asserted as fact here.
+
+3. Production privileges: UNVERIFIED.
+   Preflight privileges describe the inspection role. A successful owner/DBA
+   SELECT must not be treated as proof that the deployed application role has
+   equivalent access. The DBA must verify the exact web and migration roles:
+     - migration operator: intended target, schema USAGE/CREATE, tickets ownership
+       or authorized owner-equivalent authority, and required SELECT/REFERENCES;
+     - web role: existing core table/column/sequence privileges; effective access
+       to the new ticket columns and SELECT/INSERT/UPDATE on new configuration,
+       notification and preference tables; SELECT/INSERT on category audit;
+     - backup role: required read access including the four new tables.
+   Metadata can establish required authority; no production trial DDL or test
+   writes are necessary or authorized for this preflight. Do not apply grants now.
+   RLS/column-only grants/provider ownership must be reconciled with the plan.
+
+4. Isaac's exact account isaac@lenog.com.my: UNVERIFIED.
+   No production users query or authenticated Live administrator directory was
+   available. No account ID, existence, active status, deletion state or duplicate
+   match is assumed. Do not create another account.
+   The existing preflight includes this email through its broad Isaac search.
+   For exact confirmation, the authorized DBA can run this additional READ-ONLY
+   query in the verified Live database (no credentials need to be shared):
+
+     BEGIN READ ONLY;
+     SET LOCAL statement_timeout = '10s';
+     SET LOCAL lock_timeout = '2s';
+     SELECT id, name, email, role, status, deleted_at,
+            (status = 'active' AND deleted_at IS NULL) AS eligible_focal
+       FROM public.users
+      WHERE lower(email) = 'isaac@lenog.com.my'
+      ORDER BY id;
+     COMMIT;
+
+   Confirm exactly one intended existing account, active and undeleted, and
+   reconcile its existing identity with the authorized TMS Admin directory.
+   Source review confirms such an account is eligible for the focal dropdown
+   without role promotion. This is conditional behavior, not a Live lookup.
+   The migration's automatic seed uses an unambiguous active NAME match, not the
+   supplied email. Even a confirmed email does not guarantee automatic seeding;
+   inspect the account name/match count and existing Project Hub configuration.
+   Configuration by selecting the verified existing ID is a later approved action.
+
+5. Production backup verification: UNVERIFIED / REQUIRED BEFORE GO.
+   The available local evidence does not certify a production backup:
+     backups/durability-work-20261012T025422Z/manifest.json explicitly records
+       production_database_identity_verified = false.
+     Its restored companion describes a temporary database and comparison with
+       a preserved SQLite dataset, not a verified Live restore.
+     backups/production-recovery-review-20261012T014505Z/backup-verification.json
+       labels its scope "workspace backup; not a production backup".
+   These are October artifacts; their integrity/restore results cannot establish
+   a current production recovery point. No new production backup was created or
+   fetched, and no actual production backup checksum/restore was verified.
+   An authorized administrator must attest a recent backup/PITR point tied to
+   the verified Live resource, capture time, checksum/integrity where applicable,
+   recoverable encryption keys, protected off-host retention and a successful
+   isolated restore comparison of tickets, attachment bytes, histories, accounts,
+   roles and privileges. A dump listing or local fixture success is insufficient.
+
+6. Public production HTTP observations (not database inspection):
+   https://lenogticketingsys.replit.app/livez: 200, {"status":"alive"}.
+   /healthz: 404, non-JSON upstream response.
+   /versionz: 200, durable-ticket-retention-v1, sourceSha256
+     f0aa265d71c5babbfc91de742ccbba8a7eec78b314874d8eec5d2c95e975d1d3
+   The readiness endpoint/path discrepancy requires investigation by the
+   deployment administrator. No source-to-deployment or database identity match
+   is inferred from the release label/fingerprint alone.
+
+OUTSTANDING RISKS AND DBA HANDOFF
+- Unknown actual Live schema/partial migration and effective runtime privileges.
+- Unverified exact Isaac account and initial seed compatibility.
+- Unverified current production backup, permissions recovery and restore point.
+- No verified production table size, active lock blockers or approved lock budget.
+  The reviewed migration uses ALTER TABLE and ordinary index creation in one
+  transaction; previous fixture timings do not promise production continuity.
+- Routing capability is cached per process. Any eventual activation/restart
+  requires separate explicit approval; nothing was restarted for this review.
+- Existing local preservation tests remain useful design evidence only. They do
+  not clear any of the above production checks.
+
+TO CLEAR NO-GO
+The authorized DBA should execute ops/tms-system-category-preflight.sql in the
+verified Live environment using a read-only transaction, verify the exact email
+above, and provide sanitized findings plus production backup/restore attestation.
+Verify application-role access separately from the DBA role. Record expected
+missing objects versus any incompatible partial schema, the intended existing
+roles, existing record/attachment baseline, and an approved maintenance/lock plan.
+Resolve /healthz behavior with the deployment administrator.
+
+Reassess readiness from that evidence. GO, if later justified, is a readiness
+recommendation only: it is not authorization to migrate, grant, change accounts,
+publish or restart. The present decision is NO-GO; required Live checks are
+pending, not passed. No credentials need to be requested or disclosed.
