@@ -33,4 +33,5 @@ SELECT a.attname,
        has_column_privilege(current_user,a.attrelid,a.attnum,'UPDATE') AS can_update
 FROM pg_attribute a WHERE a.attrelid='public.tickets'::regclass
 AND a.attname IN ('system_category_id','routing_queue') AND NOT a.attisdropped;
+SELECT id,name,email,role,ticketing_scope FROM public.users WHERE lower(email)='isaac@lenog.com.my';
 COMMIT;

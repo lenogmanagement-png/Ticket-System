@@ -28,6 +28,7 @@ export const OPERATIONAL_COLUMNS = {
 
 // New runtime requirements stay separate so historical import sources remain valid.
 export const ROUTING_COLUMNS = {
+  users: ['ticketing_scope'],
   tickets: ['system_category_id', 'routing_queue'],
   system_categories: ['id', 'name', 'active', 'primary_focal_id', 'backup_focal_id', 'default_queue'],
   system_category_events: ['id', 'category_id', 'actor_id', 'before_config', 'after_config', 'created_at'],

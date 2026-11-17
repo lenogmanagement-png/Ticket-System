@@ -1,3 +1,4 @@
+import { isSystemFocal, ticketScope } from '../ticketAccess.js';
 import { monitorTickets } from '../ticketResolution.js';
 import { STATUSES } from '../workflow.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
@@ -9,9 +10,10 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
   const registerFilter = queryText(query.register_filter, 'register_filter', 20) || 'all';
   const registerQuery = queryText(query.register_q, 'register_q');
   if (!['all', 'open', 'completed'].includes(registerFilter)) throw Object.assign(new Error('Invalid register filter.'), { status: 400 });
-  const own = user.role === 'user';
-  const scope = `WHERE ${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
-  const p = own ? [user.id] : [];
+  const own = user.role === 'user' && !isSystemFocal(user);
+  const access = ticketScope(user, { report: true });
+  const scope = `WHERE ${ACTIVE_TICKETS} AND ${access.clause}`;
+  const p = access.params;
   const all = (sql) => db.prepare(sql).all(...p);
   const one = (sql) => db.prepare(sql).get(...p);
 
@@ -79,7 +81,7 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
   }
 
   // Workload per staff member (who has what open, who finished what).
-  const byAssignee = own
+  const byAssignee = (own || isSystemFocal(user))
     ? []
     : await db
         .prepare(`
@@ -124,6 +126,6 @@ export async function ticketDashboardData(db, user, query = {}, { fullRegister =
     ${fullRegister ? '' : 'LIMIT ? OFFSET ?'}
   `).all(...registerParams, ...(fullRegister ? [] : [limit, offset]));
 
-  return { scope: own ? 'mine' : 'all', totals, byStatus, byCategory, byPriority, weekly, byAssignee, register,
+  return { scope: isSystemFocal(user) ? 'system' : own ? 'mine' : 'all', totals, byStatus, byCategory, byPriority, weekly, byAssignee, register,
     pagination: { page, limit, total: registerTotal, pages } };
 }

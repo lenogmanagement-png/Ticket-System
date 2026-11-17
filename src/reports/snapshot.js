@@ -1,3 +1,4 @@
+import { resolveTicketAccess } from '../ticketAccess.js';
 export const reportError = (status, message) => Object.assign(new Error(message), { status });
 
 // SELECT-only optimistic snapshot, analogous to individual CAPA PDF version checks.
@@ -5,6 +6,10 @@ export const reportError = (status, message) => Object.assign(new Error(message)
 export async function stableSummary({ db, user, read, summarize, render }) {
   const identity = async () => {
     const current = await db.prepare('SELECT role, status, deleted_at FROM users WHERE id = ?').get(user.id);
+    if (user.ticketing_access) {
+      const access = await resolveTicketAccess(db, user);
+      if (access.mode !== user.ticketing_access.mode || JSON.stringify(access.system_ids) !== JSON.stringify(user.ticketing_access.system_ids)) throw reportError(403, 'Ticketing scope changed. Generate a new report.');
+    }
     if (!current || current.status !== 'active' || current.deleted_at || current.role !== user.role) {
       throw reportError(403, 'Account access changed. Sign in again before exporting.');
     }

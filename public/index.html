@@ -117,6 +117,7 @@
           <h2 id="list-title">Tickets</h2>
           <a id="export-tickets" class="btn small ghost" href="/api/tickets/export.csv">⬇ Export CSV</a>
         </div>
+        <p id="ticket-scope-note" class="muted hidden"></p>
         <div class="filters ticket-filter-toolbar">
           <select id="system-category-filter" aria-label="System Category filter"><option value="">All systems</option></select>
           <select id="routing-queue-filter" class="hidden" aria-label="Administrator queue"><option value="">All queues</option><option value="admin_triage">Unassigned / Admin Triage</option><option value="oebt_admin">OEBT Admin queue</option></select>
@@ -156,7 +157,7 @@
     <main id="system-categories-view" class="container hidden" aria-labelledby="system-categories-title">
       <section class="card">
         <h1 id="system-categories-title">System Category Management</h1>
-        <p class="muted">Configure routing for new tickets. Existing tickets keep their assignee until an administrator explicitly reassigns them. Backup focal persons receive new tickets when the primary account is inactive.</p>
+        <p class="muted">OEBT Super Admins configure each System Category and its Primary Focal Person. New tickets route automatically. Existing tickets keep their assignee until explicitly reassigned. Backup focal persons receive new tickets when the primary account is inactive.</p>
         <button id="new-system-category" type="button" class="btn primary">Add system category</button>
         <p id="system-category-admin-error" class="error hidden" role="alert"></p>
         <div id="system-category-editor"></div>
@@ -353,8 +354,8 @@
 
   <script src="/js/continuity.js?v=20261023-capa-session"></script>
   <script src="/js/capa-draft-protection.js?v=20261023-capa-session"></script>
-  <script src="/js/modules.js?v=20261117-routing"></script>
-  <script src="/js/shell.js?v=20261022-branding-home"></script>
+  <script src="/js/modules.js?v=20261117-system-focal-scope"></script>
+  <script src="/js/shell.js?v=20261117-system-focal-scope"></script>
   <script src="/js/attachments.js?v=20261013-system-switcher"></script>
   <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
   <script src="/js/capa-native.js?v=20261023-capa-session"></script>
@@ -365,7 +366,7 @@
   <script src="/js/urgent-tickets.js?v=20261024-priority"></script>
   <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/ticket-report.js?v=20261028"></script>
-  <script src="/js/system-routing.js?v=20261117-routing"></script>
-  <script src="/js/app.js?v=20261117-routing"></script>
+  <script src="/js/system-routing.js?v=20261117-system-focal-scope"></script>
+  <script src="/js/app.js?v=20261117-system-focal-scope"></script>
 </body>
 </html>

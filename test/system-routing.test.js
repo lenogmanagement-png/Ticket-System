@@ -17,7 +17,7 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   if (!postgres) {
     await run("INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Test Admin','admin@fixture.invalid','unused','admin'),(2,'Requester','requester@fixture.invalid','unused','user')");
   }
-  for (const [id, name] of [[21,'Isaac'],[22,'Backup Focal'],[23,'Other User']]) await run("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,'unused','user')", id, name, `user${id}@fixture.invalid`);
+  for (const [id, name] of [[21,'Isaac'],[22,'Backup Focal'],[23,'Other User']]) await run("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,'unused','user')", id, name, id === 21 ? 'isaac@lenog.com.my' : `user${id}@fixture.invalid`);
   const sessions = {};
   for (const id of [1,2,21,22,23]) {
     if (postgres) {
@@ -91,13 +91,15 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   const general = (await json('/tickets',2,'POST',{...fields,system_category_id:'general-it'},undefined,201)).ticket;
   assert.equal(general.assigned_to,null); assert.equal(general.routing_queue,'oebt_admin');
   assert.ok((await json('/tickets?queue=admin_triage',1)).tickets.some(t=>t.id===triage.id));
+  await json('/system-categories/hse',1,'PATCH',config('HSE Management System',22));
   const assignment = { assigned_to:22, reason:'Administrator escalation' };
   await json(`/tickets/${triage.id}/assign`,1,'POST',assignment);
   await json(`/tickets/${triage.id}/assign`,1,'POST',assignment);
   assert.equal(await countNotifications(triage.id),1,'no duplicate notification for unchanged assignment');
   const history = (await json(`/tickets/${triage.id}/history`,1)).events.filter(e=>e.action==='assignment');
   assert.equal(history.length,2); assert.equal(JSON.parse(history.at(-1).note).before.routing_queue,'admin_triage');
-  await json(`/tickets/${triage.id}/assign`,1,'POST',{assigned_to:21,reason:'Second escalation'});
+  await json('/system-categories/hse',1,'PATCH',config('HSE Management System',23));
+  await json(`/tickets/${triage.id}/assign`,1,'POST',{assigned_to:23,reason:'Second escalation'});
   assert.equal((await request(`/tickets/${triage.id}`,22)).status,403);
   assert.ok(!(await json('/notifications',22)).notifications.some(n=>n.ticket_id===triage.id),'stale notification does not disclose reassigned ticket');
   // Failure to persist a notification must roll back submission, status, audit and receipt together.
@@ -124,7 +126,7 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   assert.equal((await request('/system-categories/hr',1,'PATCH',config('HR Management System',999))).status,400);
   assert.equal((await request('/system-categories/hr',1,'PATCH',config('HR Management System',22,22))).status,400);
   const custom = await json('/system-categories',1,'POST',config('Synthetic custom system',23),undefined,201);
-  await json('/system-categories/'+custom.id,1,'PATCH',config('Edited synthetic system',21));
+  await json('/system-categories/'+custom.id,1,'PATCH',config('Edited synthetic system',22));
   assert.equal((await json('/system-categories/'+custom.id+'/history',1)).events.length,2);
   const managed = (await json('/system-categories?manage=1',1)).categories;
   assert.ok(managed.find(c=>c.id==='hr').open_tickets>=1);
@@ -138,11 +140,11 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
 test('additive category installation resolves Isaac uniquely and leaves historical tickets unchanged', () => {
   for (const names of [['Isaac'],['Isaac Foo','Isaac Bar'],['Other User']]) {
     const db = new Database(':memory:');
-    db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, status TEXT, deleted_at TEXT);
+    db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, status TEXT, deleted_at TEXT, email TEXT);
       CREATE TABLE tickets(id INTEGER PRIMARY KEY, title TEXT, assigned_to INTEGER, status TEXT);
       CREATE TABLE ticket_events(id INTEGER PRIMARY KEY, ticket_id INTEGER);
       INSERT INTO tickets VALUES(77,'Historical record',NULL,'Closed');`);
-    names.forEach((name,i)=>db.prepare("INSERT INTO users VALUES(?,?,'active',NULL)").run(i+1,name));
+    names.forEach((name,i)=>db.prepare("INSERT INTO users VALUES(?,?,'active',NULL,?)").run(i+1,name,names.length === 2 ? (i ? 'ISAAC@lenog.com.my' : 'isaac@lenog.com.my') : names[0]==='Isaac'?'isaac@lenog.com.my':`test${i}@fixture.invalid`));
     const before=db.prepare('SELECT * FROM tickets').all();
     db.exec(SYSTEM_CATEGORY_SQL);
     const expected=names.length===1 && names[0]==='Isaac' ? 1 : null;
@@ -159,10 +161,10 @@ test('PostgreSQL additive migration resolves the existing directory and preserve
   try {
     await client.query('CREATE SCHEMA routing_migration_fixture');
     await client.query('SET search_path = routing_migration_fixture');
-    await client.query(`CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,status TEXT,deleted_at TEXT);
+    await client.query(`CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,status TEXT,deleted_at TEXT,email TEXT);
       CREATE TABLE tickets(id INTEGER PRIMARY KEY,title TEXT,assigned_to INTEGER,status TEXT);
       CREATE TABLE ticket_events(id INTEGER PRIMARY KEY,ticket_id INTEGER);
-      INSERT INTO users VALUES(21,'Isaac','active',NULL);
+      INSERT INTO users VALUES(21,'Isaac','active',NULL,'isaac@lenog.com.my');
       INSERT INTO tickets VALUES(77,'Historical record',NULL,'Closed')`);
     const before = (await client.query('SELECT * FROM tickets')).rows;
     const migration = readFileSync(new URL('../schema/system-categories-postgres.sql',import.meta.url),'utf8');

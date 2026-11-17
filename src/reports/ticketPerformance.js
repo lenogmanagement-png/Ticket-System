@@ -1,3 +1,4 @@
+import { isSystemFocal, ticketScope } from '../ticketAccess.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { RESOLUTION_LIMITS, timestamp } from '../ticketResolution.js';
 import { malaysiaMonth } from './monthlyCompletions.js';
@@ -38,8 +39,9 @@ export async function ticketPerformance(db, user, query = {}, now = Date.now(), 
   };
   const month = number('month', 1, 12), year = number('year', 1000, 9999), group = query.group ?? 'weekly';
   if (!['weekly', 'monthly', 'yearly'].includes(group)) fail('Invalid grouping.');
-  const own = user.role === 'user', params = own ? [user.id] : [];
-  const scope = `${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
+  const own = user.role === 'user' && !isSystemFocal(user);
+  const access = ticketScope(user, { report: true }), params = access.params;
+  const scope = `${ACTIVE_TICKETS} AND ${access.clause}`;
   const rows = reportSource?.tickets ?? await db.prepare(`SELECT t.id, t.created_at, t.completed_at, t.status, t.priority FROM tickets t WHERE ${scope}`).all(...params);
   const events = reportSource?.events ?? await db.prepare(`SELECT e.id, e.ticket_id, e.action, e.from_status, e.to_status, e.created_at
     FROM ticket_events e JOIN tickets t ON t.id = e.ticket_id WHERE ${scope} ORDER BY e.created_at, e.id`).all(...params);

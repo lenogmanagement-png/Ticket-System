@@ -30,7 +30,7 @@ test('production migration review: original rows/attachment bytes/roles/ACLs/tri
       GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA ${schema} TO routing_review_web;`);
     await db.query(`INSERT INTO users(id,name,email,password_hash,role,status,deleted_at) VALUES
       (1,'Synthetic Admin','admin@review.invalid','preserved-hash','admin','active',NULL),
-      (21,'Isaac','isaac@review.invalid','existing-hash','user','active',NULL),
+      (21,'Isaac','isaac@lenog.com.my','existing-hash','user','active',NULL),
       (22,'Synthetic Backup','backup@review.invalid','backup-hash','personnel','active',NULL),
       (23,'Inactive user','inactive@review.invalid','inactive-hash','user','rejected',NULL),
       (24,'Deleted user','removed@review.invalid','removed-hash','user','active','2020-01-01');`);

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'),
   department TEXT,
   portal_user_id TEXT,
-  portal_synced_at TEXT
+  portal_synced_at TEXT,
+  ticketing_scope TEXT NOT NULL DEFAULT 'legacy' CHECK (ticketing_scope IN ('legacy','system_focal','super_admin'))
 );
 CREATE TABLE IF NOT EXISTS tickets (
   id SERIAL PRIMARY KEY,
@@ -134,7 +135,7 @@ INSERT INTO system_categories(id,name,default_queue) VALUES ('general-it','Other
 
 UPDATE system_categories SET primary_focal_id = (
   SELECT MIN(id) FROM users WHERE status = 'active' AND deleted_at IS NULL
-    AND (LOWER(name) = 'isaac' OR LOWER(name) LIKE 'isaac %')
+    AND LOWER(email) = 'isaac@lenog.com.my'
   HAVING COUNT(*) = 1
 ) WHERE id = 'project-hub' AND primary_focal_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM system_category_events WHERE category_id = 'project-hub');

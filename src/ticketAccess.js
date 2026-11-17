@@ -1,0 +1,53 @@
+// Ticketing permissions are independent of the shared account role. Category
+// membership is defined once, by the existing primary/backup focal mappings.
+export const PROJECT_HUB_FOCAL_EMAIL = 'isaac@lenog.com.my';
+export const isSystemFocal = user => user?.ticketing_access?.mode === 'system_focal';
+export const isTicketSuperAdmin = user => user?.ticketing_access
+  ? user.ticketing_access.mode === 'super_admin' : user?.role === 'admin';
+export function ticketVisible(ticket, user) {
+  if (isSystemFocal(user)) return user.ticketing_access.system_ids.includes(ticket.system_category_id);
+  if (user?.ticketing_access?.mode === 'unavailable') return false;
+  return user.role !== 'user' || ticket.created_by === user.id || ticket.assigned_to === user.id;
+}
+export function ticketScope(user, { report = false, alias = 't' } = {}) {
+  if (isSystemFocal(user)) {
+    const ids = user.ticketing_access.system_ids;
+    return { clause: ids.length ? `${alias}.system_category_id IN (${ids.map(() => '?').join(',')})` : '1 = 0', params: [...ids] };
+  }
+  if (user?.ticketing_access?.mode === 'unavailable') return { clause: '1 = 0', params: [] };
+  if (user.role === 'user') return { clause: report ? `${alias}.created_by = ?` : `(${alias}.created_by = ? OR ${alias}.assigned_to = ?)`, params: report ? [user.id] : [user.id, user.id] };
+  return { clause: '1 = 1', params: [] };
+}
+export async function resolveTicketAccess(db, user) {
+  if (!user) return null;
+  const stored = await db.prepare(`SELECT id, role, email${db.ticketScopeAvailable ? ', ticketing_scope' : ''}
+    FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL`).get(user.id);
+  if (!stored) throw Object.assign(new Error('Account access changed.'), { status: 403 });
+  if (db.ticketScopeAvailable && !['legacy','system_focal','super_admin'].includes(stored.ticketing_scope)) throw Object.assign(new Error('Ticketing scope configuration is invalid.'), { status: 503 });
+  const memberships = db.categoryRoutingAvailable || db.routingAvailable
+    ? await db.prepare('SELECT id, name FROM system_categories WHERE primary_focal_id = ? OR backup_focal_id = ? ORDER BY id').all(user.id, user.id) : [];
+  // The requested existing identity fails closed even before its scope migration.
+  // Routing itself always uses category configuration, never this email fallback.
+  const requestedFocal = stored.email.toLowerCase() === PROJECT_HUB_FOCAL_EMAIL;
+  const focal = requestedFocal || stored.ticketing_scope === 'system_focal'
+    || (memberships.length > 0 && !(stored.role === 'admin' && stored.ticketing_scope === 'super_admin'));
+  const mode = focal ? 'system_focal' : stored.role === 'admin' ? 'super_admin' : stored.role === 'personnel' ? 'management' : 'requester';
+  const systems = focal ? memberships.filter(c => !requestedFocal || c.id === 'project-hub') : [];
+  return { mode, account_role: stored.role, system_ids: systems.map(c => c.id), systems, can_manage_categories: mode === 'super_admin', can_reassign: mode === 'super_admin', setup_pending: focal && !db.routingAvailable };
+}
+export async function ticketUser(db, user) {
+  const access = await resolveTicketAccess(db, user);
+  return { ...user, role: access.account_role, ticketing_access: access };
+}
+export async function clientTicketAccess(db, user) {
+  try { return await resolveTicketAccess(db, user); }
+  catch { return { mode: 'unavailable', system_ids: [], systems: [], can_manage_categories: false, can_reassign: false }; }
+}
+export const attachTicketAccess = db => async (req, _res, next) => {
+  try { req.user = await ticketUser(db, req.user); }
+  catch (cause) {
+    if (cause.status === 403) throw cause;
+    throw Object.assign(new Error('Ticketing permissions are temporarily unavailable. Contact an administrator.'), { status: 503, code: 'TICKET_SCOPE_UNAVAILABLE' });
+  }
+  next();
+};

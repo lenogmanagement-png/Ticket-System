@@ -26,6 +26,7 @@ LEFT JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=e.table_name
 ORDER BY e.table_name;
 
 WITH expected(table_name,column_name) AS (VALUES
+  ('users','ticketing_scope'),
   ('tickets','system_category_id'),('tickets','routing_queue'),
   ('system_categories','id'),('system_categories','name'),('system_categories','active'),
   ('system_categories','primary_focal_id'),('system_categories','backup_focal_id'),('system_categories','default_queue'),

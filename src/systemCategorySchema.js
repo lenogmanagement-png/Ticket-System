@@ -44,7 +44,7 @@ INSERT INTO system_categories(id,name,default_queue) VALUES ('general-it','Other
 
 UPDATE system_categories SET primary_focal_id = (
   SELECT MIN(id) FROM users WHERE status = 'active' AND deleted_at IS NULL
-    AND (LOWER(name) = 'isaac' OR LOWER(name) LIKE 'isaac %')
+    AND LOWER(email) = 'isaac@lenog.com.my'
   HAVING COUNT(*) = 1
 ) WHERE id = 'project-hub' AND primary_focal_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM system_category_events WHERE category_id = 'project-hub');

@@ -285,3 +285,37 @@ or Portal checks; the HTTP listener opens before database/CAPA initialization.
 database availability. An unapplied routing migration is reported separately as
 `system_category_routing: setup_required`; it does not stop access to existing
 tickets. See `TMS_DEPLOYMENT_HEALTH_FIX_REPORT.txt` for verification and limits.
+
+## Ticketing System Focal scope (development implementation)
+
+System Categories remains the single system-to-focal mapping. New Project Hub
+requests route to the saved primary, configured by the existing active account
+with exact email `isaac@lenog.com.my`; no account is created. Ticketing System
+Focals see all tickets in their mapped systems in **Assigned to Me**, including
+historical tickets assigned to another handler. Isaac is restricted to Project
+Hub in ticket views, APIs, searches, CSV, notifications, dashboards and PDFs.
+Historical ticket assignments are preserved. Unclassified historical records
+remain visible to existing authorized oversight, without inferred classification.
+
+The additive `users.ticketing_scope` field separates Ticketing permission from
+shared account roles. Initial setup retains existing non-Isaac Admin oversight as
+OEBT Super Admin, explicitly marks Isaac as System Focal, and scopes ordinary
+mapped focals. Assigning a new focal persists its scope; removing the mapping or
+promoting its shared role does not grant Super Admin. Existing explicit Super
+Admins retain oversight when also configured as a focal. Account roles for CAPA,
+UAUC and shared administration stay unchanged. Existing unscoped Management
+behavior is retained. There is no new category-management module or role approval
+workflow. Common editing shows Category and Primary Focal; additional settings
+remain available in the existing editor.
+
+Production still requires explicit review/approval: apply the reviewed base
+`schema/system-categories-postgres.sql` if missing, then
+`schema/tms-system-focal-scope.sql`, then applicable targeted grants from
+`schema/system-categories-runtime-grants.sql`. The scope migration fails if the
+existing active Isaac account is absent/ambiguous or no authorized OEBT Super
+Admin remains. It never changes shared account roles or historical ticket rows.
+Startup does not migrate existing databases; the pending setup warning continues
+until the required schema is installed and the application is revalidated.
+Do not deploy mixed scope-aware/older builds or roll back to a build that ignores
+ticket scope. See `TMS_SYSTEM_FOCAL_SCOPE_DEV_REPORT.txt` for tests, current SQL
+checksums, development configuration limits and production risks.

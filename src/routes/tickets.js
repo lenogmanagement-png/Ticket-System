@@ -1,3 +1,5 @@
+import { attachTicketAccess, isSystemFocal, isTicketSuperAdmin, ticketScope, ticketUser } from '../ticketAccess.js';
+import { asyncHandler } from '../asyncRouter.js';
 import { requireRouting, activeCategoryRoute, canViewTicket, notifyTicket, recordAssignment, eligibleFocal, assertAdmin, error, queueLabel } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
@@ -11,6 +13,7 @@ import { objectBody, ticketId, pagination, resultPagination, queryText, dateFilt
 
 const router = Router();
 router.use(requireAuth);
+router.use(asyncHandler(attachTicketAccess(db)));
 router.param('id', ticketId);
 
 // Join tickets with creator/assignee/completer names and attach the current user's allowed actions.
@@ -69,21 +72,20 @@ function buildFilters(req) {
   const to = dateFilter(req.query.to, 'to');
   if (status && !STATUSES.includes(status)) throw Object.assign(new Error('Invalid ticket status.'), { status: 400 });
   const includeRemoved = req.query.include_removed === '1';
-  if (includeRemoved && req.user.role !== 'admin') throw Object.assign(new Error('Administrator access required.'), { status: 403 });
-  const clauses = includeRemoved ? [] : [ACTIVE_TICKETS];
-  const params = [];
+  if (includeRemoved && !isTicketSuperAdmin(req.user)) throw Object.assign(new Error('Administrator access required.'), { status: 403 });
+  const access = ticketScope(req.user);
+  const clauses = [...(includeRemoved ? [] : [ACTIVE_TICKETS]), access.clause];
+  const params = [...access.params];
 
   // Explicit tabs distinguish requests submitted by the user from assigned work.
-  if (req.query.assigned === '1') {
+  if (req.query.assigned === '1' && !isSystemFocal(req.user)) {
     clauses.push('t.assigned_to = ?'); params.push(req.user.id);
   } else if (req.query.mine === '1') {
     clauses.push('t.created_by = ?'); params.push(req.user.id);
-  } else if (req.user.role === 'user') {
-    clauses.push('(t.created_by = ? OR t.assigned_to = ?)'); params.push(req.user.id, req.user.id);
   }
   if (systemCategory) { clauses.push('t.system_category_id = ?'); params.push(systemCategory); }
   if (req.query.queue) {
-    if (req.user.role !== 'admin') throw error(403, 'Administrator access required.');
+    if (!isTicketSuperAdmin(req.user)) throw error(403, 'Administrator access required.');
     if (!['admin_triage','oebt_admin'].includes(req.query.queue)) throw error(400, 'Invalid queue.');
     clauses.push('t.assigned_to IS NULL AND t.routing_queue = ?'); params.push(req.query.queue);
   }
@@ -196,7 +198,7 @@ router.get('/export.csv', async (req, res) => {
 async function loadVisibleTicket(req, res) {
   const ticket = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(req.params.id);
   const removed = ticket?.removed;
-  if (!ticket || (removed && req.user.role !== 'admin')) {
+  if (!ticket || (removed && !isTicketSuperAdmin(req.user))) {
     res.status(404).json({ error: 'Ticket not found.' });
     return null;
   }
@@ -265,7 +267,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
   if (!body || body.length > 5000) return res.status(400).json({ error: 'Comments must contain 1 to 5000 characters.' });
   const id = await db.transaction(async () => {
     const current = await lockActiveTicket(db, ticket.id);
-    if (!canViewTicket(current, req.user)) throw error(403, 'Ticket access has changed.');
+    if (!canViewTicket(current, await ticketUser(db, req.user))) throw error(403, 'Ticket access has changed.');
     const { lastInsertRowid } = await db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)')
       .run(ticket.id, req.user.id, body);
     await logEvent.run(ticket.id, 'comment', current.status, current.status, req.user.id, body);
@@ -291,6 +293,7 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     throw error(400, 'Assignment is managed by the server.');
   }
   if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
+  if (isSystemFocal(req.user) && !req.user.ticketing_access.system_ids.includes(systemCategoryId)) throw error(403, 'Choose a system within your focal scope.');
 
   if (!title || title.length > 200 || !description || description.length > 20000) {
     return res.status(400).json({ error: 'Title must contain 1–200 characters and description 1–20000 characters.' });
@@ -358,11 +361,12 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
 // Explicit confirmed administrator removal hides a ticket; physical data and
 // history remain retained, and administrators can still inspect it by ID.
 router.delete('/:id', async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Tickets are retained; you cannot delete them.' });
+  if (!isTicketSuperAdmin(req.user)) return res.status(403).json({ error: 'Tickets are retained; you cannot delete them.' });
   if (req.body?.confirm !== true) return res.status(409).json({ error: 'Tickets are retained permanently. Explicitly confirm administrator removal to hide this ticket; its records will be preserved.' });
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
   if (!reason || reason.length > 5000) return res.status(400).json({ error: 'Provide a removal reason of 1 to 5000 characters.' });
   await db.transaction(async () => {
+    await assertAdmin(db, req.user.id);
     const ticket = await lockActiveTicket(db, req.params.id);
     await logEvent.run(ticket.id, 'admin_delete', ticket.status, ticket.status, req.user.id, reason);
   })();
@@ -378,6 +382,10 @@ router.post('/:id/assign', objectBody, async (req, res) => {
     await assertAdmin(db, req.user.id);
     const ticket = await lockActiveTicket(db, req.params.id);
     const assignee = await eligibleFocal(db, req.body.assigned_to);
+    if (assignee) {
+      const target = await ticketUser(db, assignee);
+      if (isSystemFocal(target) && !canViewTicket(ticket, target)) throw error(400, 'The selected focal person cannot access this system. Update the system category configuration first.');
+    }
     const queue = assignee ? null : req.body.routing_queue;
     if (!assignee && !['admin_triage','oebt_admin'].includes(queue)) throw error(400, 'Select a fallback queue.');
     if (ticket.assigned_to === (assignee?.id ?? null) && ticket.routing_queue === queue) return;
@@ -404,11 +412,11 @@ router.post('/:id/:action', objectBody, async (req, res) => {
 
   // When personnel acknowledges an unassigned ticket, assign it to them.
   const shouldAssign =
-    action === 'acknowledge' && !ticket.assigned_to && req.user.role !== 'user';
+    action === 'acknowledge' && !ticket.assigned_to && (req.user.role !== 'user' || isSystemFocal(req.user));
 
   await db.transaction(async () => {
     const current = await lockActiveTicket(db, id);
-    const currentVerdict = canTransition(action, current, req.user);
+    const currentVerdict = canTransition(action, current, await ticketUser(db, req.user));
     if (!currentVerdict.ok) throw error(currentVerdict.status, currentVerdict.message);
     if (!current || current.status !== ticket.status || current.assigned_to !== ticket.assigned_to) {
       const error = new Error('Ticket changed during update. Please refresh and try again.');

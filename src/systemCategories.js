@@ -1,3 +1,4 @@
+import { isTicketSuperAdmin, ticketVisible, ticketUser } from './ticketAccess.js';
 import { randomUUID } from 'node:crypto';
 
 export const queueLabel = queue => queue === 'oebt_admin' ? 'OEBT Admin queue' : 'Unassigned / Admin Triage';
@@ -7,7 +8,7 @@ export function requireRouting(db) {
 }
 export async function assertAdmin(db, id) {
   const actor = await db.prepare(`SELECT role FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);
-  if (actor?.role !== 'admin') throw error(403, 'Active administrator access required.');
+  if (actor?.role !== 'admin' || !isTicketSuperAdmin(await ticketUser(db, { id }))) throw error(403, 'Active administrator access required.');
 }
 export async function eligibleFocal(db, id) {
   if (id === null) return null;
@@ -20,7 +21,7 @@ export async function categoryRoute(db, category) {
   for (const id of [category.primary_focal_id, category.backup_focal_id]) {
     if (id === null) continue;
     const focal = await db.prepare("SELECT id, name FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL").get(id);
-    if (focal) return { assigned_to: focal.id, assigned_to_name: focal.name, routing_queue: null, assignment_preview: focal.name };
+    if (focal && ticketVisible({ system_category_id: category.id }, await ticketUser(db, focal))) return { assigned_to: focal.id, assigned_to_name: focal.name, routing_queue: null, assignment_preview: focal.name };
   }
   return { assigned_to: null, assigned_to_name: null, routing_queue: category.default_queue, assignment_preview: queueLabel(category.default_queue) };
 }
@@ -32,7 +33,7 @@ export async function activeCategoryRoute(db, id) {
   return { category, route: await categoryRoute(db, category) };
 }
 export function canViewTicket(ticket, user) {
-  return user.role !== 'user' || ticket.created_by === user.id || ticket.assigned_to === user.id;
+  return ticketVisible(ticket, user);
 }
 // Called in the same transaction as its ticket event. Retry receipts return before here.
 export async function notifyTicket(db, { eventId, ticketId, userId, kind, message }) {

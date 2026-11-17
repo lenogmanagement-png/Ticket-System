@@ -28,8 +28,13 @@
   ];
   const main = { id: 'main', label: 'Main Dashboard', icon: 'dashboard' };
   const visible = (view, role) => !view.roles || view.roles.includes(role);
-  const viewsFor = role => [main, ...modules.filter(module => visible(module, role)).flatMap(module => module.views.filter(view => visible(view, role)))];
+  const ticketViewVisible = (view, role, user) => {
+    if (view.id === 'system-categories' && user?.ticketing_access) return user.ticketing_access.can_manage_categories;
+    if (view.id === 'tickets' && user?.ticketing_access?.mode === 'system_focal') return true;
+    return visible(view, role);
+  };
+  const viewsFor = (role, user) => [main, ...modules.filter(module => visible(module, role)).flatMap(module => module.views.filter(view => ticketViewVisible(view, role, user)))];
   const moduleFor = view => modules.find(module => module.views.some(item => item.id === view));
   const viewFor = view => [main, ...modules.flatMap(module => module.views)].find(item => item.id === view);
-  window.LENOGModules = { modules, main, visible, viewsFor, moduleFor, viewFor };
+  window.LENOGModules = { modules, main, visible, ticketViewVisible, viewsFor, moduleFor, viewFor };
 })();

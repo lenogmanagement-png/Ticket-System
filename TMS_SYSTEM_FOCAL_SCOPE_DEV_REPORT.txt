@@ -1,0 +1,225 @@
+LENOG TMS — SIMPLIFIED SYSTEM FOCAL ROUTING AND ACCESS
+17 November 2026 — Development implementation / deployment review
+
+OUTCOME
+Implemented and tested in development. System Categories remains the only routing
+configuration. No new tables, duplicate account, parallel routing service, category
+module or approval workflow was introduced. Production data/migrations, publishing
+and production restarts were not performed.
+
+Project Hub initial configuration resolves the existing active, undeleted TMS
+account with exact email isaac@lenog.com.my. It does not provision a new Isaac
+account or copy an account from Development to Live. Assignment is automatic on
+new submissions and always determined from backend category configuration.
+
+TICKETING PERMISSIONS INDEPENDENT OF THE SHARED ADMIN ROLE
+New users.ticketing_scope field: legacy, system_focal, super_admin.
+It supplies Ticketing-only access; users.role keeps its existing three values
+and is not demoted or otherwise rewritten by this implementation.
+
+- System Focal: access to all tickets in its primary/backup mapped systems,
+  regardless of creator or historical assignee. Assigned to Me includes those
+  system tickets. Existing statuses/actions allow acknowledgment, progress,
+  remarks/comments, completion, closure after Done, reopening and history.
+- Isaac's requested identity is restricted to Project Hub. Owning or being an
+  old assignee of an unrelated ticket does not bypass this scope. A legacy
+  unrelated primary/backup mapping does not extend his scope; it is not rewritten.
+- OEBT Super Admin: centralized ticket access, reporting, category/focal management,
+  explicit reassignment and existing retained-removal controls. Initial upgrade
+  retains existing authorized non-Isaac Admin oversight, including previously
+  configured category handlers; it does not silently narrow unrelated Admins.
+- Ordinary mapped focals are not promoted to Super Admin. Configuring a legacy
+  account as a focal persists system_focal. Later removal of its last mapping
+  leaves no system access rather than restoring cross-system access. Promoting
+  its shared account role to Admin does not remove the focal restriction.
+- Existing explicit Super Admins remain authorized supervisors if also selected
+  as a focal. No public API accepts a caller-supplied Super Admin permission.
+- Existing unscoped User/Management ticket behavior is retained. Shared Admin
+  account management, CAPA and UAUC use the original account role and are not
+  demoted by Ticketing scope. Existing authorized Admin account-management
+  privileges remain available outside the Ticketing module, as requested.
+
+Backend enforcement uses src/ticketAccess.js, resolved from current active users
+and existing system_categories primary/backup mappings on each Ticketing request.
+It applies to list/search/filter/pagination, Assigned to Me, detail, attachments,
+comments, history, CSV, lifecycle mutations, notification visibility, dashboard
+counts/register, urgency, completions, trends, report preview and PDF. Workflow
+writes recheck scope after locking the ticket. Scope-bound report receipts and
+export revalidation prevent reuse after scope changes. The browser clears old
+Ticketing contents/report previews when permissions refresh, and hides Super
+Admin ticketing controls while retaining unrelated Admin navigation.
+
+A Super Admin cannot manually assign a ticket to a scoped focal who cannot view
+that system. Automatic routing also skips an unauthorized primary/backup and uses
+an authorized backup or the configured admin queue. Existing category mapping
+rows are not silently rewritten to repair incompatible legacy mappings.
+
+ADMINISTRATION AND NOTIFICATIONS
+The existing System Categories editor is reused. The common edit is System
+Category + Primary System Focal Person; backup/availability/fallback options are
+retained under Additional category settings. There is no per-ticket approval.
+Mapping/scope changes are audited. A last-Super-Admin safeguard prevents a
+category edit from removing all authorized oversight.
+Existing submission fields, priorities, attachments, ticket statuses, transactional
+history, submission retry receipts and in-app notification preferences remain.
+New-ticket assignment, explicit reassignment and creator status notifications use
+the existing event/notification transaction and duplicate-prevention behavior.
+Unrelated notification contents are hidden from system-scoped users.
+
+EXISTING TICKETS
+No SQL in the scope migration updates tickets or changes historical assigned_to,
+IDs, statuses, dates, descriptions, attachments, comments, history or receipts.
+A Project Hub ticket already classified by system_category_id is visible to Isaac
+regardless of its original handler. The displayed original assignee stays intact.
+Explicit acknowledgment of an unassigned ticket retains the existing user-driven
+workflow; no background reassignment or mass historical repair was added.
+Historical NULL/unclassified system records are not guessed to be Project Hub
+from a subject/department/issue type. They remain with authorized oversight until
+separately approved classification. Admin-removed records retain their existing
+restricted visibility and retention behavior.
+
+MINIMUM PRODUCTION DATABASE REQUIREMENTS
+Reuse the existing routing migration, mappings and notification/history tables:
+  public.system_categories
+  public.system_category_events
+  public.ticket_notifications
+  public.ticket_notification_preferences
+  tickets.system_category_id (nullable FK), tickets.routing_queue (nullable)
+Plus one additive field for the new independent, persistent permission:
+  users.ticketing_scope TEXT NOT NULL DEFAULT 'legacy'
+    CHECK IN ('legacy','system_focal','super_admin').
+No additional table is needed. Existing users.role/status/password/SSO identity
+structure and all ticket data stay in place.
+
+Reviewed execution order, ONLY after explicit production approval:
+1. Verify actual Live target/schema, existing Isaac account ID/email/active status,
+   actual web role, current backup/restore evidence and maintenance/lock window.
+   ops/tms-system-category-preflight.sql now includes the permission column.
+2. Apply schema/system-categories-postgres.sql if base routing is missing.
+3. Apply schema/tms-system-focal-scope.sql. This adds the one column, configures
+   Project Hub against the existing exact-email account with an installation
+   audit entry, preserves other category mappings, classifies initial Ticketing
+   permissions and refuses to proceed without an authorized active OEBT Super
+   Admin. Missing/ambiguous Isaac aborts the transaction; no account is created.
+   Repeated execution does not replace later administrator category configuration.
+4. Apply applicable schema/system-categories-runtime-grants.sql. New-table grants
+   are reused; the new column additionally needs SELECT/UPDATE for the web role.
+   Existing table-wide users grants already cover that column. Column-only roles
+   need the reviewed new-column grant. Shared account role grants are unchanged.
+5. Coordinate deployment/revalidation of this scope-aware application and all
+   instances only after restart/publish approval. Use maintenance/draining so an
+   older Admin-only build is not serving alongside the new scoped build.
+6. Verify the exact saved Project Hub focal, scope, historical access and denial
+   of unrelated tickets before enabling production use. Run read-only postflight,
+   which now reports the stored Ticketing permission for the exact Isaac email.
+
+Current migration/grant SHA-256 values:
+  schema/system-categories-postgres.sql
+    b718b05607742647e9e2f2e084363a1fd33776bbc17becee827ebedf8db6f3de
+  schema/tms-system-focal-scope.sql
+    2024609a99a947ae99f42d80b39a44d3f70f158aed132bbedfcfae5056338a41
+  schema/system-categories-runtime-grants.sql
+    2b74f911529642ca2e20ef34c7e6403ea3f9e8aaa93d578c0de411cba3c70c4f
+The base seed now uses exact email rather than a name-prefix match. These source
+revisions supersede earlier reviewed SQL checksums and need fresh approval.
+Do not use database reset/recreation/import/copy-data/seed tools for this upgrade.
+
+PENDING WARNING IS PRESERVED
+Startup only inspects existing schema. The required routing capability now
+includes the new users permission column. New submissions/category operations
+continue returning SYSTEM_CATEGORY_SCHEMA_REQUIRED when setup is incomplete.
+There is no ready-flag override or fallback that submits an unrouted ticket.
+Missing permissions fail closed. Isaac's exact identity is never treated as an
+unrestricted Ticketing Admin merely because the scope migration is absent.
+The legacy-schema test verifies this and verifies that startup installs nothing.
+
+DEVELOPMENT VALIDATION
+59 broader regression tests passed, 0 failed, 0 skipped. Final focused rechecks:
+11 passed, 0 failed, 0 skipped, including the revised initial Admin-retention
+policy, exact Project Hub-only scope and latest routing safeguards. Batches overlap.
+Evidence:
+  generated-artifacts/system-focal-scope/regression-tests.tap
+  generated-artifacts/system-focal-scope/safety-tests.tap
+
+Synthetic SQLite and localhost PostgreSQL tests verify:
+1. Employee Project Hub + Bug Fix routes automatically to the designated existing
+   synthetic Isaac Admin ID; unchanged retries do not duplicate tickets/notices.
+2. The focal sees other creators' Project Hub tickets and a historical Project
+   Hub ticket assigned to another handler in Assigned to Me.
+3. Global Admin role, ownership, old assignment, query manipulation and an
+   unrelated legacy category backup mapping do not permit unrelated ticket
+   list/detail/history/attachment/comment/status/export/report access.
+4. OEBT Super Admin retains cross-system reads, triage, reassignment, category
+   configuration and reports. Scoped Admin cannot call those TMS admin actions.
+5. Global Admin remains Admin outside TMS; ordinary focal role promotion/removing
+   mappings does not grant Super Admin. Scope changes clear old rendered cards.
+6. Acknowledge/start/complete/close, comments/history and creator/assignment
+   notifications remain operational with preferences, deduplication and rollback.
+7. Scope migration preserves original account fields and every historical ticket
+   field, resolves an existing exact-email account, retains other authorized Admin
+   oversight and is repeatable. No-Super-Admin activation rolls back atomically.
+8. Missing scope migration keeps submission blocked and does not restore Isaac's
+   cross-system access; no startup DDL occurs.
+9. Mobile (390px)/desktop (1440px), existing layout, scoped PDFs, retained removal,
+   attachment restrictions, SSO, user administration, custom PostgreSQL/backup
+   fixtures and completion performance regressions pass.
+CAPA adapter, native and V2 tests pass; no CAPA/UAUC implementation was changed.
+Existing UAUC navigation remains present. No new UAUC backend is claimed.
+Screenshots: generated-artifacts/system-focal-scope/assigned-1440.png,
+  assigned-390.png. No external notification/email was sent by synthetic tests.
+
+ACTUAL DEVELOPMENT PREVIEW
+The fixed-path Development installer ran with a verified backup:
+  backups/development/system-categories-1794884455371.db
+It compared original ticket/history/attachment/receipt rows and shared account
+fields unchanged. Two existing Development tickets remain; integrity is ok and
+foreign-key violations are zero. Its existing authorized Admin remains Admin and
+now has the Ticketing super_admin permission. An initial attempt that would
+remove its sole oversight access rolled back; the corrected retention policy
+preserves it. Development Preview was restarted using the existing managed
+--capa-v2 workflow, with no production URL/operation involved.
+
+This Preview directory contains NO isaac@lenog.com.my account. It was NOT created
+or copied in. Preview's existing Project Hub mapping was retained because no
+real Isaac row exists there. Actual Isaac configuration was tested only in
+synthetic isolated fixtures; production setup must resolve his actual existing
+Live account during the approved migration. This is not a claim that the real
+production account has been inspected or is absent.
+
+FILES
+New: src/ticketAccess.js; src/ticketScopeSchema.js;
+  schema/tms-system-focal-scope.sql; test/system-focal-scope.test.js; this report.
+Updated routing/workflow: src/systemCategories.js, src/workflow.js and existing
+  tickets/systemCategories/ticketNotifications/dashboard routes.
+Reports: shared Ticketing scope applied to ticketDashboardData, urgentTickets,
+  monthlyCompletions, ticketPerformance, ticketSummary and export snapshot checks.
+Auth/UI: /auth/me adds Ticketing permission metadata without changing roles;
+  app/modules/shell/system-routing scripts and index.html use it for TMS controls.
+Schema/dev: existing PostgreSQL/SQLite schemas, validation, reviewed grants,
+  fixed-path Development installer and read-only preflight/postflight queries.
+Tests: existing routing/migration/browser fixtures reflect exact identity and
+  permission-aware reassignment. No production credentials were requested/exposed.
+
+PRODUCTION RISKS / REVIEW STOP
+- Live target, effective privileges, actual Isaac identity, backup/restore and
+  current data volume/locks remain unverified here. Prior fixture proofs do not
+  clear those production checks. No production-readiness GO is asserted.
+- ALTER TABLE/index operations can block writes and reads. The extra users column
+  also requires a controlled schema-change window; zero interruption is not
+  promised. Verify backup and restoration on a separate target before approval.
+- Old builds ignore Ticketing scope and would restore broad Admin ticket views.
+  Do not mix releases or roll back to a pre-scope build for a scoped Admin. Any
+  rollback must retain scope enforcement, database rows and permission metadata;
+  prefer forward repair. Do not drop new objects or overwrite Live from a backup.
+- NULL historical system classifications are intentionally not inferred. An
+  approved classification plan may be needed for genuinely unclassified old
+  Project Hub records; reassignment is a separate explicit action.
+- Legacy mappings assigning Isaac to unrelated categories do not grant him those
+  tickets. Configuration rows are preserved; new routing uses an authorized
+  backup/admin queue in that situation. Review such mappings before rollout.
+- Existing authorized Admin oversight is retained at initial migration. Review
+  the resulting Super Admin list explicitly; no ordinary focal is promoted.
+
+STOPPED AT DEPLOYMENT REVIEW. No production database migration, record update,
+account creation, publishing or production restart was performed. Explicit
+approval and verified Live preflight/backup evidence are required before rollout.

@@ -1,3 +1,4 @@
+import { isSystemFocal, ticketScope } from '../ticketAccess.js';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { ticketResolution, timestamp, malaysiaTime, RESOLUTION_LIMITS } from '../ticketResolution.js';
@@ -11,7 +12,7 @@ import { ticketManagementPdf } from './ticketManagementPdf.js';
 const signingKey = randomBytes(32), TTL = 15 * 60 * 1000;
 export const REPORT_INDICATORS = Object.freeze({ volume: 'Tickets Created vs Completed', resolution: 'Average Resolution Time (days)', overdue: 'Overdue Ticket Trend', backlog: 'Ticket Backlog', sla: 'SLA Compliance Rate (%)' });
 const hash = model => createHash('sha256').update(JSON.stringify(model)).digest('base64url');
-const signature = (payload, user, session) => createHmac('sha256', signingKey).update(JSON.stringify([payload, user.id, user.role, session])).digest('base64url');
+const signature = (payload, user, session) => createHmac('sha256', signingKey).update(JSON.stringify([payload, user.id, user.role, user.ticketing_access?.mode, user.ticketing_access?.system_ids, session])).digest('base64url');
 function options(query, now) {
   if (Object.keys(query).some(k => !['month','year','group','register_filter','register_q','indicator','department','system'].includes(k))) throw reportError(400, 'Unsupported report filter.');
   const defaults = malaysiaMonth(new Date(now));
@@ -31,8 +32,9 @@ function indicator(value = 'volume') {
 // One data model drives both interactive preview and the vector PDF. The signed,
 // session-bound receipt allows revalidation without caching private report datasets.
 async function getTicketReportData(db, user, filters, at, render, expectedHash) {
-  const own = user.role === 'user', params = own ? [user.id] : [];
-  const scope = `${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''}`;
+  const own = user.role === 'user' && !isSystemFocal(user);
+  const access = ticketScope(user, { report: true }), params = access.params;
+  const scope = `${ACTIVE_TICKETS} AND ${access.clause}`;
   const read = async () => ({
     tickets: await db.prepare(`SELECT t.id, t.title, t.department, t.location, t.category, t.priority, t.status, t.created_at, t.updated_at, t.completed_at, t.resolution_note, c.name AS created_by_name, a.name AS assigned_to_name, d.name AS completed_by_name
       FROM tickets t JOIN users c ON c.id=t.created_by LEFT JOIN users a ON a.id=t.assigned_to LEFT JOIN users d ON d.id=t.completed_by
@@ -94,7 +96,7 @@ async function getTicketReportData(db, user, filters, at, render, expectedHash) 
       const priorityCounts = distribution(tickets,'priority');
       const knownPriorities = ['High','Medium','Low'];
       const model = {
-        title:'Ticketing Performance Summary', generated_at:new Date(at).toISOString(), scope:own?'Only tickets submitted by your account':'All permitted tickets',
+        title:'Ticketing Performance Summary', generated_at:new Date(at).toISOString(), scope:isSystemFocal(user)?'Tickets within your assigned systems':own?'Only tickets submitted by your account':'All permitted tickets',
         filters, period, reportingPeriod:{start:new Date(start).toISOString(),end_exclusive:new Date(end).toISOString()}, timeZone:'Asia/Kuching', totals,
         available_departments:[...new Set(source.tickets.map(t=>t.department).filter(Boolean))].sort(),
         distributions: {

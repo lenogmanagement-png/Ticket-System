@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import { TICKET_SCOPE_CONFIGURATION_SQL } from './ticketScopeSchema.js';
 import { SYSTEM_CATEGORY_SQL } from './systemCategorySchema.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -141,7 +142,9 @@ for (const field of ['department', 'portal_user_id', 'portal_synced_at']) {
   if (!userCols.has(field)) db.exec(`ALTER TABLE users ADD COLUMN ${field} TEXT`);
 }
 
+if (!userCols.has('ticketing_scope')) db.exec("ALTER TABLE users ADD COLUMN ticketing_scope TEXT NOT NULL DEFAULT 'legacy' CHECK (ticketing_scope IN ('legacy','system_focal','super_admin'))");
 db.exec(SYSTEM_CATEGORY_SQL);
+db.exec(TICKET_SCOPE_CONFIGURATION_SQL);
 addColumn('system_category_id', 'TEXT REFERENCES system_categories(id)');
 addColumn('routing_queue', "TEXT CHECK (routing_queue IN ('admin_triage', 'oebt_admin'))");
 db.exec('CREATE INDEX IF NOT EXISTS idx_tickets_system_category ON tickets(system_category_id, status); CREATE INDEX IF NOT EXISTS idx_tickets_assigned ON tickets(assigned_to, status);');

@@ -1,3 +1,4 @@
+import { isSystemFocal, isTicketSuperAdmin, ticketVisible } from './ticketAccess.js';
 // Central definition of the ticket lifecycle and who may perform each transition.
 //
 // Lifecycle:
@@ -34,7 +35,8 @@ export function canTransition(action, ticket, user) {
   const t = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null;
   if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
 
-  const assignedFocal = ticket.assigned_to === user.id;
+  if (!ticketVisible(ticket, user)) return { ok: false, status: 403, message: 'Ticket is outside your permitted system scope.' };
+  const assignedFocal = ticket.assigned_to === user.id || isSystemFocal(user);
   if (!t.roles.includes(user.role) && !assignedFocal) {
     const role = ROLE_LABELS[user.role] || user.role;
     return { ok: false, status: 403, message: `Your role (${role}) cannot ${action} a ticket.` };
@@ -47,7 +49,7 @@ export function canTransition(action, ticket, user) {
 
   // Admins may close from any non-closed state; personnel follow the lifecycle.
   const adminCloseAnytime =
-    action === 'close' && user.role === 'admin' && ticket.status !== 'Closed';
+    action === 'close' && isTicketSuperAdmin(user) && ticket.status !== 'Closed';
 
   if (!t.from.includes(ticket.status) && !adminCloseAnytime) {
     return {

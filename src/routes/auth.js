@@ -1,3 +1,4 @@
+import { clientTicketAccess } from '../ticketAccess.js';
 import { Router } from '../asyncRouter.js';
 import bcrypt from 'bcryptjs';
 import db from '../runtimeDb.js';
@@ -95,7 +96,7 @@ router.post('/logout', (req, res, next) => {
 
 // Who am I? Used by the frontend to restore session state on load.
 // An expired, unknown or tampered cookie is cleared so the browser stops sending it.
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   if (!req.user) {
     // The original tab keeps checking /me while a separate sign-in window is
     // open. Do not erase its short-lived OIDC transaction/binding cookie.
@@ -108,7 +109,7 @@ router.get('/me', (req, res) => {
       ...(recoverable ? { renewal: { recoverable: true, userId: binding.userId, absoluteExpiresAt } } : {}),
     });
   }
-  res.json({ user: publicUser(req.user), ...recovery(req),
+  res.json({ user: { ...publicUser(req.user), ticketing_access: await clientTicketAccess(db, req.user) }, ...recovery(req),
     ...(req.session.portal ? {renewal:renewalDetails(req.session)} : {}),
   });
 });

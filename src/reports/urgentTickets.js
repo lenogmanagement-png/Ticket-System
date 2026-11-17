@@ -1,12 +1,13 @@
+import { isSystemFocal, ticketScope } from '../ticketAccess.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { monitorTickets, durationText } from '../ticketResolution.js';
 
 // Same visibility scope as the Ticketing dashboard and All Tickets monitor.
 // Workload data and the existing dashboard/PDF datasets are left intact.
 export async function urgentTickets(db, user, now = Date.now(), { mixed = false } = {}) {
-  const own = user.role === 'user';
+  const access = ticketScope(user, { report: true });
   const records = await db.prepare(`SELECT t.id, t.title, t.category, t.priority, t.status, t.created_at, t.updated_at
-    FROM tickets t WHERE ${ACTIVE_TICKETS}${own ? ' AND t.created_by = ?' : ''} ORDER BY t.id`).all(...(own ? [user.id] : []));
+    FROM tickets t WHERE ${ACTIVE_TICKETS} AND ${access.clause} ORDER BY t.id`).all(...access.params);
   const monitored = monitorTickets(records, { sort: 'urgency', unresolved: '1' }, now);
   const urgent = monitored.filter(ticket => ticket.resolution_monitor.indicator === 'red');
   const nearDue = monitored.filter(ticket => ticket.resolution_monitor.indicator === 'yellow');

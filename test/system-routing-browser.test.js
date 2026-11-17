@@ -11,7 +11,7 @@ test('desktop and mobile category submission, focal workflow, administrator conf
   const app=await isolatedApp(t);
   for(const [id,name,role] of [[1,'Routing Admin','admin'],[2,'Requester','user'],[21,'Isaac','user'],[22,'Backup','user']])
     app.db.prepare("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,'unused',?)").run(id,name,`user${id}@fixture.invalid`,role);
-  app.db.prepare("UPDATE system_categories SET primary_focal_id=21 WHERE id='project-hub'").run();
+  app.db.prepare("UPDATE system_categories SET primary_focal_id=21,backup_focal_id=22 WHERE id='project-hub'").run();
   const cookies=Object.fromEntries([1,2,21,22].map(id=>[id,issueFixtureSession(app.db,id,app.secret)]));
   await app.start();
   const browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());

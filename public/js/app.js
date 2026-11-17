@@ -90,7 +90,8 @@ $('#login-form').addEventListener('submit', async (e) => {
       location.replace('/auth-resumed.html');
       return;
     }
-    enterApp(result.user);
+    const identity = await api('/auth/me');
+    enterApp(identity.user);
   } catch (err) {
     showAuthError(err.message);
   }
@@ -193,7 +194,7 @@ function refreshSessionRole() {
       // A late response must not undo a logout or a newer sign-in.
       if (currentUser !== previous) return false;
       if (!window.TicketContinuity.validate(user)) { window.CapaViews?.suspend(); return false; }
-      if (user.id !== previous.id || user.role !== previous.role) await enterApp(user);
+      if (user.id !== previous.id || user.role !== previous.role || JSON.stringify(user.ticketing_access) !== JSON.stringify(previous.ticketing_access)) await enterApp(user);
       const renewingUser = currentUser;
       const renewed = await window.TicketContinuity.renew?.(renewal);
       if (renewed === false) return false;
@@ -239,7 +240,7 @@ function refreshCurrentView() {
     if (view === 'dashboard') return (await loadDashboard({ background: true })) !== false;
     if (view === 'mine' || view === 'tickets' || view === 'assigned') {
       await loadTickets(true);
-      await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden), .routing-reassign[open]')].map(panel => panel.refreshComments()));
+      await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden)')].map(panel => panel.refreshComments()));
     } else if (view === 'users' && !document.querySelector('.account-delete-confirmation')) await loadUsers();
     else if (window.CapaViews.supports(view)) await window.CapaViews.refresh();
     return true;
@@ -289,7 +290,7 @@ $('#include-removed').addEventListener('change', () => { ticketPage = 1; loadTic
 // record and dashboard (admins also manage users). The first tab is the landing page.
 // Management (role 'personnel'): dashboard, ticket handling, and submitting.
 function navFor(role) {
-  const views = window.LENOGModules.viewsFor(role).map(view => [view.id, view.label]);
+  const views = window.LENOGModules.viewsFor(role, currentUser).map(view => [view.id, view.label]);
   // Preserve the existing role-specific landing page and all Ticketing bookmarks.
   const landing = role === 'admin' ? 'tickets' : 'dashboard';
   return [views.find(([view]) => view === landing), ...views.filter(([view]) => view !== landing)];
@@ -362,7 +363,9 @@ function showView(view) {
   else if (view === 'users') loadUsers();
   else if (view === 'mine' || view === 'tickets' || view === 'assigned') {
     $('#list-title').textContent =
-      view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+      view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.ticketing_access?.mode === 'system_focal' ? 'My system tickets' : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
+    $('#ticket-scope-note').classList.toggle('hidden', currentUser.ticketing_access?.mode !== 'system_focal');
+    $('#ticket-scope-note').textContent = currentUser.ticketing_access?.mode === 'system_focal' ? 'System Focal: ' + currentUser.ticketing_access.systems.map(s => s.name).join(', ') + '. Assigned to Me includes all tickets in these systems; historical assignees are retained.' : '';
     $('#readonly-note').classList.add('hidden');
     const background = renderedListView === view && $('#tickets').children.length > 0;
     renderedListView = view;
@@ -408,6 +411,19 @@ async function loadOptions() {
 
 async function enterApp(user) {
   const previousView = currentView;
+  const previousUser = currentUser;
+  const changedAccess = !previousUser || previousUser.id !== user.id || previousUser.role !== user.role
+    || JSON.stringify(previousUser.ticketing_access) !== JSON.stringify(user.ticketing_access);
+  if (changedAccess) {
+    ++ticketLoadSequence; ++selectedTicketSequence; ++dashboardLoadSequence;
+    renderedListView = null; dashData = null; dashboardNeedsRender = true; commentDrafts.clear();
+    for (const selector of ['#tickets','#ticket-pinned-records','#selected-ticket-content','#job-record','#completed-log','#kpis',
+      '#ticket-status-chart','#ticket-status-table','#ticket-category-chart','#ticket-category-table','#ticket-priority-chart',
+      '#urgent-tickets-content','#weekly-chart','#weekly-table','#performance-chart','#performance-legend','#performance-interpretation']) $(selector)?.replaceChildren();
+    $('#weekly-summary').hidden = true;
+    $('#ticket-report-preview').close();
+    $('#report-content').replaceChildren();
+  }
   window.TicketContinuity.remember(user);
   currentUser = user;
   if (user.role !== 'admin') {
@@ -415,10 +431,10 @@ async function enterApp(user) {
     ['#pending-users', '#users', '#rejected-users'].forEach(selector => $(selector).replaceChildren());
   }
   SystemRouting.resetPrivateViews();
-  $('#routing-queue-filter').classList.toggle('hidden', user.role !== 'admin');
-  if (user.role !== 'admin') $('#routing-queue-filter').value = '';
-  $('#retained-records-control').classList.toggle('hidden', user.role !== 'admin');
-  if (user.role !== 'admin') $('#include-removed').checked = false;
+  $('#routing-queue-filter').classList.toggle('hidden', !user.ticketing_access?.can_manage_categories);
+  if (!user.ticketing_access?.can_manage_categories) $('#routing-queue-filter').value = '';
+  $('#retained-records-control').classList.toggle('hidden', !user.ticketing_access?.can_manage_categories);
+  if (!user.ticketing_access?.can_manage_categories) $('#include-removed').checked = false;
   $('#auth-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
   $('#ticket-attachment-field').classList.remove('hidden');
@@ -451,11 +467,11 @@ async function enterApp(user) {
 
 function ticketQuery(paged = true) {
   const params = new URLSearchParams();
-  if (currentUser.role === 'admin' && $('#include-removed').checked) params.set('include_removed', '1');
+  if (currentUser.ticketing_access?.can_manage_categories && $('#include-removed').checked) params.set('include_removed', '1');
   if (currentView === 'mine') params.set('mine', '1');
   if (currentView === 'assigned') params.set('assigned', '1');
   if ($('#system-category-filter').value) params.set('system_category', $('#system-category-filter').value);
-  if (currentUser.role === 'admin' && $('#routing-queue-filter').value) params.set('queue', $('#routing-queue-filter').value);
+  if (currentUser.ticketing_access?.can_manage_categories && $('#routing-queue-filter').value) params.set('queue', $('#routing-queue-filter').value);
   const status = $('#status-filter').value;
   const category = $('#category-filter').value;
   const q = $('#ticket-search').value.trim();
@@ -716,7 +732,7 @@ function renderTicket(t) {
 
   node.dataset.ticketId = t.id;
   node.ticketSnapshot = JSON.stringify(t);
-  if (currentUser.role === 'admin' && !t.removed) SystemRouting.addReassignment(node, t);
+  if (currentUser.ticketing_access?.can_manage_categories && !t.removed) SystemRouting.addReassignment(node, t);
   const actionsEl = node.querySelector('.ticket-actions');
   const noteBox = node.querySelector('.note-box');
   const noteInput = noteBox.querySelector('textarea');
@@ -873,7 +889,7 @@ function renderTicket(t) {
   });
   actionsEl.appendChild(commentsButton);
 
-  if (currentUser.role === 'admin' && !t.removed) {
+  if (currentUser.ticketing_access?.can_manage_categories && !t.removed) {
     const removeButton = el('<button class="btn small ghost danger">Remove ticket</button>');
     removeButton.addEventListener('click', async () => {
       const reason = prompt(`Reason for removing ticket #${t.id}? Its record and history will be retained.`);
@@ -1123,8 +1139,8 @@ function renderUser(u) {
       renderUserDirectory();
       if (u.id === currentUser.id) {
         // You changed your own role — refresh what the UI exposes.
-        currentUser.role = select.value;
-        enterApp(currentUser);
+        const identity = await api('/auth/me');
+        enterApp(identity.user);
       }
     } catch (err) {
       alert(err.message);
@@ -1178,7 +1194,7 @@ async function loadDashboard({ background = false } = {}) {
   window.TicketContinuity.stable(() => {
   window.LENOGDashboard?.setState($('#dashboard-view'), 'Live data');
   $('#dash-scope').textContent =
-    d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
+    d.scope === 'system' ? 'Showing tickets for your assigned systems: ' + currentUser.ticketing_access.systems.map(s => s.name).join(', ') : d.scope === 'mine' ? 'Showing tickets you submitted.' : 'Showing all tickets across the organisation.';
 
   const t = d.totals;
   const kpis = [

@@ -13,7 +13,7 @@ window.SystemRouting = (() => {
     try {
       const data = await api('/system-categories');
       if (user !== currentUser || sequence !== optionsSequence) return;
-      categories = data.categories;
+      categories = user.ticketing_access?.mode === 'system_focal' ? data.categories.filter(c => user.ticketing_access.system_ids.includes(c.id)) : data.categories;
       for (const [selector, first] of [['#system-category', 'Select affected system'], ['#system-category-filter', 'All systems']]) {
         const select = $(selector), selected = select.value;
         select.replaceChildren(new Option(first, ''));
@@ -46,13 +46,14 @@ window.SystemRouting = (() => {
       <label>Category name<input name="name" maxlength="100" required value="${esc(category?.name || '')}" /></label>
       <div class="form-row">
         <label>Primary System Focal Person<select name="primary_focal_id">${personOptions(category?.primary_focal_id)}</select></label>
+      </div><details><summary>Additional category settings</summary><div class="form-row">
         <label>Backup Focal Person (optional)<select name="backup_focal_id">${personOptions(category?.backup_focal_id)}</select></label>
       </div>
       <div class="form-row">
         <label>Availability<select name="active"><option value="1" ${category?.active !== 0 ? 'selected' : ''}>Active</option><option value="0" ${category?.active === 0 ? 'selected' : ''}>Inactive</option></select></label>
         <label>Fallback queue<select name="default_queue">${queueOptions(category?.default_queue)}</select></label>
       </div>
-      <div><button type="submit" class="btn primary">Save category</button> <button type="button" class="btn ghost routing-cancel">Cancel</button></div>
+      </details><div><button type="submit" class="btn primary">Save category</button> <button type="button" class="btn ghost routing-cancel">Cancel</button></div>
       <p class="routing-feedback" role="status"></p>
     </form>`);
     host.replaceChildren(form);
@@ -75,7 +76,7 @@ window.SystemRouting = (() => {
   }
   async function loadAdmin() {
     const user = currentUser, sequence = ++adminSequence;
-    if (user?.role !== 'admin') return;
+    if (!user?.ticketing_access?.can_manage_categories) return;
     $('#system-category-admin-error').classList.add('hidden');
     try {
       const [data, users] = await Promise.all([api('/system-categories?manage=1'), api('/users')]);
@@ -116,7 +117,7 @@ window.SystemRouting = (() => {
       const user = currentUser, host = details.querySelector('div');
       try {
         const data = await api('/users');
-        if (user !== currentUser || currentUser?.role !== 'admin' || !node.isConnected) return;
+        if (user !== currentUser || !currentUser?.ticketing_access?.can_manage_categories || !node.isConnected) return;
         directory = data.users.filter(u => u.status === 'active');
         const form = el(`<form class="routing-editor">
           <label>Assign to<select name="assigned_to">${personOptions(ticket.assigned_to)}</select></label>

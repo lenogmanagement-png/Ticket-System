@@ -60,6 +60,8 @@ const db = {
   storageMode,
   connectionIdentity,
   routingAvailable: false,
+  categoryRoutingAvailable: false,
+  ticketScopeAvailable: false,
   routingMissing: [],
   async connectionDiagnostic() {
     const diagnostic = { event:'DATABASE_TARGET', backend:kind, environment:production ? 'production' : 'development', ...connectionIdentity };
@@ -136,6 +138,8 @@ const db = {
         const present = sqlite.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name);
         return columns.some(column => !present.includes(column));
       }).map(([table]) => table);
+      db.ticketScopeAvailable = !db.routingMissing.includes('users');
+      db.categoryRoutingAvailable = db.routingMissing.filter(table => table !== 'users').length === 0;
       db.routingAvailable = db.routingMissing.length === 0;
       await validateProtectedAdminState();
       return;
@@ -195,6 +199,8 @@ const db = {
       return columns.some(column => !rows.some(r => r.table_name === table && r.column_name === column))
         || relation?.relpersistence !== 'p' || !['r', 'p'].includes(relation?.relkind);
     }).map(([table]) => table);
+    db.ticketScopeAvailable = !db.routingMissing.includes('users');
+    db.categoryRoutingAvailable = db.routingMissing.filter(table => table !== 'users').length === 0;
     db.routingAvailable = db.routingMissing.length === 0;
     await validateProtectedAdminState();
     await pool.query('SELECT 1');

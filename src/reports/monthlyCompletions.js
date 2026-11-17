@@ -1,3 +1,4 @@
+import { isSystemFocal, ticketScope } from '../ticketAccess.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 
 export function malaysiaMonth(now = new Date()) {
@@ -20,7 +21,7 @@ export async function monthlyCompletions(db, user, query = {}, now = new Date())
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const weeks = [1, 8, 15, 22].map((start, index) => ({ label: `Week ${index + 1}`, start_day: start,
     end_day: index === 3 ? lastDay : start + 6, completed: 0 }));
-  const own = user.role === 'user';
+  const access = ticketScope(user, { report: true });
   // Older migrations populated completed_at from updated_at. Require a genuine
   // completion/direct-closure event; ordinary Done -> Closed preserves its date.
   // The scalar audit lookup counts each ticket once despite multiple workflow events.
@@ -29,8 +30,8 @@ export async function monthlyCompletions(db, user, query = {}, now = new Date())
     ((e.action = 'complete' AND e.to_status = 'Done') OR
      (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))
     ) AS completion_event_at
-    FROM tickets t WHERE ${ACTIVE_TICKETS} AND t.status IN ('Done', 'Closed')${own ? ' AND t.created_by = ?' : ''}`)
-    .all(...(own ? [user.id] : []));
+    FROM tickets t WHERE ${ACTIVE_TICKETS} AND t.status IN ('Done', 'Closed') AND ${access.clause}`)
+    .all(...access.params);
   const parseTimestamp = raw => {
     // Stored completion fields are UTC SQL timestamps; explicit ISO offsets are accepted.
     const clock = '(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d';

@@ -1,3 +1,5 @@
+import { attachTicketAccess, isTicketSuperAdmin, ticketScope } from '../ticketAccess.js';
+import { asyncHandler } from '../asyncRouter.js';
 import { requireRouting } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
@@ -5,13 +7,15 @@ import { requireAuth } from '../middleware.js';
 import { objectBody } from '../requestValidation.js';
 const router = Router();
 router.use(requireAuth);
+router.use(asyncHandler(attachTicketAccess(db)));
 router.use((_req, _res, next) => { requireRouting(db); next(); });
 router.get('/', async (req, res) => {
   // Reassignment or removal revokes visibility even for previously delivered notifications.
+  const access = ticketScope(req.user);
   const notifications = await db.prepare(`SELECT n.* FROM ticket_notifications n JOIN tickets t ON t.id = n.ticket_id
-    WHERE n.user_id = ? AND (t.created_by = ? OR t.assigned_to = ? OR ? IN ('personnel','admin'))
-    AND (? = 'admin' OR NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id AND e.action = 'admin_delete'))
-    ORDER BY n.created_at DESC, n.id DESC LIMIT 100`).all(req.user.id, req.user.id, req.user.id, req.user.role, req.user.role);
+    WHERE n.user_id = ? AND ${access.clause}
+    AND (? = 1 OR NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id AND e.action = 'admin_delete'))
+    ORDER BY n.created_at DESC, n.id DESC LIMIT 100`).all(req.user.id, ...access.params, isTicketSuperAdmin(req.user) ? 1 : 0);
   const preferences = await db.prepare('SELECT assignment, status FROM ticket_notification_preferences WHERE user_id = ?').get(req.user.id)
     || { assignment: 1, status: 1 };
   res.set('Cache-Control', 'private, no-store');

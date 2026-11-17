@@ -112,7 +112,8 @@
     const nav = document.querySelector('#nav');
     nav.replaceChildren();
     function appendView(parent, item) {
-      const { id: view, label } = item;
+      const { id: view } = item;
+      const label = view === 'tickets' && user.ticketing_access?.mode === 'system_focal' ? 'My System Tickets' : item.label;
       const link = document.createElement(onNavigate ? 'button' : 'a');
       link.className = 'nav-link';
       link.dataset.view = view;
@@ -125,7 +126,7 @@
     appendView(nav, registry.main);
     registry.modules.forEach(module => {
       if (!registry.visible(module, user.role)) return;
-      const views = module.views.filter(view => registry.visible(view, user.role));
+      const views = module.views.filter(view => registry.ticketViewVisible(view, user.role, user));
       if (!views.length) return;
       const group = document.createElement('details');
       group.className = 'module-group';

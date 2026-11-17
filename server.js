@@ -183,7 +183,7 @@ app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.code === 'TICKET_CONFLICT') return res.status(409).json({ error: error.message });
   if ([403, 404, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
-  if (error.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED') return res.status(503).json({ code: error.code, error: error.message });
+  if (['SYSTEM_CATEGORY_SCHEMA_REQUIRED', 'TICKET_SCOPE_UNAVAILABLE'].includes(error.code)) return res.status(503).json({ code: error.code, error: error.message });
   if ([400, 413].includes(error.status)) return res.status(error.status).json({ error: error.status === 413 ? 'Request is too large.' : error.message });
   res.status(500).json({ error: 'The request could not be completed. Please try again.' });
 });
