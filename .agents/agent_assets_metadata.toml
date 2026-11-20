@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "_MAW7-lHLAI8ze5I_xrzy"
+uri = "file://TMS_SYSTEM_FOCAL_SAFE_ACTIVATION.md"
+type = "text"
+title = "Safe System Focal Activation Procedure"
+description = "Reviewed activation sequence, emergency fallback behavior, and production safeguards. No production changes have been performed."
+logical_id = "13ef3ea0-22e2-4dfd-b641-00405f04222a"
+content_hash = "sha256:6840ef6fd274b6a15fd01dbbd634b956a8451280881ddc9500479cbb22b9bc29"
+size = 7308
+mtime_ms = 1795159957204
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:bbc80bf9-4fe9-4041-9f5d-72ce300bed29/13ef3ea0-22e2-4dfd-b641-00405f04222a/d35458b8-4630-4591-9326-6a08afb83275"
+storage_version_token = "1795160501791538"
+content_type = "text/markdown"
