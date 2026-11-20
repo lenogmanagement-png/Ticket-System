@@ -35,6 +35,26 @@ existing status rules. No new status or database status constraint is introduced
 
 ## Database activation required: YES
 
+### Development-only preparation completed
+
+The user authorized a development-only additive preparation and read-only
+Publishing comparison. `schema/system-focal-development.sql` was applied only
+through the explicitly development-targeted database operation. It creates the
+required four tables, three columns and supporting constraints/indexes without
+inserting categories, changing account mappings or backfilling tickets.
+
+The resulting Publishing comparison proposed 22 additive statements and reported
+no destructive operations, compatibility warnings or unrelated module changes.
+The four new development tables were empty, existing development tickets had
+no routing values, and existing development users retained the new scope's
+`legacy` default. This evidence concerns development preparation, not a live
+deployment or a new production-data inspection.
+
+Production schema application and subsequent live focal configuration still
+require separate explicit approval. No publish, production migration, production
+restart, permissions change or secret change was performed. Review the generated
+Publishing SQL before approving; do not execute the development file in production.
+
 Use the prepared routing and scope definitions as the design reference:
 
 - `schema/system-categories-postgres.sql`
@@ -64,8 +84,12 @@ Do not restore, import, overwrite or copy development rows into production.
    release as the application rollback target. Use the existing production
    recovery/restore-point controls; do not create in-app backup jobs or copies.
 
-2. **Prepare the development schema only**, using the existing dev-only schema
-   workflow and the prepared definitions. Never aim it at production. Avoid
+2. **Prepare the development schema only**, using the focused schema-only
+   definition `schema/system-focal-development.sql` through an explicitly
+   development-targeted operation. This preparation is completed as described
+   above; it is not a request to rerun it. Do not use the historical seed-bearing
+   scripts wholesale or assume base `CREATE TABLE IF NOT EXISTS` statements add
+   columns to an existing users table. Never aim the development file at production. Avoid
    creating new custom owners, roles, functions or triggers for this activation.
    Keep managed objects owned by `neondb_owner`. Review the development-to-live
    diff for unrelated CAPA/UAUC or other development schema changes.
