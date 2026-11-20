@@ -103,6 +103,70 @@ test('integrated PostgreSQL: existing ID 10, primary/backup multi-system access,
   assert.deepEqual(await query('SELECT id,role,password_hash FROM users ORDER BY id'), roles);
 });
 
+test('UUID-keyed Project Hub System preserves preview, assignment, focal authorization and historical records',
+  { skip: !postgresAvailable || !executablePath, timeout: 60000 }, async t => {
+  const app = await fixture(t);
+  const historical = (await app.pool.query('SELECT * FROM tickets WHERE id<=1000 ORDER BY id')).rows;
+  const history = (await app.pool.query('SELECT * FROM ticket_events WHERE ticket_id<=1000 ORDER BY id')).rows;
+  const accounts = (await app.pool.query('SELECT id,role,password_hash FROM users ORDER BY id')).rows;
+  const created = await app.json('/system-categories', 1, 'POST', {
+    name: 'Project Hub System', active: true, primary_focal_id: 10, backup_focal_id: null, default_queue: 'admin_triage',
+  }, 201);
+  assert.notEqual(created.id, 'project-hub', 'retain the existing UUID-style configuration without rewriting keys');
+  const preview = (await app.json('/system-categories', 2)).categories.find(c => c.id === created.id);
+  assert.equal(preview.assigned_to, 10, 'a configured eligible Project Hub focal must beat Admin Triage');
+  assert.equal(preview.assignment_preview, 'Existing Isaac');
+  assert.equal(preview.routing_queue, null);
+  assert.ok((await app.json('/auth/me', 10)).user.ticketing_access.system_ids.includes(created.id));
+  const submitted = (await app.json('/tickets', 2, 'POST', { ...fields, system_category_id: created.id }, 201)).ticket;
+  assert.equal(submitted.assigned_to, preview.assigned_to);
+  assert.equal(submitted.system_category_id, created.id);
+  assert.equal((await app.request(`/tickets/${submitted.id}/acknowledge`, 32, 'POST', {})).status, 403);
+  await app.json(`/tickets/${submitted.id}/acknowledge`, 10, 'POST', {});
+
+  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  await context.addCookies([{ name: 'connect.sid', value: app.cookies[2].slice('connect.sid='.length), url: app.origin }]);
+  const page = await context.newPage(), pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto(app.origin + '/?view=submit');
+  await page.locator(`#system-category option[value="${created.id}"]`).waitFor({ state: 'attached' });
+  await page.locator('#system-category').selectOption(created.id);
+  assert.equal(await page.locator('#system-focal-preview').inputValue(), 'Existing Isaac');
+  await page.locator('[name="title"]').fill('Synthetic UUID Project Hub browser submission');
+  await page.locator('[name="description"]').fill(fields.description);
+  for (const key of ['department', 'category', 'priority']) await page.locator(`#ticket-form [name="${key}"]`).selectOption(fields[key]);
+  const browserSubmission = page.waitForResponse(response => response.url().endsWith('/api/tickets') && response.request().method() === 'POST');
+  await page.locator('#ticket-form button[type="submit"]').click();
+  const browserResponse = await browserSubmission;
+  assert.equal(browserResponse.status(), 201);
+  assert.equal((await browserResponse.json()).ticket.assigned_to, 10);
+  assert.deepEqual(pageErrors, []);
+
+  await app.configure('hr', 10);
+  assert.ok(!(await app.json('/auth/me', 10)).user.ticketing_access.system_ids.includes('hr'),
+    'recognizing the Project Hub label cannot grant unrelated-system access');
+  const hr = (await app.json('/tickets', 2, 'POST', { ...fields, system_category_id: 'hr' }, 201)).ticket;
+  assert.equal(hr.assigned_to, null);
+  assert.equal((await app.request(`/tickets/${hr.id}`, 10)).status, 403);
+  await app.configure(created.id, 32);
+  const mismatch = (await app.json('/system-categories', 2)).categories.find(c => c.id === created.id);
+  assert.equal(mismatch.assigned_to, null, 'Project Hub aliases retain the expected-identity safety check');
+  assert.equal(mismatch.routing_queue, 'admin_triage');
+  assert.match(mismatch.routing_issue, /mapping does not match/);
+  await app.configure(created.id, 10);
+  await app.pool.query("UPDATE users SET status='rejected' WHERE id=10");
+  const inactive = (await app.json('/system-categories', 2)).categories.find(c => c.id === created.id);
+  assert.equal(inactive.assigned_to, null);
+  const fallback = await app.json('/tickets', 2, 'POST', { ...fields, system_category_id: created.id }, 201);
+  assert.equal(fallback.ticket.assigned_to, null);
+  assert.equal(fallback.ticket.routing_queue, 'admin_triage');
+  assert.deepEqual((await app.pool.query('SELECT * FROM tickets WHERE id<=1000 ORDER BY id')).rows, historical);
+  assert.deepEqual((await app.pool.query('SELECT * FROM ticket_events WHERE ticket_id<=1000 ORDER BY id')).rows, history);
+  assert.deepEqual((await app.pool.query('SELECT id,role,password_hash FROM users ORDER BY id')).rows, accounts);
+});
+
 test('configuration outages preserve real employee HTTP submission and fail closed for focal reads and processing',
   { skip: !postgresAvailable, timeout: 60000 }, async t => {
   const app = await fixture(t);

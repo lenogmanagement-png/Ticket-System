@@ -2,6 +2,10 @@ import { routingConfigurationUnavailable } from './routingAvailability.js';
 // Ticketing permissions are independent of the shared account role. Category
 // membership is defined once, by the existing primary/backup focal mappings.
 export const PROJECT_HUB_FOCAL_EMAIL = 'isaac@lenog.com.my';
+// Admin-created categories can have UUID keys. Recognize the exact supported
+// Project Hub labels without changing saved keys or granting other memberships.
+export const isProjectHubCategory = category => category?.id === 'project-hub'
+  || ['project hub', 'project hub system'].includes(category?.name?.trim().toLowerCase().replace(/\s+/g, ' '));
 export const isSystemFocal = user => user?.ticketing_access?.mode === 'system_focal';
 export const isTicketSuperAdmin = user => user?.ticketing_access
   ? user.ticketing_access.mode === 'super_admin' : user?.role === 'admin';
@@ -33,7 +37,7 @@ export async function resolveTicketAccess(db, user) {
   const focal = requestedFocal || stored.ticketing_scope === 'system_focal'
     || (memberships.length > 0 && !(stored.role === 'admin' && stored.ticketing_scope === 'super_admin'));
   const mode = focal ? 'system_focal' : stored.role === 'admin' ? 'super_admin' : stored.role === 'personnel' ? 'management' : 'requester';
-  const systems = focal ? memberships.filter(c => !requestedFocal || c.id === 'project-hub') : [];
+  const systems = focal ? memberships.filter(c => !requestedFocal || isProjectHubCategory(c)) : [];
   return { mode, account_role: stored.role, system_ids: systems.map(c => c.id), systems, can_manage_categories: mode === 'super_admin', can_reassign: mode === 'super_admin', setup_pending: focal && !db.routingAvailable };
 }
 export async function ticketUser(db, user) {

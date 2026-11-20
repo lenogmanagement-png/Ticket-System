@@ -1,4 +1,4 @@
-import { PROJECT_HUB_FOCAL_EMAIL, isTicketSuperAdmin, ticketVisible, ticketUser } from './ticketAccess.js';
+import { PROJECT_HUB_FOCAL_EMAIL, isProjectHubCategory, isTicketSuperAdmin, ticketVisible, ticketUser } from './ticketAccess.js';
 import { randomUUID } from 'node:crypto';
 
 export const queueLabel = queue => queue === 'oebt_admin' ? 'OEBT Admin queue' : 'Unassigned / Admin Triage';
@@ -20,7 +20,7 @@ export async function eligibleFocal(db, id) {
 export async function categoryRoute(db, category) {
   // Project Hub must never silently route to a same-name account, stale mapping,
   // or another system's backup. Keep the configured ID as the source of assignment.
-  if (category.id === 'project-hub') {
+  if (isProjectHubCategory(category)) {
     const matches = await db.prepare(`SELECT id, name FROM users WHERE LOWER(email) = ?
       AND status = 'active' AND deleted_at IS NULL`).all(PROJECT_HUB_FOCAL_EMAIL);
     const focal = matches.length === 1 ? matches[0] : null;
