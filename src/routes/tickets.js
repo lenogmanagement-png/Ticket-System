@@ -1,4 +1,5 @@
 import { attachTicketAccess, isSystemFocal, isTicketSuperAdmin, ticketScope, ticketUser } from '../ticketAccess.js';
+import { submissionRoutingAvailable } from '../routingAvailability.js';
 import { asyncHandler } from '../asyncRouter.js';
 import { requireRouting, activeCategoryRoute, canViewTicket, notifyTicket, recordAssignment, eligibleFocal, assertAdmin, error, queueLabel } from '../systemCategories.js';
 import { Router } from '../asyncRouter.js';
@@ -17,12 +18,12 @@ router.use(asyncHandler(attachTicketAccess(db)));
 router.param('id', ticketId);
 
 // Join tickets with creator/assignee/completer names and attach the current user's allowed actions.
-const selectTicket = () => `
+const selectTicket = ({ legacyRouting = false } = {}) => `
   SELECT t.*,
          (SELECT MAX(e.created_at) FROM ticket_events e WHERE e.ticket_id = t.id AND
            ((e.action = 'complete' AND e.to_status = 'Done') OR
             (e.action = 'close' AND e.to_status = 'Closed' AND e.from_status NOT IN ('Done', 'Closed')))) AS completion_event_at,
-         ${db.routingAvailable ? 'sc.name' : 'NULL'} AS system_category_name,
+         ${db.routingAvailable && !legacyRouting ? 'sc.name' : 'NULL'} AS system_category_name,
          c.name AS created_by_name,
          a.name AS assigned_to_name,
          d.name AS completed_by_name,
@@ -31,7 +32,7 @@ const selectTicket = () => `
          EXISTS (SELECT 1 FROM ticket_events removal WHERE removal.ticket_id = t.id AND removal.action = 'admin_delete') AS removed,
          (SELECT count(*) FROM ticket_comments cc WHERE cc.ticket_id = t.id) AS comment_count
   FROM tickets t
-  ${db.routingAvailable ? 'LEFT JOIN system_categories sc ON sc.id = t.system_category_id' : ''}
+  ${db.routingAvailable && !legacyRouting ? 'LEFT JOIN system_categories sc ON sc.id = t.system_category_id' : ''}
   JOIN users c ON c.id = t.created_by
   LEFT JOIN users a ON a.id = t.assigned_to
   LEFT JOIN users d ON d.id = t.completed_by
@@ -279,7 +280,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', parseTicketUpload, objectBody, async (req, res) => {
-  const legacySubmission = !db.routingAvailable;
+  const legacySubmission = req.ticketSubmissionFallback || !await submissionRoutingAvailable(db);
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
   const requestedDepartment = req.body?.department || req.user.department || '';
@@ -362,7 +363,7 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     throw error;
   }
 
-  const ticket = await db.prepare(`${selectTicket()} WHERE t.id = ?`).get(id);
+  const ticket = await db.prepare(`${selectTicket({ legacyRouting: legacySubmission })} WHERE t.id = ?`).get(id);
   let routingWarning = null;
   if (ticket.system_category_id === 'project-hub' && !ticket.assigned_to) {
     const assignment = await db.prepare("SELECT note FROM ticket_events WHERE ticket_id = ? AND action = 'assignment' ORDER BY id DESC LIMIT 1").get(id);
@@ -399,6 +400,9 @@ router.post('/:id/assign', objectBody, async (req, res) => {
     if (assignee) {
       const target = await ticketUser(db, assignee);
       if (isSystemFocal(target) && !canViewTicket(ticket, target)) throw error(400, 'The selected focal person cannot access this system. Update the system category configuration first.');
+      if (ticket.system_category_id && !isTicketSuperAdmin(target) && !isSystemFocal(target)) {
+        throw error(400, 'Configure this person as an authorized focal for the system before assigning a classified ticket.');
+      }
     }
     const queue = assignee ? null : req.body.routing_queue;
     if (!assignee && !['admin_triage','oebt_admin'].includes(queue)) throw error(400, 'Select a fallback queue.');

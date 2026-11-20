@@ -76,3 +76,43 @@ export async function recordAssignment(db, ticket, route, actorId, reason) {
   if (ticket.assigned_to !== route.assigned_to) await notifyTicket(db, { eventId: event.lastInsertRowid, ticketId: ticket.id,
     userId: route.assigned_to, kind: 'assignment', message: `Ticket #${ticket.id} assigned to you: ${ticket.title}` });
 }
+
+// Reused from the tested multi-system focal implementation. Mapping changes
+// never rewrite shared account roles or previously submitted tickets.
+export async function saveCategory(db, actorId, id, config, existingId = true) {
+  const { name, active, primary_focal_id, backup_focal_id, default_queue } = config;
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100 || typeof active !== 'boolean'
+      || !['admin_triage', 'oebt_admin'].includes(default_queue)) throw error(400, 'Provide a category name, active flag and valid fallback queue.');
+  if (primary_focal_id != null && primary_focal_id === backup_focal_id) throw error(400, 'Primary and backup focal persons must differ.');
+  await db.transaction(async () => {
+    await assertAdmin(db, actorId);
+    await eligibleFocal(db, primary_focal_id ?? null);
+    await eligibleFocal(db, backup_focal_id ?? null);
+    const before = await db.prepare(`SELECT * FROM system_categories WHERE id = ?${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);
+    if (existingId && !before) throw error(404, 'System category not found.');
+    if (!existingId && before) throw error(409, 'System category already exists. Edit its configuration instead.');
+    const duplicate = await db.prepare('SELECT id FROM system_categories WHERE LOWER(name) = LOWER(?) AND id <> ?').get(name.trim(), id);
+    if (duplicate) throw error(409, 'A category with that name already exists.');
+    const after = { id, name: name.trim(), active: active ? 1 : 0, primary_focal_id: primary_focal_id ?? null,
+      backup_focal_id: backup_focal_id ?? null, default_queue };
+    const scopedUsers = [];
+    // Revoking the last membership must not restore broad legacy staff access.
+    for (const focalId of new Set([before?.primary_focal_id, before?.backup_focal_id, after.primary_focal_id, after.backup_focal_id].filter(Boolean))) {
+      const updated = await db.prepare("UPDATE users SET ticketing_scope = 'system_focal' WHERE id = ? AND ticketing_scope = 'legacy'").run(focalId);
+      if (updated.changes) scopedUsers.push(focalId);
+    }
+    if (scopedUsers.length) {
+      const { total } = await db.prepare(`SELECT count(*) AS total FROM users u WHERE u.role = 'admin' AND u.status = 'active'
+        AND u.deleted_at IS NULL AND LOWER(u.email) <> 'isaac@lenog.com.my' AND u.ticketing_scope <> 'system_focal'
+        AND (u.ticketing_scope = 'super_admin' OR NOT EXISTS (SELECT 1 FROM system_categories c WHERE c.primary_focal_id = u.id OR c.backup_focal_id = u.id))`).get();
+      if (!total) throw error(409, 'Retain at least one authorized OEBT Super Admin before configuring an Admin as a System Focal.');
+    }
+    if (before && JSON.stringify(before) === JSON.stringify(after) && !scopedUsers.length) return;
+    await db.prepare(`INSERT INTO system_categories(id,name,active,primary_focal_id,backup_focal_id,default_queue) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET name=excluded.name, active=excluded.active, primary_focal_id=excluded.primary_focal_id,
+      backup_focal_id=excluded.backup_focal_id, default_queue=excluded.default_queue`)
+      .run(id, after.name, after.active, after.primary_focal_id, after.backup_focal_id, after.default_queue);
+    await db.prepare('INSERT INTO system_category_events(id,category_id,actor_id,before_config,after_config) VALUES (?,?,?,?,?)')
+      .run(randomUUID(), id, actorId, before ? JSON.stringify(before) : null, JSON.stringify({ ...after, ...(scopedUsers.length ? { scoped_users: scopedUsers } : {}) }));
+  })();
+}

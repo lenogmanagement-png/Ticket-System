@@ -4,3 +4,5 @@
 - [Production-mode checks](production-mode-checks.md) — Runtime production flags in the workspace do not select or verify the published database.
 - [Production database provisioning](managed-production-provisioning.md) — A live site and DATABASE_URL metadata do not prove a managed production database exists.
 - [Permanent Admin](permanent-admin.md) — Adam Fabian Evaritus must remain an active Admin; preserve account protection in future work.
+- [Focal activation safety](focal-activation-safety.md) — Preserve emergency creation and historical classification; authorization still fails closed.
+- [Isolated DB test capacity](isolated-db-test-capacity.md) — Run multi-cluster PostgreSQL/browser suites serially to avoid resource-related fixture timeouts.

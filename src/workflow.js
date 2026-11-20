@@ -5,9 +5,9 @@ import { isSystemFocal, isTicketSuperAdmin, ticketVisible } from './ticketAccess
 //   New ──(acknowledge)──▶ Acknowledged ──(start)──▶ In Progress ──(complete)──▶ Done ──(close)──▶ Closed
 //
 // Who can do what:
-//   - user:      creates tickets; may close their OWN ticket once it is Done
-//   - personnel: ("Management") sees all tickets and handles their lifecycle,
-//                but cannot manage accounts or permanently delete tickets
+//   - user:      creates tickets; may close their OWN unclassified ticket once Done
+//   - personnel: ("Management") retains the legacy unclassified lifecycle;
+//                classified processing requires explicit system-focal scope
 //   - admin:     acknowledge / start / complete / reopen any ticket, close any ticket
 //                at any stage, and manage/approve user accounts
 
@@ -36,6 +36,9 @@ export function canTransition(action, ticket, user) {
   if (!t) return { ok: false, status: 400, message: `Unknown action "${action}".` };
 
   if (!ticketVisible(ticket, user)) return { ok: false, status: 403, message: 'Ticket is outside your permitted system scope.' };
+  if (ticket.system_category_id && !isTicketSuperAdmin(user) && !isSystemFocal(user)) {
+    return { ok: false, status: 403, message: 'Only an authorized system focal or Ticketing Admin may process a classified ticket.' };
+  }
   const assignedFocal = ticket.assigned_to === user.id || isSystemFocal(user);
   if (!t.roles.includes(user.role) && !assignedFocal) {
     const role = ROLE_LABELS[user.role] || user.role;
@@ -47,9 +50,9 @@ export function canTransition(action, ticket, user) {
     return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
   }
 
-  // Admins may close from any non-closed state; personnel follow the lifecycle.
+  // Reuse the tested focal lifecycle, but only after backend scope validation.
   const adminCloseAnytime =
-    action === 'close' && isTicketSuperAdmin(user) && ticket.status !== 'Closed';
+    action === 'close' && (isTicketSuperAdmin(user) || isSystemFocal(user)) && ticket.status !== 'Closed';
 
   if (!t.from.includes(ticket.status) && !adminCloseAnytime) {
     return {

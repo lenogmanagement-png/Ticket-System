@@ -79,7 +79,8 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   assert.equal(await countNotifications(ticket.id),4);
   assert.equal((await json(`/tickets/${ticket.id}`,2)).ticket.status,'Done');
   await json('/notifications/preferences',2,'PATCH',{assignment:true,status:false});
-  await json(`/tickets/${ticket.id}/close`,2,'POST',{});
+  assert.equal((await request(`/tickets/${ticket.id}/close`,2,'POST',{})).status,403,'a requester is not a system authorizer');
+  await json(`/tickets/${ticket.id}/close`,21,'POST',{});
   assert.equal(await countNotifications(ticket.id),4,'creator opt-out suppresses notification');
   const statusInbox = (await json('/notifications',2)).notifications;
   assert.equal(statusInbox.length,3); await json(`/notifications/${statusInbox[0].id}/read`,2,'PATCH');

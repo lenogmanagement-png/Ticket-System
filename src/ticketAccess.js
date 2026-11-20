@@ -1,3 +1,4 @@
+import { routingConfigurationUnavailable } from './routingAvailability.js';
 // Ticketing permissions are independent of the shared account role. Category
 // membership is defined once, by the existing primary/backup focal mappings.
 export const PROJECT_HUB_FOCAL_EMAIL = 'isaac@lenog.com.my';
@@ -47,7 +48,16 @@ export const attachTicketAccess = db => async (req, _res, next) => {
   try { req.user = await ticketUser(db, req.user); }
   catch (cause) {
     if (cause.status === 403) throw cause;
-    throw Object.assign(new Error('Ticketing permissions are temporarily unavailable. Contact an administrator.'), { status: 503, code: 'TICKET_SCOPE_UNAVAILABLE' });
+    // A still-authenticated employee may create an unclassified triage ticket
+    // during an optional configuration outage. Never relax read/action access.
+    if (req.method === 'POST' && req.baseUrl === '/api/tickets' && req.path === '/'
+        && routingConfigurationUnavailable(cause)) {
+      req.ticketSubmissionFallback = true;
+      req.user = { ...req.user, ticketing_access: { mode: 'requester', system_ids: [], systems: [],
+        can_manage_categories: false, can_reassign: false, setup_pending: true } };
+      return next();
+    }
+    throw Object.assign(new Error('Ticketing permissions are temporarily unavailable. Contact an administrator.'), { status: 503, code: 'TICKET_SCOPE_UNAVAILABLE', cause });
   }
   next();
 };

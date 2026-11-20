@@ -32,7 +32,7 @@ window.SystemRouting = (() => {
       if (user === currentUser && sequence === optionsSequence) {
         // Only the server's explicit missing-schema response enables fallback.
         // Network, authentication and configuration errors remain errors.
-        if (err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED') {
+        if (['SYSTEM_CATEGORY_SCHEMA_REQUIRED', 'SYSTEM_CATEGORY_CONFIGURATION_UNAVAILABLE'].includes(err.code)) {
           legacySubmission = true;
           categories = [];
           $('#system-category').value = '';
