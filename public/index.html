@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lenog AMPS</title>
   <script src="/js/theme.js?v=20261013-system-switcher"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20261117-routing" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261118-multi-focal" />
   <link rel="stylesheet" href="/css/dashboard.css?v=20261024-priority" />
 </head>
 <body>
@@ -183,7 +183,8 @@
       <section class="card">
         <h1 id="user-management-title">USER MANAGEMENT</h1>
         <p class="muted">Centralized administration for Ticketing, CAPA and UAUC Management.</p>
-        <p class="muted">Phase 1 uses existing accounts and system roles. CAPA and UAUC access remains governed by their current authorization. New accounts are provisioned through LENOG Portal; profile information is maintained there.</p>
+        <p class="muted">Use Ticketing systems on an active account to manage focal assignments. CAPA and UAUC access remains governed by their current authorization. New accounts are provisioned through LENOG Portal; profile information is maintained there.</p>
+        <p id="focal-assignment-status" class="muted" role="status" aria-live="polite"></p>
         <div class="filters" aria-label="User directory filters">
           <input id="user-directory-search" type="search" aria-label="Search users" placeholder="Search name, email or department…" />
           <select id="user-directory-role" aria-label="Filter by existing system role"><option value="">All roles</option><option value="user">User</option><option value="personnel">Management</option><option value="admin">Admin</option></select>
@@ -196,7 +197,7 @@
       </section>
       <section class="card">
         <h2>Active accounts</h2>
-        <p class="muted"><strong>Management</strong>: access to all tickets and the dashboard, including acknowledging, starting, completing, closing, and reopening tickets. <strong>Admin</strong>: full control, including approving and removing account access. Tickets are retained permanently. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
+        <p class="muted">System Focals handle only their assigned Ticketing systems, regardless of their shared role. Otherwise, <strong>Management</strong>: access to all tickets and the dashboard, including acknowledging, starting, completing, closing, and reopening tickets. <strong>Admin</strong>: full control, including approving and removing account access. Tickets are retained permanently. Use <strong>Delete</strong> beside an unwanted account, then confirm deletion. You cannot delete your own account.</p>
         <div id="users"></div>
       </section>
       <section id="rejected-card" class="card hidden">
@@ -354,7 +355,7 @@
 
   <script src="/js/continuity.js?v=20261023-capa-session"></script>
   <script src="/js/capa-draft-protection.js?v=20261023-capa-session"></script>
-  <script src="/js/modules.js?v=20261117-system-focal-scope"></script>
+  <script src="/js/modules.js?v=20261118-multi-focal"></script>
   <script src="/js/shell.js?v=20261117-system-focal-scope"></script>
   <script src="/js/attachments.js?v=20261013-system-switcher"></script>
   <script src="/js/dashboard-ui.js?v=20261023-phase2"></script>
@@ -367,6 +368,6 @@
   <script src="/js/ticket-performance.js?v=20261027"></script>
   <script src="/js/ticket-report.js?v=20261028"></script>
   <script src="/js/system-routing.js?v=20261117-system-focal-scope"></script>
-  <script src="/js/app.js?v=20261117-system-focal-scope"></script>
+  <script src="/js/app.js?v=20261118-focal-interface"></script>
 </body>
 </html>

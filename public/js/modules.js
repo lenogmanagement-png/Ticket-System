@@ -30,6 +30,7 @@
   const visible = (view, role) => !view.roles || view.roles.includes(role);
   const ticketViewVisible = (view, role, user) => {
     if (view.id === 'system-categories' && user?.ticketing_access) return user.ticketing_access.can_manage_categories;
+    if (view.id === 'assigned' && user?.ticketing_access?.mode === 'system_focal') return false;
     if (view.id === 'tickets' && user?.ticketing_access?.mode === 'system_focal') return true;
     return visible(view, role);
   };

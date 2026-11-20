@@ -148,11 +148,11 @@ test('a completed background renewal cannot resume a logged-out working page', a
 test('ordinary users land on their own Dashboard while retaining submission and tracking tabs', () => {
   const start = app.indexOf('function navFor(role)');
   const end = app.indexOf('const VIEW_PANELS', start);
-  const context = vm.createContext({ window: {} });
+  const context = vm.createContext({ window: {}, currentUser: { role: 'user', ticketing_access: { mode: 'requester' } } });
   vm.runInContext(readFileSync(new URL('../public/js/modules.js', import.meta.url), 'utf8'), context);
   vm.runInContext(app.slice(start, end), context);
   assert.deepEqual(Array.from(context.navFor('user'), (item) => Array.from(item)),
-    [['dashboard', 'Ticket Dashboard'], ['main', 'Main Dashboard'], ['submit', 'Submit a Ticket'], ['mine', 'My Requests'],
+    [['dashboard', 'Ticket Dashboard'], ['main', 'Main Dashboard'], ['submit', 'Submit a Ticket'], ['mine', 'My Requests'], ['assigned', 'Assigned to Me'], ['notifications', 'Notifications'],
       ['capa-dashboard', 'CAPA Dashboard'], ['capa-register', 'CAPA Register'], ['capa-submit', 'Submit CAPA'], ['capa-actions', 'Action Tracking'],
       ['uauc-dashboard', 'UAUC Dashboard'], ['uauc-register', 'UAUC Register'], ['uauc-submit', 'Submit Observation'], ['uauc-actions', 'Action Tracking']]);
   assert.ok(!context.navFor('user').some(([view]) => view === 'users'));

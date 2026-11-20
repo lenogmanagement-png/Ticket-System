@@ -1,0 +1,218 @@
+LENOG TMS — FINAL MULTI-SYSTEM FOCAL PRODUCTION ACTIVATION PLAN
+18 November 2026. PREPARATION ONLY. No production-changing action authorized.
+This plan supersedes older assertions that the latest source is already published.
+
+A. READINESS
+NO-GO pending the remaining checks. The owner has now confirmed Production is
+active, contains real users/tickets, is approximately 38.14 MB, has PITR ON with a
+7-day recovery window, scheduled backups OFF, and missing System Category routing
+tables. Functional Development success is accepted. PITR configuration is owner-
+verified; scheduled backups being OFF does not invalidate PITR or require enabling
+backups before read-only schema inspection. A specific recoverable timestamp and
+successful isolated recovery/export-restore evidence are still outstanding.
+Exact existing column/key/type compatibility, effective runtime/migration-role
+authority, Isaac/oversight eligibility, Publishing connection match and deployed
+source remain unverified here. Replit is not connected in this session. No
+workspace DATABASE_URL, synthetic Preview or local test result is Live evidence.
+No application improvements, production connection, migration, permission/account
+change, deployment, runtime restart or rollback were performed for this review.
+
+B. READ-ONLY VERIFICATION — DO THIS FIRST
+1. In the correct LENOG TMS Replit project, open Tools > Replit Cloud > Database.
+   Select Production in the database menu (not Development). Leave Enable Editing
+   OFF. In My Data confirm an existing known live ticket/account without changing it.
+2. Compare Production Settings > Connection string privately against Publishing >
+   Adjust settings > Production app secrets and existing runtime DATABASE_TARGET
+   logs. Source prefers LENOG_DATABASE_URL when set, otherwise DATABASE_URL.
+   Confirm the actual production resource, schema and login role; pooled/direct
+   hosts may differ while identifying the same resource. Do not share credentials.
+3. Open ops/tms-ticket58-production-preflight.sql in Files. Copy the WHOLE file to
+   Production > My Data > SQL console and select Run. It uses READ ONLY and does
+   not query missing routing relations directly. Capture sanitized results.
+4. Open ops/tms-runtime-role-preflight.sql. Replace its TWO NULL values with the
+   DBA-verified EXISTING runtime and backup database role names in single quotes.
+   Run the WHOLE file in the same verified Production SQL Console, still read-only.
+   No roles are guessed, created, granted or assumed from Console current_user.
+   Missing-role/NULL output blocks verification. Missing new objects before the
+   migration are expected; incompatible existing objects are a stop condition.
+   This is a diagnostic matrix, not an automatic all-true certification: UPDATE on
+   category audit is not required, core column-only grants need individual review,
+   and RLS must be reviewed as the actual application role. Inspect required schema
+   USAGE, core tables/columns/sequences and new routing/scope permissions separately.
+5. Verify exactly one existing active undeleted Isaac account, ID 10 and exact
+   email isaac@lenog.com.my, existing role admin, plus another authorized active
+   Admin for Ticketing oversight. If any identity differs, STOP; do not edit an
+   account or weaken the ID guard. Obtain a reviewed target-specific plan.
+6. Compare the actual deployed backend and current CAPA configuration/schema to
+   this source release. /versionz alone does not identify the runtime DB. Ticketing
+   readiness does not prove CAPA readiness; check existing CAPA routes/PDF/action
+   storage, UAUC integration/placeholder behavior, SSO and retained attachments.
+   No CAPA/UAUC migration is included here. If this snapshot requires other schema
+   work or would change an existing live module's configuration, stop and review it.
+
+C. REQUIRED MIGRATION ORDER — APPROVAL REQUIRED BEFORE EXECUTION
+Exact missing steps can ONLY be selected from fresh verified Production results.
+For the previously reported missing routing schema, the prepared order is:
+  1. schema/system-categories-postgres.sql
+     Four new routing/inbox tables, nullable ticket category/queue columns,
+     indexes, system seeds and configuration audit.
+  2. schema/tms-system-focal-scope.sql
+     users.ticketing_scope with legacy/system_focal/super_admin constraint;
+     existing Isaac mapped to Project Hub and scoped to it; existing authorized
+     legacy Admin oversight retained as Super Admin. Mapped legacy focals scoped.
+  3. Only missing additive runtime/backup GRANTs, after schema installation.
+
+PREFERRED EXECUTION FOR VERIFIED ISAAC ID 10:
+Run schema/tms-system-category-routing.sql INSTEAD OF running source steps 1/2
+separately. It bundles both bodies in one guarded BEGIN/COMMIT, in that order.
+Do NOT execute both the bundle and its individual source migrations.
+The bundle rejects an unexpected/missing/inactive/duplicate Isaac account, missing
+core schema, loss of required Admin oversight or incorrect final Project Hub map.
+It uses 3-second lock and 30-second per-statement timeouts. It takes locks and
+builds normal indexes; an agreed maintenance/lock budget is necessary.
+
+Scope of preservation:
+- No users.role, existing ticket fields/statuses/assignees, histories, comments,
+  attachment bytes, identity links, CAPA/UAUC records or existing audit rows are
+  updated/deleted by these migrations. No account is created or duplicated.
+- Schema is additive, but the activation is NOT pure DDL or permission-neutral:
+  system category seeds/new audits are inserted, Project Hub primary mapping may
+  change, and users.ticketing_scope is intentionally initialized/updated. Existing
+  shared Admin roles remain admin; Ticketing capabilities become system-scoped.
+  These specific mapping/scope changes require explicit approval.
+- IF NOT EXISTS does not repair incompatible partial schemas. A fully compatible
+  already-installed target needs no schema rerun merely because this file exists.
+- Schema additions preserve original columns, but authorization behavior is not
+  safe with older scope-unaware builds. Do not serve mixed/old builds after scope
+  activation and do not roll back to a build that ignores Ticketing scope.
+
+SQL CONSOLE METHOD (operator, only after explicit approval):
+- Open the entire schema/tms-system-category-routing.sql in Files.
+- Paste it into the verified Production SQL Console and Run as ONE batch.
+- Expect final COMMIT. On error, STOP; if the session is aborted issue ROLLBACK.
+  Do not run fragments, bypass checks or modify guards to force success.
+
+SUPPORTED DBA psql METHOD (example, NOT EXECUTED; service must be preverified):
+  PGSERVICE=tms_live_migrator psql -X -v ON_ERROR_STOP=1 -f schema/tms-system-category-routing.sql
+No database URL/password is put into command history or shared here.
+
+GRANTS AFTER SCHEMA (separate permission approval):
+- Run ops/tms-ticket58-grants-preview.sql READ ONLY. Replace its two NULL values
+  with verified existing runtime/backup database roles. It RETURNS native SQL;
+  it executes no GRANT. Review and separately approve the returned text.
+- If existing ownership/effective grants already provide access, do not add grants.
+- If needed and separately approved, run the reviewed returned SQL as one writable
+  batch. It grants only new tables/new columns, no destructive/core-role privileges.
+- schema/system-categories-runtime-grants.sql uses psql variables :"..." and CANNOT
+  be pasted directly into SQL Console. The supported psql alternative is:
+  PGSERVICE=tms_live_migrator psql -X -v ON_ERROR_STOP=1 -v tms_runtime_role=VERIFIED_WEB_ROLE -v tms_backup_role=VERIFIED_BACKUP_ROLE -f schema/system-categories-runtime-grants.sql
+- Do not run db:push, seed, fresh initialization, imports, development installers,
+  or automatic database-copy options against Production.
+
+D. BACKUP AND RECOVERY PREREQUISITES
+Before approving writes, record the verified production resource and current
+recoverable time: Database > Production > Settings > Advanced > Point-in-time
+recovery. Inspect the actual enabled window and available recovery point; do not
+click Restore or change retention. Scheduled backups shows the last completed
+backup time; a schedule alone is not proof of a completed backup.
+Have the responsible administrator produce/attest a current consistent backup
+and successful restore to a distinct isolated target. Preserve every business
+schema, account/identity/session table, ticket/history/comment/attachment byte,
+CAPA/UAUC record, grants/owners, role memberships, functions and safeguards.
+Keep protected off-host retention, checksum/capture time and recoverable encryption
+keys. A table CSV, dump listing, Development backup or code checkpoint is not a
+certified restorable Production backup. pg_dump does not export cluster roles;
+record the approved role/ownership recovery separately. The repo's custom backup
+worker strips owners/ACLs and is not automatically suitable for this managed DB.
+A DBA may use an approved service and pg_dump --format=custom; verify a restore
+without overwriting Production. Agree who owns recovery and how post-backup writes
+would be reconciled. Production Restore needs separate explicit authorization.
+Capture a protected exact before/after baseline during an approved quiet window.
+Compare original columns/bytes, roles, safeguards and CAPA/UAUC records, allowing
+only the explicitly approved new columns, seeds, scope and mapping changes.
+
+E. EXECUTION GATE / APPROVAL BOUNDARIES
+Read-only phase: steps B and inspection of recovery evidence.
+Production-changing phase: DBA backup operations if required, maintenance/draining,
+migration bundle, any grants, actual focal configuration, deployment replacement,
+and live acceptance tickets/notifications each require the appropriate explicit
+approval. Approval to prepare this plan is not approval to perform those actions.
+Before approval: confirm fresh preflight, real role names, ID 10, backup/restore,
+record/attachment baseline, exact SQL checksums and maintenance/lock budget.
+Missing prerequisites: have the hosting/database administrator perform the named
+inspection and return sanitized results; do not send passwords or full URLs.
+
+F. PUBLISHING / RUNTIME SEQUENCE (ONLY AFTER APPROVAL)
+1. Freeze the reviewed source snapshot. Complete repository release validation
+   (npm run test:release in isolated fixtures). Earlier functional tests pass, but
+   the previous broad run was interrupted; no clean full release pass is assumed.
+   Review the packaged runtime including CAPA and existing live environment flags.
+2. Under the approved maintenance plan, drain incompatible old app instances before
+   activating new scopes. Do not leave a scope-unaware old build serving requests
+   after COMMIT. Preserve approved access and data safeguards while doing so.
+3. Execute approved bundle, then only necessary approved grants, in verified Live.
+4. Return to read-only. Rerun schema/runtime-role checks and
+   ops/tms-ticket58-production-verification.sql. Its five mapping/identity/Admin
+   booleans must be true; constraints/indexes and actual role access must be valid.
+   Compare the preservation baseline. Any mismatch: STOP before publishing.
+5. With separate publish approval, open Publishing > Republish (or the available
+   supported update action). Use the reviewed latest PRODUCTION source snapshot.
+   Published startup must remain PostgreSQL server.js, NOT Start App, --focal-demo,
+   a temporary SQLite path, or scripts/start-focal-demo.js. Development test/data
+   files are excluded by .replitignore; do not change production secrets/settings.
+6. Inspect EVERY proposed platform-generated migration, including non-Ticketing
+   changes. Never approve unexpected drops, replacement tables/data or changes
+   to CAPA/UAUC/safeguards. Never choose copying Development schema/data to Live.
+   Do not create/replace the existing production database. If reconciliation
+   differs from the reviewed additive plan, CANCEL and get DBA review.
+7. After separately approving the exact publish, replace ALL application instances
+   with this scope-aware version. db.ready() caches routing availability at process
+   startup: SQL and browser refresh alone cannot activate that flag. Publishing
+   normally creates the new processes, so a separate earlier restart is unnecessary.
+   If exactly this source is already deployed, all-instance supported restart may
+   suffice after verification; that version is NOT currently established.
+8. Verify runtime logs, actual DB identity, source fingerprint and /healthz=200 JSON
+   with no setup_required marker. /livez alone is insufficient. Check CAPA logs and
+   APIs independently, not merely Ticketing startup. No automatic data repair or
+   old-build rollback is authorized on failure; prefer a separately reviewed
+   forward fix while retaining all data.
+
+G. POST-DEPLOYMENT CHECKLIST — APPROVED LIVE ACCEPTANCE ONLY
+[ ] Portal sign-in works for an existing employee, Isaac, and authorized Admin.
+[ ] System Category selector loads; missing/invalid category is rejected.
+[ ] Approved live Project Hub ticket returns 201, retained ID, confirmation and
+    history; primary assignee is existing Isaac ID 10. Notifications arrive.
+[ ] Existing Isaac signs in as shared role admin, Ticketing system_focal; no
+    duplicate account or role promotion. Missing/inactive identity cases stay
+    isolated-fixture tests, not changes to real Production accounts.
+[ ] Isaac can manage classified Project Hub tickets from other creators/handlers,
+    including acknowledge/start/resolve/close, comments/history and attachments.
+[ ] Authorized Admin: Manage Users > active approved test focal > Ticketing systems;
+    assign Project Hub plus HR, save/reload, update/revoke, shared role unchanged.
+    Use a separately approved tester, not changes to real staff merely for testing.
+[ ] That focal sees both assigned systems; direct unrelated detail/action/attachment,
+    search, report, CSV and Admin/config APIs remain denied/scoped.
+[ ] Other existing Admins retain oversight; employee ownership access and existing
+    Admin account controls, Permanent Admin safeguards and notifications still work.
+[ ] Historical ticket IDs/statuses/assignments/comments/audits and attachment bytes
+    match the approved baseline. Old unclassified tickets remain unclassified;
+    do not infer Project Hub from their text or automatically change Ticket #58.
+[ ] CAPA dashboard/register/actions/workflow/PDF and existing UAUC behavior/access
+    remain operational and their saved data matches the baseline.
+[ ] Desktop/mobile lists, filters and repeated submission/idempotency work.
+[ ] Record actual results. Do not delete acceptance tickets or rewrite audit logs.
+
+LIVE SUBMISSION STATUS
+Not verified working today. The source requires the complete routing/scope schema,
+effective web-role grants, fresh process validation and a valid category; Project
+Hub additionally requires the saved unique active Isaac mapping. These conditions
+are designed to clear setup_pending and route submissions. Only approved real
+post-deployment acceptance proves Live submission works; no guarantee is inferred
+from local/synthetic passing tests.
+
+References reviewed for current Replit UI/behavior:
+https://docs.replit.com/features/data-and-storage/development-and-production
+https://docs.replit.com/features/data-and-storage/work-with-your-data
+https://docs.replit.com/features/data-and-storage/data-recovery
+https://docs.replit.com/features/data-and-storage/publish-database-changes
+https://docs.replit.com/features/publishing/monitoring-a-deployment

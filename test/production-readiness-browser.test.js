@@ -113,7 +113,7 @@ test('Chromium readiness: concurrent LOS users, full lifecycle, uploads, databas
   assert.equal(completed.assigned_to, adminId);
   assert.ok(completed.created_at && completed.updated_at);
   const history = (await (await api(author, `/tickets/${workId}/history`)).json()).events;
-  assert.deepEqual(history.map(event => event.action), ['submit', 'comment', 'acknowledge', 'start', 'complete', 'close', 'reopen']);
+  assert.deepEqual(history.map(event => event.action), ['submit', 'assignment', 'comment', 'acknowledge', 'assignment', 'start', 'complete', 'close', 'reopen']);
   assert.ok(history.every(event => event.created_at));
   // New PDFs and unsupported files remain rejected; historical attachment policy is untouched.
   const multipart = (buffer, name, type) => ({ ...fields, attachment: { name, mimeType: type, buffer } });

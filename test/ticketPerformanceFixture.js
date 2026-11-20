@@ -12,7 +12,7 @@ import { isolatedTestEnvironment } from './isolatedEnvironment.js';
 import { sessionFixture } from './fixtureSession.js';
 
 export const postgresAvailable = spawnSync('initdb', ['--version']).status === 0;
-export async function performanceApp(t) {
+export async function performanceApp(t, { schemaSql } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ticket-performance-')), data = join(root, 'postgres');
   const env = isolatedTestEnvironment(), port = await freePort(), appPort = await freePort();
   let server, pool, running = false;
@@ -27,7 +27,7 @@ export async function performanceApp(t) {
   run('pg_ctl', ['-D', data, '-l', join(root, 'postgres.log'), '-o', `-p ${port} -h 127.0.0.1 -k ${root}`, '-w', 'start']); running = true;
   const url = `postgresql://performance_fixture@127.0.0.1:${port}/postgres`;
   pool = new pg.Pool({ connectionString: url });
-  await pool.query(readFileSync(new URL('../schema/postgres.sql', import.meta.url), 'utf8'));
+  await pool.query(schemaSql ?? readFileSync(new URL('../schema/postgres.sql', import.meta.url), 'utf8'));
   await pool.query("INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Performance Admin','admin@performance.invalid','unused','admin'),(2,'Requester','owner@performance.invalid','unused','user')");
   await pool.query(`INSERT INTO tickets(title,description,status,created_by,category,department,priority)
     SELECT 'Historical fixture '||n, repeat('Saved description. ',30), CASE WHEN n%3=0 THEN 'Done' WHEN n%3=1 THEN 'New' ELSE 'In Progress' END, 2,'System Failure','HR','Medium' FROM generate_series(1,1000) n`);

@@ -51,7 +51,7 @@ test('root with valid or stale cookies bypasses failing session storage and Port
   assert.equal((await fetch(app.origin+'/api/auth/me',{headers:{Cookie:cookie}})).status,500,'fault injection affects protected requests, not the public entry document');
 });
 
-for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions`, {skip:postgres&&!postgresAvailable,timeout:30000}, async t => {
+for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions`, {skip:postgres&&!postgresAvailable,timeout:30000}, async t => {
   const app = postgres ? await performanceApp(t) : await isolatedApp(t);
   let cookie;
   if(postgres) cookie=app.cookie;
@@ -97,9 +97,12 @@ for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} exis
     const response=await request(path);assert.equal(response.status,503);assert.equal((await response.json()).code,'SYSTEM_CATEGORY_SCHEMA_REQUIRED');
   }
   const submission=await request('/api/tickets','POST',{title:'Do not misroute',description:'Synthetic request',department:'HR',category:'Bug Fix',system_category_id:'project-hub'});
-  assert.equal(submission.status,503);
-  assert.deepEqual(await read('SELECT * FROM tickets ORDER BY id'),before);
-  assert.equal((await read('SELECT count(*) AS n FROM ticket_events'))[0].n,eventCount);
+  assert.equal(submission.status,201,await submission.clone().text());
+  const created=(await submission.json()).ticket;
+  assert.equal(created.assigned_to,null);
+  assert.equal(created.system_category_id,undefined);
+  assert.deepEqual((await read('SELECT * FROM tickets ORDER BY id')).filter(t=>t.id!==created.id),before);
+  assert.equal(Number((await read('SELECT count(*) AS n FROM ticket_events'))[0].n),Number(eventCount)+1);
   assert.equal((await request('/api/tickets/'+id+'/acknowledge','POST',{})).status,200,'existing workflows do not require the new tables');
   assert.equal((await request('/api/tickets/'+id+'/comments','POST',{body:'Legacy remark'})).status,201);
   const columns=postgres ? await read("SELECT column_name FROM information_schema.columns WHERE table_name='tickets'") : app.db.pragma('table_info(tickets)');

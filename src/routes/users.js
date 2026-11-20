@@ -1,3 +1,5 @@
+import { assertAdmin, requireRouting, eligibleFocal, saveCategory, error } from '../systemCategories.js';
+import { PROJECT_HUB_FOCAL_EMAIL, resolveTicketAccess } from '../ticketAccess.js';
 import { Router } from '../asyncRouter.js';
 import db from '../runtimeDb.js';
 import { requireRole } from '../middleware.js';
@@ -47,8 +49,53 @@ const mutation = handler => async (req, res) => {
 
 router.get('/', async (req, res) => {
   const users = await db.prepare(`${SELECT_USER} WHERE u.deleted_at IS NULL ORDER BY u.created_at`).all();
-  res.json({ users: await Promise.all(users.map(async user => ({ ...user, protected_admin: await protectedAccount(user) }))) });
+  const access = await resolveTicketAccess(db, req.user);
+  const categories = db.routingAvailable && access.can_manage_categories
+    ? await db.prepare('SELECT * FROM system_categories ORDER BY name').all() : [];
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ users: await Promise.all(users.map(async user => ({ ...user, protected_admin: await protectedAccount(user), focal_system_limit: user.email.toLowerCase() === PROJECT_HUB_FOCAL_EMAIL ? ['project-hub'] : null }))),
+    focal_setup: !db.routingAvailable ? 'schema_required' : !access.can_manage_categories ? 'restricted' : 'ready',
+    focal_categories: categories, can_manage_focals: db.routingAvailable && access.can_manage_categories });
 });
+
+// Edit the existing category mappings atomically through the account directory.
+// Occupied slots and stale forms fail rather than replacing another focal silently.
+router.patch('/:id/systems', objectBody, mutation(async req => {
+  requireRouting(db);
+  await assertAdmin(db, req.user.id);
+  const target = await eligibleFocal(db, Number(req.params.id));
+  const { assignments, expected } = req.body;
+  const valid = rows => Array.isArray(rows) && rows.length <= 500 && rows.every(a =>
+    a && typeof a.system_category_id === 'string' && ['primary', 'backup'].includes(a.kind))
+    && new Set(rows.map(a => a.system_category_id)).size === rows.length;
+  if (!valid(assignments) || !valid(expected)) throw error(400, 'Provide unique system assignments and the original assignments.');
+  const categories = await db.prepare(`SELECT * FROM system_categories ORDER BY id${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).all();
+  const current = categories.filter(c => c.primary_focal_id === target.id || c.backup_focal_id === target.id)
+    .map(c => ({ system_category_id: c.id, kind: c.primary_focal_id === target.id ? 'primary' : 'backup' }));
+  const canonical = rows => JSON.stringify(rows.map(a => [a.system_category_id, a.kind]).sort((a,b) => a[0].localeCompare(b[0])));
+  if (canonical(current) !== canonical(expected)) throw error(409, 'Focal assignments changed. Refresh the directory before saving.');
+  const desired = new Map(assignments.map(a => [a.system_category_id, a.kind]));
+  if (assignments.some(a => !categories.some(c => c.id === a.system_category_id))) throw error(400, 'Unknown System Category.');
+  const identity = await db.prepare('SELECT email FROM users WHERE id = ?').get(target.id);
+  if (identity.email.toLowerCase() === PROJECT_HUB_FOCAL_EMAIL && assignments.some(a => a.system_category_id !== 'project-hub')) {
+    throw error(400, 'The existing Isaac account is restricted to Project Hub.');
+  }
+  for (const category of categories) {
+    const kind = desired.get(category.id);
+    const beforeKind = category.primary_focal_id === target.id ? 'primary' : category.backup_focal_id === target.id ? 'backup' : undefined;
+    if (kind === beforeKind) continue;
+    if (kind && !category.active) throw error(400, 'Activate the System Category before adding a focal.');
+    const after = { ...category, active: Boolean(category.active) };
+    for (const slot of ['primary_focal_id', 'backup_focal_id']) if (after[slot] === target.id) after[slot] = null;
+    if (kind) {
+      const slot = kind === 'primary' ? 'primary_focal_id' : 'backup_focal_id';
+      if (after[slot] != null) throw error(409, `${category.name} already has a ${kind} focal. Review System Categories to replace them.`);
+      after[slot] = target.id;
+    }
+    await saveCategory(db, req.user.id, category.id, after);
+  }
+  return { body: { ok: true } };
+}));
 
 // Approve (status: 'active') or reject (status: 'rejected') an account.
 // Also used to re-approve a rejected account or revoke an active one.

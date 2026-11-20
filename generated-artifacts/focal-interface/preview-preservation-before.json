@@ -1,0 +1,118 @@
+{
+  "scope": "existing development SQLite read-only content digests; not production",
+  "path": "/home/runner/workspace/data/development/ticketing.db",
+  "tables": {
+    "capa_actions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_comments": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_counter": {
+      "rows": 1,
+      "sha256": "dba010dc185ba44cc16ac8ed5e5bbbe721e8dc9d928b5377686d1b3a9d786530"
+    },
+    "capa_events": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_receipts": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_records": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_v2_action_types": {
+      "rows": 1,
+      "sha256": "09ac7a0aed5377e5be144b4d9512aa76a8dd298718c7e62df39129b9dda78d5c"
+    },
+    "capa_v2_actions": {
+      "rows": 61,
+      "sha256": "a1ee0149f79248da192062b5cc538d5818f102eb070b436634c1166f124903a8"
+    },
+    "capa_v2_comments": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_v2_counter": {
+      "rows": 1,
+      "sha256": "d2befae1db2d4c20710e1f23f51084df36739e60fe17a2cdf44b1d2cf82f34d2"
+    },
+    "capa_v2_events": {
+      "rows": 62,
+      "sha256": "4867e908a29c22a7382f8bdc47cfb15d07d4da70b60f0b0d41e8bada63bc6e63"
+    },
+    "capa_v2_issued_reports": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capa_v2_receipts": {
+      "rows": 1,
+      "sha256": "9271894303e3ac1f3b271f625c398944b021e6a04fbf6d896c60a425ea5e1b63"
+    },
+    "capa_v2_records": {
+      "rows": 61,
+      "sha256": "3cefb25192848a227ca6b49ef647a9a383008c413ccfa17d1fb0d5a74293156d"
+    },
+    "capa_v2_report_details": {
+      "rows": 1,
+      "sha256": "e54eae5bdd544d88a3b9389659f0be4e7667b6c4d5d5b7f719937bd00b5c57d9"
+    },
+    "login_attempts": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sessions": {
+      "rows": 1,
+      "sha256": "852e5ba0ff5edae4c7dd8a5f13f1bca11486a19f811742f37bdb4b4ac19aa173"
+    },
+    "sso_identities": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "submission_receipts": {
+      "rows": 2,
+      "sha256": "3293fa2a0d802f2e61c1df6c75dd7b113d141efd94549cf058cc0551722128d9"
+    },
+    "system_categories": {
+      "rows": 7,
+      "sha256": "379508872016a1febb549264df9874603ed35dae752d169dbe41b1a4ecb90abf"
+    },
+    "system_category_events": {
+      "rows": 8,
+      "sha256": "6dcad9e75430b7df821e3f40ef6c2b4f71b013786dbf93cec5c0db0c61fe5a1c"
+    },
+    "ticket_attachments": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ticket_comments": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ticket_events": {
+      "rows": 9,
+      "sha256": "e5a1710855afa2b64168d267e628f9bb455f6fb03b4b31c0d4e95e9b5a9c3011"
+    },
+    "ticket_notification_preferences": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ticket_notifications": {
+      "rows": 6,
+      "sha256": "a0b6bab8474a9b27d7526515129428dab45305b24b9024998f78ba4e54f3c1e8"
+    },
+    "tickets": {
+      "rows": 2,
+      "sha256": "275c25a6d0521db10df26775b0bc7a97f6a840770765279458ed25c1a1c5fe16"
+    },
+    "users": {
+      "rows": 1,
+      "sha256": "44205a4fa81e10c9e5bac0e1fad45160d4e473b069987812a772cc4f802aa58b"
+    }
+  }
+}

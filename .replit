@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "postgresql-16"]
+modules = ["nodejs-20", "postgresql-16", "python-base-3.13"]
 
 [[ports]]
 localPort = 5000
@@ -31,7 +31,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "exec node scripts/start-development.js --managed --capa-v2"
+args = "exec node scripts/start-development.js --managed --focal-demo"
 waitForPort = 5000
 
 [[workflows.workflow]]

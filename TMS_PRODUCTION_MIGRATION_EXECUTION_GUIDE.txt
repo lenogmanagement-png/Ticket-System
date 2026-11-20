@@ -1,4 +1,8 @@
 LENOG TMS — EXACT PRODUCTION MIGRATION EXECUTION GUIDE
+SUPERSEDED FOR VERIFIED ISAAC ID 10: use TICKET58_PRODUCTION_ACTIVATION_RUNBOOK.txt
+and its guarded atomic schema/tms-system-category-routing.sql bundle. Do not run
+that bundle AND the separate base/scope migrations described below. The older
+procedure is retained as source-review context, not the current execution order.
 17 November 2026 — review only; authorized administrator execution after approval
 
 CURRENT FINDING

@@ -130,7 +130,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   submitButton.disabled = true;
   const tab = openPendingTab('Submitting your inquiry…');
   try {
-    const { ticket, routing_warning } = await api('/tickets', {
+    const { ticket, routing_warning, submission_mode } = await api('/tickets', {
       method: 'POST',
       body,
       headers: { 'Idempotency-Key': pendingSubmissionKey },
@@ -141,6 +141,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     const ok = $('#ticket-success');
     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
     ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
+    if (submission_mode === 'admin_triage') ok.textContent += ' Your ticket will be reviewed by an Admin.';
     if (routing_warning) ok.textContent += ` Saved in Admin Triage. ${routing_warning}`;
     ok.classList.remove('hidden');
     announceChange();
@@ -242,7 +243,7 @@ function refreshCurrentView() {
     if (view === 'mine' || view === 'tickets' || view === 'assigned') {
       await loadTickets(true);
       await Promise.all([...document.querySelectorAll('.comments-panel:not(.hidden)')].map(panel => panel.refreshComments()));
-    } else if (view === 'users' && !document.querySelector('.account-delete-confirmation')) await loadUsers();
+    } else if (view === 'users' && !document.querySelector('.account-delete-confirmation, .focal-editor[open]')) await loadUsers();
     else if (window.CapaViews.supports(view)) await window.CapaViews.refresh();
     return true;
   })().catch(() => false).finally(() => { viewRefreshInFlight = null; });
@@ -312,6 +313,7 @@ const urlParams = new URLSearchParams(location.search);
 let focusJob = Number(urlParams.get('job')) || null;
 
 function showView(view) {
+  if (view === 'assigned' && currentUser?.ticketing_access?.mode === 'system_focal') view = 'tickets';
   const allowed = navFor(currentUser.role).map(([v]) => v);
   if (!allowed.includes(view) || (view === 'users' && currentUser.role !== 'admin')) view = allowed[0];
 
@@ -367,7 +369,7 @@ function showView(view) {
     $('#list-title').textContent =
       view === 'assigned' ? 'Assigned to me' : view === 'mine' ? 'My requests' : currentUser.ticketing_access?.mode === 'system_focal' ? window.LENOGModules.systemTicketsLabel(currentUser) : currentUser.role === 'personnel' ? 'All tickets' : 'Tickets';
     $('#ticket-scope-note').classList.toggle('hidden', currentUser.ticketing_access?.mode !== 'system_focal');
-    $('#ticket-scope-note').textContent = currentUser.ticketing_access?.mode === 'system_focal' ? 'System Focal: ' + currentUser.ticketing_access.systems.map(s => s.name).join(', ') + '. Assigned to Me includes all tickets in these systems; historical assignees are retained.' : '';
+    $('#ticket-scope-note').textContent = currentUser.ticketing_access?.mode === 'system_focal' ? 'System Focal: ' + currentUser.ticketing_access.systems.map(s => s.name).join(', ') + '. All tickets in these systems are included, regardless of submitter or historical assignee.' : '';
     $('#readonly-note').classList.add('hidden');
     const background = renderedListView === view && $('#tickets').children.length > 0;
     renderedListView = view;
@@ -978,7 +980,7 @@ async function refreshPendingBadge() {
   }
 }
 
-let usersLoadSequence = 0, userDirectory = [];
+let usersLoadSequence = 0, userDirectory = [], focalCategories = [], canManageFocals = false;
 $('#user-directory-search').addEventListener('input', renderUserDirectory);
 $('#user-directory-role').addEventListener('change', renderUserDirectory);
 async function loadUsers() {
@@ -986,9 +988,19 @@ async function loadUsers() {
   const sequence = ++usersLoadSequence;
   const user = currentUser;
   try {
-    const { users } = await api('/users');
+    const { users, focal_categories = [], can_manage_focals = false, focal_setup } = await api('/users');
     if (sequence !== usersLoadSequence || currentUser !== user || currentUser?.role !== 'admin' || currentView !== 'users') return;
     userDirectory = users;
+    focalCategories = focal_categories;
+    canManageFocals = can_manage_focals;
+    const status = $('#focal-assignment-status');
+    if (status) status.textContent = canManageFocals
+      ? 'Assign systems: find an active employee below, expand Ticketing systems, choose Primary or Backup for one or more systems, then Save systems. Use Not assigned to revoke access.'
+      : focal_setup === 'schema_required'
+        ? 'System assignments are unavailable: category routing or focal-scope setup is incomplete. No permissions have been changed.'
+        : focal_setup === 'restricted'
+          ? 'Your shared Admin role permits account management, but your Ticketing scope does not permit managing system assignments. Use an existing authorized Ticketing Super Admin account.'
+          : 'This server is not providing the focal assignment controls. In Development Preview, save your work, restart the development Start App workflow, then reload this page. Do not restart or publish the live application.';
     setPendingCount(users.filter(u => u.status === 'pending').length);
     renderUserDirectory();
   } catch (err) {
@@ -1110,6 +1122,54 @@ function renderPendingUser(u) {
   return row;
 }
 
+function addFocalEditor(row, u) {
+  if (!canManageFocals) return;
+  const assignments = focalCategories.filter(c => c.primary_focal_id === u.id || c.backup_focal_id === u.id)
+    .map(c => ({ system_category_id: c.id, kind: c.primary_focal_id === u.id ? 'primary' : 'backup' }));
+  const details = el(`<details class="focal-editor"><summary>Ticketing systems: ${assignments.length ? assignments.map(a => esc(focalCategories.find(c => c.id === a.system_category_id).name)).join(', ') : 'None assigned'}</summary>
+    <form class="focal-assignment-form">
+      <p class="muted">Select one or more systems. Primary receives new tickets; backup can manage the same system. Shared account roles stay unchanged. Existing ticket assignments are retained.${u.focal_system_limit ? ' This account retains its existing Project Hub-only scope.' : ''}</p>
+      <div class="focal-system-options"></div>
+      <p class="muted">Occupied focal slots can be changed in System Categories. Existing Ticketing Super Admins retain overall oversight when assigned a system.</p>
+      <button class="btn small primary" type="submit">Save systems</button>
+      <p class="error hidden" role="alert"></p>
+    </form></details>`);
+  const host = details.querySelector('.focal-system-options');
+  for (const category of focalCategories) {
+    const original = assignments.find(a => a.system_category_id === category.id)?.kind || '';
+    const label = document.createElement('label');
+    label.textContent = category.name + (category.active ? '' : ' (inactive)');
+    const select = document.createElement('select');
+    select.dataset.systemId = category.id;
+    select.setAttribute('aria-label', `Focal assignment for ${category.name}`);
+    select.add(new Option('Not assigned', ''));
+    for (const [kind, slot] of [['primary','primary_focal_id'], ['backup','backup_focal_id']]) {
+      const occupied = category[slot] != null && category[slot] !== u.id;
+      const option = new Option(kind === 'primary' ? 'Primary focal' : 'Backup focal', kind);
+      option.disabled = occupied || (!category.active && original !== kind) || Boolean(u.focal_system_limit && !u.focal_system_limit.includes(category.id));
+      if (occupied) option.textContent += ' (occupied)';
+      select.add(option);
+    }
+    select.value = original;
+    label.append(select); host.append(label);
+  }
+  details.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, button = form.querySelector('button'), error = form.querySelector('.error');
+    button.disabled = true; error.classList.add('hidden');
+    try {
+      const selected = [...form.querySelectorAll('select')].filter(s => s.value)
+        .map(s => ({ system_category_id: s.dataset.systemId, kind: s.value }));
+      await api(`/users/${u.id}/systems`, { method: 'PATCH', body: { assignments: selected, expected: assignments } });
+      details.open = false;
+      await loadUsers(); announceChange();
+      if (u.id === currentUser.id) await refreshSessionRole();
+    } catch (err) { error.textContent = err.message; error.classList.remove('hidden'); }
+    finally { button.disabled = false; }
+  });
+  row.querySelector('.user-info').append(details);
+}
+
 function renderUser(u) {
   const approved = u.reviewed_at
     ? ` · approved ${esc(fmtDate(u.reviewed_at))}${u.reviewed_by_name ? ` by ${esc(u.reviewed_by_name)}` : ''}`
@@ -1150,6 +1210,7 @@ function renderUser(u) {
     }
   });
   wireDeleteUser(row, u);
+  addFocalEditor(row, u);
   return row;
 }
 

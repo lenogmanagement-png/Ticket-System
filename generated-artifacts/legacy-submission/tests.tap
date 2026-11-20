@@ -1,0 +1,110 @@
+TAP version 13
+# Subtest: pre-routing PostgreSQL: employee submission, Admin listing/lifecycle, validation, attachments, audit and history preservation
+ok 1 - pre-routing PostgreSQL: employee submission, Admin listing/lifecycle, validation, attachments, audit and history preservation
+  ---
+  duration_ms: 2688.640974
+  ...
+# Subtest: pre-routing PostgreSQL browser: optional System Category, successful form submission, Admin review notice
+ok 2 - pre-routing PostgreSQL browser: optional System Category, successful form submission, Admin review notice
+  ---
+  duration_ms: 10432.26786
+  ...
+# Subtest: SQLite Project Hub rejects wrong identities and retains audited Admin Triage tickets
+ok 3 - SQLite Project Hub rejects wrong identities and retains audited Admin Triage tickets
+  ---
+  duration_ms: 936.205412
+  ...
+# Subtest: PostgreSQL Project Hub rejects wrong identities and retains audited Admin Triage tickets
+ok 4 - PostgreSQL Project Hub rejects wrong identities and retains audited Admin Triage tickets
+  ---
+  duration_ms: 2402.517523
+  ...
+# Subtest: Isaac signs in through mock Portal as existing ordinary user and manages all classified Project Hub records
+ok 5 - Isaac signs in through mock Portal as existing ordinary user and manages all classified Project Hub records
+  ---
+  duration_ms: 858.659922
+  ...
+# Subtest: publishing root responds during slow core/CAPA startup while APIs/readiness stay gated
+ok 6 - publishing root responds during slow core/CAPA startup while APIs/readiness stay gated
+  ---
+  duration_ms: 4046.960743
+  ...
+# Subtest: root with valid or stale cookies bypasses failing session storage and Portal refresh
+ok 7 - root with valid or stale cookies bypasses failing session storage and Portal refresh
+  ---
+  duration_ms: 782.045797
+  ...
+# Subtest: SQLite existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions
+ok 8 - SQLite existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions
+  ---
+  duration_ms: 1326.818498
+  ...
+# Subtest: PostgreSQL existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions
+ok 9 - PostgreSQL existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions
+  ---
+  duration_ms: 2863.988631
+  ...
+# Subtest: SQLite System Focal Admin is restricted across ticket APIs/reports; OEBT Super Admin and shared role survive
+ok 10 - SQLite System Focal Admin is restricted across ticket APIs/reports; OEBT Super Admin and shared role survive
+  ---
+  duration_ms: 2072.559475
+  ...
+# Subtest: PostgreSQL System Focal Admin is restricted across ticket APIs/reports; OEBT Super Admin and shared role survive
+ok 11 - PostgreSQL System Focal Admin is restricted across ticket APIs/reports; OEBT Super Admin and shared role survive
+  ---
+  duration_ms: 2580.718215
+  ...
+# Subtest: scope migration adds only one permission column, resolves the existing exact-email account and never changes historical ticket assignment
+ok 12 - scope migration adds only one permission column, resolves the existing exact-email account and never changes historical ticket assignment
+  ---
+  duration_ms: 1948.440552
+  ...
+# Subtest: mobile/desktop scoped Admin UI shows Project Hub only, retains other modules and hides ticketing Super Admin actions
+ok 13 - mobile/desktop scoped Admin UI shows Project Hub only, retains other modules and hides ticketing Super Admin actions
+  ---
+  duration_ms: 7306.766063
+  ...
+# Subtest: missing scope migration permits Admin Triage submission and never restores Isaac cross-system Admin access
+ok 14 - missing scope migration permits Admin Triage submission and never restores Isaac cross-system Admin access
+  ---
+  duration_ms: 1543.373076
+  ...
+# Subtest: desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+ok 15 - desktop and mobile category submission, focal workflow, administrator configuration and reassignment
+  ---
+  duration_ms: 8264.13545
+  ...
+# Subtest: SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 16 - SQLite: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 2624.606454
+  ...
+# Subtest: PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+ok 17 - PostgreSQL: system routing, permissions, assignment audit, preservation and notification deduplication
+  ---
+  duration_ms: 3473.481244
+  ...
+# Subtest: additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+ok 18 - additive category installation resolves Isaac uniquely and leaves historical tickets unchanged
+  ---
+  duration_ms: 2.476447
+  ...
+# Subtest: PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+ok 19 - PostgreSQL additive migration resolves the existing directory and preserves historical tickets on repeated installation
+  ---
+  duration_ms: 1427.185709
+  ...
+# Subtest: ticket images enforce format, size, all submission roles and viewing permissions
+ok 20 - ticket images enforce format, size, all submission roles and viewing permissions
+  ---
+  duration_ms: 1277.665054
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21498.700521

@@ -1,0 +1,19 @@
+{
+  "status": "prepared only; not deployed or executed against production",
+  "source": {
+    "release": "durable-ticket-retention-v1",
+    "sourceSha256": "ef86762a9afc35c56463242c008fca2a619872bee4be12a358e798af6e9e415b"
+  },
+  "sqlSha256": {
+    "schema/tms-system-category-routing.sql": "5f3f01ef27318f87db4e298c5a5e0f14ff81ef505bba2a9a80f9f4bf9710a954",
+    "schema/system-categories-postgres.sql": "b718b05607742647e9e2f2e084363a1fd33776bbc17becee827ebedf8db6f3de",
+    "schema/tms-system-focal-scope.sql": "2024609a99a947ae99f42d80b39a44d3f70f158aed132bbedfcfae5056338a41",
+    "schema/system-categories-runtime-grants.sql": "c6ce9e7e14b2efc60e538f64bdb5010d04ad4d24dd0098e4e0241a6766ae76e3",
+    "ops/tms-ticket58-production-preflight.sql": "8ecaf2edeb159485163e2c6cfd5594f04094e978a0bc97d560b3072456a8806f",
+    "ops/tms-runtime-role-preflight.sql": "894dfe741b9af6298c703daad3427f3ad7aacb6c4ebc81a540533cf88319d9c3",
+    "ops/tms-ticket58-grants-preview.sql": "a82d126461171e48df57dd0163d350b6128fa5ee76a4a1bc6230db8ac164d63b",
+    "ops/tms-ticket58-production-verification.sql": "0820b68a18bdd338e114ee183a44e0517fc6e2c23daf9f034e3f501ebe285402"
+  },
+  "productionPrerequisitesVerified": false,
+  "productionChangesPerformed": false
+}

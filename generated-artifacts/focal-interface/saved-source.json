@@ -1,0 +1,16 @@
+{
+  "files": {
+    ".replit": "c414f25a358e675aabbb974799f689e6eff77f5f37b631a852e4dbd86d2116fa",
+    "scripts/start-development.js": "3bf05f1e19d19c83347b65f7f9d1ecd1a2f6b54dfdaa0a41be8dffb1eb87d304",
+    "scripts/start-focal-demo.js": "8653efaaa6fb6d461debbd86c3e9a87cd8068d7b02cf300f1baf039877d7757a",
+    "src/routes/users.js": "b78d84919251ff911f980b988a07f042a941768ca5d0381cc181c315b47d1e4d",
+    "src/systemCategories.js": "33ad681722b2ed98c77b9d6f3ddf83fa8ca41a7a218109e3a154778251b62971",
+    "src/ticketAccess.js": "689c1f88d889e0880539f02c6e908c5c2832e32e9a3d9f34c87b257425a9cca2",
+    "src/workflow.js": "682d28f728549c355ea969ab40ce68910accf9a3e4dff68381b41f4c2648d9f6",
+    "public/index.html": "a026b2b603a20cc0e00c72dc9e8d64f74d05a5eb91f3497e7752242c37046a6d",
+    "public/js/app.js": "1df24db429cddaf5e398a35110946cd3717b2b281e414c804742f74651a1adda",
+    "public/js/modules.js": "506a7b1c3dbe7624f4b713db8e9f4c464fd85008a9b6e2eb9d36831784e70b31",
+    "test/focal-demo-interface.test.js": "e31130070a43775962e3cf8f8a1ca36c91c531b07133fc65e5b51c2aaba6e4dc"
+  },
+  "productionDeploymentStanzaUnchanged": true
+}

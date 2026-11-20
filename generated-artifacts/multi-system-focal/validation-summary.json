@@ -1,0 +1,49 @@
+{
+  "scope": "isolated development fixtures only; not production",
+  "feature_regression": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0
+  },
+  "navigation_users_rerun": {
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0
+  },
+  "routing_preservation": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0
+  },
+  "capa_official_rerun": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "concurrent_user_readiness_rerun": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "remaining_regression": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "full_suite": {
+    "completed": false,
+    "exit_code": 143,
+    "top_level_results": 320,
+    "initial_failures": 3,
+    "all_initial_failed_checks_passed_focused_reruns": true,
+    "clean_full_suite_pass": false
+  },
+  "production": {
+    "migration_executed": false,
+    "published": false,
+    "database_verified": false,
+    "live_submission_verified": false,
+    "livez_http": 200,
+    "healthz_http": 404
+  }
+}

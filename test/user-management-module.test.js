@@ -78,7 +78,7 @@ test('existing role editing, approvals, reactivation and access removal work fro
   const assignments=()=>JSON.stringify(['tickets','ticket_events','sso_identities','capa_v2_records','capa_v2_actions'].map(t=>app.db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all()));const before=assignments();
   const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());const context=await browser.newContext();await context.addCookies([cookie(app,'admin')]);const page=await context.newPage();
   await page.goto(app.origin+'/?login=admin&view=users');await page.locator('#users .user-row').first().waitFor();
-  let response=page.waitForResponse(r=>r.url().endsWith(`/api/users/${app.users.owner.id}/role`)&&r.request().method()==='PATCH');await page.locator(`[data-user-id="${app.users.owner.id}"] select`).selectOption('personnel');assert.equal((await response).status(),200);
+  let response=page.waitForResponse(r=>r.url().endsWith(`/api/users/${app.users.owner.id}/role`)&&r.request().method()==='PATCH');await page.locator(`[data-user-id="${app.users.owner.id}"] .user-actions select`).selectOption('personnel');assert.equal((await response).status(),200);
   assert.equal(app.db.prepare('SELECT role FROM users WHERE id=?').get(app.users.owner.id).role,'personnel');
   response=page.waitForResponse(r=>r.url().endsWith(`/api/users/${pending}/status`)&&r.request().method()==='PATCH');await page.locator(`[data-user-id="${pending}"] .approve`).click();assert.equal((await response).status(),200);
   await page.locator(`#users [data-user-id="${pending}"]`).waitFor();assert.equal(app.db.prepare('SELECT status FROM users WHERE id=?').get(pending).status,'active');
@@ -89,7 +89,7 @@ test('existing role editing, approvals, reactivation and access removal work fro
   assert.ok(app.db.prepare('SELECT deleted_at FROM users WHERE id=?').get(rejected).deleted_at);assert.deepEqual(app.db.prepare('SELECT id,password_hash,portal_user_id FROM users ORDER BY id').all(),originalUsers);assert.equal(assignments(),before);
   assert.equal((await context.request.get(app.origin+'/api/auth/me')).status(),200);
   response=page.waitForResponse(r=>r.url().endsWith(`/api/users/${app.users.admin.id}/role`)&&r.request().method()==='PATCH');
-  await page.locator(`[data-user-id="${app.users.admin.id}"] select`).selectOption('personnel');assert.equal((await response).status(),200);
+  await page.locator(`[data-user-id="${app.users.admin.id}"] .user-actions select`).selectOption('personnel');assert.equal((await response).status(),200);
   await page.locator('#dashboard-view:not(.hidden)').waitFor();assert.equal(await page.locator('[data-module="user-management"]').count(),0);assert.equal(await page.locator('#users-view .user-row').count(),0);
   assert.equal((await context.request.get(app.origin+'/api/users')).status(),403);assert.equal((await context.request.get(app.origin+'/api/auth/me')).status(),200);
 });

@@ -279,7 +279,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
 
 // Create a ticket. Any authenticated user may submit an inquiry/request.
 router.post('/', parseTicketUpload, objectBody, async (req, res) => {
-  requireRouting(db);
+  const legacySubmission = !db.routingAvailable;
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
   const requestedDepartment = req.body?.department || req.user.department || '';
@@ -288,12 +288,14 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     : requestedDepartment;
   const category = req.body?.category || '';
   const priority = req.body?.priority || 'Medium';
-  const systemCategoryId = req.body?.system_category_id;
+  const systemCategoryId = legacySubmission ? undefined : req.body?.system_category_id;
   if (['assigned_to', 'routing_queue', 'primary_focal_id', 'backup_focal_id'].some(key => Object.hasOwn(req.body, key))) {
     throw error(400, 'Assignment is managed by the server.');
   }
-  if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
-  if (isSystemFocal(req.user) && !req.user.ticketing_access.system_ids.includes(systemCategoryId)) throw error(403, 'Choose a system within your focal scope.');
+  if (!legacySubmission) {
+    if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
+    if (isSystemFocal(req.user) && !req.user.ticketing_access.system_ids.includes(systemCategoryId)) throw error(403, 'Choose a system within your focal scope.');
+  }
 
   if (!title || title.length > 200 || !description || description.length > 20000) {
     return res.status(400).json({ error: 'Title must contain 1–200 characters and description 1–20000 characters.' });
@@ -329,15 +331,20 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
           return receipt.ticket_id;
         }
       }
-      const { route } = await activeCategoryRoute(db, systemCategoryId);
-      const info = await db
+      // Restore the original insert when routing is absent. Never reference
+      // optional columns or manufacture a category/focal assignment in this mode.
+      const route = legacySubmission ? null : (await activeCategoryRoute(db, systemCategoryId)).route;
+      const info = legacySubmission
+        ? await db.prepare(`INSERT INTO tickets (title, description, department, category, priority, created_by)
+           VALUES (?, ?, ?, ?, ?, ?)`).run(title, description, department, category, priority, req.user.id)
+        : await db
         .prepare(
           `INSERT INTO tickets (title, description, department, category, priority, created_by, system_category_id, assigned_to, routing_queue)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(title, description, department, category, priority, req.user.id, systemCategoryId, route.assigned_to, route.routing_queue);
       await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
-      await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id,
+      if (route) await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id,
         route.routing_issue ? `Automatic category routing: ${route.routing_issue}` : 'Automatic category routing');
       if (req.file) {
         await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
@@ -361,7 +368,8 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
     const assignment = await db.prepare("SELECT note FROM ticket_events WHERE ticket_id = ? AND action = 'assignment' ORDER BY id DESC LIMIT 1").get(id);
     try { routingWarning = JSON.parse(assignment?.note)?.routing_issue || null; } catch { /* Legacy assignment notes are free text. */ }
   }
-  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay, routing_warning: routingWarning });
+  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay, routing_warning: routingWarning,
+    submission_mode: legacySubmission ? 'admin_triage' : 'system_focal' });
 });
 
 // Explicit confirmed administrator removal hides a ticket; physical data and

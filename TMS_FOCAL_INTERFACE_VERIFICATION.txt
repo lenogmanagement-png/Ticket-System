@@ -1,0 +1,86 @@
+LENOG MULTI-SYSTEM FOCAL — ADMIN INTERFACE VERIFICATION
+18 November 2026. Development source and synthetic demonstration only.
+
+WHY THE CURRENT PREVIEW DOES NOT SHOW THE CONTROLS
+Verified existing workspace process PID 177 is the development launcher, running
+scripts/start-development.js --managed --capa-v2, with open SQLite handles under
+/home/runner/workspace/data/development/. It started at 02:10:35 UTC, before the
+new assignment backend/frontend was saved at 02:23 UTC. Its public entry page
+still serves the earlier 20261117-system-focal-scope app version and old Phase 1
+copy. The backend is loaded once at startup; a browser refresh cannot reload it.
+The process was NOT restarted or altered during this verification.
+
+Read-only development schema inspection confirmed all four routing/inbox tables,
+users.ticketing_scope and seven System Categories. Development /healthz returned
+ok. No migration is needed for this existing preview database. Aggregate account
+inspection showed one active Admin with explicit Super Admin Ticketing scope,
+and no employee accounts. No real account identity or record was modified.
+Earlier synthetic test users were disposable; they were never added to the
+persistent preview database. Missing employee test accounts are therefore expected.
+
+EXACT INTERFACE PATH (CURRENT DEVELOPMENT SOURCE)
+User Management > Manage Users > Active accounts > selected existing employee >
+expand "Ticketing systems: None assigned" (or the existing system names).
+Choose Primary focal or Backup focal on each desired System Category; Save systems.
+Reload to verify persistence. Change choices and Save systems to update. Choose
+Not assigned for a system and save to revoke it; revoke all for zero system access.
+Keep the existing shared Role selector unchanged. Occupied slots are reviewed in
+existing Ticketing Management > System Categories, rather than overwritten silently.
+A shared Admin account with focal-only Ticketing scope cannot administer mappings.
+
+The current source now displays instructions and explicit reasons when controls
+are unavailable: an old backend, missing category/scope setup, or restricted
+Ticketing permission. It never promotes an account or installs schema automatically.
+To load this source in the normal preview, save unsaved work, stop and run ONLY
+the development Start App workflow, then reload /?view=users. No publishing is
+needed. Do not restart/redeploy the live application. This was left for the user;
+the existing development process and database were not changed.
+
+SAFE VISUAL DEMONSTRATION — RUNNING SEPARATELY ON PORT 5099
+In Replit Preview select local port 5099 (existing external mapping 3002), then
+open /demo. Every page has an ISOLATED SYNTHETIC DEMO banner. Port 5000 remains the
+existing normal preview. No hosting or deployment settings were changed.
+
+1. Click Continue as Demo Admin.
+2. In Manage Users, scroll to Active accounts and find Demo Focal (shared User role).
+3. Expand Ticketing systems: None assigned.
+4. Set HR Management System and CRM Management System to Primary focal.
+5. Click Save systems. Reload; expand again and confirm both saved selections.
+6. Click Switch demo account in the banner; Continue as Demo Focal.
+7. Open Ticketing Management > My System Tickets. HR and CRM synthetic tickets
+   from Demo Employee are visible. Project Hub is absent. Manage Users and System
+   Categories are absent. Focal account administration and unrelated-ticket APIs
+   return 403, even if someone bypasses the menu.
+8. Return via Switch demo account > Demo Admin. Change HR to Backup and CRM to
+   Not assigned, then Save systems. Switch to Demo Focal; only HR remains accessible.
+9. Return as Demo Admin, set HR to Not assigned and Save systems. Switch to Demo
+   Focal; no system tickets remain accessible. Shared role stays User and no
+   global Admin/Management access is restored.
+10. To inspect new-ticket routing, first assign HR Primary to Demo Focal again,
+    then switch to Demo Employee, Submit a Ticket, select HR, and submit synthetic
+    details. Return as Demo Focal to view and manage the routed request.
+
+The script scripts/start-focal-demo.js creates a new temporary fixture with three
+synthetic users, sessions and tickets. It removes inherited database, SSO, session,
+CAPA and backup credentials from the app environment. It uses a separate demo
+cookie and never forwards real Preview/Portal cookies or Authorization headers.
+Its identity switcher is a separate demo proxy, not an application API or login
+bypass in production source. The script refuses production runtimes and is
+excluded from the publishing payload. No real database is copied or seeded.
+Sessions expire after one hour; the demo is temporary, not a persistent deployment.
+To launch a fresh demo later when 5099 is free: node scripts/start-focal-demo.js
+Its synthetic data is removed on normal shutdown. Current background PID is
+recorded in .cache/focal-demo.pid; stop only that demo process when finished.
+
+VALIDATION AND PROTECTION
+Seven focused tests passed with zero skipped: the visual demo, existing user
+management, SQLite/PostgreSQL multi-system permissions, and desktop/mobile lists.
+The visual demo verifies saving/reloading, Primary-to-Backup update, revocation,
+shared role retention, direct API denials, and old-backend messaging. A further
+focused rerun passed the stale-backend, missing-schema and restricted-scope
+availability messages (1/1, zero skipped). Screenshots
+are in generated-artifacts/focal-interface/.
+No production connection, production SQL, migration, live account/ticket update,
+production secret/configuration change, publishing or live restart was performed.
+The persistent development account/ticket data was inspected read-only only.
+No permissions were automatically activated for any existing real account.

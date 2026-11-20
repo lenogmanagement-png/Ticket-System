@@ -1,0 +1,95 @@
+LENOG MULTI-SYSTEM FOCAL — DEVELOPMENT LAUNCHED
+18 November 2026. Production was not connected or modified.
+
+READY / ENTRY POINT
+Normal Replit Preview, port 5000 (existing external mapping 80), path /demo:
+https://bbc80bf9-4fe9-4041-9f5d-72ce300bed29-00-o6poojdbij8a.sisko.replit.dev/demo
+The landing page and every application page identify ISOLATED SYNTHETIC DEMO.
+No credentials are needed; choose a synthetic identity from the demo landing page.
+
+CURRENT SOURCE / DEVELOPMENT RESTART
+Source changes are saved on disk. Start App's Development command is now:
+  exec node scripts/start-development.js --managed --focal-demo
+Its managed port guard verified the exact original workspace launcher and
+listening socket before gracefully replacing Development PID 177. The replacement
+launcher initially used PID 29586; the configured workflow subsequently took over
+with the same --focal-demo command (observed PID 29641). It runs the synthetic testing proxy on the normal Preview
+port and a disposable app copy on a private free port.
+No separate Replit workflow-control connector was available; the configured
+Development launcher command was executed directly. Its actual listener, UI and
+API were verified. Replit's workflow UI status was not independently inspected.
+
+The served app.js was compared byte-for-byte with the saved workspace source.
+The live Development Manage Users response reports focal_setup=ready and exposes
+all seven System Categories. The original Development database is disconnected.
+The synthetic branch runs before opening persistent Preview storage. The fixture
+app strips inherited database, Portal, session, CAPA and backup credentials.
+It uses separate demo cookies and does not forward real cookies or Authorization.
+
+EXACT VISUAL TEST STEPS
+1. Open the normal Replit Preview. If an old page is open, reload it and open
+   /demo. Click Continue as Demo Admin. The synthetic Admin has Ticketing oversight.
+2. Open User Management > Manage Users. Under Active accounts find Demo Focal,
+   whose existing shared role is User. Expand Ticketing systems: None assigned.
+3. Select Primary focal for Project Hub and HR Management System. Save systems.
+   Reload, expand again, and confirm both saved selections.
+4. Click Switch demo account in the banner > Continue as Demo Focal.
+   Open Ticketing Management > My System Tickets. The synthetic Project Hub and HR
+   tickets from Demo Employee are visible. CRM is excluded. Acknowledge, start,
+   complete and close only tickets belonging to assigned systems.
+5. Return via Switch demo account > Demo Admin. Change HR to Backup focal and
+   Project Hub to Not assigned, then Save systems. Switch back to Demo Focal;
+   only HR remains accessible.
+6. Return as Admin, choose Not assigned for HR and Save systems. Switch back to
+   Demo Focal; no system tickets are accessible. The shared role remains User.
+   Manage Users/System Categories stay hidden; direct Admin APIs remain denied.
+7. For an ordinary routing check, assign HR Primary again, switch to Demo Employee,
+   and Submit a Ticket with HR selected. The request routes to Demo Focal.
+
+All accounts and tickets in this Preview mode are synthetic. Existing real
+Preview users/tickets were not copied into the fixture and are not accessible.
+The final manual-testing fixture has no focal assignments and all seeded tickets
+remain New, so the above steps start from a clean visual state.
+Demo sessions last one hour. Stop/Run the Development workflow creates a fresh
+synthetic environment. It does not reset or modify the existing Preview database.
+
+PROJECT HUB ROUTING LIMIT
+A generic synthetic focal can be granted Project Hub and HR management scope.
+The existing Isaac-specific exact-account rule for PRIMARY Project Hub submission
+routing is preserved, as is the real Isaac account's Project Hub-only limit.
+The demo does not create an Isaac identity. New Project Hub submissions therefore
+retain the existing explained Admin Triage fallback. The seeded synthetic Project
+Hub ticket supports scoped-access/management testing. Do not treat this demo as
+verification of the actual production Isaac mapping or production submission.
+
+VERIFICATION
+- 10/10 focused tests passed, zero skipped: managed Development-port replacement
+  safeguards, Development isolation/configuration, desktop/mobile interface,
+  Project Hub + HR scope, saving/reloading, updates/revocation, and actual scoped
+  acknowledgment on both systems. Unrelated CRM and account-admin APIs are denied.
+- Separate normal Preview browser verification passed against port 5000: latest
+  entry script, ready controls, both systems saved/reloaded, scoped ticket actions,
+  role remains User, CRM/Admin denials, update/revoke, mobile overflow, no JS errors.
+- Normal Preview served app.js matches workspace bytes exactly.
+- Before/after read-only content hashes match for ALL 28 existing Development
+  database tables, including accounts, scopes, system mappings, tickets, history,
+  comments, attachments, audit data and sessions. No existing records changed.
+- Production deployment stanza is identical to its previous configuration.
+  Only the Development workflow command changed. No production SQL, migration,
+  grants, secrets, account edit, restart, publishing or rollback was performed.
+- No production connection or production verification test was attempted.
+
+EVIDENCE
+  generated-artifacts/focal-interface/saved-source.json
+  generated-artifacts/focal-interface/launch-tests.log
+  generated-artifacts/focal-interface/preview-preservation-result.json
+  generated-artifacts/focal-interface/normal-preview-verification.json
+  generated-artifacts/focal-interface/normal-preview-admin.png
+  generated-artifacts/focal-interface/normal-preview-focal-mobile.png
+
+RESTORING ORDINARY DEVELOPMENT AFTER TESTING
+When testing is finished, the previous Development workflow command was:
+  exec node scripts/start-development.js --managed --capa-v2
+Restoring that Development command and restarting Start App reconnects the
+preserved Development database. It requires no data import or migration.
+This report does not authorize any change to the production deployment.

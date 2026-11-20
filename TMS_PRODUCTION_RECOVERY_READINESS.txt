@@ -1,0 +1,87 @@
+LENOG TMS — CURRENT RECOVERY AND MIGRATION READINESS
+Owner confirmation, 18 November 2026:
+Production active, real tickets/users, approximately 38.14 MB; PITR ON, 7 days;
+scheduled backups OFF; required routing tables missing. Development tests passed.
+These facts are accepted. No Production query or change was performed here.
+
+BACKUP READINESS: PARTIAL
+PITR provides a continuous recovery window; scheduled backups are an additional
+facility, not a mandatory replacement for PITR. Do not turn them on merely to get
+past this review. No new recovery-setting change is authorized.
+Record the actual Production resource, enabled retention and a provider-confirmed
+recoverable timestamp (with time zone/UTC equivalent), then capture a fresh point
+immediately before any later approved migration. The timestamp must actually be
+available within the recovery window; do not equate "current time" with evidence
+that every recent transaction is already recoverable.
+
+To VERIFY recoverability without restoring/modifying Live, have the responsible
+DB administrator export a consistent full backup using an approved read-only
+Production connection, retain its checksum and capture time, and restore that
+archive ONLY into a separate isolated database. Preserve all business schemas,
+attachments, histories, accounts/identities, CAPA/UAUC data, functions/triggers and
+owners/grants. Capture role/membership recovery separately: pg_dump does not
+export cluster roles. Compare the restored contents/bytes and privileges to the
+backup baseline. An archive listing alone is not a verified restore.
+Example supported DBA export (NOT EXECUTED; existing verified service only):
+  PGSERVICE=tms_verified_live_backup pg_dump --format=custom --file=/protected-backup/tms-before-focal.dump
+No --no-owner/--no-acl stripping; record keys, archive checksum, off-host retention
+and restore evidence. This read-only export does not restore or edit live rows;
+it still requires authorized credentials/operator and can impose read/IO load.
+A documented successful PITR rehearsal on an independently isolated provider
+recovery target can alternatively prove the actual PITR path, if the provider
+supports it. Do not invent a Replit clone button or test this by restoring Live.
+Replit's Production Restore replaces live data: do NOT click it. A developer
+checkpoint, table CSV or test-fixture backup is not full Production recovery proof.
+
+MIGRATION COMPATIBILITY: NOT VERIFIED
+The migration bundle and grants generator match their current source scripts;
+PostgreSQL syntax and preservation have been tested in disposable fixtures.
+Production presence of users/tickets and database size does NOT establish actual
+column types/defaults, keys, FKs/CHECKs, indexes, RLS, ownership or privileges.
+Run the existing READ ONLY ops/tms-ticket58-production-preflight.sql next. It is
+safe when routing relations are absent. Review all core dependencies; no missing
+or incompatible object is repaired by IF NOT EXISTS.
+Then run ops/tms-runtime-role-preflight.sql with administrator-confirmed existing
+runtime/backup PostgreSQL roles (not application Admin roles). Migration operator
+needs intended-target confirmation, required users/tickets ownership-equivalent
+ALTER/UPDATE authority, public schema CREATE/USAGE and necessary REFERENCES;
+runtime needs its existing core/sequence grants plus new-table/column access.
+Confirm unique active undeleted Isaac ID 10/email, role admin, and another
+existing authorized active Admin for oversight. Do not repair accounts to pass.
+
+PREPARED SQL CONSOLE EXECUTION ORDER — DO NOT EXECUTE NOW
+READ ONLY:
+1. ops/tms-ticket58-production-preflight.sql — entire batch, no editing required.
+2. ops/tms-runtime-role-preflight.sql — set only its two verified role-name inputs.
+3. ops/tms-ticket58-grants-preview.sql — role inputs; generates text, grants nothing.
+   Preview can be generated before migration, but its output is executed only
+   after the schema exists and after separate permission approval.
+
+PRODUCTION-CHANGING, ONLY AFTER SEPARATE EXPLICIT APPROVAL:
+1. schema/tms-system-category-routing.sql — entire batch, one BEGIN/COMMIT.
+   This already combines base routing FIRST and focal authorization SECOND.
+   Do NOT also run system-categories-postgres.sql/tms-system-focal-scope.sql.
+2. Only any necessary separately approved native grants returned by the preview.
+   The source system-categories-runtime-grants.sql contains psql :"role" variables
+   and is NOT directly executable in SQL Console. Use the generated native SQL,
+   or the documented psql method in TMS_FINAL_PRODUCTION_ACTIVATION_PLAN.txt.
+3. Return to read-only: rerun schema/actual-runtime-role checks and execute
+   ops/tms-ticket58-production-verification.sql; compare preservation baseline.
+
+The migration adds four tables, nullable ticket columns and users.ticketing_scope;
+it inserts system/audit seeds and updates intended Ticketing scope/mapping values.
+It does not update users.role or historical tickets/assignments/comments/attachments.
+It creates no account. Scope and mapping changes are production data/permission
+changes and still need explicit approval. Do not call the bundle permission-neutral.
+An approved maintenance/lock budget is needed (3s lock/30s per-statement timeouts
+are prepared; the 38.14 MB database size does not prove a lock-free migration).
+Old scope-unaware builds must not continue serving after scope activation.
+Production runtime replacement/publishing remains separately authorized, not
+part of the read-only next step. See the final activation plan for exact rollout.
+
+PRODUCTION MIGRATION READY: NO
+NEXT EXACT STEP:
+In the correct Replit project open Tools > Replit Cloud > Database > Production >
+My Data > SQL console, keep Enable Editing OFF, paste the COMPLETE contents of
+ops/tms-ticket58-production-preflight.sql and select Run. Return sanitized result
+sets, not connection strings/passwords. Do not run the migration bundle yet.

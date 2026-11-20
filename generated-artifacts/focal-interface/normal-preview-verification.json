@@ -1,0 +1,14 @@
+{
+  "scope": "normal Preview port 5000, isolated synthetic SQLite only",
+  "latestEntryScript": true,
+  "projectHubAndHRSaveAndReload": true,
+  "unrelatedCRMDenied": true,
+  "sharedRoleRemainsUser": true,
+  "adminAPIDenied": true,
+  "assignmentUpdateAndRevocation": true,
+  "mobileNoOverflow": true,
+  "jsErrors": [],
+  "syntheticFinalState": "Demo Focal has no assignments; all fixture tickets remain New for manual testing",
+  "servedAppJsMatchesWorkspace": true,
+  "appJsSha256": "1df24db429cddaf5e398a35110946cd3717b2b281e414c804742f74651a1adda"
+}

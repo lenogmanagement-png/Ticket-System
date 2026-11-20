@@ -1,0 +1,64 @@
+EMERGENCY FIX IMPLEMENTED: YES (workspace code; not published)
+LEGACY TICKET SUBMISSION TEST: PASS
+EXISTING PRODUCTION DATABASE COMPATIBILITY: NOT VERIFIED
+PRODUCTION DATA CHANGED: NO
+READY FOR CONTROLLED REPUBLISH: NO (pending exact live-schema verification)
+NEXT ACTION: In Replit Production's SQL console, with editing OFF, run
+ops/tms-legacy-submission-preflight.sql and return its metadata results.
+
+Rollback investigation
+Git commit 3c4deae (2026-11-11) contains the original compatible six-column
+ticket insert. It has been restored as a conditional branch in today's handler.
+A whole-file/deployment rollback would remove subsequent System Focal scope
+and access protections, so it was not used. No Replit deployment-history access
+was available. The workspace production dump is zero bytes and proves nothing
+about the live schema. No production database was contacted.
+
+Emergency application changes
+- src/routes/tickets.js: when existing read-only schema detection reports routing
+  unavailable, skip System Category validation and use the original insert into
+  title/description/department/category/priority/created_by. Status and assignment
+  retain the legacy schema defaults. No routing columns or new tables are used.
+  Do not create a category, queue value, focal assignment or assignment event.
+  Submission audit event, attachment storage, receipts and transaction remain.
+  When routing is available, retain category validation and focal assignment.
+- public/js/system-routing.js: only the backend's explicit missing-schema code
+  enables the optional-category form and Admin review notice. Other API/network
+  errors remain errors. A later successful routing response restores required
+  selection. A disabled select is omitted from multipart form submission.
+- public/js/app.js: successful fallback submission confirms Admin review.
+- src/systemCategories.js: missing-routing message accurately describes fallback
+  submission availability. Category configuration endpoints remain gated.
+
+Verification
+20 focused tests passed; zero failed or skipped. Saved output:
+generated-artifacts/legacy-submission/tests.tap
+Command:
+node scripts/run-isolated-tests.js test/legacy-submission.test.js test/startup-health.test.js test/system-routing.test.js test/system-routing-browser.test.js test/project-hub-routing.test.js test/ticket-attachments.test.js test/system-focal-scope.test.js
+
+The isolated legacy PostgreSQL cluster uses an unmodified schema snapshot from
+3c4deae, stored in test/fixtures/tms-legacy-postgres.sql. It has no routing tables,
+ticket routing columns or users.ticketing_scope. All 1,000 historical tickets
+and their events are synthetic. Their contents remain identical after submission.
+Tests cover real HTTP multipart employee submission, browser form submission,
+Admin listing and lifecycle, history, identity, unchanged account roles, anonymous
+and inactive submissions, unrelated-user attachment/history access, required
+fields and supported values, forged assignments, invalid/oversized/multiple
+attachments, duplicate receipts, and atomic failure on unavailable submit audit.
+Existing SQLite/PostgreSQL routing and System Focal scope suites also passed.
+
+Limits and release scope
+Tests establish compatibility with the preserved pre-routing reference schema,
+not with uninspected Production types/defaults/constraints/grants/RLS/triggers.
+The new SQL file reads only schema/security metadata in a READ ONLY transaction.
+Run it as the actual application database role, or verify that role's effective
+privileges separately; a SQL console owner role cannot prove runtime grants.
+Do not change permissions to make the results pass without separate review.
+
+The working tree already contained unrelated focal-development, startup and
+other changes before this task. They were preserved; publishing the whole
+workspace also publishes those changes. Review the release diff before republish.
+No CAPA/UAUC application code, credentials, roles, database records or schema were
+changed by this emergency task. No production migration, restore, data copy,
+rollback or publish was performed. Do not select any database restore/import/
+schema-apply action when preparing the later application-only release.

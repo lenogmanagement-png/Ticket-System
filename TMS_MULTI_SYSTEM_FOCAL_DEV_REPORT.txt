@@ -1,0 +1,120 @@
+LENOG TMS — MULTI-SYSTEM FOCAL DEVELOPMENT UPDATE
+18 November 2026
+Status: development implementation; production activation NOT authorized/performed.
+
+WHAT CHANGED
+- Existing User Management now exposes Ticketing systems on active accounts.
+  Select Primary or Backup for several systems and Save systems.
+- This edits existing system_categories mappings through the same save/validation,
+  audit and scope logic used by System Categories. No new role, table, duplicate
+  queue, configuration module or migration was added.
+- Occupied slots require review in System Categories. Stale assignment forms are
+  rejected. A failed multi-system save rolls back all mappings, scopes and audit
+  writes. Inactive accounts cannot be selected; new assignments require an active
+  system category. Existing ticket records and historical handlers are untouched.
+- Focals use My System Tickets, or Project Hub Tickets for sole Project Hub scope.
+  Existing lists, search, status/system filters and exports are reused. The focal's
+  redundant Assigned to Me sidebar entry is hidden; old bookmarks redirect to
+  that same system ticket list. Employee/global staff menus remain available.
+- Focals can acknowledge, start, resolve, comment, reopen and close scoped tickets,
+  including early closure as supported for Ticketing Admins. Ticket visibility is
+  still enforced before transitions. Current tickets have no separate approval
+  transition; account approval remains an existing shared Admin capability.
+- Incoming tickets still use saved category primary/backup routing, preferences
+  and transactional notifications. Project Hub retains its exact existing Isaac
+  identity/mapping guard and Admin Triage explanation when unavailable.
+- Existing shared roles, explicit Ticketing Super Admin oversight, Permanent Admin
+  protection, account management, CAPA and UAUC behavior were retained. Assigning
+  systems never promotes an employee to shared Admin. Removing a focal's last
+  mapping leaves zero-system scope, including older legacy Management mappings;
+  it does not restore broad access. Existing explicit Super Admins retain oversight.
+- Isaac's pre-existing Project Hub-only authorization remains enforced; the UI
+  explains this account-specific limit. Ordinary focal accounts support multiple
+  assigned systems. No production account was created or modified.
+
+ADMIN INSTRUCTIONS
+1. Open User Management > Manage Users.
+2. Find an existing active account and expand Ticketing systems.
+3. Choose Primary focal or Backup focal for one or several systems; Save systems.
+4. Primary receives newly submitted tickets. Backup can manage the same system
+   and retains the existing fallback behavior. Historical handlers stay recorded.
+5. Use existing Ticketing Management > System Categories to replace an occupied
+   focal slot or change system configuration. Notifications remain in their menu.
+
+PRODUCTION BLOCKER RECHECK
+Reviewed the existing preflight findings, migration readiness/execution guide,
+Ticket #58 guarded activation runbook, base/scope SQL and preservation tests.
+The newer runbook reports Isaac as ID 10 and missing Production routing tables;
+these are prior reported facts, NOT a fresh production SQL verification here.
+
+Read-only HTTP observations this turn:
+- https://lenogticketingsys.replit.app/livez: 200, status alive.
+- /versionz: 200, release durable-ticket-retention-v1; sourceSha256
+  95a0b6fbcba052ab408192c0397631fcc302992b89baadbe8b67ffe16c4c4d29.
+- /healthz: 404, HTML response. Readiness remains unresolved.
+A responding live process or changed source hash does not prove which schema,
+privileges or runtime database it uses. No authenticated live submission was
+performed. Live ticket submission is therefore NOT VERIFIED WORKING; the prior
+reported routing/setup blocker has not been demonstrated resolved.
+
+Plugin discovery confirmed Replit is available but not installed/connected.
+No verified Production database connector was available. No workspace database
+was substituted for Production evidence; no Production connection was opened.
+No production schema, grants, data, account, deployment or restart was changed.
+
+BEFORE SAFE PUBLISHING
+Production remains NO-GO pending verification of:
+- Publishing runtime-to-production database identity, actual deployment release,
+  and known retained live records;
+- complete compatible routing/scope tables, columns, constraints, persistence,
+  RLS and effective application-role grants (not just Console/DBA access);
+- existing Isaac ID/email/active status, saved Project Hub primary and remaining
+  authorized Ticketing Super Admin oversight;
+- current production backup/PITR and successful isolated restore preserving
+  records, attachment bytes, identity, roles, ownership, ACLs and safeguards;
+- a reviewed maintenance/lock budget and any incompatible partial installation;
+- corrected /healthz readiness and real authenticated submission/notification
+  acceptance following separately authorized activation.
+
+Use ops/tms-ticket58-production-preflight.sql and the existing read-only operator
+checks on the verified target. For the reported Isaac ID 10, follow the guarded
+TICKET58_PRODUCTION_ACTIVATION_RUNBOOK.txt after evidence review and explicit
+approval. Do not execute both its generated atomic bundle and the separate
+source migrations. This update requires no additional database migration beyond
+that already prepared category/scope release. Do not roll back to scope-unaware
+code. No automatic publish or migration is included.
+
+UAUC LIMIT
+This repository currently contains UAUC navigation/placeholders, with no connected
+UAUC submission/retrieval backend. Existing behavior and data-isolation boundaries
+were preserved; these checks cannot certify an external UAUC service.
+
+DEVELOPMENT VALIDATION
+- Read-only check of existing data/development/ticketing.db found all four routing/
+  notification tables, users.ticketing_scope and both ticket routing columns.
+  No development migration or account/data edit was needed for this change.
+- Final changed-code regression group: 16/16 passed, zero skipped (multi-system,
+  single-system, category routing, desktop/mobile workflows, existing users UI).
+  Both SQLite and temporary localhost PostgreSQL fixtures ran successfully.
+- Navigation/users rerun: 24/24 passed, zero skipped. The old navigation harness
+  now supplies current identity and expects existing assignment/notification menus.
+  Role-control locators distinguish the role select from new system selects.
+- Routing/migration-preservation group: 13/13 passed, zero skipped. Original rows,
+  attachment bytes, roles, ACLs and triggers survive; lock-timeout rollback and
+  narrow grants are verified in temporary PostgreSQL only.
+- CAPA official-report rerun: 6/6 passed, zero skipped. One CAPA print test timed
+  out in the broad concurrent run; its unchanged test and implementation passed
+  the isolated rerun. This remains a broad-run stability observation.
+- Concurrent-user readiness browser rerun: 1/1 passed. Its old history assertion
+  was updated to include the existing submission/acknowledgment assignment events.
+- The initial broad regression run reached 320 top-level results (317 passing,
+  three failing), then ended with exit 143 before a final suite summary. The three
+  failed checks passed the reruns described above. This is NOT a clean full-suite
+  pass; repeat the complete required release check before publishing.
+- Remaining layout/theme/urgent-ticket/account regression group: 15/15 passed,
+  zero skipped, including 320–2560px layouts and preserved role/account actions.
+- JavaScript syntax checks and git diff --check passed.
+
+Synthetic users/tickets were confined to disposable test databases. No production
+migration, account edit, ticket submission, grant, publish or restart was executed.
+Screenshots and test logs are under generated-artifacts/multi-system-focal/.

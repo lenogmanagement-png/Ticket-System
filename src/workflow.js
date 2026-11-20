@@ -47,9 +47,9 @@ export function canTransition(action, ticket, user) {
     return { ok: false, status: 403, message: 'You can only act on tickets you created.' };
   }
 
-  // Admins may close from any non-closed state; personnel follow the lifecycle.
+  // Admins and scoped System Focals may close any visible non-closed ticket.
   const adminCloseAnytime =
-    action === 'close' && isTicketSuperAdmin(user) && ticket.status !== 'Closed';
+    action === 'close' && (isTicketSuperAdmin(user) || isSystemFocal(user)) && ticket.status !== 'Closed';
 
   if (!t.from.includes(ticket.status) && !adminCloseAnytime) {
     return {

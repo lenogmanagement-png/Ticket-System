@@ -1,0 +1,7 @@
+{
+  "scope": "disposable localhost PostgreSQL fixture only; not production",
+  "unconfiguredRolesReportedAsMissing": true,
+  "configuredOwnerNewColumnPrivilegesVerified": true,
+  "readOnlySQLExecutedSuccessfully": true,
+  "diagnosticRows": 88
+}

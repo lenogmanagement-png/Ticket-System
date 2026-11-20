@@ -1,0 +1,189 @@
+TMS TICKET #58 — CONTROLLED PRODUCTION ACTIVATION
+Prepared procedure only. No production execution or approval is implied.
+For the latest source rollout sequence, use TMS_FINAL_PRODUCTION_ACTIVATION_PLAN.txt.
+
+CURRENT FACTS / STOP CONDITIONS
+The user reports a published application blocking submissions and missing
+system_categories, system_category_events and ticket_notifications in Production.
+Isaac Funk is reported as user 10, isaac@lenog.com.my, shared role admin.
+Active/undeleted status, remaining schema compatibility, actual runtime database
+role/grants and a current restorable recovery point have NOT been verified here.
+Until these are evidenced and reviewed, production writes remain BLOCKED.
+Development test success is not production readiness.
+
+FILES AND ORDER
+1. ops/tms-ticket58-production-preflight.sql — READ ONLY, before any write.
+2. schema/tms-system-category-routing.sql — PRODUCTION WRITE, approval required.
+   Generated atomic bundle: system-categories-postgres.sql body, then
+   tms-system-focal-scope.sql body, with one BEGIN/COMMIT and user-10 guards.
+   Do NOT also run the source files separately. Do not edit the generated bundle.
+3. ops/tms-ticket58-grants-preview.sql — READ ONLY; generates grant SQL text.
+   It never executes grants. Actual existing DB role names are required.
+4. Generated native grant SQL — PERMISSION WRITE, separate approval required,
+   only if verified ownership/grants do not already provide required access.
+5. ops/tms-system-category-preflight.sql and
+   ops/tms-ticket58-production-verification.sql — READ ONLY, after activation.
+
+Source psql grants remain available in schema/system-categories-runtime-grants.sql.
+Never paste its colon-variable syntax into SQL Console. The preview returns the
+equivalent quoted native SQL, including only additive new-table/new-column grants.
+It grants no access to change users.role, delete audit rows or remove tickets.
+It does not supply missing original core privileges or create database roles.
+If there is no separate backup role, the DBA must identify the existing role used
+for the approved recovery method, or attest that managed ownership already covers
+the requirements. Do not invent a role or assume the Console role is the web role.
+
+READ-ONLY PHASE — MAY BE PERFORMED WITHOUT ACTIVATION APPROVAL
+1. Open the correct TMS Replit project. Tools > Replit Cloud > Database > database
+   menu > Production. Open My Data with Enable Editing OFF. Compare a known
+   retained live record; do not create a record to prove identity.
+   Expected: known live data in the intended production resource.
+   If absent/different: STOP; have the deployment administrator resolve identity.
+
+2. Production Database > Settings > Connection string; privately compare the
+   endpoint/database with Publishing > Adjust settings > Production app secrets.
+   This app prefers LENOG_DATABASE_URL over DATABASE_URL. On managed infrastructure
+   the platform supplies DATABASE_URL separately from the Editor. Check override
+   names and actual effective runtime configuration without changing them.
+   Tools > Replit Cloud > Monitoring > Logs: inspect existing DATABASE_TARGET logs
+   for the active release/instances. Do not restart merely to obtain a log line.
+   Expected: administrator confirms actual runtime-to-production target match and
+   actual database login role (different from Isaac's application role admin).
+   If unavailable: STOP; runtime identity/privileges remain unverified.
+
+3. Open ops/tms-ticket58-production-preflight.sql in Replit's file editor. Copy
+   the entire file into Production > My Data > SQL console, then Run one batch.
+   Expected: read-only transaction; core tables permanent; new routing objects
+   absent or compatible; ID 10 matches the exact email, active and undeleted,
+   role admin; another active authorized Admin exists. Review RLS and actual
+   types, keys, defaults, constraints, indexes and existing business triggers.
+   The Console's current_user privilege flags describe ONLY that inspected role.
+   The DBA must separately confirm effective web-role access and approved Admins.
+   IF NOT EXISTS never repairs incompatible partial objects. If SQL errors,
+   results conflict, RLS hides evidence, or any check is unknown: STOP and obtain
+   sanitized DBA findings. Do not enable editing or run repair SQL.
+
+4. Production Database > Settings > Advanced > Point-in-time recovery: inspect
+   enabled state, retention and an available current recovery timestamp. Record
+   the actual resource and time zone/UTC equivalent. Do not change settings or
+   select Restore. Scheduled backups > View all backups may provide additional
+   evidence; a scheduled policy is not proof that a backup has completed.
+   Expected: current recoverable point tied to this production database.
+   If missing/unknown: STOP and have the authorized DBA prepare recovery evidence.
+
+BACKUP / RECOVERY GATE — NO MIGRATION UNTIL VERIFIED
+Have the DBA capture a full consistent production backup through the approved
+provider facility or pg_dump custom archive using a secure existing service.
+Do not paste credentials into chat, files or command logs. Preserve ownership,
+ACLs, triggers, accounts, SSO links, sessions, ticket histories and attachment
+bytes; separately record recoverable role definitions/memberships where allowed.
+pg_dump alone does not export cluster roles. Keep an encrypted protected off-host
+copy, checksum, capture time and verified restore evidence on a distinct isolated
+database. Archive listing alone is insufficient. Do not use a development backup.
+The custom repository backup worker strips owners/ACLs and assumes custom tables;
+do not treat it as verified recovery for the managed Production database.
+
+At a reviewed quiescent window, capture protected before/after comparisons of
+original columns/IDs/statuses/assignments, comments, attachment bytes, accounts,
+roles, histories, business audit records, triggers and ACLs. users.ticketing_scope
+and new routing records are intended additions; shared account roles are not.
+For concurrent legitimate writes, reconcile them explicitly. Counts alone cannot
+prove preservation. Restore rehearsal must precede production migration approval.
+
+PRODUCTION-CHANGING PHASE — ALL FOLLOWING ACTIONS NEED EXPLICIT AUTHORIZATION
+5. Request approval for the exact files/checksums, target, real roles, backup,
+   maintenance/draining plan and lock budget. A DBA must review index sizes and
+   blockers. Bundle defaults: 3s lock timeout, 30s per statement; these are not an
+   overall transaction deadline. Agree an operator abort budget. No zero-downtime
+   claim. Do not alter budgets ad hoc or disable the readiness safeguard.
+   Expected: all prerequisites reviewed and explicit approval granted.
+   Otherwise: remain read-only and BLOCKED.
+
+6. ONLY AFTER approval, authorized operator opens Production > My Data > SQL
+   console in an explicitly authorized writable session (Enable Editing only if
+   the UI requires it). Run the ENTIRE schema/tms-system-category-routing.sql
+   as one batch. Do not nest another BEGIN or run only selected CREATE statements.
+   Expected: final COMMIT, four new tables, two nullable ticket columns, one users
+   scope column, seeded systems/audits, Project Hub primary ID 10, Isaac role admin
+   retained and ticketing_scope system_focal; authorized other Admins super_admin.
+   No existing ticket is classified or reassigned. Existing IDs/accounts remain.
+   On any failure: STOP, issue ROLLBACK if the session is in an aborted transaction,
+   and obtain DBA diagnosis. No partial successful batch is authorization to retry
+   with altered SQL. The bundle rolls back both migration bodies together.
+
+7. If grants are needed, return to a read-only session. Open the grants-preview
+   file. Replace only the two NULL values with administrator-verified EXISTING
+   database role names in single quotes (double embedded single quotes). Run it.
+   Expected: PREPARED ONLY and a sql_for_separate_approval cell with native SQL.
+   BLOCKED or NULL output: STOP; do not use guessed roles/current_user.
+   DBA reviews the complete generated text and confirms existing original core,
+   sequence and schema privileges separately. After separate permission approval,
+   run only that reviewed native text as a complete writable batch in this same
+   verified production database. It is bound to the inspected database name;
+   this is an additional check, not a substitute for resource identity verification.
+   Expected: COMMIT. Failure: ROLLBACK/STOP. No role creation or broad core grants.
+   Managed owner connections may already have access; verify rather than granting
+   merely because a grants file exists. Backup role needs new-column read access.
+
+8. Switch back to READ ONLY. Run ops/tms-system-category-preflight.sql, then
+   ops/tms-ticket58-production-verification.sql in full. Verify required schemas,
+   index validity, constraints and privileges as the actual web role separately.
+   Expected: all five identity/mapping/oversight booleans true in verification;
+   ID 10 remains admin/system_focal; Project Hub active/primary 10. Compare the
+   protected before/after baseline. Old assignments need not equal 10.
+   Failure/unknown: keep activation closed; no automatic historical repair.
+
+9. Only after separate runtime approval, the deployment administrator refreshes
+   ALL active application instances through the supported Publishing/deployment
+   controls. Startup caches routing readiness; a browser refresh is insufficient.
+   This procedure does not assume a specific Restart button exists in your UI.
+   If Publishing exposes only Republish, that is a deployment and needs explicit
+   approval and review of any platform-generated schema changes before proceeding.
+   The deployed source version is UNVERIFIED. After database/grant verification,
+   publish the separately approved latest scope-aware source snapshot when needed.
+   Database installation does not publish source. Do not mix scope-aware and older
+   builds, and do not use the synthetic Development launcher for publishing.
+   Monitoring > Logs: verify each active/replacement instance's release, database
+   target and absence of SYSTEM_CATEGORY_SCHEMA_REQUIRED. Record the rollout or
+   restart completion for all instances, not just a single successful HTTP request.
+   Failure: keep maintenance plan active and escalate; never force a ready flag.
+
+10. After explicit approval for live acceptance records/notifications, open the
+    published app as an authorized regular tester. Submit Project Hub, confirm
+    assignment ID 10 and creation/assignment history. Sign in as real Isaac;
+    verify Project Hub Tickets navigation, different creators/assignees, comments,
+    progress, resolution, close/history/attachments. Verify unrelated ticket API,
+    export and report denials; authorized Admin oversight and reassignment; other
+    systems; mandatory selection, search/filter/sort/pagination and mobile UI.
+    Compare preserved history and synthetic-before-production expectations.
+    Do not change real employee tickets to manufacture a test. No deletion of
+    acceptance records or notification suppression is implied; follow retention.
+    Test missing/inactive/ambiguous mapping cases ONLY in isolated fixtures.
+    Failure: record exact response/action and stop declaring readiness.
+
+HISTORICAL CLASSIFICATION
+Already classified Project Hub tickets become visible regardless of assignee.
+Unclassified tickets remain unclassified. Ticket #58 is not inferred to be Project
+Hub from its text. Any later classification/reassignment needs separate review.
+
+RECOVERY IF AN APPROVED CHANGE FAILS
+Before COMMIT: rollback the failed transaction. After COMMIT: prefer reviewed
+forward repair while preserving data and authorization. Do not drop new objects
+or revert to a pre-scope application. A checkpoint rollback does not restore Live.
+If a production restore is truly necessary, obtain separate approval for the
+precise recovery point and reconciliation of every write since it. Production
+Settings > Advanced > Point-in-time recovery > Restore database is a destructive
+recovery action, NOT a step to perform now. Never copy Development over Production.
+
+REGENERATION / EVIDENCE
+node scripts/prepare-ticket58-activation.js --write prepares files only; no DB.
+Regenerate and review checksums if either source migration or grants file changes.
+The package test verifies bundle/source equality and uses temporary local fixtures.
+Production compatibility/backups/privileges remain operator verification gates.
+
+Official references reviewed:
+https://docs.replit.com/features/data-and-storage/development-and-production
+https://docs.replit.com/features/data-and-storage/work-with-your-data
+https://docs.replit.com/features/data-and-storage/data-recovery
+https://docs.replit.com/features/publishing/monitoring-a-deployment
+https://www.postgresql.org/docs/16/app-pgdump.html

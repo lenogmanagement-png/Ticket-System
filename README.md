@@ -250,6 +250,15 @@ The production publishing command and existing production Secrets remain unchang
 
 ## System categories and focal routing (prepared development release)
 
+For the verified production Isaac account ID 10, use
+`TICKET58_PRODUCTION_ACTIVATION_RUNBOOK.txt`. The prepared
+`schema/tms-system-category-routing.sql` bundles the existing base and focal-scope
+migrations into one guarded transaction. Do not also execute the source migrations
+separately. `ops/tms-ticket58-grants-preview.sql` is read-only and generates native
+SQL Console-compatible grants after the actual database roles are verified.
+Production execution remains blocked until identity, schema, privileges and
+backup/restore evidence are reviewed and explicit authorization is provided.
+
 Tickets now require a **System Category**, independently of the existing issue
 category. Except for the Project Hub identity rule below, the backend routes to an
 active configured primary focal, then an active backup, otherwise the administrator queue. General IT initially uses OEBT Admin;
@@ -348,3 +357,47 @@ these inspection instructions.
 Sources: [Replit database environments](https://docs.replit.com/features/data-and-storage/development-and-production),
 [SQL console](https://docs.replit.com/features/data-and-storage/work-with-your-data),
 [Monitoring](https://docs.replit.com/features/publishing/monitoring-a-deployment).
+
+## Multi-system focal assignment (development update, 18 November 2026)
+
+Use **User Management → Manage Users → active account → Ticketing systems**.
+Choose Primary or Backup for one or several systems and **Save systems**. This
+edits the same mappings used by **System Categories**; no extra role, queue,
+configuration table or migration is introduced. Occupied slots must first be
+reviewed in System Categories. Saves reject stale assignment forms and roll back
+all changes on a conflict. Shared account roles and historical ticket assignments
+remain unchanged. Existing explicit Ticketing Super Admins retain oversight;
+removing all mappings from a scoped focal leaves them scoped with no system access.
+Isaac's pre-existing Project Hub-only authorization remains enforced.
+
+Focals use **My System Tickets**, or **Project Hub Tickets** for sole Project Hub
+scope, with the existing status/search/system filters. The redundant Assigned to
+Me sidebar entry is consolidated for focals; its bookmarks open the same system
+list. Employees and existing global staff retain their existing menus. System
+Categories remains available to authorized Ticketing Admins, and Notifications,
+CAPA and UAUC navigation remains available according to existing permissions.
+Within their scope, focals acknowledge, start, resolve, reopen, comment and close
+(including early closure, as for Ticketing Admins). There is no separate ticket
+approval transition in the current workflow; account approval remains Admin-only.
+
+These development changes do not clear production readiness gates. Verify the
+actual runtime database identity, complete compatible category/scope schema,
+effective runtime grants, existing Isaac identity and authorized oversight,
+current production backup/isolated restore, and maintenance/lock budget using the
+existing read-only preflight/runbook. Live submission is not proven by local
+fixtures or by a responding /livez. No production migration or publish is automatic.
+
+For visual verification without changing existing Preview accounts, use the
+separate synthetic demo: `node scripts/start-focal-demo.js`, then open the
+forwarded Preview for port **5099**, path **/demo**. It uses a temporary SQLite
+fixture, separate demo cookies and no Portal/database credentials. See
+[TMS_FOCAL_INTERFACE_VERIFICATION.txt](TMS_FOCAL_INTERFACE_VERIFICATION.txt) for
+assign/update/revoke steps and the verified stale-development-server finding.
+The demo script is excluded from publishing and refuses production runtimes.
+
+The normal **Start App** workflow is currently configured with `--focal-demo` for
+this review. Open the normal Preview at **/demo** (port 5000) to test Project Hub
+and HR on one synthetic focal. Existing Preview records remain disconnected and
+unchanged. See [TMS_FOCAL_DEVELOPMENT_LAUNCH_REPORT.txt](TMS_FOCAL_DEVELOPMENT_LAUNCH_REPORT.txt)
+for verification and the previous `--capa-v2` Development command. Production's
+deployment command is unchanged.

@@ -43,3 +43,6 @@ capa-report-templates/
 
 # Isolated SQLite category installer is development-only.
 scripts/install-system-categories-development.js
+
+# Synthetic focal demonstration is never part of the deployment payload.
+scripts/start-focal-demo.js

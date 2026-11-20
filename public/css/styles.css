@@ -887,3 +887,9 @@ body.sidebar-collapsed .switcher-chevron { display: none; }
   .system-routing-row > label, .routing-editor .form-row > label { flex: auto; width: 100%; }
   .routing-editor input, .routing-editor select { width: 100%; min-width: 0; }
 }
+
+.focal-editor { margin-top: 12px; }
+.focal-editor summary { cursor: pointer; }
+.focal-assignment-form { margin-top: 12px; }
+.focal-system-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }
+.user-row .focal-system-options select { width: 100%; }
