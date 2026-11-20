@@ -1,0 +1,453 @@
+diff --git a/public/js/app.js b/public/js/app.js
+index 7344553..9533c1d 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -130,7 +130,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
+   submitButton.disabled = true;
+   const tab = openPendingTab('Submitting your inquiry…');
+   try {
+-    const { ticket, routing_warning } = await api('/tickets', {
++    const { ticket, routing_warning, submission_mode } = await api('/tickets', {
+       method: 'POST',
+       body,
+       headers: { 'Idempotency-Key': pendingSubmissionKey },
+@@ -141,6 +141,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
+     const ok = $('#ticket-success');
+     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
+     ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
++    if (submission_mode === 'admin_triage') ok.textContent += ' Your ticket will be reviewed by an Admin.';
+     if (routing_warning) ok.textContent += ` Saved in Admin Triage. ${routing_warning}`;
+     ok.classList.remove('hidden');
+     announceChange();
+diff --git a/public/js/system-routing.js b/public/js/system-routing.js
+index 8477e8c..815a978 100644
+--- a/public/js/system-routing.js
++++ b/public/js/system-routing.js
+@@ -1,10 +1,11 @@
+ /* Backend-supplied category mappings; no focal identity is encoded in the client. */
+ window.SystemRouting = (() => {
+   const $ = selector => document.querySelector(selector);
+-  let categories = [], directory = [], adminSequence = 0, optionsSequence = 0, inboxSequence = 0;
++  let categories = [], directory = [], adminSequence = 0, optionsSequence = 0, inboxSequence = 0, legacySubmission = false;
+   const current = (user, view) => currentUser === user && currentView === view;
+   const showError = (selector, message) => { const node = $(selector); node.textContent = message; node.classList.remove('hidden'); };
+   function preview() {
++    if (legacySubmission) { $('#system-focal-preview').value = 'Admin Triage'; return; }
+     const category = categories.find(c => c.id === $('#system-category').value);
+     $('#system-focal-preview').value = category?.assignment_preview || 'Select a system category';
+   }
+@@ -13,6 +14,11 @@ window.SystemRouting = (() => {
+     try {
+       const data = await api('/system-categories');
+       if (user !== currentUser || sequence !== optionsSequence) return;
++      legacySubmission = false;
++      $('#system-category').disabled = false;
++      $('#system-category').required = true;
++      $('.system-routing-row').classList.remove('hidden');
++      $('#system-category-help').textContent = 'The selected system determines the focal person or administrator queue. Assignment is confirmed when you submit.';
+       categories = user.ticketing_access?.mode === 'system_focal' ? data.categories.filter(c => user.ticketing_access.system_ids.includes(c.id)) : data.categories;
+       for (const [selector, first] of [['#system-category', 'Select affected system'], ['#system-category-filter', 'All systems']]) {
+         const select = $(selector), selected = select.value;
+@@ -24,6 +30,21 @@ window.SystemRouting = (() => {
+       preview();
+     } catch (err) {
+       if (user === currentUser && sequence === optionsSequence) {
++        // Only the server's explicit missing-schema response enables fallback.
++        // Network, authentication and configuration errors remain errors.
++        if (err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED') {
++          legacySubmission = true;
++          categories = [];
++          $('#system-category').value = '';
++          $('#system-category').required = false;
++          $('#system-category').disabled = true;
++          $('.system-routing-row').classList.add('hidden');
++          $('#system-category-filter').replaceChildren(new Option('All systems', ''));
++          $('#system-category-help').textContent = 'Your ticket will be reviewed by an Admin through Admin Triage. System Category selection is not required.';
++          $('#ticket-error').classList.add('hidden');
++          preview();
++          return;
++        }
+         $('#system-focal-preview').value = err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' ? 'Routing setup pending — contact an administrator' : 'Routing unavailable — retry opening this form';
+         showError('#ticket-error', err.message);
+       }
+diff --git a/src/routes/tickets.js b/src/routes/tickets.js
+index ada53e1..bb16908 100644
+--- a/src/routes/tickets.js
++++ b/src/routes/tickets.js
+@@ -279,7 +279,7 @@ router.post('/:id/comments', objectBody, async (req, res) => {
+ 
+ // Create a ticket. Any authenticated user may submit an inquiry/request.
+ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
+-  requireRouting(db);
++  const legacySubmission = !db.routingAvailable;
+   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+   const requestedDepartment = req.body?.department || req.user.department || '';
+@@ -288,12 +288,14 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
+     : requestedDepartment;
+   const category = req.body?.category || '';
+   const priority = req.body?.priority || 'Medium';
+-  const systemCategoryId = req.body?.system_category_id;
++  const systemCategoryId = legacySubmission ? undefined : req.body?.system_category_id;
+   if (['assigned_to', 'routing_queue', 'primary_focal_id', 'backup_focal_id'].some(key => Object.hasOwn(req.body, key))) {
+     throw error(400, 'Assignment is managed by the server.');
+   }
+-  if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
+-  if (isSystemFocal(req.user) && !req.user.ticketing_access.system_ids.includes(systemCategoryId)) throw error(403, 'Choose a system within your focal scope.');
++  if (!legacySubmission) {
++    if (typeof systemCategoryId !== 'string' || !systemCategoryId || systemCategoryId.length > 100) throw error(400, 'System Category is required.');
++    if (isSystemFocal(req.user) && !req.user.ticketing_access.system_ids.includes(systemCategoryId)) throw error(403, 'Choose a system within your focal scope.');
++  }
+ 
+   if (!title || title.length > 200 || !description || description.length > 20000) {
+     return res.status(400).json({ error: 'Title must contain 1–200 characters and description 1–20000 characters.' });
+@@ -329,15 +331,20 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
+           return receipt.ticket_id;
+         }
+       }
+-      const { route } = await activeCategoryRoute(db, systemCategoryId);
+-      const info = await db
++      // Restore the original insert when routing is absent. Never reference
++      // optional columns or manufacture a category/focal assignment in this mode.
++      const route = legacySubmission ? null : (await activeCategoryRoute(db, systemCategoryId)).route;
++      const info = legacySubmission
++        ? await db.prepare(`INSERT INTO tickets (title, description, department, category, priority, created_by)
++           VALUES (?, ?, ?, ?, ?, ?)`).run(title, description, department, category, priority, req.user.id)
++        : await db
+         .prepare(
+           `INSERT INTO tickets (title, description, department, category, priority, created_by, system_category_id, assigned_to, routing_queue)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         )
+         .run(title, description, department, category, priority, req.user.id, systemCategoryId, route.assigned_to, route.routing_queue);
+       await logEvent.run(info.lastInsertRowid, 'submit', null, 'New', req.user.id, null);
+-      await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id,
++      if (route) await recordAssignment(db, { id: info.lastInsertRowid, title, status: 'New', assigned_to: null, routing_queue: null }, route, req.user.id,
+         route.routing_issue ? `Automatic category routing: ${route.routing_issue}` : 'Automatic category routing');
+       if (req.file) {
+         await db.prepare('INSERT INTO ticket_attachments (ticket_id, name, mime_type, size, data) VALUES (?, ?, ?, ?, ?)')
+@@ -361,7 +368,8 @@ router.post('/', parseTicketUpload, objectBody, async (req, res) => {
+     const assignment = await db.prepare("SELECT note FROM ticket_events WHERE ticket_id = ? AND action = 'assignment' ORDER BY id DESC LIMIT 1").get(id);
+     try { routingWarning = JSON.parse(assignment?.note)?.routing_issue || null; } catch { /* Legacy assignment notes are free text. */ }
+   }
+-  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay, routing_warning: routingWarning });
++  res.status(replay ? 200 : 201).json({ ticket: await decorate(ticket, req.user), replayed: replay, routing_warning: routingWarning,
++    submission_mode: legacySubmission ? 'admin_triage' : 'system_focal' });
+ });
+ 
+ // Explicit confirmed administrator removal hides a ticket; physical data and
+diff --git a/src/systemCategories.js b/src/systemCategories.js
+index 571319e..683a12a 100644
+--- a/src/systemCategories.js
++++ b/src/systemCategories.js
+@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
+ export const queueLabel = queue => queue === 'oebt_admin' ? 'OEBT Admin queue' : 'Unassigned / Admin Triage';
+ export const error = (status, message) => Object.assign(new Error(message), { status });
+ export function requireRouting(db) {
+-  if (!db.routingAvailable) throw Object.assign(error(503, 'System category routing setup is pending. An administrator must apply the approved system category migration before new tickets can be submitted.'), { code: 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' });
++  if (!db.routingAvailable) throw Object.assign(error(503, 'System category routing is unavailable. Tickets can be submitted for Admin Triage; category configuration requires the approved routing schema.'), { code: 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' });
+ }
+ export async function assertAdmin(db, id) {
+   const actor = await db.prepare(`SELECT role FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);
+diff --git a/test/fixtures/tms-legacy-postgres.sql b/test/fixtures/tms-legacy-postgres.sql
+new file mode 100644
+index 0000000..43d6811
+--- /dev/null
++++ b/test/fixtures/tms-legacy-postgres.sql
+@@ -0,0 +1,90 @@
++-- Base schema for isolated development fixtures and the guarded fresh initializer.
++-- Never apply this directly to an existing production database.
++CREATE TABLE IF NOT EXISTS users (
++  id SERIAL PRIMARY KEY,
++  name TEXT NOT NULL,
++  email TEXT NOT NULL UNIQUE,
++  password_hash TEXT NOT NULL,
++  role TEXT NOT NULL CHECK (role IN ('user', 'personnel', 'admin')),
++  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'rejected')),
++  reviewed_by INTEGER REFERENCES users(id) DEFERRABLE INITIALLY DEFERRED,
++  reviewed_at TEXT,
++  deleted_at TEXT,
++  created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'),
++  department TEXT,
++  portal_user_id TEXT,
++  portal_synced_at TEXT
++);
++CREATE TABLE IF NOT EXISTS tickets (
++  id SERIAL PRIMARY KEY,
++  title TEXT NOT NULL,
++  description TEXT NOT NULL,
++  status TEXT NOT NULL DEFAULT 'New' CHECK (status IN ('New', 'Acknowledged', 'In Progress', 'Done', 'Closed')),
++  created_by INTEGER NOT NULL REFERENCES users(id),
++  assigned_to INTEGER REFERENCES users(id),
++  created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'),
++  updated_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'),
++  location TEXT,
++  department TEXT,
++  category TEXT NOT NULL DEFAULT 'General',
++  priority TEXT NOT NULL DEFAULT 'Medium',
++  completed_at TEXT,
++  completed_by INTEGER REFERENCES users(id),
++  resolution_note TEXT
++);
++CREATE TABLE IF NOT EXISTS ticket_events (
++  id SERIAL PRIMARY KEY,
++  ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
++  action TEXT NOT NULL,
++  from_status TEXT,
++  to_status TEXT NOT NULL,
++  actor_id INTEGER REFERENCES users(id),
++  note TEXT,
++  created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')
++);
++CREATE TABLE IF NOT EXISTS ticket_comments (
++  id SERIAL PRIMARY KEY,
++  ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
++  author_id INTEGER NOT NULL REFERENCES users(id),
++  body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 5000),
++  created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')
++);
++CREATE TABLE IF NOT EXISTS ticket_attachments (
++  ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
++  name TEXT NOT NULL,
++  mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'application/pdf')),
++  size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
++  data BYTEA NOT NULL
++);
++CREATE TABLE IF NOT EXISTS sso_identities (
++  issuer TEXT NOT NULL,
++  sub TEXT NOT NULL,
++  user_id INTEGER NOT NULL REFERENCES users(id),
++  created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS'),
++  PRIMARY KEY (issuer, sub)
++);
++CREATE TABLE IF NOT EXISTS sessions (
++  sid TEXT PRIMARY KEY,
++  expires BIGINT NOT NULL,
++  data TEXT NOT NULL
++);
++CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
++CREATE INDEX IF NOT EXISTS idx_tickets_created_by ON tickets(created_by);
++CREATE INDEX IF NOT EXISTS idx_events_ticket ON ticket_events(ticket_id);
++CREATE INDEX IF NOT EXISTS idx_comments_ticket ON ticket_comments(ticket_id, id);
++CREATE INDEX IF NOT EXISTS idx_sso_identities_user ON sso_identities(user_id);
++CREATE TABLE IF NOT EXISTS submission_receipts (
++  user_id INTEGER NOT NULL REFERENCES users(id),
++  submission_key TEXT NOT NULL,
++  payload_hash TEXT NOT NULL,
++  ticket_id INTEGER NOT NULL REFERENCES tickets(id),
++  PRIMARY KEY (user_id, submission_key)
++);
++CREATE TABLE IF NOT EXISTS login_attempts (
++  bucket TEXT PRIMARY KEY,
++  attempts INTEGER NOT NULL,
++  expires BIGINT NOT NULL
++);
++CREATE INDEX IF NOT EXISTS idx_tickets_updated ON tickets(updated_at DESC, id DESC);
++CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires);
++CREATE INDEX IF NOT EXISTS idx_login_attempts_expires ON login_attempts(expires);
+diff --git a/test/legacy-submission.test.js b/test/legacy-submission.test.js
+new file mode 100644
+index 0000000..feaceea
+--- /dev/null
++++ b/test/legacy-submission.test.js
+@@ -0,0 +1,128 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { spawnSync } from 'node:child_process';
++import { chromium } from 'playwright-core';
++import { performanceApp, postgresAvailable } from './ticketPerformanceFixture.js';
++import { sessionFixture } from './fixtureSession.js';
++
++// Unmodified pre-routing schema from Git commit 3c4deae (2026-11-11).
++// All rows are synthetic and all connections use a disposable local cluster.
++const schemaSql = readFileSync(new URL('./fixtures/tms-legacy-postgres.sql', import.meta.url), 'utf8');
++const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
++const fields = { title: 'Emergency legacy request', description: 'Employee description preserved', department: 'HR', category: 'Bug Fix', priority: 'High' };
++const executable = process.env.TEST_CHROMIUM_PATH || spawnSync('which', ['chromium'], { encoding: 'utf8' }).stdout.trim();
++
++test('pre-routing PostgreSQL: employee submission, Admin listing/lifecycle, validation, attachments, audit and history preservation', { skip: !postgresAvailable, timeout: 60000 }, async t => {
++  const app = await performanceApp(t, { schemaSql });
++  const cookies = { admin: app.cookie };
++  await app.pool.query("INSERT INTO users(id,name,email,password_hash,role,status) VALUES(3,'Other employee','other@fixture.invalid','unused','user','active'),(4,'Inactive employee','inactive@fixture.invalid','unused','user','rejected')");
++  for (const [name, id] of [['owner', 2], ['other', 3], ['inactive', 4]]) {
++    const s = sessionFixture(id, 'isolated-ticket-performance-secret');
++    await app.pool.query('INSERT INTO sessions(sid,expires,data) VALUES($1,$2,$3)', [s.sid, s.expires, s.data]);
++    cookies[name] = s.cookie;
++  }
++  const request = (path, actor = 'owner', method = 'GET', body, key) => fetch(app.origin + '/api' + path, {
++    method, headers: { ...(cookies[actor] ? { Cookie: cookies[actor] } : {}),
++      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'Idempotency-Key': key } : {}) },
++    body: body ? body instanceof FormData ? body : JSON.stringify(body) : undefined,
++  });
++  const rows = async sql => (await app.pool.query(sql)).rows;
++  const history = await rows('SELECT * FROM tickets ORDER BY id');
++  const oldEvents = await rows('SELECT * FROM ticket_events ORDER BY id');
++  const users = await rows('SELECT * FROM users ORDER BY id');
++  const form = (bytes = png, name = 'evidence.png', type = 'image/png') => {
++    const body = new FormData();
++    for (const [key, value] of Object.entries(fields)) body.append(key, value);
++    body.append('attachment', new Blob([bytes], { type }), name);
++    return body;
++  };
++  const response = await request('/tickets', 'owner', 'POST', form(), 'legacy-emergency-attachment');
++  assert.equal(response.status, 201, await response.clone().text());
++  const data = await response.json(), ticket = data.ticket;
++  assert.equal(data.submission_mode, 'admin_triage');
++  for (const [key, value] of Object.entries(fields)) assert.equal(ticket[key], value);
++  assert.equal(ticket.created_by, 2); assert.equal(ticket.status, 'New'); assert.equal(ticket.assigned_to, null);
++  assert.equal(ticket.system_category_id, undefined); assert.equal(ticket.routing_queue, undefined);
++  assert.match(ticket.assignment_preview, /Admin Triage/);
++  const listing = await (await request('/tickets', 'admin')).json();
++  assert.ok(listing.tickets.some(row => row.id === ticket.id));
++  assert.ok((await (await request('/tickets')).json()).tickets.some(row => row.id === ticket.id));
++  const events = (await (await request(`/tickets/${ticket.id}/history`)).json()).events;
++  assert.equal(events.length, 1); assert.equal(events[0].action, 'submit'); assert.equal(events[0].actor_name, 'Requester');
++  for (const actor of ['owner', 'admin']) {
++    const image = await request(`/tickets/${ticket.id}/attachment`, actor);
++    assert.equal(image.status, 200); assert.equal(image.headers.get('x-content-type-options'), 'nosniff');
++    assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
++  }
++  assert.equal((await request(`/tickets/${ticket.id}/attachment`, 'other')).status, 403);
++  assert.equal((await request(`/tickets/${ticket.id}/attachment`, 'anonymous')).status, 401);
++  assert.equal((await request(`/tickets/${ticket.id}/history`, 'other')).status, 403);
++  assert.equal((await request('/tickets', 'anonymous', 'POST', fields)).status, 401);
++  assert.ok([401, 403].includes((await request('/tickets', 'inactive', 'POST', fields)).status));
++  assert.equal((await request('/users', 'owner')).status, 403);
++  assert.equal((await request('/users', 'admin')).status, 200);
++  for (const invalid of [{ title: '' }, { title: 'x'.repeat(201) }, { description: '' }, { description: 'x'.repeat(20001) },
++    { department: 'unknown' }, { category: 'unknown' }, { priority: 'unknown' }, { assigned_to: 1 }, { routing_queue: 'admin_triage' }, { primary_focal_id: 1 }]) {
++    assert.equal((await request('/tickets', 'owner', 'POST', { ...fields, ...invalid })).status, 400, JSON.stringify(invalid).slice(0,100));
++  }
++  for (const upload of [form(png, 'script.svg', 'image/svg+xml'), form(Buffer.from('fake image')), form(png, 'file.pdf', 'application/pdf')]) {
++    assert.equal((await request('/tickets', 'owner', 'POST', upload)).status, 400);
++  }
++  assert.equal((await request('/tickets', 'owner', 'POST', form(Buffer.alloc(5242881)))).status, 413);
++  const multiple = form(); multiple.append('attachment', new Blob([png], { type: 'image/png' }), 'second.png');
++  assert.equal((await request('/tickets', 'owner', 'POST', multiple)).status, 400);
++  const replay = await request('/tickets', 'owner', 'POST', form(), 'legacy-emergency-attachment');
++  assert.equal(replay.status, 200); assert.equal((await replay.json()).ticket.id, ticket.id);
++  assert.equal((await request('/tickets', 'owner', 'POST', fields, 'legacy-emergency-attachment')).status, 409);
++  // A failed audit insert must roll back ticket, attachment and receipt together.
++  await app.pool.query(`CREATE FUNCTION reject_legacy_submit_event() RETURNS trigger LANGUAGE plpgsql AS $$
++    BEGIN IF NEW.action='submit' THEN RAISE EXCEPTION 'synthetic audit outage'; END IF; RETURN NEW; END $$;
++    CREATE TRIGGER reject_legacy_submit BEFORE INSERT ON ticket_events FOR EACH ROW EXECUTE FUNCTION reject_legacy_submit_event()`);
++  assert.equal((await request('/tickets', 'owner', 'POST', form(), 'legacy-audit-failure-key')).status, 500);
++  assert.equal((await rows('SELECT count(*)::int AS n FROM ticket_attachments'))[0].n, 1);
++  assert.equal((await rows('SELECT count(*)::int AS n FROM submission_receipts'))[0].n, 1);
++  await app.pool.query('DROP TRIGGER reject_legacy_submit ON ticket_events; DROP FUNCTION reject_legacy_submit_event()');
++  assert.equal((await rows('SELECT count(*)::int AS n FROM tickets'))[0].n, 1001);
++  assert.deepEqual(await rows('SELECT * FROM tickets WHERE id <= 1000 ORDER BY id'), history);
++  assert.deepEqual(await rows('SELECT * FROM ticket_events WHERE ticket_id <= 1000 ORDER BY id'), oldEvents);
++  // A stale client-supplied category cannot cause any fabricated assignment.
++  const stale = await request('/tickets', 'owner', 'POST', { ...fields, system_category_id: 'project-hub', created_by: 1 });
++  assert.equal(stale.status, 201); const staleTicket = (await stale.json()).ticket;
++  assert.equal(staleTicket.created_by, 2); assert.equal(staleTicket.assigned_to, null); assert.equal(staleTicket.system_category_id, undefined);
++  assert.equal((await request(`/tickets/${ticket.id}/acknowledge`, 'owner', 'POST', {})).status, 403);
++  for (const action of ['acknowledge', 'start', 'complete', 'close', 'reopen']) {
++    const r = await request(`/tickets/${ticket.id}/${action}`, 'admin', 'POST', { note: 'Admin review' });
++    assert.equal(r.status, 200, await r.clone().text());
++  }
++  assert.equal((await request(`/tickets/${ticket.id}/comments`, 'admin', 'POST', { body: 'Admin triage reviewed' })).status, 201);
++  assert.deepEqual(await rows('SELECT * FROM users ORDER BY id'), users, 'roles and identities unchanged');
++  assert.deepEqual(await rows('SELECT * FROM tickets WHERE id <= 1000 ORDER BY id'), history);
++  assert.deepEqual(await rows('SELECT * FROM ticket_events WHERE ticket_id <= 1000 ORDER BY id'), oldEvents);
++  assert.equal((await rows("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema='public' AND column_name IN ('system_category_id','routing_queue','ticketing_scope')"))[0].n, 0);
++});
++
++test('pre-routing PostgreSQL browser: optional System Category, successful form submission, Admin review notice', { skip: !postgresAvailable || !executable, timeout: 60000 }, async t => {
++  const app = await performanceApp(t, { schemaSql });
++  const s = sessionFixture(2, 'isolated-ticket-performance-secret');
++  await app.pool.query('INSERT INTO sessions(sid,expires,data) VALUES($1,$2,$3)', [s.sid, s.expires, s.data]);
++  const browser = await chromium.launch({ executablePath: executable, headless: true, args: ['--no-sandbox'] });
++  t.after(() => browser.close());
++  const context = await browser.newContext();
++  await context.addCookies([{ name: 'connect.sid', value: s.cookie.slice('connect.sid='.length), url: app.origin }]);
++  const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
++  await page.goto(app.origin + '/?view=submit');
++  await page.waitForFunction(() => document.querySelector('#system-category').disabled);
++  assert.equal(await page.locator('#system-category').evaluate(e => e.required), false);
++  assert.equal(await page.locator('.system-routing-row').isVisible(), false);
++  assert.match(await page.locator('#system-category-help').textContent(), /reviewed by an Admin/);
++  for (const name of ['title', 'description']) await page.locator(`#ticket-form [name="${name}"]`).fill(fields[name]);
++  for (const name of ['department', 'category', 'priority']) await page.locator(`#ticket-form [name="${name}"]`).selectOption(fields[name]);
++  await page.locator('#ticket-form [name="attachment"]').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: png });
++  await page.locator('#ticket-form button[type="submit"]').click();
++  await page.locator('#ticket-success:not(.hidden)').waitFor();
++  assert.match(await page.locator('#ticket-success').textContent(), /reviewed by an Admin/);
++  const saved = (await app.pool.query('SELECT * FROM tickets ORDER BY id DESC LIMIT 1')).rows[0];
++  assert.equal(saved.title, fields.title); assert.equal(saved.created_by, 2); assert.equal(saved.assigned_to, null);
++  assert.deepEqual(errors, []);
++});
+diff --git a/test/startup-health.test.js b/test/startup-health.test.js
+index 8912c7d..8477830 100644
+--- a/test/startup-health.test.js
++++ b/test/startup-health.test.js
+@@ -51,7 +51,7 @@ test('root with valid or stale cookies bypasses failing session storage and Port
+   assert.equal((await fetch(app.origin+'/api/auth/me',{headers:{Cookie:cookie}})).status,500,'fault injection affects protected requests, not the public entry document');
+ });
+ 
+-for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} existing schema boots without the optional routing migration, preserves tickets and blocks unroutable submissions`, {skip:postgres&&!postgresAvailable,timeout:30000}, async t => {
++for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} existing schema boots without the optional routing migration, preserves tickets and permits Admin Triage submissions`, {skip:postgres&&!postgresAvailable,timeout:30000}, async t => {
+   const app = postgres ? await performanceApp(t) : await isolatedApp(t);
+   let cookie;
+   if(postgres) cookie=app.cookie;
+@@ -97,9 +97,12 @@ for(const postgres of [false,true]) test(`${postgres?'PostgreSQL':'SQLite'} exis
+     const response=await request(path);assert.equal(response.status,503);assert.equal((await response.json()).code,'SYSTEM_CATEGORY_SCHEMA_REQUIRED');
+   }
+   const submission=await request('/api/tickets','POST',{title:'Do not misroute',description:'Synthetic request',department:'HR',category:'Bug Fix',system_category_id:'project-hub'});
+-  assert.equal(submission.status,503);
+-  assert.deepEqual(await read('SELECT * FROM tickets ORDER BY id'),before);
+-  assert.equal((await read('SELECT count(*) AS n FROM ticket_events'))[0].n,eventCount);
++  assert.equal(submission.status,201,await submission.clone().text());
++  const created=(await submission.json()).ticket;
++  assert.equal(created.assigned_to,null);
++  assert.equal(created.system_category_id,undefined);
++  assert.deepEqual((await read('SELECT * FROM tickets ORDER BY id')).filter(t=>t.id!==created.id),before);
++  assert.equal(Number((await read('SELECT count(*) AS n FROM ticket_events'))[0].n),Number(eventCount)+1);
+   assert.equal((await request('/api/tickets/'+id+'/acknowledge','POST',{})).status,200,'existing workflows do not require the new tables');
+   assert.equal((await request('/api/tickets/'+id+'/comments','POST',{body:'Legacy remark'})).status,201);
+   const columns=postgres ? await read("SELECT column_name FROM information_schema.columns WHERE table_name='tickets'") : app.db.pragma('table_info(tickets)');
+diff --git a/test/system-focal-scope.test.js b/test/system-focal-scope.test.js
+index 01c4724..7223d1e 100644
+--- a/test/system-focal-scope.test.js
++++ b/test/system-focal-scope.test.js
+@@ -194,13 +194,15 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
+  assert.deepEqual(errors,[]);
+ });
+ 
+-test('missing scope migration keeps the setup warning and never restores Isaac cross-system Admin access', {timeout:15000}, async t=>{
++test('missing scope migration permits Admin Triage submission and never restores Isaac cross-system Admin access', {timeout:15000}, async t=>{
+  const app=await fixture(t);
+  await app.stop();app.db.exec('ALTER TABLE users DROP COLUMN ticketing_scope');await app.start();
+  const me=(await app.json('/auth/me',21)).user;
+  assert.equal(me.role,'admin');assert.equal(me.ticketing_access.mode,'system_focal');
+  assert.equal((await app.request('/tickets/'+app.unrelated.id,21)).status,403);
+  const submission=await app.request('/tickets',2,'POST',app.fields);
+- assert.equal(submission.status,503);assert.equal((await submission.json()).code,'SYSTEM_CATEGORY_SCHEMA_REQUIRED');
++ assert.equal(submission.status,201);const submitted=await submission.json();
++ assert.equal(submitted.submission_mode,'admin_triage');assert.equal(submitted.ticket.assigned_to,null);
++ assert.equal(submitted.ticket.system_category_id,null);
+  assert.equal(app.db.pragma('table_info(users)').some(c=>c.name==='ticketing_scope'),false,'startup does not install missing scope schema');
+ });
+diff --git a/test/ticketPerformanceFixture.js b/test/ticketPerformanceFixture.js
+index d8bfe57..e6c504d 100644
+--- a/test/ticketPerformanceFixture.js
++++ b/test/ticketPerformanceFixture.js
+@@ -12,7 +12,7 @@ import { isolatedTestEnvironment } from './isolatedEnvironment.js';
+ import { sessionFixture } from './fixtureSession.js';
+ 
+ export const postgresAvailable = spawnSync('initdb', ['--version']).status === 0;
+-export async function performanceApp(t) {
++export async function performanceApp(t, { schemaSql } = {}) {
+   const root = mkdtempSync(join(tmpdir(), 'ticket-performance-')), data = join(root, 'postgres');
+   const env = isolatedTestEnvironment(), port = await freePort(), appPort = await freePort();
+   let server, pool, running = false;
+@@ -27,7 +27,7 @@ export async function performanceApp(t) {
+   run('pg_ctl', ['-D', data, '-l', join(root, 'postgres.log'), '-o', `-p ${port} -h 127.0.0.1 -k ${root}`, '-w', 'start']); running = true;
+   const url = `postgresql://performance_fixture@127.0.0.1:${port}/postgres`;
+   pool = new pg.Pool({ connectionString: url });
+-  await pool.query(readFileSync(new URL('../schema/postgres.sql', import.meta.url), 'utf8'));
++  await pool.query(schemaSql ?? readFileSync(new URL('../schema/postgres.sql', import.meta.url), 'utf8'));
+   await pool.query("INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Performance Admin','admin@performance.invalid','unused','admin'),(2,'Requester','owner@performance.invalid','unused','user')");
+   await pool.query(`INSERT INTO tickets(title,description,status,created_by,category,department,priority)
+     SELECT 'Historical fixture '||n, repeat('Saved description. ',30), CASE WHEN n%3=0 THEN 'Done' WHEN n%3=1 THEN 'New' ELSE 'In Progress' END, 2,'System Failure','HR','Medium' FROM generate_series(1,1000) n`);

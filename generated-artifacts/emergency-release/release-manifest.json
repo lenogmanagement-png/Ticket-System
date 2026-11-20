@@ -1,0 +1,38 @@
+{
+  "branch": "release/tms-emergency-submission",
+  "commit": "bd4d2794ddbc3182096d38758a1b2657f32175a0",
+  "base": "f27003b",
+  "baseEvidence": "Latest Git commit labelled Published your App; no new live deployment inspection performed",
+  "files": [
+    "public/js/app.js",
+    "public/js/system-routing.js",
+    "src/routes/tickets.js",
+    "src/systemCategories.js",
+    "test/fixtures/tms-legacy-postgres.sql",
+    "test/legacy-submission.test.js",
+    "test/startup-health.test.js",
+    "test/system-focal-scope.test.js",
+    "test/ticketPerformanceFixture.js"
+  ],
+  "tests": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "output": "tests.tap",
+    "scope": "Isolated release source, temporary local PostgreSQL with legacy schema; no production connection"
+  },
+  "compatibility": {
+    "columns": "PASS per supplied CSV and user confirmation",
+    "RLS": "FALSE per user-provided completed preflight",
+    "ownerTablePrivileges": "SELECT/INSERT/UPDATE true per completed preflight; not proof of another runtime role",
+    "pending": [
+      "Production constraint result sets",
+      "Production trigger definitions and relevant trigger behavior",
+      "Production sequence permission result sets",
+      "Confirm production application runtime database role and its effective existing table/sequence access"
+    ]
+  },
+  "productionModified": false,
+  "published": false,
+  "unfinishedDevelopmentIncluded": false
+}
