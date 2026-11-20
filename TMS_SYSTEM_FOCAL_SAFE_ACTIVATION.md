@@ -35,6 +35,35 @@ existing status rules. No new status or database status constraint is introduced
 
 ## Database activation required: YES
 
+### Schema plan approved; production execution NOT authorized
+
+The user approved the reviewed 22 additive schema-only statements for finalizing
+development preparation and the publishing plan only. That approval does not
+authorize applying SQL to production, running another migration, publishing,
+republishing, restarting production, or changing secrets or permissions.
+
+Approved release branch: `feature/tms-system-focal-safe-activation`, based on
+`release/tms-emergency-submission`. Keep the prepared workspace on this release;
+do not merge unrelated development changes or deploy an older pre-emergency build.
+
+The approved scope is four supporting tables, three added columns, their
+constraints, and four named indexes. No category seed rows, account assignments,
+historical ticket updates, shared role changes, data copying, ownership changes,
+or grants are approved. Development preparation is already complete: do not rerun
+it to finalize this plan.
+
+Controlled deployment is pending a separate explicit authorization to Republish
+this release and apply only the reviewed 22 statements through Replit Publishing.
+Keep "Copy your development database to production database" unchecked. The user,
+not an automatic job or startup hook, initiates Republish after authorization.
+If the release or schema proposal changes, stop for review of the difference
+rather than treating this approval as permission for additional changes.
+
+Live System Category creation and Isaac/other focal assignments remain a separate
+post-publish approval. No live account, Admin role/permission, assignment,
+attachment, ticket history, CAPA or UAUC record was changed during preparation.
+Historical Ticket #65 and other existing tickets must remain unchanged.
+
 ### Development-only preparation completed
 
 The user authorized a development-only additive preparation and read-only
@@ -101,7 +130,12 @@ Do not restore, import, overwrite or copy development rows into production.
    destructive changes, renames, unrelated module changes or any data-copy option.
    Keep all production secrets and the database target unchanged.
 
-4. **Republish only after that review/authorization.** No production migration,
+4. **Republish only after separate production execution authorization.** The
+   schema plan is approved, but that is not permission to publish or apply it.
+   Once explicitly authorized, the user initiates Replit Publishing from the
+   approved release workspace, with development-data copying unchecked; Publishing
+   applies only the reviewed additive schema difference and deploys the release.
+   No production migration,
    publish or secret operation has been performed by this task. Schema readiness
    alone does not establish that routing data has been configured. Empty or
    unavailable category configuration must continue to allow Admin Triage.
