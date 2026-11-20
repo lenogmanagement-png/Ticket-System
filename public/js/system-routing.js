@@ -1,10 +1,11 @@
 /* Backend-supplied category mappings; no focal identity is encoded in the client. */
 window.SystemRouting = (() => {
   const $ = selector => document.querySelector(selector);
-  let categories = [], directory = [], adminSequence = 0, optionsSequence = 0, inboxSequence = 0;
+  let categories = [], directory = [], adminSequence = 0, optionsSequence = 0, inboxSequence = 0, legacySubmission = false;
   const current = (user, view) => currentUser === user && currentView === view;
   const showError = (selector, message) => { const node = $(selector); node.textContent = message; node.classList.remove('hidden'); };
   function preview() {
+    if (legacySubmission) { $('#system-focal-preview').value = 'Admin Triage'; return; }
     const category = categories.find(c => c.id === $('#system-category').value);
     $('#system-focal-preview').value = category?.assignment_preview || 'Select a system category';
   }
@@ -13,6 +14,11 @@ window.SystemRouting = (() => {
     try {
       const data = await api('/system-categories');
       if (user !== currentUser || sequence !== optionsSequence) return;
+      legacySubmission = false;
+      $('#system-category').disabled = false;
+      $('#system-category').required = true;
+      $('.system-routing-row').classList.remove('hidden');
+      $('#system-category-help').textContent = 'The selected system determines the focal person or administrator queue. Assignment is confirmed when you submit.';
       categories = user.ticketing_access?.mode === 'system_focal' ? data.categories.filter(c => user.ticketing_access.system_ids.includes(c.id)) : data.categories;
       for (const [selector, first] of [['#system-category', 'Select affected system'], ['#system-category-filter', 'All systems']]) {
         const select = $(selector), selected = select.value;
@@ -24,6 +30,21 @@ window.SystemRouting = (() => {
       preview();
     } catch (err) {
       if (user === currentUser && sequence === optionsSequence) {
+        // Only the server's explicit missing-schema response enables fallback.
+        // Network, authentication and configuration errors remain errors.
+        if (err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED') {
+          legacySubmission = true;
+          categories = [];
+          $('#system-category').value = '';
+          $('#system-category').required = false;
+          $('#system-category').disabled = true;
+          $('.system-routing-row').classList.add('hidden');
+          $('#system-category-filter').replaceChildren(new Option('All systems', ''));
+          $('#system-category-help').textContent = 'Your ticket will be reviewed by an Admin through Admin Triage. System Category selection is not required.';
+          $('#ticket-error').classList.add('hidden');
+          preview();
+          return;
+        }
         $('#system-focal-preview').value = err.code === 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' ? 'Routing setup pending — contact an administrator' : 'Routing unavailable — retry opening this form';
         showError('#ticket-error', err.message);
       }

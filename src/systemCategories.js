@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 export const queueLabel = queue => queue === 'oebt_admin' ? 'OEBT Admin queue' : 'Unassigned / Admin Triage';
 export const error = (status, message) => Object.assign(new Error(message), { status });
 export function requireRouting(db) {
-  if (!db.routingAvailable) throw Object.assign(error(503, 'System category routing setup is pending. An administrator must apply the approved system category migration before new tickets can be submitted.'), { code: 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' });
+  if (!db.routingAvailable) throw Object.assign(error(503, 'System category routing is unavailable. Tickets can be submitted for Admin Triage; category configuration requires the approved routing schema.'), { code: 'SYSTEM_CATEGORY_SCHEMA_REQUIRED' });
 }
 export async function assertAdmin(db, id) {
   const actor = await db.prepare(`SELECT role FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL${db.kind === 'postgres' ? ' FOR UPDATE' : ''}`).get(id);

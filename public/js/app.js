@@ -130,7 +130,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
   submitButton.disabled = true;
   const tab = openPendingTab('Submitting your inquiry…');
   try {
-    const { ticket, routing_warning } = await api('/tickets', {
+    const { ticket, routing_warning, submission_mode } = await api('/tickets', {
       method: 'POST',
       body,
       headers: { 'Idempotency-Key': pendingSubmissionKey },
@@ -141,6 +141,7 @@ $('#ticket-form').addEventListener('submit', async (e) => {
     const ok = $('#ticket-success');
     const trackIn = { admin: 'Tickets', personnel: 'All tickets' }[currentUser.role] || 'My requests';
     ok.textContent = `✓ Ticket #${ticket.id} submitted. Track it under "${trackIn}".`;
+    if (submission_mode === 'admin_triage') ok.textContent += ' Your ticket will be reviewed by an Admin.';
     if (routing_warning) ok.textContent += ` Saved in Admin Triage. ${routing_warning}`;
     ok.classList.remove('hidden');
     announceChange();

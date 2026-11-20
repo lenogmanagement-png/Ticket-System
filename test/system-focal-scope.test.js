@@ -194,13 +194,15 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
  assert.deepEqual(errors,[]);
 });
 
-test('missing scope migration keeps the setup warning and never restores Isaac cross-system Admin access', {timeout:15000}, async t=>{
+test('missing scope migration permits Admin Triage submission and never restores Isaac cross-system Admin access', {timeout:15000}, async t=>{
  const app=await fixture(t);
  await app.stop();app.db.exec('ALTER TABLE users DROP COLUMN ticketing_scope');await app.start();
  const me=(await app.json('/auth/me',21)).user;
  assert.equal(me.role,'admin');assert.equal(me.ticketing_access.mode,'system_focal');
  assert.equal((await app.request('/tickets/'+app.unrelated.id,21)).status,403);
  const submission=await app.request('/tickets',2,'POST',app.fields);
- assert.equal(submission.status,503);assert.equal((await submission.json()).code,'SYSTEM_CATEGORY_SCHEMA_REQUIRED');
+ assert.equal(submission.status,201);const submitted=await submission.json();
+ assert.equal(submitted.submission_mode,'admin_triage');assert.equal(submitted.ticket.assigned_to,null);
+ assert.equal(submitted.ticket.system_category_id,null);
  assert.equal(app.db.pragma('table_info(users)').some(c=>c.name==='ticketing_scope'),false,'startup does not install missing scope schema');
 });
