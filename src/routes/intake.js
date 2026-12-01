@@ -1,11 +1,19 @@
-// Read-only ticket intake for an automated development triage client.
+// Ticket intake for an automated development triage client.
 //
 // Authentication is a shared bearer key held in a Replit Secret, never a staff
 // session. The router is mounted before session and Portal middleware, so it
 // never creates sessions, sets cookies or starts SSO. No CORS headers are sent,
-// so browsers on other origins cannot read responses. Only GET is served.
+// so browsers on other origins cannot read responses.
+//
+// Reads (GET) use TICKET_INTAKE_API_KEY. The single write path,
+// POST /tickets/:id/report, uses a SEPARATE key (TICKET_INTAKE_WRITE_KEY) and
+// writes as one named staff account (TICKET_INTAKE_ACTOR_EMAIL), so a leaked
+// read key can never change a ticket and every write is attributable.
 import { createHash, timingSafeEqual } from 'node:crypto';
+import express from 'express';
 import { Router } from '../asyncRouter.js';
+import { notifyTicket } from '../systemCategories.js';
+import { lockActiveTicket } from '../ticketRetention.js';
 import db from '../runtimeDb.js';
 import { ACTIVE_TICKETS } from '../ticketRetention.js';
 import { STATUSES } from '../workflow.js';
@@ -42,9 +50,13 @@ const MAX_COMMENTS = 20;
 
 const digest = value => createHash('sha256').update(value, 'utf8').digest();
 
-export function configuredKeys(env = process.env) {
+export const READ_KEY_NAMES = ['TICKET_INTAKE_API_KEY', 'TICKET_INTAKE_API_KEY_NEXT'];
+export const WRITE_KEY_NAMES = ['TICKET_INTAKE_WRITE_KEY', 'TICKET_INTAKE_WRITE_KEY_NEXT'];
+export const MAX_REPORT_LENGTH = 5000;
+
+export function configuredKeys(env = process.env, names = READ_KEY_NAMES) {
   const keys = [];
-  for (const name of ['TICKET_INTAKE_API_KEY', 'TICKET_INTAKE_API_KEY_NEXT']) {
+  for (const name of names) {
     const value = (env[name] || '').trim();
     if (!value) continue;
     if (value.length < MIN_KEY_LENGTH) {
@@ -106,23 +118,77 @@ function parseQuery(query) {
 
 const placeholders = values => values.map(() => '?').join(', ');
 
+const logEvent = (db, ticketId, action, from, to, actorId, note) => db.prepare(
+  `INSERT INTO ticket_events (ticket_id, action, from_status, to_status, actor_id, note)
+   VALUES (?, ?, ?, ?, ?, ?)`).run(ticketId, action, from, to, actorId, note);
+
+const REPORT_PATH = /^\/tickets\/[^/]+\/report\/?$/;
+
 export function createIntakeRouter({ env = process.env } = {}) {
   const keys = configuredKeys(env);
+  const writeKeys = configuredKeys(env, WRITE_KEY_NAMES);
+  const actorEmail = (env.TICKET_INTAKE_ACTOR_EMAIL || '').trim().toLowerCase();
+  const writesEnabled = writeKeys.length > 0 && Boolean(actorEmail);
   const router = Router();
 
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    // Disabled unless a valid key is configured: behave as an unknown route.
-    if (!keys.length) return res.status(404).json({ error: 'Not found.' });
-    if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).set('Allow', 'GET').json({ error: 'Method not allowed.' });
+    const isReport = req.method === 'POST' && REPORT_PATH.test(req.path);
+    // Each path is disabled unless its own key is configured: behave as an unknown route.
+    if (isReport ? !writesEnabled : !keys.length) return res.status(404).json({ error: 'Not found.' });
+    if (!isReport && req.method !== 'GET' && req.method !== 'HEAD') {
+      return res.status(405).set('Allow', 'GET').json({ error: 'Method not allowed.' });
+    }
     const match = /^Bearer[ ]+(\S+)[ ]*$/.exec(req.get('authorization') || '');
-    if (!keyMatches(match?.[1], keys)) {
-      console.warn(JSON.stringify({ event: 'TICKET_INTAKE_DENIED', path: req.path }));
+    if (!keyMatches(match?.[1], isReport ? writeKeys : keys)) {
+      console.warn(JSON.stringify({ event: 'TICKET_INTAKE_DENIED', path: req.path, write: isReport }));
       return res.status(401).set('WWW-Authenticate', 'Bearer').json({ error: 'A valid intake key is required.' });
     }
     next();
   });
   router.param('id', ticketId);
+
+  // Development report: adds a comment as the configured actor and, with
+  // mark_done, moves an open ticket to Done with the report as its resolution
+  // note. Done is the existing "awaiting requester review" state: the requester
+  // verifies and Closes, or staff Reopen. Closed and Done tickets are refused.
+  router.post('/tickets/:id/report', express.json({ limit: '32kb' }), async (req, res) => {
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return res.status(400).json({ error: 'Provide a JSON object.' });
+    const report = typeof body.report === 'string' ? body.report.trim() : '';
+    if (!report || report.length > MAX_REPORT_LENGTH) {
+      return res.status(400).json({ error: `report must contain 1 to ${MAX_REPORT_LENGTH} characters.` });
+    }
+    if (body.mark_done !== undefined && typeof body.mark_done !== 'boolean') return res.status(400).json({ error: 'mark_done must be true or false.' });
+    const markDone = body.mark_done === true;
+
+    const actor = await db.prepare('SELECT id, name, status FROM users WHERE LOWER(email) = ? AND deleted_at IS NULL').get(actorEmail);
+    if (!actor || actor.status !== 'active') {
+      console.error(JSON.stringify({ event: 'TICKET_INTAKE_ACTOR_MISSING' }));
+      return res.status(503).json({ error: 'The intake actor account is not available.' });
+    }
+
+    const id = Number(req.params.id);
+    const result = await db.transaction(async () => {
+      const current = await lockActiveTicket(db, id);
+      if (!OPEN_STATUSES.includes(current.status)) {
+        throw Object.assign(new Error(`Ticket is ${current.status}; reports are accepted only on open tickets.`), { status: 409 });
+      }
+      await db.prepare('INSERT INTO ticket_comments (ticket_id, author_id, body) VALUES (?, ?, ?)').run(id, actor.id, report);
+      await logEvent(db, id, 'comment', current.status, current.status, actor.id, report);
+      if (!markDone) {
+        await db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(id);
+        return { from: current.status, to: current.status };
+      }
+      await db.prepare(`UPDATE tickets SET status = 'Done', updated_at = datetime('now'), completed_at = datetime('now'),
+        completed_by = ?, resolution_note = ? WHERE id = ?`).run(actor.id, report, id);
+      const event = await logEvent(db, id, 'complete', current.status, 'Done', actor.id, report);
+      await notifyTicket(db, { eventId: event.lastInsertRowid, ticketId: id, userId: current.created_by, kind: 'status', message: `Ticket #${id}: ${current.status} → Done` });
+      return { from: current.status, to: 'Done' };
+    })();
+    console.log(JSON.stringify({ event: 'TICKET_INTAKE_REPORTED', ticket: id, from: result.from, to: result.to }));
+    res.status(201).json({ ticket_id: id, status: result.to, previous_status: result.from, author: actor.name });
+  });
 
   router.get('/tickets', async (req, res) => {
     const filters = parseQuery(req.query);

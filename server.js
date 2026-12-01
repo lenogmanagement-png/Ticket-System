@@ -104,7 +104,8 @@ if (process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()) {
   });
 }
 
-// Key-authenticated, read-only intake for the automated triage client. Mounted
+// Key-authenticated intake for the automated triage client (reads, plus one
+// separately keyed report write). Mounted
 // before sessions and Portal refresh so it never issues cookies or starts SSO.
 app.use('/api/intake', createIntakeRouter());
 
