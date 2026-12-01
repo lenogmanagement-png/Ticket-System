@@ -229,10 +229,16 @@ curl -H "Authorization: Bearer $TICKET_INTAKE_API_KEY" \
   "https://lenogticketingsys.replit.app/api/intake/tickets?system=los"
 ```
 
-The LOS system category id is `los`. Seed rows are not published, so in
-production an Admin creates it once under System Categories with the name
-`LENOG Operating System (LOS)` (or `LOS`); that name always receives the stable
-`los` id.
+Each ticket's `system.code` is a stable routing code (`los`, `fms`, `crm`,
+`hse`, `hr`, `odos`, `tms`, `project-hub`, `general-it`), resolved from the
+category id or, for categories created with a random id, from its name or
+abbreviation. It is `null` for an unrecognised system.
+
+Seed rows are not published, so in production an Admin creates the LOS and FMS
+categories once under System Categories, named `LENOG Operating System (LOS)`
+and `FMS Management System` (or simply `LOS` and `FMS`). Those names always
+receive the stable ids `los` and `fms`. The display name can be edited later
+without changing the id.
 
 ## API and validation
 

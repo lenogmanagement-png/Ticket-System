@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isolatedApp } from './isolatedApp.js';
 import { issueFixtureSession } from './fixtureSession.js';
-import { keyMatches, configuredKeys } from '../src/routes/intake.js';
+import { keyMatches, configuredKeys, systemCode } from '../src/routes/intake.js';
 
 const KEY = 'intake-test-key-0123456789abcdefghijklmnop';
 const NEXT_KEY = 'intake-rotation-key-0123456789abcdefghijkl';
@@ -42,6 +42,15 @@ test('key comparison accepts only configured keys of sufficient length', () => {
   assert.equal(keyMatches(KEY, []), false);
 });
 
+test('system codes stay stable when production categories carry random ids', () => {
+  assert.equal(systemCode('fms', 'Anything'), 'fms');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'LENOG Operating System (LOS)'), 'los');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'Operations System (ODOS)'), 'odos');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'FMS Management System'), 'fms');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'HR  Management System'), 'hr');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'Warehouse'), null);
+});
+
 test('intake endpoint stays hidden when no valid key is configured', async (t) => {
   const app = await isolatedApp(t);
   await app.start({ TICKET_INTAKE_API_KEY: 'too-short' });
@@ -72,7 +81,7 @@ test('intake endpoint lists open development tickets read-only with a bearer key
   assert.equal(body.scope, 'development');
   assert.deepEqual(body.tickets.map(ticket => ticket.id), [ids.losBug, ids.crmFailure]);
   const los = body.tickets[0];
-  assert.deepEqual(los.system, { id: 'los', name: 'LENOG Operating System (LOS)' });
+  assert.deepEqual(los.system, { id: 'los', code: 'los', name: 'LENOG Operating System (LOS)' });
   assert.deepEqual(los.requester, { name: 'Requester One' });
   assert.equal(JSON.stringify(body).includes('req@example.com'), false, 'emails are never returned');
   assert.equal(los.created_at, '2026-12-01T01:00:00Z');

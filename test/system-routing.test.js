@@ -43,7 +43,7 @@ for (const postgres of [false, true]) test(`${postgres ? 'PostgreSQL' : 'SQLite'
   const beforeTickets = await all('SELECT * FROM tickets ORDER BY id');
   const beforeEvents = await all('SELECT * FROM ticket_events ORDER BY id');
   const beforeAttachments = await all('SELECT * FROM ticket_attachments ORDER BY ticket_id');
-  assert.equal((await json('/system-categories',2)).categories.length, 8);
+  assert.equal((await json('/system-categories',2)).categories.length, 9);
   assert.equal((await request('/system-categories?manage=1',2)).status,403);
   assert.equal((await request('/system-categories/project-hub',2,'PATCH',config('Project Hub',23))).status,403);
   assert.equal((await request('/tickets',2,'POST',{...fields, system_category_id:undefined})).status,400);
@@ -152,8 +152,8 @@ test('additive category installation resolves Isaac uniquely and leaves historic
     db.exec(SYSTEM_CATEGORY_SQL);
     const expected=names.length===1 && names[0]==='Isaac' ? 1 : null;
     assert.equal(db.prepare("SELECT primary_focal_id FROM system_categories WHERE id='project-hub'").get().primary_focal_id,expected);
-    assert.equal(db.prepare('SELECT count(*) AS n FROM system_category_events').get().n,8);
-    db.exec(SYSTEM_CATEGORY_SQL); assert.equal(db.prepare('SELECT count(*) AS n FROM system_category_events').get().n,8);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM system_category_events').get().n,9);
+    db.exec(SYSTEM_CATEGORY_SQL); assert.equal(db.prepare('SELECT count(*) AS n FROM system_category_events').get().n,9);
     assert.deepEqual(db.prepare('SELECT * FROM tickets').all(),before);
     db.close();
   }
@@ -173,7 +173,7 @@ test('PostgreSQL additive migration resolves the existing directory and preserve
     const migration = readFileSync(new URL('../schema/system-categories-postgres.sql',import.meta.url),'utf8');
     await client.query(migration); await client.query(migration);
     assert.equal((await client.query("SELECT primary_focal_id FROM system_categories WHERE id='project-hub'")).rows[0].primary_focal_id,21);
-    assert.equal(Number((await client.query('SELECT count(*) AS n FROM system_category_events')).rows[0].n),8);
+    assert.equal(Number((await client.query('SELECT count(*) AS n FROM system_category_events')).rows[0].n),9);
     const after = (await client.query('SELECT id,title,assigned_to,status FROM tickets')).rows;
     assert.deepEqual(after,before);
     assert.equal((await client.query('SELECT system_category_id FROM tickets WHERE id=77')).rows[0].system_category_id,null);

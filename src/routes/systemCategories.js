@@ -40,6 +40,8 @@ const STABLE_CATEGORY_IDS = {
   'los': 'los',
   'lenog operating system': 'los',
   'lenog operating system (los)': 'los',
+  'fms': 'fms',
+  'fms management system': 'fms',
 };
 async function save(req, res) {
   const name = typeof req.body.name === 'string' ? req.body.name.trim().toLowerCase() : '';

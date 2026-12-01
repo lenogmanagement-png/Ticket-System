@@ -17,6 +17,26 @@ export const OPEN_STATUSES = ['New', 'Acknowledged', 'In Progress'];
 export const DEVELOPMENT_CATEGORIES = ['Bug Fix', 'System Failure', 'IT/Connectivity Issue', 'Improvement Opportunity'];
 // Tickets without a specific system cannot be routed to a repository.
 const UNROUTABLE_SYSTEMS = ['general-it'];
+const UNROUTABLE_NAMES = ['other / general it'];
+
+// Stable routing codes. Published databases do not receive seed rows, so a
+// category created in the Admin screen may carry a random id; fall back to its
+// name or its abbreviation so automated routing does not depend on the id.
+export const SYSTEM_CODES = ['los', 'fms', 'crm', 'hse', 'hr', 'odos', 'tms', 'project-hub', 'general-it'];
+const CODE_BY_NAME = {
+  'lenog operating system': 'los', 'lenog operating system (los)': 'los',
+  'fms management system': 'fms', 'crm management system': 'crm', 'hse management system': 'hse',
+  'hr management system': 'hr', 'operations system (odos)': 'odos', 'operations system': 'odos',
+  'ticket management system (tms)': 'tms', 'ticket management system': 'tms',
+  'project hub': 'project-hub', 'other / general it': 'general-it',
+};
+export function systemCode(id, name) {
+  if (SYSTEM_CODES.includes(id)) return id;
+  const normalized = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (CODE_BY_NAME[normalized]) return CODE_BY_NAME[normalized];
+  const abbreviation = /\(([a-z]{2,6})\)/.exec(normalized)?.[1] || /^([a-z]{2,6})\b/.exec(normalized)?.[1];
+  return SYSTEM_CODES.includes(abbreviation) ? abbreviation : null;
+}
 const MAX_COMMENTS = 20;
 
 const digest = value => createHash('sha256').update(value, 'utf8').digest();
@@ -119,8 +139,9 @@ export function createIntakeRouter({ env = process.env } = {}) {
       clauses.push(`t.category IN (${placeholders(DEVELOPMENT_CATEGORIES)})`);
       params.push(...DEVELOPMENT_CATEGORIES);
       if (routing) {
-        clauses.push(`t.system_category_id IS NOT NULL AND t.system_category_id NOT IN (${placeholders(UNROUTABLE_SYSTEMS)})`);
-        params.push(...UNROUTABLE_SYSTEMS);
+        clauses.push(`t.system_category_id IS NOT NULL AND t.system_category_id NOT IN (${placeholders(UNROUTABLE_SYSTEMS)})
+          AND LOWER(sc.name) NOT IN (${placeholders(UNROUTABLE_NAMES)})`);
+        params.push(...UNROUTABLE_SYSTEMS, ...UNROUTABLE_NAMES);
       }
     }
     if (filters.updatedSince) {
@@ -166,7 +187,7 @@ export function createIntakeRouter({ env = process.env } = {}) {
         url: `${origin}/?view=tickets&ticket_id=${id}`,
         title: row.title,
         description: row.description,
-        system: row.system_id ? { id: row.system_id, name: row.system_name } : null,
+        system: row.system_id ? { id: row.system_id, code: systemCode(row.system_id, row.system_name), name: row.system_name } : null,
         category: row.category,
         priority: row.priority,
         department: row.department ?? null,
