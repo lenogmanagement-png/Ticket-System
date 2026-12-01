@@ -142,3 +142,48 @@ test('an Admin creating the LOS category in the existing screen gets the stable 
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), { id: 'los' });
 });
+
+const WRITE_KEY = 'intake-write-key-0123456789abcdefghijklmn';
+
+test('report endpoint is hidden unless a write key and actor are both configured', async (t) => {
+  const app = await isolatedApp(t);
+  const ids = seed(app.db);
+  await app.start({ TICKET_INTAKE_API_KEY: KEY, TICKET_INTAKE_WRITE_KEY: WRITE_KEY });
+  const res = await fetch(`${app.origin}/api/intake/tickets/${ids.losBug}/report`, { method: 'POST',
+    headers: { Authorization: `Bearer ${WRITE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ report: 'x' }) });
+  assert.equal(res.status, 404);
+});
+
+test('report endpoint comments and marks Done as the configured actor with the write key only', async (t) => {
+  const app = await isolatedApp(t);
+  const ids = seed(app.db);
+  app.db.prepare("INSERT INTO users (name, email, password_hash, role) VALUES ('Claude Dev Bot', 'bot@example.com', 'x', 'personnel')").run();
+  await app.start({ TICKET_INTAKE_API_KEY: KEY, TICKET_INTAKE_WRITE_KEY: WRITE_KEY, TICKET_INTAKE_ACTOR_EMAIL: 'Bot@Example.com' });
+  const post = (id, payload, key = WRITE_KEY) => fetch(`${app.origin}/api/intake/tickets/${id}/report`, { method: 'POST',
+    headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+
+  assert.equal((await post(ids.losBug, { report: 'x' }, KEY)).status, 401, 'the read key cannot write');
+  assert.equal((await post(ids.losBug, { report: 'x' }, null)).status, 401);
+  assert.equal((await fetch(`${app.origin}/api/intake/tickets`, { headers: { Authorization: `Bearer ${WRITE_KEY}` } })).status, 401, 'the write key cannot read');
+  for (const payload of [{}, { report: '' }, { report: 'x'.repeat(5001) }, { report: 'ok', mark_done: 'yes' }]) {
+    assert.equal((await post(ids.losBug, payload)).status, 400, JSON.stringify(payload).slice(0, 40));
+  }
+
+  const note = await post(ids.crmFailure, { report: 'Investigating.' });
+  assert.equal(note.status, 201);
+  assert.deepEqual(await note.json(), { ticket_id: ids.crmFailure, status: 'New', previous_status: 'New', author: 'Claude Dev Bot' });
+
+  const done = await post(ids.losBug, { report: 'Development complete, under review.', mark_done: true });
+  assert.equal(done.status, 201);
+  assert.equal((await done.json()).status, 'Done');
+  const row = app.db.prepare('SELECT status, resolution_note, completed_by FROM tickets WHERE id = ?').get(ids.losBug);
+  assert.equal(row.status, 'Done');
+  assert.equal(row.resolution_note, 'Development complete, under review.');
+  const comment = app.db.prepare('SELECT u.name, c.body FROM ticket_comments c JOIN users u ON u.id = c.author_id WHERE c.ticket_id = ? ORDER BY c.id DESC').get(ids.losBug);
+  assert.deepEqual({ ...comment }, { name: 'Claude Dev Bot', body: 'Development complete, under review.' });
+  assert.ok(app.db.prepare("SELECT 1 FROM ticket_events WHERE ticket_id = ? AND action = 'complete' AND to_status = 'Done'").get(ids.losBug));
+
+  assert.equal((await post(ids.losBug, { report: 'again', mark_done: true })).status, 409, 'Done tickets are refused');
+  assert.equal((await post(ids.closed, { report: 'x' })).status, 409, 'Closed tickets are refused');
+  assert.equal((await post(ids.removed, { report: 'x' })).status, 404, 'removed tickets are hidden');
+});
