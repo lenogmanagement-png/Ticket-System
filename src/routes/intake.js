@@ -35,7 +35,8 @@ export function systemCode(id, name) {
   const normalized = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (CODE_BY_NAME[normalized]) return CODE_BY_NAME[normalized];
   const abbreviation = /\(([a-z]{2,6})\)/.exec(normalized)?.[1] || /^([a-z]{2,6})\b/.exec(normalized)?.[1];
-  return SYSTEM_CODES.includes(abbreviation) ? abbreviation : null;
+  const alias = { ph: 'project-hub', os: 'odos' }[abbreviation] || abbreviation;
+  return SYSTEM_CODES.includes(alias) ? alias : null;
 }
 const MAX_COMMENTS = 20;
 

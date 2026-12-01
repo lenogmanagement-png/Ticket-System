@@ -48,6 +48,8 @@ test('system codes stay stable when production categories carry random ids', () 
   assert.equal(systemCode('6f1c2d1e-uuid', 'Operations System (ODOS)'), 'odos');
   assert.equal(systemCode('6f1c2d1e-uuid', 'FMS Management System'), 'fms');
   assert.equal(systemCode('6f1c2d1e-uuid', 'HR  Management System'), 'hr');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'Project Hub (PH)'), 'project-hub');
+  assert.equal(systemCode('6f1c2d1e-uuid', 'OS'), 'odos');
   assert.equal(systemCode('6f1c2d1e-uuid', 'Warehouse'), null);
 });
 
