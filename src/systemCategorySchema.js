@@ -40,6 +40,7 @@ INSERT INTO system_categories(id,name,default_queue) VALUES ('hr','HR Management
 INSERT INTO system_categories(id,name,default_queue) VALUES ('crm','CRM Management System','admin_triage') ON CONFLICT(id) DO NOTHING;
 INSERT INTO system_categories(id,name,default_queue) VALUES ('odos','Operations System (ODOS)','admin_triage') ON CONFLICT(id) DO NOTHING;
 INSERT INTO system_categories(id,name,default_queue) VALUES ('tms','Ticket Management System (TMS)','admin_triage') ON CONFLICT(id) DO NOTHING;
+INSERT INTO system_categories(id,name,default_queue) VALUES ('los','LENOG Operating System (LOS)','admin_triage') ON CONFLICT(id) DO NOTHING;
 INSERT INTO system_categories(id,name,default_queue) VALUES ('general-it','Other / General IT','oebt_admin') ON CONFLICT(id) DO NOTHING;
 
 UPDATE system_categories SET primary_focal_id = (

@@ -15,6 +15,7 @@ import ticketRoutes from './src/routes/tickets.js';
 import userRoutes from './src/routes/users.js';
 import dashboardRoutes from './src/routes/dashboard.js';
 import navigationRoutes from './src/routes/navigation.js';
+import { createIntakeRouter } from './src/routes/intake.js';
 import { createCapaRouter } from './src/routes/capa.js';
 import { createCapaRuntime } from './src/integrations/capa/runtime.js';
 import { createCapaV2Runtime } from './src/capa-v2/runtime.js';
@@ -102,6 +103,10 @@ if (process.env.TICKETING_DEV_PREVIEW === '1' && !publishedRuntime()) {
     res.set('Cache-Control', 'no-store').sendFile(join(__dirname, 'public/development-setup.html'));
   });
 }
+
+// Key-authenticated, read-only intake for the automated triage client. Mounted
+// before sessions and Portal refresh so it never issues cookies or starts SSO.
+app.use('/api/intake', createIntakeRouter());
 
 app.use('/api', sameOriginMutations);
 app.use(express.json({ limit: '128kb' }));

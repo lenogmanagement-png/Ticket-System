@@ -196,6 +196,44 @@ Run `ops/backup-monitor.sh` from a separate monitor every 15 minutes. A missing/
 
 `npm run backup:restore-drill` prints a drill fingerprint without connecting. Execution requires `RESTORE_DATABASE_URL`, matching `RESTORE_TARGET_ID`, `BACKUP_OBJECT_KEY` and worker storage/key settings, plus `--execute`. It refuses the source/workspace target and nonempty databases, verifies/downloads/decrypts the archive, restores atomically into the separate drill database and checks every table count against the saved snapshot. The copied launch marker intentionally does not match the drill target; never publish a drill as production.
 
+## Ticket intake API (read only, key protected)
+
+`GET /api/intake/tickets` lists open development tickets for the automated
+triage client. It uses a shared bearer key, never a staff login. It is mounted
+before sessions and Portal sign in, so it never sets cookies or starts SSO, and
+it sends no CORS headers. Only GET is served; other methods return 405.
+
+Enable it by adding a Replit Secret `TICKET_INTAKE_API_KEY` of at least 32
+characters (for example the output of `openssl rand -base64 48`). Without a valid
+key the route returns 404. To rotate, put the new key in
+`TICKET_INTAKE_API_KEY_NEXT`, switch the client, then move it to
+`TICKET_INTAKE_API_KEY` and clear the second Secret. Republish after changing
+production Secrets.
+
+| Query | Default | Meaning |
+|---|---|---|
+| `status` | `open` | `open` (New, Acknowledged, In Progress), `all`, or one status name |
+| `scope` | `development` | `development` keeps Bug Fix, System Failure, IT/Connectivity Issue and Improvement Opportunity tickets that name a system other than Other / General IT; `all` removes that filter |
+| `system` | all | System category id such as `los` or `crm`; repeatable |
+| `updated_since` | none | ISO 8601 time with timezone |
+| `limit`, `after_id` | 100, 0 | Paging; follow `next_after_id` |
+
+Each ticket includes id, link, title, description, system, issue category,
+priority, department, location, status, requester and assignee names (never
+emails), UTC timestamps, attachment metadata and the latest 20 comments.
+`GET /api/intake/tickets/:id/attachment` downloads the attachment of an open ticket.
+Removed tickets are never returned.
+
+```sh
+curl -H "Authorization: Bearer $TICKET_INTAKE_API_KEY" \
+  "https://lenogticketingsys.replit.app/api/intake/tickets?system=los"
+```
+
+The LOS system category id is `los`. Seed rows are not published, so in
+production an Admin creates it once under System Categories with the name
+`LENOG Operating System (LOS)` (or `LOS`); that name always receives the stable
+`los` id.
+
 ## API and validation
 
 `/api/auth`: register returns 410; login is staff recovery; logout and me manage local sessions.

@@ -33,11 +33,17 @@ router.get('/:id/history', async (req, res) => {
   res.json({ events: await db.prepare(`SELECT e.*, u.name AS actor_name FROM system_category_events e
     LEFT JOIN users u ON u.id = e.actor_id WHERE e.category_id = ? ORDER BY e.created_at, e.id`).all(req.params.id) });
 });
+// Seed rows are not published, so categories created in the Admin UI under
+// these names keep the same stable key in every environment.
+const STABLE_CATEGORY_IDS = {
+  'project hub': 'project-hub',
+  'los': 'los',
+  'lenog operating system': 'los',
+  'lenog operating system (los)': 'los',
+};
 async function save(req, res) {
-  // Publish synchronizes schema, not seed rows. Let an Admin configure Project
-  // Hub through the existing UI with the same stable key as the prepared schema.
-  const projectHub = typeof req.body.name === 'string' && req.body.name.trim().toLowerCase() === 'project hub';
-  const id = req.params.id || (projectHub ? 'project-hub' : randomUUID());
+  const name = typeof req.body.name === 'string' ? req.body.name.trim().toLowerCase() : '';
+  const id = req.params.id || STABLE_CATEGORY_IDS[name] || randomUUID();
   await saveCategory(db, req.user.id, id, req.body, Boolean(req.params.id));
   res.status(req.params.id ? 200 : 201).json({ id });
 }
