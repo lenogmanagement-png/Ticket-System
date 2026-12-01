@@ -9,6 +9,7 @@ const { default: db } = await import('./runtimeDb.js');
 await db.ready();
 
 const accounts = [
+  { name: 'Super Admin',     email: 'superadmin@example.com', password: 'superadmin123', role: 'admin' },
   { name: 'Admin',           email: 'admin@example.com',     password: 'admin123',     role: 'admin' },
   { name: 'Pat Personnel',   email: 'personnel@example.com', password: 'personnel123', role: 'personnel' },
   { name: 'Uma User',        email: 'user@example.com',      password: 'user123',      role: 'user' },
@@ -23,11 +24,12 @@ for (const a of accounts) {
   const exists = await db.prepare('SELECT id FROM users WHERE email = ?').get(a.email);
   if (exists) {
     console.log(`• ${a.email} already exists — skipping`);
-    continue;
+  } else {
+    await insert.run(a.name, a.email, bcrypt.hashSync(a.password, 10), a.role);
+    created++;
   }
-  await insert.run(a.name, a.email, bcrypt.hashSync(a.password, 10), a.role);
+  if (exists) continue;
   console.log(`✓ created ${a.role}: ${a.email} / ${a.password}`);
-  created++;
 }
 
 console.log(`\nDone. ${created} account(s) created.`);

@@ -15,7 +15,7 @@ async function fixture(t,postgres=false){
   const all=async(sql,...args)=>postgres?(await app.pool.query(postgresSql(sql),args)).rows:app.db.prepare(sql).all(...args);
   if(!postgres)await run("INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES(1,'OEBT Super Admin','super@synthetic.invalid','unused','admin','super_admin'),(2,'Employee','employee@synthetic.invalid','unused','user','legacy')");
   else await run("UPDATE users SET ticketing_scope='super_admin' WHERE id=1");
-  await run("INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES(21,'Existing Isaac','isaac@lenog.com.my','existing-hash','admin','system_focal'),(22,'Other Focal','other@synthetic.invalid','unused','user','legacy')");
+  await run("INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES(21,'Existing Isaac','isaac@lenog.com.my','existing-hash','personnel','system_focal'),(22,'Other Focal','other@synthetic.invalid','unused','user','legacy')");
   await run("UPDATE system_categories SET primary_focal_id=21 WHERE id='project-hub'");
   await run("UPDATE system_categories SET primary_focal_id=22,backup_focal_id=21 WHERE id='hr'");
   const cookies={};
@@ -42,7 +42,7 @@ for(const postgres of [false,true])test(`${postgres?'PostgreSQL':'SQLite'} Syste
  const beforeLegacy=await app.get('SELECT * FROM tickets WHERE id=?',legacy.id);
  const beforeUnrelated=await app.get('SELECT * FROM tickets WHERE id=?',unrelated.id);
  const identity=(await json('/auth/me',21)).user;
- assert.equal(identity.role,'admin');assert.equal(identity.ticketing_access.mode,'system_focal');assert.deepEqual(identity.ticketing_access.system_ids,['project-hub']);
+ assert.equal(identity.role,'personnel');assert.equal(identity.ticketing_access.mode,'system_focal');assert.deepEqual(identity.ticketing_access.system_ids,['project-hub']);
  assert.equal((await json('/auth/me',1)).user.ticketing_access.mode,'super_admin');
  assert.equal(project.assigned_to,21);
  // A legacy unrelated backup mapping cannot widen Isaac's explicitly Project Hub-only scope.
@@ -65,7 +65,7 @@ for(const postgres of [false,true])test(`${postgres?'PostgreSQL':'SQLite'} Syste
  for(const path of ['/tickets?include_removed=1','/tickets?queue=admin_triage','/system-categories?manage=1'])assert.equal((await request(path,21)).status,403);
  assert.equal((await request('/system-categories/project-hub',21,'PATCH',{name:'Tamper',active:true,primary_focal_id:21,default_queue:'admin_triage'})).status,403);
  assert.equal((await request('/tickets',21,'POST',{...app.fields,system_category_id:'hr'})).status,403);
- assert.equal((await request('/users',21)).status,200,'shared Admin account privileges remain outside TMS scope');
+ assert.equal((await request('/users',21)).status,403,'System Focal personnel never gain Admin user management');
  const scoped=(await json('/dashboard',21));assert.equal(scoped.scope,'system');assert.equal(Number(scoped.totals.total),2);assert.ok(scoped.register.every(t=>!t.title.includes('PRIVATE')));assert.deepEqual(scoped.byAssignee,[]);
  for(const path of ['/dashboard/urgent-tickets','/dashboard/weekly-completions','/dashboard/performance-trend','/dashboard/report-preview']){
    const r=await request(path,21);assert.equal(r.status,200,path);assert.ok(!(await r.text()).includes('PRIVATE HR RECORD'),path);
@@ -90,10 +90,12 @@ for(const postgres of [false,true])test(`${postgres?'PostgreSQL':'SQLite'} Syste
  await json('/system-categories/hr',1,'PATCH',{name:'HR Management System',active:true,primary_focal_id:null,backup_focal_id:null,default_queue:'admin_triage'});
  assert.equal((await json('/auth/me',22)).user.ticketing_access.mode,'system_focal','removing a mapping never promotes a focal to Super Admin');
  assert.equal((await json('/tickets',22)).pagination.total,0);
- await json('/users/22/role',1,'PATCH',{role:'admin',ticketing_scope:'super_admin'});
- assert.equal((await json('/auth/me',22)).user.ticketing_access.mode,'system_focal','global Admin promotion must not promote an ordinary System Focal to Super Admin');
- assert.equal((await request('/system-categories?manage=1',22)).status,403);
- assert.equal((await app.get('SELECT role FROM users WHERE id=21')).role,'admin');
+ await json('/users/22/role',1,'PATCH',{role:'admin'});
+ assert.equal((await json('/auth/me',22)).user.ticketing_access.mode,'super_admin','the Admin role is always the OEBT Super Admin');
+ assert.equal((await request('/system-categories?manage=1',22)).status,200);
+ await json('/system-categories/hr',1,'PATCH',{name:'HR Management System',active:true,primary_focal_id:22,backup_focal_id:null,default_queue:'admin_triage'});
+ assert.equal((await json('/auth/me',22)).user.ticketing_access.mode,'super_admin','a focal mapping never narrows an Admin');
+ assert.equal((await app.get('SELECT role FROM users WHERE id=21')).role,'personnel');
 });
 
 test('scope migration adds only one permission column, resolves the existing exact-email account and never changes historical ticket assignment', {skip:!postgresAvailable,timeout:30000},async t=>{
@@ -139,7 +141,7 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
   assert.equal(await page.locator('.ticket').filter({hasText:'PRIVATE HR RECORD'}).count(),0);
   assert.equal(await page.locator('.routing-reassign,.ticket-actions .danger').count(),0);
   assert.equal(await page.locator('#nav [data-view="system-categories"]').count(),0);
-  assert.equal(await page.locator('#nav [data-view="users"]').count(),1,'existing global Admin navigation preserved');
+  assert.equal(await page.locator('#nav [data-view="users"]').count(),0,'System Focal personnel have no Admin navigation');
   assert.equal(await page.locator('#nav [data-view="capa-register"]').count(),1);assert.equal(await page.locator('#nav [data-view="uauc-register"]').count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.screenshot({path:`generated-artifacts/system-focal-scope/assigned-${width}.png`,fullPage:true});
@@ -169,7 +171,7 @@ test('mobile/desktop scoped Admin UI shows Project Hub only, retains other modul
   await context.close();
  }
  // A live scope change must also evict previously rendered cross-system cards.
- await app.run("INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES(31,'Synthetic scoped Admin','scope31@synthetic.invalid','unused','admin','legacy')");
+ await app.run("INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES(31,'Synthetic scoped Personnel','scope31@synthetic.invalid','unused','personnel','legacy')");
  const changingCookie=issueFixtureSession(app.db,31,app.secret);
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.addCookies([{name:'connect.sid',value:changingCookie.slice('connect.sid='.length),url:app.origin}]);
@@ -198,7 +200,7 @@ test('missing scope migration permits Admin Triage submission and never restores
  const app=await fixture(t);
  await app.stop();app.db.exec('ALTER TABLE users DROP COLUMN ticketing_scope');await app.start();
  const me=(await app.json('/auth/me',21)).user;
- assert.equal(me.role,'admin');assert.equal(me.ticketing_access.mode,'system_focal');
+ assert.equal(me.role,'personnel');assert.equal(me.ticketing_access.mode,'system_focal');
  assert.equal((await app.request('/tickets/'+app.unrelated.id,21)).status,403);
  const submission=await app.request('/tickets',2,'POST',app.fields);
  assert.equal(submission.status,201);const submitted=await submission.json();

@@ -31,12 +31,14 @@ export async function resolveTicketAccess(db, user) {
   if (db.ticketScopeAvailable && !['legacy','system_focal','super_admin'].includes(stored.ticketing_scope)) throw Object.assign(new Error('Ticketing scope configuration is invalid.'), { status: 503 });
   const memberships = db.categoryRoutingAvailable || db.routingAvailable
     ? await db.prepare('SELECT id, name FROM system_categories WHERE primary_focal_id = ? OR backup_focal_id = ? ORDER BY id').all(user.id, user.id) : [];
+  // The admin role is the OEBT Super Admin: it is never narrowed by focal scope,
+  // category membership or the Project Hub email fallback.
+  const admin = stored.role === 'admin';
   // The requested existing identity fails closed even before its scope migration.
   // Routing itself always uses category configuration, never this email fallback.
-  const requestedFocal = stored.email.toLowerCase() === PROJECT_HUB_FOCAL_EMAIL;
-  const focal = requestedFocal || stored.ticketing_scope === 'system_focal'
-    || (memberships.length > 0 && !(stored.role === 'admin' && stored.ticketing_scope === 'super_admin'));
-  const mode = focal ? 'system_focal' : stored.role === 'admin' ? 'super_admin' : stored.role === 'personnel' ? 'management' : 'requester';
+  const requestedFocal = !admin && stored.email.toLowerCase() === PROJECT_HUB_FOCAL_EMAIL;
+  const focal = !admin && (requestedFocal || stored.ticketing_scope === 'system_focal' || memberships.length > 0);
+  const mode = admin ? 'super_admin' : focal ? 'system_focal' : stored.role === 'personnel' ? 'management' : 'requester';
   const systems = focal ? memberships.filter(c => !requestedFocal || isProjectHubCategory(c)) : [];
   return { mode, account_role: stored.role, system_ids: systems.map(c => c.id), systems, can_manage_categories: mode === 'super_admin', can_reassign: mode === 'super_admin', setup_pending: focal && !db.routingAvailable };
 }

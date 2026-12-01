@@ -97,15 +97,10 @@ export async function saveCategory(db, actorId, id, config, existingId = true) {
       backup_focal_id: backup_focal_id ?? null, default_queue };
     const scopedUsers = [];
     // Revoking the last membership must not restore broad legacy staff access.
+    // Admins are always Super Admins, so focal mappings never narrow them.
     for (const focalId of new Set([before?.primary_focal_id, before?.backup_focal_id, after.primary_focal_id, after.backup_focal_id].filter(Boolean))) {
-      const updated = await db.prepare("UPDATE users SET ticketing_scope = 'system_focal' WHERE id = ? AND ticketing_scope = 'legacy'").run(focalId);
+      const updated = await db.prepare("UPDATE users SET ticketing_scope = 'system_focal' WHERE id = ? AND ticketing_scope = 'legacy' AND role <> 'admin'").run(focalId);
       if (updated.changes) scopedUsers.push(focalId);
-    }
-    if (scopedUsers.length) {
-      const { total } = await db.prepare(`SELECT count(*) AS total FROM users u WHERE u.role = 'admin' AND u.status = 'active'
-        AND u.deleted_at IS NULL AND LOWER(u.email) <> 'isaac@lenog.com.my' AND u.ticketing_scope <> 'system_focal'
-        AND (u.ticketing_scope = 'super_admin' OR NOT EXISTS (SELECT 1 FROM system_categories c WHERE c.primary_focal_id = u.id OR c.backup_focal_id = u.id))`).get();
-      if (!total) throw error(409, 'Retain at least one authorized OEBT Super Admin before configuring an Admin as a System Focal.');
     }
     if (before && JSON.stringify(before) === JSON.stringify(after) && !scopedUsers.length) return;
     await db.prepare(`INSERT INTO system_categories(id,name,active,primary_focal_id,backup_focal_id,default_queue) VALUES (?,?,?,?,?,?)

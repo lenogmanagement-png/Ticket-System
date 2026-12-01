@@ -14,7 +14,7 @@ async function fixture(t) {
   const app = await performanceApp(t);
   await app.pool.query("UPDATE users SET ticketing_scope='super_admin' WHERE id=1");
   await app.pool.query(`INSERT INTO users(id,name,email,password_hash,role,ticketing_scope) VALUES
-    (10,'Existing Isaac','isaac@lenog.com.my','unchanged','admin','system_focal'),
+    (10,'Existing Isaac','isaac@lenog.com.my','unchanged','personnel','system_focal'),
     (30,'Backup','backup@synthetic.invalid','unchanged','user','legacy'),
     (31,'Multi focal','multi@synthetic.invalid','unchanged','personnel','legacy'),
     (32,'Unrelated staff','staff@synthetic.invalid','unchanged','personnel','legacy')`);
