@@ -146,6 +146,28 @@ const onGitHub = (branch) => {
   return r.ok ? r.out.length > 0 : null;
 };
 
+// Secret-looking paths. Pushing a branch publishes its whole history, and the
+// repositories are public, so never advise a push that would expose them.
+const SENSITIVE = [
+  /^\.claude-config\//,
+  /(^|\/)\.credentials\.json$/,
+  /(^|\/)\.env(\.[^/]*)?$/,
+  /(^|\/)id_(rsa|ed25519|ecdsa)$/,
+  /\.(pem|key|p12|pfx)$/,
+];
+const isSensitive = (p) => !/\.env\.(example|sample|template)$/.test(p) && SENSITIVE.some((re) => re.test(p));
+const pushAdvice = (branch) => {
+  const history = git("log", "--format=", "--name-only", "--diff-filter=AM", branch, "--not", "--remotes=origin").out;
+  const secrets = [...new Set(history.split("\n").filter((p) => p && isSensitive(p)))];
+  if (!secrets.length) return [`  git push -u origin ${branch}`];
+  return [
+    `  Do not push "${branch}" yet. Its history has secret-looking files that GitHub would make public:`,
+    ...secrets.slice(0, 5).map((p) => `    ${p}`),
+    ...(secrets.length > 5 ? [`    ...and ${secrets.length - 5} more`] : []),
+    "  Ask Claude to remove them from the history first. If one holds a password, key or login, change it.",
+  ];
+};
+
 if (current !== target) {
   // Only suggest switching when the target already holds every commit here.
   const fetchedTarget = git("fetch", "origin", target);
@@ -165,9 +187,9 @@ if (current !== target) {
       ...(missing > 5 ? [`  ...and ${missing - 5} more`] : []),
       "",
       `If "${current}" is the branch you publish from:`,
-      ...(onGitHub(current) === false ? [`  git push -u origin ${current}     (it is not on GitHub yet)`] : []),
+      ...(onGitHub(current) === false ? [`  It is not on GitHub yet:`, ...pushAdvice(current)] : []),
       `  ${packageManager} run update -- --branch ${current}`,
-      `To make "${target}" the publish branch instead, push "${current}" and ask Claude to merge it into "${target}" on GitHub first.`,
+      `To keep publishing from "${target}" instead, get "${current}" onto GitHub and ask Claude to merge it into "${target}" first.`,
     ]);
   }
   stop(`the workspace is on branch "${current}", but GitHub's main line is "${target}".`, [
@@ -196,7 +218,7 @@ if (stranded.length) {
     "",
     "If that branch is the real app, switch back to it and publish from it:",
     `  git checkout ${stranded[0].branch}`,
-    `  git push -u origin ${stranded[0].branch}`,
+    ...pushAdvice(stranded[0].branch),
     `  ${packageManager} run update -- --branch ${stranded[0].branch}`,
     "If you checked and that work is not needed, skip it:",
     `  ${packageManager} run update -- ${stranded.map((b) => `--ignore-branch ${b.branch}`).join(" ")}`,
@@ -230,7 +252,7 @@ const fetched = git("fetch", "origin", target);
 if (!fetched.ok) {
   record("Pull from GitHub", "fail", "fetch failed");
   if (onGitHub(target) === false) {
-    stop(`branch "${target}" is not on GitHub yet.`, [`Push it first: git push -u origin ${target}`, "then run this command again."]);
+    stop(`branch "${target}" is not on GitHub yet. Push it first, then run this command again.`, pushAdvice(target));
   }
   stop("could not download from GitHub.", [fetched.err]);
 }
