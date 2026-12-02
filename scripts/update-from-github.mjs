@@ -8,6 +8,9 @@
 // Options:
 //   --branch <name>   pull a branch other than GitHub's default branch
 //   --no-push         do not push the result back to GitHub
+//   --ignore-branch <name>
+//                     do not stop for unpushed work on that local branch
+//                     (repeatable; or list them in "ignoreBranches")
 //
 // Checks come from scripts/update-checks.json. Each check is
 //   { "name": "Typecheck", "cmd": "pnpm run typecheck", "baselineErrors": 29 }
@@ -128,13 +131,79 @@ if (!target) {
   }
   target = match[1];
 }
+// Branch safety. The ODOS workspace once had its real work on a Replit-only
+// branch while GitHub's main was months old. Switching to main and publishing
+// put the old version live. These checks stop before that can happen again.
+const ignoredBranches = new Set([
+  ...args.filter((_, i) => args[i - 1] === "--ignore-branch"),
+  ...(Array.isArray(config.ignoreBranches) ? config.ignoreBranches : []),
+]);
+const countCommits = (...range) => Number(git("rev-list", "--count", ...range).out || 0);
+const listCommits = (range, limit = 5) =>
+  git("log", "--no-merges", `--max-count=${limit}`, "--format=%h %ad %s", "--date=short", ...range).out.split("\n").filter(Boolean);
+const onGitHub = (branch) => {
+  const r = git("ls-remote", "--heads", "origin", branch);
+  return r.ok ? r.out.length > 0 : null;
+};
+
 if (current !== target) {
+  // Only suggest switching when the target already holds every commit here.
+  const fetchedTarget = git("fetch", "origin", target);
+  if (!fetchedTarget.ok) {
+    stop(`the workspace is on branch "${current}", and "${target}" could not be downloaded to compare.`, [
+      fetchedTarget.err,
+      "Do not switch branches until this has been checked.",
+    ]);
+  }
+  const range = [`origin/${target}..HEAD`];
+  const missing = countCommits(...range);
+  if (missing > 0) {
+    record("Branch check", "fail", `"${current}" has ${missing} commit(s) that "${target}" lacks`);
+    stop(`the workspace is on branch "${current}", which has ${missing} commit(s) that GitHub's "${target}" does not have. Do not switch to "${target}": publishing it would put an older version live.`, [
+      `Newest commits that only "${current}" has:`,
+      ...listCommits(range).map((c) => `  ${c}`),
+      ...(missing > 5 ? [`  ...and ${missing - 5} more`] : []),
+      "",
+      `If "${current}" is the branch you publish from:`,
+      ...(onGitHub(current) === false ? [`  git push -u origin ${current}     (it is not on GitHub yet)`] : []),
+      `  ${packageManager} run update -- --branch ${current}`,
+      `To make "${target}" the publish branch instead, push "${current}" and ask Claude to merge it into "${target}" on GitHub first.`,
+    ]);
+  }
   stop(`the workspace is on branch "${current}", but GitHub's main line is "${target}".`, [
+    `"${target}" already has every commit on "${current}", so switching loses nothing.`,
     `Switch with: git checkout ${target}`,
     `Or, if "${current}" is really the branch you publish from: ${packageManager} run update -- --branch ${current}`,
   ]);
 }
 console.log(`Branch: ${target}`);
+
+// A local branch with commits that are neither on this branch nor on GitHub
+// usually means the workspace was switched away from where the real work is.
+// Replit's own gitsafe-backup branches are skipped.
+const stranded = git("for-each-ref", "--format=%(refname:short)", "refs/heads").out
+  .split("\n")
+  .filter((b) => b && b !== current && !ignoredBranches.has(b) && !b.startsWith("gitsafe-backup/"))
+  .map((branch) => {
+    const range = [branch, "--not", "HEAD", "--remotes=origin"];
+    return { branch, count: countCommits(...range), newest: listCommits(range, 1)[0] || "" };
+  })
+  .filter((b) => b.count > 0);
+if (stranded.length) {
+  record("Branch check", "fail", `${stranded.length} other branch(es) hold work that is not here or on GitHub`);
+  stop(`other branches in this workspace have work that is not on "${current}" and not on GitHub. You may be on the wrong branch.`, [
+    ...stranded.map((b) => `  ${b.branch}: ${b.count} commit(s), newest ${b.newest}`),
+    "",
+    "If that branch is the real app, switch back to it and publish from it:",
+    `  git checkout ${stranded[0].branch}`,
+    `  git push -u origin ${stranded[0].branch}`,
+    `  ${packageManager} run update -- --branch ${stranded[0].branch}`,
+    "If you checked and that work is not needed, skip it:",
+    `  ${packageManager} run update -- ${stranded.map((b) => `--ignore-branch ${b.branch}`).join(" ")}`,
+    "Not sure? Ask Claude before publishing.",
+  ]);
+}
+record("Branch check", "pass", ignoredBranches.size ? `ignored: ${[...ignoredBranches].join(", ")}` : "");
 
 // 2. Unsaved edits would be mixed into the pull, so refuse.
 const dirty = git("status", "--porcelain", "--untracked-files=no").out;
@@ -160,6 +229,9 @@ const before = git("rev-parse", "HEAD").out;
 const fetched = git("fetch", "origin", target);
 if (!fetched.ok) {
   record("Pull from GitHub", "fail", "fetch failed");
+  if (onGitHub(target) === false) {
+    stop(`branch "${target}" is not on GitHub yet.`, [`Push it first: git push -u origin ${target}`, "then run this command again."]);
+  }
   stop("could not download from GitHub.", [fetched.err]);
 }
 const pulled = spawnSync("git", ["pull", "--no-rebase", "--no-edit", "origin", target], { stdio: "inherit" });
