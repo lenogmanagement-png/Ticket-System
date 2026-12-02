@@ -29,7 +29,8 @@
     "dev:capa:v2": "node scripts/start-development.js --capa-v2",
     "capa:v2:install:dev": "node scripts/install-capa-v2-development.js --managed-postgres",
     "capa:v2:seed:dev": "node scripts/seed-capa-v2-development.js",
-    "test:capa:v2": "node scripts/run-isolated-tests.js test/capa-v2.test.js test/capa-v2-browser.test.js test/capa-v2-postgres.test.js"
+    "test:capa:v2": "node scripts/run-isolated-tests.js test/capa-v2.test.js test/capa-v2-browser.test.js test/capa-v2-postgres.test.js",
+    "update": "node scripts/update-from-github.mjs"
   },
   "license": "MIT",
   "dependencies": {

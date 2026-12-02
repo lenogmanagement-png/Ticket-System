@@ -1,0 +1,5 @@
+{
+  "checks": [
+    { "name": "Syntax check", "cmd": "git ls-files -z server.js \"src/*.js\" \"scripts/*.js\" | xargs -0 -n 1 node --check" }
+  ]
+}
